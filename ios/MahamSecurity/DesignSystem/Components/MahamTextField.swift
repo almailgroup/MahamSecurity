@@ -1,7 +1,8 @@
 import MahamFeatures
 import SwiftUI
 
-/// A text field with its label above and a helper or error line below.
+/// A text field with its label above (17 point) and a helper or error line below. The
+/// field is at least 56 points tall and a tap anywhere on it starts typing.
 ///
 /// ```swift
 /// MahamTextField(localizer(.email), text: $model.email, error: localizer.text(model.emailError))
@@ -66,7 +67,7 @@ struct MahamTextField<Leading: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.small) {
             Text(label)
-                .font(MahamFont.label)
+                .font(MahamFont.fieldLabel)
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityHidden(true)
             fieldRow
@@ -124,16 +125,9 @@ struct MahamTextField<Leading: View>: View {
     }
 
     private var revealButton: some View {
-        Button {
+        MahamIconButton(localizer(revealLabel), systemImage: isRevealed ? "eye.slash" : "eye", style: .plain) {
             toggleReveal()
-        } label: {
-            Image(systemName: isRevealed ? "eye.slash" : "eye")
-                .foregroundStyle(MahamColor.textSecondary)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(localizer(revealLabel))
     }
 
     private var revealLabel: LKey {

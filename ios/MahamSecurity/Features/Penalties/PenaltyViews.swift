@@ -195,9 +195,9 @@ private struct PenaltyApproveSheet: View {
                     error: localizer.text(draft.amountError)
                 )
                 .keyboardType(.decimalPad)
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.yesLabel), action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.yesLabel), systemImage: "checkmark", size: .key, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }
@@ -235,9 +235,9 @@ private struct PenaltyRejectSheet: View {
                     prompt: localizer(.enterRejectReason),
                     error: localizer.text(draft.reasonError)
                 )
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.yesLabel), role: .destructive, action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.yesLabel), systemImage: "checkmark", size: .key, role: .destructive, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }

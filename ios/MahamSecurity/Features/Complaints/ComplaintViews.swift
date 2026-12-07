@@ -311,28 +311,8 @@ private struct RemovableAttachmentTile: View {
     }
 }
 
-/// The floating button that adds a record to a list.
-struct ListAddButton: View {
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.onBrand)
-                .frame(width: 56, height: 56)
-                .mahamGlass(in: Circle(), tint: MahamColor.brand, interactive: true)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .padding(MahamSpacing.normal)
-    }
-}
-
-/// Tabs with the count of what waits in each, in one line that scrolls sideways when
-/// the titles do not fit.
+/// Tabs with the count of what waits in each, as chips at least 48 points tall in one line
+/// that scrolls sideways when the titles do not fit.
 struct CountedTabBar<Tab: Hashable>: View {
     let tabs: [Tab]
     let selection: Tab
@@ -341,35 +321,12 @@ struct CountedTabBar<Tab: Hashable>: View {
     let onSelect: (Tab) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MahamSpacing.small) {
-                ForEach(tabs, id: \.self) { (tab: Tab) in
-                    tabButton(tab)
-                }
-            }
-            .padding(.horizontal, MahamSpacing.normal)
-            .padding(.vertical, MahamSpacing.small)
-        }
-    }
-
-    private func tabButton(_ tab: Tab) -> some View {
-        let isSelected: Bool = tab == selection
-        return Button {
-            onSelect(tab)
-        } label: {
-            HStack(spacing: MahamSpacing.xSmall) {
-                Text(title(tab))
-                    .font(MahamFont.label)
-                    .foregroundStyle(isSelected ? MahamColor.onBrand : MahamColor.textPrimary)
-                if let badge = BadgeCount.text(for: count(tab) ?? 0) {
-                    CountBadge(badge)
-                }
-            }
-            .padding(.horizontal, MahamSpacing.medium)
-            .frame(minHeight: MahamSize.minimumTapTarget)
-            .background(isSelected ? MahamColor.brand : MahamColor.surfaceMuted, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        MahamChipBar(
+            tabs: tabs,
+            selection: selection,
+            title: title,
+            badge: { (tab: Tab) -> String? in BadgeCount.text(for: count(tab) ?? 0) },
+            onSelect: onSelect
+        )
     }
 }

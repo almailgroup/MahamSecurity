@@ -63,9 +63,9 @@ private struct EmployeeListContent: View {
                         ListFilterButton(isApplied: model.isFilterApplied, action: openFilter)
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.addEmployee)) {
+                        BottomActionButton(title: localizer(.addEmployee), systemImage: "plus") {
                             model.add()
                         }
                     }
@@ -101,7 +101,7 @@ private struct EmployeeListContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.emptyEmployeeTitle),
-            emptyMessage: model.canAdd ? localizer(.addEmployeeDesc) : nil,
+            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
             emptySystemImage: "person.3"
         ) { (employee: Employee) in
             EmployeeCardView(
@@ -307,8 +307,7 @@ private struct EmployeeFilterSheet: View {
                         .font(MahamFont.body)
                         .foregroundStyle(MahamColor.textPrimary)
                 }
-                .tint(MahamColor.brand)
-                .frame(minHeight: MahamSize.minimumTapTarget)
+                .toggleStyle(MahamSwitchToggleStyle())
                 if draft.showsSiteFilter {
                     siteField
                 }
@@ -363,12 +362,9 @@ private struct EmployeeFilterSheet: View {
 
     private var statusField: some View {
         LabeledField(localizer(.selectStatus)) {
-            Picker(localizer(.selectStatus), selection: $draft.filters.status) {
-                ForEach(ActiveStatusFilter.allCases, id: \.self) { (option: ActiveStatusFilter) in
-                    Text(localizer(option.title)).tag(option)
-                }
+            MahamSegmentedPicker(localizer(.selectStatus), selection: $draft.filters.status, options: ActiveStatusFilter.allCases) { (option: ActiveStatusFilter) in
+                localizer(option.title)
             }
-            .pickerStyle(.segmented)
         }
     }
 }

@@ -75,6 +75,13 @@ private struct PeerVerificationReviewList: View {
                         toolbarItems
                     }
                 }
+                .safeAreaInset(edge: .bottom) {
+                    if model.canAssign {
+                        BottomActionButton(title: localizer(.assignPeerVerification), systemImage: "person.badge.plus", size: .key) {
+                            model.add()
+                        }
+                    }
+                }
                 .sheet(item: $filter) { (request: PeerVerificationFilterRequest) in
                     PeerVerificationFilterSheet(draft: request.draft, onApply: apply, onClear: clear)
                 }
@@ -97,7 +104,7 @@ private struct PeerVerificationReviewList: View {
     @ViewBuilder
     private var toolbarItems: some View {
         if model.isFilterApplied {
-            Button(localizer(.clearFilters)) {
+            MahamToolbarButton(localizer(.clearFilters), systemImage: "xmark.circle") {
                 Task {
                     await model.clearFilters()
                 }
@@ -105,14 +112,6 @@ private struct PeerVerificationReviewList: View {
         }
         ListFilterButton(isApplied: model.isFilterApplied) {
             filter = PeerVerificationFilterRequest(draft: model.makeFilterDraft())
-        }
-        if model.canAssign {
-            Button {
-                model.add()
-            } label: {
-                Image(systemName: "plus")
-            }
-            .accessibilityLabel(localizer(.assignPeerVerification))
         }
     }
 

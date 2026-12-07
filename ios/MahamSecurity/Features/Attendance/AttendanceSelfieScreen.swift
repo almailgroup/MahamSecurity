@@ -67,11 +67,14 @@ private struct AttendanceSelfieContent: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(.submitVerification), isLoading: model.isSubmitting) {
+            BottomActionButton(
+                title: localizer(.submitVerification),
+                systemImage: "checkmark.shield",
+                size: .key,
+                isLoading: model.isSubmitting
+            ) {
                 submit()
             }
-            .padding(MahamSpacing.normal)
-            .frame(maxWidth: MahamSize.readableWidth)
         }
         .fullScreenCover(isPresented: isCameraOpen) {
             SelfieCameraView(model: model, session: session)
@@ -160,19 +163,11 @@ private struct SelfiePhotoArea: View {
     }
 
     private var removeButton: some View {
-        Button {
+        MahamIconButton(localizer(.cancel), systemImage: "xmark", titlePlacement: .beside, style: .onMedia) {
             model.removePhoto()
-        } label: {
-            Image(systemName: "xmark")
-                .font(MahamFont.label)
-                .foregroundStyle(Color.white)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                .background(Color.black.opacity(0.55), in: Circle())
         }
-        .buttonStyle(.plain)
         .disabled(model.isSubmitting)
         .padding(MahamSpacing.small)
-        .accessibilityLabel(localizer(.cancel))
     }
 
     private func openCamera() {
@@ -225,16 +220,10 @@ private struct SelfieCameraView: View {
     }
 
     private var header: some View {
-        HStack(spacing: MahamSpacing.small) {
-            Button {
+        HStack(spacing: MahamSpacing.medium) {
+            MahamIconButton(localizer(.close), systemImage: "xmark", titlePlacement: .beside, style: .onMedia) {
                 model.closeCamera()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(Color.white)
-                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
             }
-            .accessibilityLabel(localizer(.close))
             Text(localizer(.captureSelfie))
                 .font(MahamFont.bodyStrong)
                 .foregroundStyle(Color.white)
@@ -242,21 +231,31 @@ private struct SelfieCameraView: View {
                 .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, MahamSpacing.small)
+        .padding(.vertical, MahamSpacing.xSmall)
         .background(Color.black.opacity(0.6))
     }
 
+    /// The shutter, with its word under it so a guard knows what it does.
     private var shutter: some View {
         Button {
             capture()
         } label: {
-            Circle()
-                .fill(Color.white)
-                .frame(width: 64, height: 64)
-                .padding(6)
-                .overlay {
-                    Circle()
-                        .strokeBorder(Color.white, lineWidth: 3)
-                }
+            VStack(spacing: MahamSpacing.small) {
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: MahamSize.keyAction, height: MahamSize.keyAction)
+                    .padding(6)
+                    .overlay {
+                        Circle()
+                            .strokeBorder(Color.white, lineWidth: 3)
+                    }
+                Text(localizer(.captureSelfie))
+                    .font(MahamFont.button)
+                    .dynamicTypeSize(DynamicTypeSize.large...)
+                    .foregroundStyle(Color.white)
+                    .multilineTextAlignment(.center)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(!model.canCapture)

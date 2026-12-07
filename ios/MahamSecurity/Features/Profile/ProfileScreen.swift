@@ -29,20 +29,18 @@ struct ProfileScreen: View {
         .task {
             await model.refresh()
         }
-        .alert(
+        .mahamDialog(
             localizer(.logout),
             isPresented: isShowing(.signOut, in: model),
-            actions: {
-                Button(localizer(.logout), role: .destructive) {
+            message: localizer(.logoutDesc),
+            actions: [
+                MahamDialogAction(localizer(.logout), kind: .destructive) {
                     Task {
                         await model.signOut()
                     }
-                }
-                Button(localizer(.cancel), role: .cancel) {}
-            },
-            message: {
-                Text(localizer(.logoutDesc))
-            }
+                },
+                MahamDialogAction.cancel()
+            ]
         )
         .sheet(isPresented: isShowing(.deleteAccount, in: model)) {
             MahamSheet(localizer(.deactiveAccount)) {
@@ -132,11 +130,11 @@ private struct DeleteAccountForm: View {
             )
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
-            MahamButton(localizer(.deactiveAccount), role: .destructive) {
+            MahamButton(localizer(.deactiveAccount), systemImage: "xmark", size: .key, role: .destructive) {
                 submit()
             }
             .disabled(!model.canRequestDeletion)
-            MahamButton(localizer(.cancel), kind: .secondary) {
+            MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 model.dismissDialog()
             }
         }

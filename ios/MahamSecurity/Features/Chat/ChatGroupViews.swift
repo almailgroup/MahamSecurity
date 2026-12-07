@@ -29,7 +29,7 @@ struct ChatGroupFormView: View {
             model.eligibleSearchChanged(text)
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(isAddingMembers ? .chatGroupAddMembers : .chatCreateGroup), isLoading: model.isSubmittingGroup) {
+            MahamButton(localizer(isAddingMembers ? .chatGroupAddMembers : .chatCreateGroup), systemImage: "plus", size: .key, isLoading: model.isSubmittingGroup) {
                 if isAddingMembers {
                     model.submitAddMembers()
                 } else {
@@ -205,26 +205,20 @@ private struct ChatGroupDescriptionCard: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        Button {
-            model.openEditGroup()
-        } label: {
-            MahamCard {
-                HStack(alignment: .top, spacing: MahamSpacing.small) {
-                    Text(description.isEmpty ? localizer(.chatGroupNoDescription) : description)
-                        .font(MahamFont.body)
-                        .foregroundStyle(description.isEmpty ? MahamColor.textSecondary : MahamColor.textPrimary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if model.isGroupAdmin {
-                        Image(systemName: "pencil")
-                            .foregroundStyle(MahamColor.textSecondary)
-                            .accessibilityLabel(localizer(.chatGroupEdit))
+        MahamCard {
+            VStack(alignment: .leading, spacing: MahamSpacing.medium) {
+                Text(description.isEmpty ? localizer(.chatGroupNoDescription) : description)
+                    .font(MahamFont.body)
+                    .foregroundStyle(description.isEmpty ? MahamColor.textSecondary : MahamColor.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if model.isGroupAdmin {
+                    MahamButton(localizer(.chatGroupEdit), systemImage: "pencil", kind: .secondary) {
+                        model.openEditGroup()
                     }
                 }
             }
         }
-        .buttonStyle(.plain)
-        .disabled(!model.isGroupAdmin)
     }
 
     private var description: String {
@@ -281,11 +275,9 @@ private struct ChatMemberRow: View {
             if role.isAdmin {
                 StatusChip(localizer(.chatGroupAdmin))
             } else if role.canRemove {
-                Button(localizer(.remove), role: .destructive) {
+                MahamIconButton(localizer(.remove), systemImage: "person.badge.minus", titlePlacement: .beside, role: .destructive) {
                     askToRemove()
                 }
-                .buttonStyle(.borderless)
-                .frame(minHeight: MahamSize.minimumTapTarget)
             }
         }
         .padding(.vertical, MahamSpacing.xSmall)
@@ -318,6 +310,7 @@ private struct ChatMemberRow: View {
             }
             Spacer(minLength: 0)
         }
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 
@@ -350,7 +343,7 @@ struct ChatEditGroupView: View {
                 .frame(maxWidth: .infinity)
             }
             ChatGroupFields(model: model)
-            MahamButton(localizer(.save), isLoading: model.isSubmittingGroup) {
+            MahamButton(localizer(.save), systemImage: "checkmark", size: .key, isLoading: model.isSubmittingGroup) {
                 Task {
                     await model.submitEditGroup()
                 }

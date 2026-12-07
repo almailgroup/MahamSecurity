@@ -57,12 +57,9 @@ private struct LeaveDetailsContent: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         if model.showsEdit {
-                            Button {
+                            MahamToolbarButton(localizer(.editLeave), systemImage: "square.and.pencil") {
                                 model.edit()
-                            } label: {
-                                Image(systemName: "square.and.pencil")
                             }
-                            .accessibilityLabel(localizer(.editLeave))
                         }
                     }
                 }
@@ -159,11 +156,11 @@ private struct LeaveDetailsActions: View {
             if model.showsOwnerCancel {
                 MahamButton(localizer(.cancelLeave), systemImage: "xmark", role: .destructive, action: onCancel)
             } else if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: MahamSpacing.small) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
                     buttons
                 }
             } else {
-                HStack(spacing: MahamSpacing.small) {
+                HStack(spacing: MahamSpacing.betweenButtons) {
                     buttons
                 }
             }
@@ -179,7 +176,7 @@ private struct LeaveDetailsActions: View {
         }
         if model.showsDecision {
             MahamButton(localizer(.reject), kind: .secondary, role: .destructive, action: onReject)
-            MahamButton(localizer(.approve), action: onApprove)
+            MahamButton(localizer(.approve), systemImage: "checkmark", size: .key, action: onApprove)
         }
     }
 }

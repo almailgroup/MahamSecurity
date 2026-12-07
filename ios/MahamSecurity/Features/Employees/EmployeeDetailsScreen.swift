@@ -57,12 +57,9 @@ private struct EmployeeDetailsContent: View {
             phaseContent
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button {
+                        MahamToolbarButton(localizer(.payrollHistory), systemImage: "banknote") {
                             model.openPayrollHistory()
-                        } label: {
-                            Image(systemName: "banknote")
                         }
-                        .accessibilityLabel(localizer(.payrollHistory))
                     }
                 }
                 .fullScreenCover(item: $viewer) { (request: AttachmentRequest) in

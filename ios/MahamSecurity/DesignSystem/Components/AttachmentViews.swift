@@ -138,21 +138,15 @@ private struct VideoAttachmentView: View {
     }
 }
 
+/// "Close" with its word, on a dark veil that reads over any picture or video.
 private struct ViewerCloseButton: View {
     let action: () -> Void
 
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "xmark")
-                .font(MahamFont.bodyStrong)
-                .foregroundStyle(Color.white)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                .background(Color.white.opacity(0.2), in: Circle())
-        }
-        .padding(MahamSpacing.normal)
-        .accessibilityLabel(localizer(.close))
+        MahamIconButton(localizer(.close), systemImage: "xmark", titlePlacement: .beside, style: .onMedia, action: action)
+            .padding(MahamSpacing.normal)
     }
 }
 
@@ -221,11 +215,11 @@ struct AttachmentGrid: View {
     let onOpen: (TaskAttachment) -> Void
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: MahamSpacing.small), count: 4)
+        Array(repeating: GridItem(.flexible(), spacing: MahamSpacing.betweenButtons), count: 4)
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.small) {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.betweenButtons) {
             ForEach(attachments) { (attachment: TaskAttachment) in
                 Button {
                     onOpen(attachment)
@@ -247,7 +241,7 @@ struct AttachmentStrip: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MahamSpacing.small) {
+            HStack(spacing: MahamSpacing.betweenButtons) {
                 ForEach(attachments) { (attachment: TaskAttachment) in
                     Button {
                         onOpen(attachment)

@@ -34,9 +34,9 @@ struct PenaltyRevokeSheet: View {
                     error: localizer.text(model.reasonError),
                     isRequired: true
                 )
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(model.submitTitle), role: .destructive, isLoading: model.isSubmitting, action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(model.submitTitle), systemImage: "checkmark", size: .key, role: .destructive, isLoading: model.isSubmitting, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                     .disabled(model.isSubmitting)
@@ -95,7 +95,8 @@ struct RadioChoiceRow: View {
         Button(action: action) {
             HStack(spacing: MahamSpacing.medium) {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
+                    .font(MahamFont.heading)
+                    .foregroundStyle(isSelected ? MahamColor.brandText : MahamColor.textSecondary)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(MahamFont.body)
@@ -103,7 +104,7 @@ struct RadioChoiceRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

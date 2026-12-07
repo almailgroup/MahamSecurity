@@ -59,9 +59,9 @@ private struct SiteListContent: View {
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.addSite)) {
+                        BottomActionButton(title: localizer(.addSite), systemImage: "plus") {
                             model.add()
                         }
                     }
@@ -98,7 +98,7 @@ private struct SiteListContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noSiteYet),
-            emptyMessage: model.canAdd ? localizer(.addSiteUsingTheBottomRightButton) : nil,
+            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
             emptySystemImage: "building.2"
         ) { (site: Site) in
             SiteCardView(

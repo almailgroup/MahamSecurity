@@ -99,11 +99,9 @@ private struct WorkforcePicker: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        Picker(localizer(.taskList), selection: workforce) {
-            Text(localizer(.employees)).tag(Workforce.employees)
-            Text(localizer(.siteSupervisors)).tag(Workforce.siteSupervisors)
+        MahamSegmentedPicker(localizer(.taskList), selection: workforce, options: [Workforce.employees, Workforce.siteSupervisors]) { (option: Workforce) in
+            option == Workforce.employees ? localizer(.employees) : localizer(.siteSupervisors)
         }
-        .pickerStyle(.segmented)
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)
     }
@@ -217,6 +215,13 @@ private struct TaskListTab: View {
                     toolbarItems
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                if model.canAdd {
+                    BottomActionButton(title: localizer(.addTask), systemImage: "plus", size: .key) {
+                        model.add()
+                    }
+                }
+            }
             .mahamConfirmation($confirmation)
             .overlay {
                 if model.busyTaskID != nil {
@@ -246,21 +251,13 @@ private struct TaskListTab: View {
         ListFilterButton(isApplied: model.isFilterApplied) {
             filter = TaskFilterRequest(draft: model.makeFilterDraft())
         }
-        if model.canAdd {
-            Button {
-                model.add()
-            } label: {
-                Image(systemName: "plus")
-            }
-            .accessibilityLabel(localizer(.addTask))
-        }
     }
 
     private var list: some View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noTaskListFound),
-            emptyMessage: model.canAdd ? localizer(.addTaskDesc) : nil,
+            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
             emptySystemImage: "checklist"
         ) { (entry: TaskEntry) in
             TaskCardView(

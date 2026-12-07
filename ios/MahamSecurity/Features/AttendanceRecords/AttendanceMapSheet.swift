@@ -21,12 +21,9 @@ struct AttendanceMapSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button {
+                        MahamToolbarButton(localizer(.close), systemImage: "xmark") {
                             dismiss()
-                        } label: {
-                            Image(systemName: "xmark")
                         }
-                        .accessibilityLabel(localizer(.close))
                     }
                 }
         }
@@ -168,7 +165,7 @@ private struct AttendanceMapStopStrip: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MahamSpacing.small) {
+            HStack(spacing: MahamSpacing.betweenButtons) {
                 ForEach(model.stops) { (stop: AttendanceMapStop) in
                     stopButton(stop)
                 }
@@ -202,6 +199,7 @@ private struct AttendanceMapStopStrip: View {
             }
             .padding(MahamSpacing.small)
             .frame(minHeight: MahamSize.minimumTapTarget)
+            .contentShape(RoundedRectangle.mahamRounded(MahamRadius.small))
             .background(
                 isSelected ? MahamColor.brand.opacity(0.12) : MahamColor.surface,
                 in: RoundedRectangle.mahamRounded(MahamRadius.small)

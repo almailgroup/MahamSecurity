@@ -292,7 +292,7 @@ private struct SupportConversationFooter: View {
         case .none:
             EmptyView()
         case .openAgain:
-            MahamButton(localizer(.openAgain)) {
+            MahamButton(localizer(.openAgain), systemImage: "arrow.clockwise", size: .key) {
                 model.openAgain()
             }
             .padding(MahamSpacing.normal)

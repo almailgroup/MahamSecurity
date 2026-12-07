@@ -201,11 +201,11 @@ private struct AssetListButtons: View {
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: MahamSpacing.small) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
                     buttons
                 }
             } else {
-                HStack(spacing: MahamSpacing.small) {
+                HStack(spacing: MahamSpacing.betweenButtons) {
                     buttons
                 }
             }
@@ -222,7 +222,7 @@ private struct AssetListButtons: View {
             }
         }
         if model.canAdd {
-            MahamButton(localizer(.addAsset)) {
+            MahamButton(localizer(.addAsset), systemImage: "plus") {
                 onOpen(.form(nil))
             }
         }
@@ -242,32 +242,28 @@ struct AssetCardView: View {
             VStack(alignment: .leading, spacing: MahamSpacing.medium) {
                 AssetCardSummary(card: card)
                 if let isActive = card.isActive {
-                    activeChip(isActive)
+                    StatusChip(localizer(isActive ? .active : .inactive), tone: isActive ? .success : .danger)
                 }
-                if !card.actions.isEmpty {
+                if !actions.isEmpty {
                     TaskActionBar(actions: actions)
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func activeChip(_ isActive: Bool) -> some View {
-        if card.canToggleActive {
-            Button {
-                onAction(.toggleActive)
-            } label: {
-                StatusChip(localizer(isActive ? .active : .inactive), tone: isActive ? .success : .danger)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(localizer(isActive ? .inActive : .active))
-        } else {
-            StatusChip(localizer(isActive ? .active : .inactive), tone: isActive ? .success : .danger)
-        }
-    }
-
+    /// The card's actions; switching the asset on or off was a tap on its status chip and is
+    /// now a button with its word, ahead of the others.
     private var actions: [TaskActionItem] {
-        card.actions.map { (action: AssetAction) in
+        var items: [TaskActionItem] = []
+        if card.canToggleActive, let isActive = card.isActive {
+            items.append(TaskActionItem(
+                id: AssetAction.toggleActive.id,
+                title: localizer(AssetActionText.title(.toggleActive, isActive: isActive)),
+                tint: isActive ? .danger : .hex(TaskColors.green),
+                perform: { onAction(.toggleActive) }
+            ))
+        }
+        items += card.actions.map { (action: AssetAction) in
             TaskActionItem(
                 id: action.id,
                 title: localizer(AssetActionText.title(action, isActive: card.isActive ?? true)),
@@ -275,6 +271,7 @@ struct AssetCardView: View {
                 perform: { onAction(action) }
             )
         }
+        return items
     }
 }
 

@@ -121,13 +121,13 @@ private struct DeliveryProofForm: View {
     }
 
     private var actions: some View {
-        VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.deliverySave), isLoading: model.isSaving) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            MahamButton(localizer(.deliverySave), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
             }
-            MahamButton(localizer(.cancel), kind: .secondary) {
+            MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }
             .disabled(model.isSaving)
@@ -200,11 +200,11 @@ struct DeliveryCommentSheet: View {
                     prompt: localizer(.deliveryCommentHint),
                     maxLength: DeliveryTransferModel.commentLimit
                 )
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(saveTitle, isLoading: isSaving) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(saveTitle, systemImage: "checkmark", size: .key, isLoading: isSaving) {
                         onSave(comment)
                     }
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                     .disabled(isSaving)
@@ -269,14 +269,14 @@ private struct DeliveryTransferForm: View {
                         .font(MahamFont.caption)
                         .foregroundStyle(MahamColor.error)
                 }
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.deliveryTransfer), isLoading: model.isSaving) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.deliveryTransfer), systemImage: "arrow.left.arrow.right", size: .key, isLoading: model.isSaving) {
                         Task {
                             await model.submit()
                         }
                     }
                     .disabled(!model.canSubmit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                     .disabled(model.isSaving)

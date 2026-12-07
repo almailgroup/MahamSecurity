@@ -97,7 +97,7 @@ private struct LeaveForm: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
@@ -291,8 +291,7 @@ private struct LeaveDatesField: View {
     }
 }
 
-/// One day: a button until it is chosen, then the system's compact date picker in the
-/// company's time zone. A read-only day shows its date.
+/// One day: a button until it is chosen, then a date field in the company's time zone. A read-only day shows its date.
 private struct LeaveDayField: View {
     let title: String
     let placeholder: String
@@ -305,19 +304,7 @@ private struct LeaveDayField: View {
 
     var body: some View {
         if let date, isEnabled {
-            HStack(spacing: MahamSpacing.small) {
-                Text(title)
-                    .font(MahamFont.body)
-                    .foregroundStyle(MahamColor.textSecondary)
-                Spacer(minLength: MahamSpacing.small)
-                DatePicker(title, selection: selection(from: date), in: range, displayedComponents: .date)
-                    .labelsHidden()
-                    .environment(\.timeZone, clock.timeZone)
-                    .environment(\.calendar, clock.calendar)
-            }
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.control)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
+            MahamDatePickerField(title, date: date, in: range, timeZone: clock.timeZone, showsTitle: true, onChange: onChange)
         } else if date != nil {
             FieldValueLabel(text: title + ": " + (text ?? ""), placeholder: placeholder, isEnabled: false)
         } else {
@@ -329,13 +316,6 @@ private struct LeaveDayField: View {
             .buttonStyle(.plain)
             .disabled(!isEnabled)
         }
-    }
-
-    private func selection(from date: Date) -> Binding<Date> {
-        Binding(
-            get: { date },
-            set: { (chosen: Date) in onChange(chosen) }
-        )
     }
 }
 
@@ -421,11 +401,9 @@ private struct LeaveDurationsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.medium) {
-            Picker(localizer(.durationLabel), selection: custom) {
-                Text(localizer(.fullDay)).tag(false)
-                Text(localizer(.custom)).tag(true)
+            MahamSegmentedPicker(localizer(.durationLabel), selection: custom, options: [false, true]) { (option: Bool) in
+                option == false ? localizer(.fullDay) : localizer(.custom)
             }
-            .pickerStyle(.segmented)
             .disabled(model.isReadOnly)
             if model.isCustom {
                 ForEach(model.rangeEntries) { (entry: LeaveRangeEntry) in

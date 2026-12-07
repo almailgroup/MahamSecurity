@@ -53,7 +53,7 @@ private struct EditProfileContent: View {
             }
             .disabled(!model.canUpdate)
             if model.canUpdate {
-                MahamButton(localizer(.save), isLoading: model.isSaving) {
+                MahamButton(localizer(.save), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                     KeyboardControl.dismiss()
                     Task {
                         await model.save()
@@ -120,17 +120,21 @@ private struct EditProfileHeader: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .confirmationDialog(localizer(.editProfilePicture), isPresented: $asksForSource, titleVisibility: .visible) {
-            Button(localizer(.camera)) {
-                Task {
-                    await openCamera()
-                }
-            }
-            Button(localizer(.gallery)) {
-                source = .library
-            }
-            Button(localizer(.cancel), role: .cancel) {}
-        }
+        .mahamDialog(
+            localizer(.editProfilePicture),
+            isPresented: $asksForSource,
+            actions: [
+                MahamDialogAction(localizer(.camera)) {
+                    Task {
+                        await openCamera()
+                    }
+                },
+                MahamDialogAction(localizer(.gallery), kind: .secondary) {
+                    source = .library
+                },
+                MahamDialogAction.cancel()
+            ]
+        )
         .fullScreenCover(item: $source) { (chosen: ProfilePhotoSource) in
             ProfilePhotoPicker(source: chosen, onImage: picked, onCancel: { source = nil })
                 .ignoresSafeArea()

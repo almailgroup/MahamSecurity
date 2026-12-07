@@ -137,9 +137,9 @@ private struct SupportTicketListContent: View {
                         SupportTicketListToolbar(model: model, onFilter: openFilter)
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canCreate {
-                        ListAddButton(label: localizer(.createNewTicket)) {
+                        BottomActionButton(title: localizer(.createNewTicket), systemImage: "plus") {
                             model.create()
                         }
                     }

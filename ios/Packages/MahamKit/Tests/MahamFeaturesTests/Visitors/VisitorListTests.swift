@@ -19,7 +19,7 @@ struct VisitorListTests {
         #expect(model.showsEdit && model.showsDelete)
         #expect(!model.showsSiteFilter && !model.showsEmployeeFilter)
         #expect(!model.canExport)
-        #expect(model.emptyMessage == .addVisitorUsingBottomRightButton)
+        #expect(model.emptyMessage == .addWithBottomButton)
         #expect(harness.directory.siteCalls.get() == 0)
         #expect(harness.directory.employeeCalls.get() == 0)
         #expect(model.list.items.map(\.id) == ["v-1"])

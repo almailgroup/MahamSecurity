@@ -176,16 +176,9 @@ private struct EmployeePersonalFields: View {
 
     private var genderPicker: some View {
         LabeledField(localizer(.gender)) {
-            Picker(localizer(.selectGender), selection: $model.gender) {
-                ForEach(EditProfileModel.genders, id: \.self) { (gender: Gender) in
-                    Text(localizer(Self.title(of: gender))).tag(gender)
-                }
+            MahamMenuPicker(localizer(.selectGender), selection: $model.gender, options: EditProfileModel.genders) { (gender: Gender) in
+                localizer(Self.title(of: gender))
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 

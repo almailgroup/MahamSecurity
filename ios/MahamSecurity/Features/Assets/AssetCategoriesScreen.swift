@@ -66,9 +66,9 @@ private struct AssetCategoriesContent: View {
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.addAssetCategory)) {
+                        BottomActionButton(title: localizer(.addAssetCategory), systemImage: "plus") {
                             form = AssetCategoryFormRequest(category: nil)
                         }
                     }
@@ -226,7 +226,7 @@ private struct AssetCategoryForm: View {
                     await model.save()
                 }
             }
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }

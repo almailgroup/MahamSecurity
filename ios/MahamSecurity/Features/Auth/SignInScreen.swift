@@ -50,7 +50,7 @@ private struct SignInForm: View {
                 Spacer(minLength: 0)
                 MahamButton(localizer(.forgotPassword), kind: .text, action: onForgotPassword)
             }
-            MahamButton(localizer(.continueButtonLabel)) {
+            MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 submit()
             }
             .disabled(!model.canSubmit)

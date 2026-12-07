@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A card of choices of which one is selected, marked with a checkmark. The language and
 /// appearance pickers are built on it; it works at every text size because each choice
-/// has a row of its own.
+/// has a row of its own, at least 64 points tall and tappable across its width.
 struct SelectionCard<Option: Identifiable & Equatable>: View {
     private let options: [Option]
     private let selection: Option
@@ -138,7 +138,8 @@ struct LanguageMenuButton: View {
                 Image(systemName: "globe")
                 Text(localizer.language.nativeName)
             }
-            .font(MahamFont.label)
+            .font(MahamFont.button)
+            .dynamicTypeSize(DynamicTypeSize.large...)
             .foregroundStyle(MahamColor.textPrimary)
             .padding(.horizontal, MahamSpacing.normal)
             .frame(minHeight: MahamSize.minimumTapTarget)

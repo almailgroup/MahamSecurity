@@ -166,7 +166,7 @@ private struct PeerVerificationDetailsContent: View {
                 }
             }
             if model.canReassign {
-                MahamButton(localizer(.assignPeerVerificationAgain)) {
+                MahamButton(localizer(.assignPeerVerificationAgain), systemImage: "arrow.clockwise", size: .key) {
                     model.reassign()
                 }
             }
@@ -194,15 +194,15 @@ private struct PeerVerificationCloseSheet: View {
                     prompt: localizer(.peerVerificationReviewNote),
                     maxLength: PeerVerificationRules.noteLimit
                 )
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.close), isLoading: model.isClosing) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.close), systemImage: "xmark.circle", size: .key, isLoading: model.isClosing) {
                         let text: String = note
                         dismiss()
                         Task {
                             await model.close(note: text)
                         }
                     }
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }

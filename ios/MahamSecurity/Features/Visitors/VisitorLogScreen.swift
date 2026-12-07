@@ -60,9 +60,14 @@ private struct VisitorLogContent: View {
                         VisitorLogToolbar(model: model, onFilter: openFilter)
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        VisitorAddButton(isBusy: model.isCheckingSchedule) {
+                        BottomActionButton(
+                            title: localizer(.addVisitorEntry),
+                            systemImage: "plus",
+                            size: .key,
+                            isLoading: model.isCheckingSchedule
+                        ) {
                             Task {
                                 await model.add()
                             }
@@ -158,12 +163,9 @@ private struct VisitorLogToolbar: View {
 
     var body: some View {
         if model.canScan {
-            Button {
+            MahamToolbarButton(localizer(.scanVisitorQr), systemImage: "qrcode.viewfinder") {
                 model.scan()
-            } label: {
-                Image(systemName: "qrcode.viewfinder")
             }
-            .accessibilityLabel(localizer(.scanVisitorQr))
         }
         if model.canExport {
             TaskExportMenu(isExporting: model.isExporting) { (format: AttendanceExportFormat) in
@@ -173,29 +175,6 @@ private struct VisitorLogToolbar: View {
             }
         }
         ListFilterButton(isApplied: model.isFilterApplied, action: onFilter)
-    }
-}
-
-/// The floating button with which a guard registers a visitor.
-private struct VisitorAddButton: View {
-    let isBusy: Bool
-    let action: () -> Void
-
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.onBrand)
-                .frame(width: 56, height: 56)
-                .mahamGlass(in: Circle(), tint: MahamColor.brand, interactive: true)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(isBusy)
-        .accessibilityLabel(localizer(.addVisitorEntry))
-        .padding(MahamSpacing.normal)
     }
 }
 

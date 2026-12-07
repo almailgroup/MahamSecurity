@@ -50,7 +50,7 @@ private struct FeedbackForm: View {
                 prompt: localizer(.writeFeedbackPlaceholder),
                 maxLength: FeedbackModel.descriptionLimit
             )
-            MahamButton(localizer(.submitFeedback), isLoading: model.isSending) {
+            MahamButton(localizer(.submitFeedback), systemImage: "paperplane", size: .key, isLoading: model.isSending) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.submit()

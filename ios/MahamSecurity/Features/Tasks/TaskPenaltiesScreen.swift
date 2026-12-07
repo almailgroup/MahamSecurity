@@ -108,11 +108,9 @@ private struct TaskPenaltiesContent: View {
     }
 
     private var workforcePicker: some View {
-        Picker(localizer(.taskPenalties), selection: workforce) {
-            Text(localizer(.employees)).tag(Workforce.employees)
-            Text(localizer(.siteSupervisors)).tag(Workforce.siteSupervisors)
+        MahamSegmentedPicker(localizer(.taskPenalties), selection: workforce, options: [Workforce.employees, Workforce.siteSupervisors]) { (option: Workforce) in
+            option == Workforce.employees ? localizer(.employees) : localizer(.siteSupervisors)
         }
-        .pickerStyle(.segmented)
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)
     }
@@ -263,9 +261,9 @@ private struct TaskPenaltyRevokeSheet: View {
                     error: localizer.text(draft.reasonError),
                     isRequired: true
                 )
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.revoke), role: .destructive, action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.revoke), systemImage: "arrow.uturn.backward", size: .key, role: .destructive, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }

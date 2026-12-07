@@ -20,12 +20,9 @@ struct AttendanceInfoScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
+                    MahamToolbarButton(localizer(.attendance), systemImage: "calendar") {
                         model?.openHistory()
-                    } label: {
-                        Image(systemName: "calendar")
                     }
-                    .accessibilityLabel(localizer(.attendance))
                 }
             }
             .task {

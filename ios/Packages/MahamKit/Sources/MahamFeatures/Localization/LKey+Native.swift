@@ -96,6 +96,11 @@ public extension LKey {
     /// The question before an employee is told about expired documents. Argument: the name.
     static let sendExpiredDocumentNotificationTitle = LKey("sendExpiredDocumentNotificationTitle", table: nativeTable)
     static let sendExpiredDocumentNotificationMessage = LKey("sendExpiredDocumentNotificationMessage", table: nativeTable)
+    /// The full-width button at the bottom of the complaints list.
+    static let addComplaint = LKey("addComplaint", table: nativeTable)
+    /// Under the empty title of a list whose add button is at the bottom of the screen. It
+    /// replaces the older hints that pointed to a button in the bottom right corner.
+    static let addWithBottomButton = LKey("addWithBottomButton", table: nativeTable)
 
     static let nativeTable = "Native"
 
@@ -149,5 +154,7 @@ public extension LKey {
         .documentNotUploaded,
         .sendExpiredDocumentNotificationTitle,
         .sendExpiredDocumentNotificationMessage,
+        .addComplaint,
+        .addWithBottomButton,
     ]
 }

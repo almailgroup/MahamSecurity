@@ -42,7 +42,7 @@ private struct PeerVerificationCaptureForm: View {
         if model.canAnswer {
             form
                 .safeAreaInset(edge: .bottom) {
-                    MahamButton(localizer(model.submitTitle), isLoading: model.isSubmitting) {
+                    MahamButton(localizer(model.submitTitle), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                         Task {
                             await model.submit()
                         }

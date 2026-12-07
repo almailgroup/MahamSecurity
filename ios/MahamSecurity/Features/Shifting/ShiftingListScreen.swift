@@ -56,7 +56,7 @@ private struct ShiftingListContent: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        LabeledFilterButton(isApplied: model.isFilterApplied, action: openFilter)
+                        ListFilterButton(isApplied: model.isFilterApplied, action: openFilter)
                             .disabled(model.isPreparingFilter)
                     }
                 }
@@ -153,7 +153,7 @@ private struct ShiftingCardView: View {
             VStack(alignment: .leading, spacing: MahamSpacing.medium) {
                 summary
                 if !card.actions.isEmpty {
-                    PlanningCardActions(items: card.actions.map(item))
+                    MahamCardActions(items: card.actions.map(item))
                 }
             }
         }
@@ -184,10 +184,10 @@ private struct ShiftingCardView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func item(_ action: ShiftingAction) -> PlanningActionItem {
+    private func item(_ action: ShiftingAction) -> MahamActionItem {
         switch action {
         case .toggleStatus:
-            return PlanningActionItem(
+            return MahamActionItem(
                 id: action.id,
                 title: localizer(card.toggleTitle),
                 systemImage: card.isActive ? "pause.circle" : "checkmark.circle",
@@ -195,9 +195,9 @@ private struct ShiftingCardView: View {
                 perform: { onAction(action) }
             )
         case .edit:
-            return PlanningActionItem(id: action.id, title: localizer(.edit), systemImage: "pencil", perform: { onAction(action) })
+            return MahamActionItem(id: action.id, title: localizer(.edit), systemImage: "pencil", perform: { onAction(action) })
         case .delete:
-            return PlanningActionItem(
+            return MahamActionItem(
                 id: action.id,
                 title: localizer(.delete),
                 systemImage: "trash",

@@ -58,6 +58,8 @@ private struct HomeProfileButton: View {
                     .foregroundStyle(MahamColor.textPrimary)
                     .lineLimit(1)
             }
+            .frame(minWidth: MahamSize.minimumTapTarget, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -67,18 +69,22 @@ private struct HomeProfileButton: View {
     }
 }
 
-/// The bell with the unread count and, for guards and site supervisors, the SOS button.
+/// The bell with the unread count and, for guards and site supervisors, "SOS" in red with
+/// its word. The bell is the one symbol everyone knows, and the bar has no room for a long
+/// word beside the user's name, so it stands alone with its spoken label.
 private struct HomeHeaderActions: View {
     let model: HomeModel
 
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        HStack(spacing: MahamSpacing.medium) {
+        HStack(spacing: MahamSpacing.betweenButtons) {
             Button {
                 model.openNotifications()
             } label: {
                 Image(systemName: "bell")
+                    .font(MahamFont.heading)
+                    .foregroundStyle(MahamColor.brandText)
                     .overlay(alignment: .topTrailing) {
                         if let badge = model.unreadBadge {
                             CountBadge(badge)
@@ -86,18 +92,16 @@ private struct HomeHeaderActions: View {
                                 .offset(x: 12, y: -10)
                         }
                     }
+                    .frame(minWidth: MahamSize.minimumTapTarget, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel(localizer(.notificationScreenTitle))
             .accessibilityValue(model.unreadBadge ?? "")
 
             if model.showsSOS {
-                Button {
+                MahamToolbarButton(localizer(.sos), systemImage: MenuIcon.sos.symbolName, role: .destructive) {
                     model.openSOS()
-                } label: {
-                    Image(systemName: MenuIcon.sos.symbolName)
-                        .foregroundStyle(MahamColor.error)
                 }
-                .accessibilityLabel(localizer(.sos))
             }
         }
     }

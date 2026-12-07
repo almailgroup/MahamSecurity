@@ -295,9 +295,9 @@ struct SelfieReviewSheet: View {
                     error: localizer.text(model.notesError),
                     isRequired: true
                 )
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.submit), isLoading: model.isSubmitting, action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                     .disabled(model.isSubmitting)
@@ -453,23 +453,16 @@ struct SendSelfieReminderSheet: View {
         MahamSheet(localizer(.selfieReminderSend), detents: [.large]) {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
                 LabeledField(localizer(.selfieReminderTargetType)) {
-                    Picker(localizer(.selfieReminderTargetType), selection: kind) {
-                        ForEach(SelfieReminderTargetKind.allCases, id: \.self) { (kind: SelfieReminderTargetKind) in
-                            Text(localizer(kind.title)).tag(kind)
-                        }
+                    MahamMenuPicker(localizer(.selfieReminderTargetType), selection: kind, options: SelfieReminderTargetKind.allCases) { (kind: SelfieReminderTargetKind) in
+                        localizer(kind.title)
                     }
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .frame(minHeight: MahamSize.control)
-                    .padding(.horizontal, MahamSpacing.small)
-                    .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
                 }
                 LabeledField(choiceTitle) {
                     choices
                 }
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.selfieReminderSend), isLoading: model.isSending, action: send)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.selfieReminderSend), systemImage: "paperplane", size: .key, isLoading: model.isSending, action: send)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }

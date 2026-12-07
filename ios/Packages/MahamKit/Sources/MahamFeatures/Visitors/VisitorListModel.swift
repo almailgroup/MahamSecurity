@@ -120,7 +120,7 @@ public final class VisitorListModel {
     }
 
     public var emptyMessage: LKey {
-        isGuardLog ? .addVisitorUsingBottomRightButton : .showVisitorListDesc
+        isGuardLog ? .addWithBottomButton : .showVisitorListDesc
     }
 
     public var isFilterApplied: Bool {

@@ -198,12 +198,7 @@ private struct ChatComposeBanner: View {
                     .lineLimit(1)
             }
             Spacer(minLength: MahamSpacing.small)
-            Button(action: onCancel) {
-                Image(systemName: "xmark")
-                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(localizer(.cancel))
+            MahamIconButton(localizer(.cancel), systemImage: "xmark", action: onCancel)
         }
         .frame(minHeight: MahamSize.minimumTapTarget)
         .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))
@@ -227,7 +222,7 @@ private struct ChatPendingStrip: View {
     }
 }
 
-/// The attachment menu, the text field and the send button.
+/// The attachment menu and the text field, and under them the full-width send button.
 private struct ChatComposer: View {
     let model: ChatModel
 
@@ -237,15 +232,17 @@ private struct ChatComposer: View {
     @State private var showsLocation: Bool = false
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: MahamSpacing.small) {
-            attachMenu
-            TextField(localizer(.chatWriteMessage), text: text, axis: .vertical)
-                .lineLimit(1...4)
-                .font(MahamFont.body)
-                .padding(.horizontal, MahamSpacing.normal)
-                .padding(.vertical, MahamSpacing.small)
-                .frame(minHeight: MahamSize.minimumTapTarget)
-                .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.xLarge))
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            HStack(alignment: .bottom, spacing: MahamSpacing.medium) {
+                attachMenu
+                TextField(localizer(.chatWriteMessage), text: text, axis: .vertical)
+                    .lineLimit(1...4)
+                    .font(MahamFont.body)
+                    .padding(.horizontal, MahamSpacing.normal)
+                    .padding(.vertical, MahamSpacing.small)
+                    .frame(minHeight: MahamSize.minimumTapTarget)
+                    .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.xLarge))
+            }
             sendButton
         }
         .filePicker($pickRequest) { (files: [PickedFile]) in
@@ -279,34 +276,17 @@ private struct ChatComposer: View {
                 }
             }
         } label: {
-            Image(systemName: "paperclip")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.textSecondary)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+            MahamIconMenuLabel(title: localizer(.attach), systemImage: "paperclip")
         }
         .disabled(!model.canAttach)
         .accessibilityLabel(localizer(.uploadDocuments))
     }
 
     private var sendButton: some View {
-        Button {
+        MahamButton(localizer(.send), systemImage: "paperplane.fill", size: .key, isLoading: model.isUploading) {
             model.send()
-        } label: {
-            ZStack {
-                if model.isUploading {
-                    ProgressView()
-                        .tint(MahamColor.onBrand)
-                } else {
-                    Image(systemName: "paperplane.fill")
-                        .foregroundStyle(MahamColor.onBrand)
-                }
-            }
-            .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-            .background(MahamColor.brand, in: Circle())
         }
-        .buttonStyle(.plain)
         .disabled(!model.canSend)
-        .accessibilityLabel(localizer(.send))
     }
 
     private func pick(_ source: ChatAttachmentSource) {

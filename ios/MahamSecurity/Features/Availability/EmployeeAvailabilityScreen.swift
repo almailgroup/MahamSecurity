@@ -65,7 +65,7 @@ private struct EmployeeAvailabilityContent: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if model.showsFilter {
-                        LabeledFilterButton(isApplied: model.isFilterApplied) {
+                        ListFilterButton(isApplied: model.isFilterApplied) {
                             filter = AvailabilityFilterRequest(window: model.window)
                         }
                     }

@@ -65,7 +65,7 @@ private struct TaskPenaltyForm: View {
                     .foregroundStyle(MahamColor.error)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            MahamButton(localizer(.submit), isLoading: model.isSubmitting) {
+            MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }

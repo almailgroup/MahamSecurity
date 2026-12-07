@@ -2,7 +2,8 @@ import MahamFeatures
 import SafariServices
 import SwiftUI
 
-/// The filter button of a list's toolbar, marked with a dot while a filter is applied.
+/// "Filter" in a list's toolbar: the symbol and the word. A filled symbol marks a list
+/// that is filtered, so the state does not rest on colour alone.
 struct ListFilterButton: View {
     let isApplied: Bool
     let action: () -> Void
@@ -10,19 +11,12 @@ struct ListFilterButton: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "line.3.horizontal.decrease")
-                .overlay(alignment: .topTrailing) {
-                    if isApplied {
-                        Circle()
-                            .fill(MahamColor.error)
-                            .frame(width: 8, height: 8)
-                            .offset(x: 4, y: -4)
-                    }
-                }
-        }
-        .accessibilityLabel(localizer(.filter))
-        .accessibilityAddTraits(isApplied ? .isSelected : [])
+        MahamToolbarButton(
+            localizer(.filter),
+            systemImage: isApplied ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle",
+            isSelected: isApplied,
+            action: action
+        )
     }
 }
 
@@ -39,7 +33,7 @@ struct LabeledField<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
             Text(label)
-                .font(MahamFont.label)
+                .font(MahamFont.fieldLabel)
                 .foregroundStyle(MahamColor.textSecondary)
             content
         }
@@ -60,48 +54,29 @@ struct OptionalDateField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        HStack(spacing: MahamSpacing.small) {
-            if let date {
-                DatePicker(title, selection: selection(from: date), in: range, displayedComponents: .date)
-                    .labelsHidden()
-                    .environment(\.timeZone, clock.timeZone)
-                    .environment(\.calendar, clock.calendar)
-                Spacer(minLength: 0)
-                clearButton
-            } else {
-                Button {
-                    onChange(suggested)
-                } label: {
-                    Label(localizer(.selectDate), systemImage: "calendar")
-                        .font(MahamFont.body)
-                        .foregroundStyle(MahamColor.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        if let date {
+            HStack(spacing: MahamSpacing.small) {
+                MahamDatePickerField(title, date: date, in: range, timeZone: clock.timeZone) { (chosen: Date) in
+                    onChange(chosen)
                 }
-                .buttonStyle(.plain)
+                clearButton
             }
+        } else {
+            Button {
+                onChange(suggested)
+            } label: {
+                FieldValueLabel(text: nil, placeholder: localizer(.selectDate), systemImage: "calendar")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue(localizer(.selectDate))
         }
-        .padding(.horizontal, MahamSpacing.normal)
-        .frame(minHeight: MahamSize.control)
-        .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
     }
 
     private var clearButton: some View {
-        Button {
+        MahamIconButton(localizer(.clear) + " " + title, systemImage: "xmark.circle.fill", style: .plain) {
             onChange(nil)
-        } label: {
-            Image(systemName: "xmark.circle.fill")
-                .foregroundStyle(MahamColor.textSecondary)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: localizer(.clear) + " " + title))
-    }
-
-    private func selection(from date: Date) -> Binding<Date> {
-        Binding(
-            get: { date },
-            set: { (chosen: Date) in onChange(chosen) }
-        )
     }
 }
 
@@ -176,12 +151,12 @@ struct DateRangeFilterSheet: View {
     }
 
     private var actions: some View {
-        VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.apply)) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            MahamButton(localizer(.apply), systemImage: "checkmark") {
                 onApply(draft)
             }
             if draft.canClear {
-                MahamButton(localizer(.clear), kind: .secondary, action: onClear)
+                MahamButton(localizer(.clear), systemImage: "xmark", kind: .secondary, action: onClear)
             }
         }
         .padding(.top, MahamSpacing.small)

@@ -66,9 +66,9 @@ private struct EmployeeTypesContent: View {
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.createEmployeeType)) {
+                        BottomActionButton(title: localizer(.createEmployeeType), systemImage: "plus") {
                             form = EmployeeTypeFormRequest(type: nil)
                         }
                     }
@@ -105,7 +105,7 @@ private struct EmployeeTypesContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noEmployeeTypeYet),
-            emptyMessage: model.canAdd ? localizer(.addEmployeeTypeUsingTheBottomRightButton) : nil,
+            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
             emptySystemImage: "person.text.rectangle"
         ) { (type: EmployeeType) in
             EmployeeTypeCardView(
@@ -250,7 +250,7 @@ private struct EmployeeTypeForm: View {
             )
             .submitLabel(.done)
             .onSubmit(save)
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving, action: save)
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving, action: save)
                 .disabled(!model.canSave)
                 .padding(.top, MahamSpacing.small)
         }

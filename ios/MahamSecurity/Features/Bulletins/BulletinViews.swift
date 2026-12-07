@@ -130,8 +130,8 @@ struct BulletinFactsBox: View {
     }
 }
 
-/// Switch on or off, edit and delete, in a row; in a column when the text is too large
-/// for a row.
+/// Switch on or off, edit and delete: buttons with their words, the destructive ones
+/// apart below the safe ones.
 private struct BulletinActionRow: View {
     let isActive: Bool
     let actions: BulletinCardActions
@@ -139,45 +139,28 @@ private struct BulletinActionRow: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                buttons
-            }
-            VStack(spacing: 0) {
-                buttons
-            }
-        }
+        MahamCardActions(items: items)
+            .padding(MahamSpacing.normal)
     }
 
-    @ViewBuilder
-    private var buttons: some View {
+    private var items: [MahamActionItem] {
+        var items: [MahamActionItem] = []
         if actions.showsStatus {
-            actionButton(
-                localizer(isActive ? .inactive : .active),
+            items.append(MahamActionItem(
+                id: "status",
+                title: localizer(isActive ? .inactive : .active),
                 systemImage: isActive ? "pause.circle" : "checkmark.circle",
-                color: isActive ? MahamColor.error : MahamColor.success,
-                action: actions.onToggleStatus
-            )
+                isDestructive: isActive,
+                perform: actions.onToggleStatus
+            ))
         }
         if actions.showsEdit {
-            actionButton(localizer(.edit), systemImage: "pencil", color: MahamColor.brand, action: actions.onEdit)
+            items.append(MahamActionItem(id: "edit", title: localizer(.edit), systemImage: "pencil", perform: actions.onEdit))
         }
         if actions.showsDelete {
-            actionButton(localizer(.delete), systemImage: "trash", color: MahamColor.error, action: actions.onDelete)
+            items.append(MahamActionItem(id: "delete", title: localizer(.delete), systemImage: "trash", isDestructive: true, perform: actions.onDelete))
         }
-    }
-
-    private func actionButton(_ title: String, systemImage: String, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(MahamFont.label)
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: MahamSize.minimumTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        return items
     }
 }
 
@@ -220,12 +203,9 @@ struct BulletinDetailsSheet: View {
                 .font(MahamFont.bodyStrong)
                 .foregroundStyle(MahamColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Picker(localizer(.contentByLanguage), selection: $language) {
-                ForEach(BulletinDetails.languages) { (option: AppLanguage) in
-                    Text(option.tabLabel).tag(option)
-                }
+            MahamSegmentedPicker(localizer(.contentByLanguage), selection: $language, options: BulletinDetails.languages) { (option: AppLanguage) in
+                option.tabLabel
             }
-            .pickerStyle(.segmented)
             BulletinSheetSection(title: localizer(.title)) {
                 Text(content.title)
                     .font(MahamFont.body.weight(.medium))
@@ -313,39 +293,31 @@ struct BulletinFilterSheet: View {
 
     private var audiencePicker: some View {
         LabeledField(localizer(.visibleTo)) {
-            Picker(localizer(.selectVisibleTo), selection: $filters.audience) {
-                Text(localizer(.all)).tag(PolicyAudience?.none)
-                ForEach(PolicyAudience.formOrder) { (audience: PolicyAudience) in
-                    Text(localizer(audience.title)).tag(PolicyAudience?.some(audience))
-                }
+            MahamMenuPicker(
+                localizer(.selectVisibleTo),
+                selection: $filters.audience,
+                options: [PolicyAudience?.none] + PolicyAudience.formOrder.map { (audience: PolicyAudience) -> PolicyAudience? in audience }
+            ) { (choice: PolicyAudience?) in
+                choice.map { (audience: PolicyAudience) -> String in localizer(audience.title) } ?? localizer(.all)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
     private var statusPicker: some View {
         LabeledField(localizer(.status)) {
-            Picker(localizer(.selectStatus), selection: $filters.status) {
-                Text(localizer(.all)).tag(Int?.none)
-                ForEach(BulletinFilters.statuses, id: \.self) { (status: Int) in
-                    Text(localizer(BulletinFilters.title(ofStatus: status))).tag(Int?.some(status))
-                }
+            MahamMenuPicker(
+                localizer(.selectStatus),
+                selection: $filters.status,
+                options: [Int?.none] + BulletinFilters.statuses.map { (status: Int) -> Int? in status }
+            ) { (choice: Int?) in
+                choice.map { (status: Int) -> String in localizer(BulletinFilters.title(ofStatus: status)) } ?? localizer(.all)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
     private var actions: some View {
         VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.apply)) {
+            MahamButton(localizer(.apply), systemImage: "checkmark") {
                 onApply(filters)
             }
             if canClear {

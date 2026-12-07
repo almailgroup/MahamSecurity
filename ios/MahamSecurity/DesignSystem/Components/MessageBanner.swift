@@ -72,7 +72,7 @@ private struct MessageBannerView: View {
                 Spacer(minLength: 0)
             }
             .padding(MahamSpacing.normal)
-            .frame(maxWidth: MahamSize.readableWidth, alignment: .leading)
+            .frame(maxWidth: MahamSize.readableWidth, minHeight: MahamSize.minimumTapTarget, alignment: .leading)
             .background(MahamColor.surface, in: RoundedRectangle.mahamRounded(MahamRadius.normal))
             .overlay {
                 RoundedRectangle.mahamRounded(MahamRadius.normal)

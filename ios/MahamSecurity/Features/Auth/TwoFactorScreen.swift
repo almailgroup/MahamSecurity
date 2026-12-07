@@ -25,7 +25,7 @@ struct TwoFactorScreen: View {
             )
             .keyboardType(.asciiCapableNumberPad)
             .textContentType(.oneTimeCode)
-            MahamButton(localizer(.verify)) {
+            MahamButton(localizer(.verify), systemImage: "checkmark.shield", size: .key) {
                 submit()
             }
             .disabled(!model.canSubmit)

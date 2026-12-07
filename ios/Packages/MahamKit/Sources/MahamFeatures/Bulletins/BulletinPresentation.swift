@@ -27,12 +27,10 @@ public extension BulletinKind {
         }
     }
 
-    /// Under the empty title of the company's list.
+    /// Under the empty title of the company's list: the add button is at the bottom of the
+    /// screen, not in the corner the shared hints of each kind name.
     var emptyMessage: LKey {
-        switch self {
-        case .news: return .addNewsText
-        case .announcement: return .addAnnouncementText
-        }
+        .addWithBottomButton
     }
 
     /// The title of the sheet that shows one item in full.

@@ -132,7 +132,7 @@ public final class NoteListModel {
     public var emptyMessage: LKey {
         let ownTab = (session.accountType == .company && selectedTab == .company)
             || (session.accountType == .siteSupervisor && selectedTab == .siteSupervisor)
-        return ownTab ? .tapPlusToCreateNote : .noComplaintListFoundDesc
+        return ownTab ? .addWithBottomButton : .noComplaintListFoundDesc
     }
 
     public nonisolated static func title(of tab: AccountType) -> LKey {

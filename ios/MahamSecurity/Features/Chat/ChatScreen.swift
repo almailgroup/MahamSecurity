@@ -76,6 +76,9 @@ private struct ChatFlowView: View {
         switch model.pane {
         case .inbox:
             ChatInboxView(model: model)
+                .safeAreaInset(edge: .bottom) {
+                    ChatNewActions(model: model)
+                }
         case .contacts:
             ChatContactsView(model: model)
         case .thread:
@@ -130,12 +133,9 @@ private struct ChatToolbar: ToolbarContent {
     var body: some ToolbarContent {
         if model.pane != .inbox {
             ToolbarItem(placement: .topBarLeading) {
-                Button {
+                MahamToolbarButton(localizer(.goBack), systemImage: "chevron.backward") {
                     model.back()
-                } label: {
-                    Image(systemName: "chevron.backward")
                 }
-                .accessibilityLabel(localizer(.goBack))
             }
         }
         if model.pane == .thread {
@@ -146,44 +146,40 @@ private struct ChatToolbar: ToolbarContent {
                 ChatConversationMenu(model: model, onConfirm: onConfirm, onProfile: onProfile)
             }
         }
-        if model.pane == .inbox {
-            ToolbarItem(placement: .topBarTrailing) {
-                ChatNewMenu(model: model)
-            }
-        }
     }
 }
 
-/// "New chat", and for those who may, "Create group".
-private struct ChatNewMenu: View {
+/// "New chat", and for those who may, "Create group": full-width buttons at the bottom of
+/// the inbox, side by side while their words fit and stacked otherwise.
+private struct ChatNewActions: View {
     let model: ChatModel
 
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MahamSpacing.betweenButtons) {
+                buttons
+            }
+            VStack(spacing: MahamSpacing.betweenButtons) {
+                buttons
+            }
+        }
+        .padding(.horizontal, MahamSpacing.normal)
+        .padding(.vertical, MahamSpacing.small)
+        .frame(maxWidth: MahamSize.readableWidth)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        MahamButton(localizer(.chatNew), systemImage: "square.and.pencil") {
+            model.openNewChat()
+        }
         if model.canCreateGroup {
-            Menu {
-                Button {
-                    model.openNewChat()
-                } label: {
-                    Label(localizer(.chatNew), systemImage: "bubble.left")
-                }
-                Button {
-                    model.openCreateGroup()
-                } label: {
-                    Label(localizer(.chatCreateGroup), systemImage: "person.3")
-                }
-            } label: {
-                Image(systemName: "plus")
+            MahamButton(localizer(.chatCreateGroup), systemImage: "person.3", kind: .secondary) {
+                model.openCreateGroup()
             }
-            .accessibilityLabel(localizer(.chatNew))
-        } else {
-            Button {
-                model.openNewChat()
-            } label: {
-                Image(systemName: "plus")
-            }
-            .accessibilityLabel(localizer(.chatNew))
         }
     }
 }
@@ -237,7 +233,7 @@ private struct ChatConversationMenu: View {
                 directItems
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            MahamToolbarLabel(title: localizer(.moreActions), systemImage: "ellipsis.circle")
         }
         .accessibilityLabel(localizer(.moreActions))
     }

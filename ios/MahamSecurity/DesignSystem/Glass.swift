@@ -94,18 +94,40 @@ struct MahamGlassGroup<Content: View>: View {
 
 // MARK: - Buttons
 
+/// How the two button styles below reach the heights of the owner's rule (56 points for a
+/// button, 64 for a key action).
+///
+/// Both styles keep the system's own drawing: Liquid Glass on iOS 26, the bordered styles
+/// on iOS 17 and 18, at the large control size. The system pads the label above and below,
+/// by about 14 points on iOS 17 and 18 and about 15 on iOS 26 (the CI screenshots show a
+/// 57.7 point glass button around a 28 point label). A label made `height - 2 * 12` tall
+/// therefore gives a button of at least `height` on every version, a few points taller
+/// where the system pads more.
+enum MahamButtonMetrics {
+    /// The least padding the large system styles put above and below a label.
+    static let styleVerticalPadding: CGFloat = 12
+}
+
 extension View {
     /// The style of the one main action on a screen: prominent glass on iOS 26, a filled
-    /// capsule before. Apply it to a `Button`; `MahamButton` does this for you and also
-    /// colours the label, which should be `MahamColor.onBrand` on the brand tint.
+    /// capsule before. Apply it to a `Button` whose label has `mahamButtonLabelHeight(_:)`;
+    /// `MahamButton` does both for you and also colours the label, which should be
+    /// `MahamColor.onBrand` on the brand tint and `MahamColor.onError` on the error tint.
     func mahamPrimaryButtonStyle(tint: Color = MahamColor.brand) -> some View {
         modifier(MahamPrimaryButtonStyleModifier(tint: tint))
     }
 
     /// The style of every other action: clear glass on iOS 26, a soft tinted capsule
-    /// before.
+    /// before. Give the label `mahamButtonLabelHeight(_:)` as for the primary style.
     func mahamSecondaryButtonStyle() -> some View {
         modifier(MahamSecondaryButtonStyleModifier())
+    }
+
+    /// Makes the button whose label this is at least `height` tall under
+    /// `mahamPrimaryButtonStyle` or `mahamSecondaryButtonStyle`. Apply it to the label inside
+    /// the `Button`, after the label's own content.
+    func mahamButtonLabelHeight(_ height: CGFloat) -> some View {
+        frame(minHeight: max(height - 2 * MahamButtonMetrics.styleVerticalPadding, 0))
     }
 }
 

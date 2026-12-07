@@ -27,12 +27,9 @@ struct CredentialChangeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    MahamToolbarButton(localizer(.close), systemImage: "xmark") {
                         dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
                     }
-                    .accessibilityLabel(localizer(.close))
                 }
             }
         }
@@ -47,17 +44,15 @@ struct CredentialChangeSheet: View {
                 model.refreshCountdown()
             }
         }
-        .alert(
+        .mahamDialog(
             localizer(.success),
             isPresented: isVerified,
-            actions: {
-                Button(localizer(.continueLabel)) {
+            message: localizer(.otpVerifiedSuccessfully),
+            actions: [
+                MahamDialogAction(localizer(.continueLabel)) {
                     onFinished()
                 }
-            },
-            message: {
-                Text(localizer(.otpVerifiedSuccessfully))
-            }
+            ]
         )
     }
 
@@ -109,7 +104,7 @@ private struct CredentialCodeView: View {
             }
             OneTimeCodeField(code: $typed, length: InputLimits.oneTimeCodeLength, label: localizer(.otpVerificationScreenTitle))
                 .frame(maxWidth: .infinity)
-            MahamButton(localizer(.verify), isLoading: model.isBusy) {
+            MahamButton(localizer(.verify), systemImage: "checkmark.shield", size: .key, isLoading: model.isBusy) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.verify()
@@ -178,7 +173,7 @@ private struct NewCredentialStep: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             field
-            MahamButton(localizer(.continueButtonLabel), isLoading: model.isBusy) {
+            MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key, isLoading: model.isBusy) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.submitNew()

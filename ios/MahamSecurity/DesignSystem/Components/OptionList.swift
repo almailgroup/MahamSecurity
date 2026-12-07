@@ -8,7 +8,8 @@ struct OptionChoice: Identifiable, Hashable {
 }
 
 /// A searchable list to choose one option from, pushed by a `NavigationLink`. It goes back
-/// when a choice is made. With `allowsClearing` a chosen option can be taken back.
+/// when a choice is made. Every row is at least 64 points tall and tappable across its
+/// width. With `allowsClearing` a chosen option can be taken back with a "Clear" button.
 struct OptionListScreen: View {
     let title: String
     let options: [OptionChoice]
@@ -25,12 +26,10 @@ struct OptionListScreen: View {
     var body: some View {
         List {
             if allowsClearing && selectedID != nil {
-                Button {
+                MahamButton(localizer(.clear), systemImage: "xmark.circle", kind: .secondary) {
                     choose(nil)
-                } label: {
-                    Label(localizer(.clear), systemImage: "xmark.circle")
-                        .foregroundStyle(MahamColor.textSecondary)
                 }
+                .listRowSeparator(.hidden)
             }
             ForEach(results) { (option: OptionChoice) in
                 Button {
@@ -79,7 +78,7 @@ struct OptionListScreen: View {
                 .opacity(option.id == selectedID ? 1 : 0)
                 .accessibilityHidden(true)
         }
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 

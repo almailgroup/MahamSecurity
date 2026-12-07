@@ -42,12 +42,9 @@ struct PolicyDetailsSheet: View {
                 .font(MahamFont.bodyStrong)
                 .foregroundStyle(MahamColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Picker(localizer(.contentByLanguage), selection: $language) {
-                ForEach(PolicyDetails.languages) { (option: AppLanguage) in
-                    Text(option.tabLabel).tag(option)
-                }
+            MahamSegmentedPicker(localizer(.contentByLanguage), selection: $language, options: PolicyDetails.languages) { (option: AppLanguage) in
+                option.tabLabel
             }
-            .pickerStyle(.segmented)
             PolicySheetSection(title: localizer(.title)) {
                 Text(content.title)
                     .font(MahamFont.body.weight(.medium))

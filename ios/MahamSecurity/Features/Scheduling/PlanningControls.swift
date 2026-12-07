@@ -2,106 +2,12 @@ import MahamCore
 import MahamFeatures
 import SwiftUI
 
-// The controls the shift, instruction, schedule and availability screens share: large
-// buttons with words, as the owner asks for people who rarely use a smartphone.
+// The controls the shift, instruction, schedule and availability screens share. The
+// buttons they use (`BottomActionButton`, `ListFilterButton`) live in the design system.
 
 /// A label with the mark of a field that must be filled in.
 func planningRequired(_ text: String) -> String {
     text + " *"
-}
-
-/// "Filter" in a toolbar, with its word next to the symbol. A filled symbol marks a list
-/// that is filtered, so the state does not rest on colour alone.
-struct LabeledFilterButton: View {
-    let isApplied: Bool
-    let action: () -> Void
-
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        Button(action: action) {
-            Label(
-                localizer(.filter),
-                systemImage: isApplied ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
-            )
-            .labelStyle(.titleAndIcon)
-        }
-        .accessibilityLabel(localizer(.filter))
-        .accessibilityAddTraits(isApplied ? .isSelected : [])
-    }
-}
-
-/// The main action of a screen, full width at its bottom, with a symbol and its word.
-struct BottomActionButton: View {
-    let title: String
-    let systemImage: String
-    var isLoading: Bool = false
-    var isEnabled: Bool = true
-    let action: () -> Void
-
-    var body: some View {
-        MahamButton(title, systemImage: systemImage, isLoading: isLoading, action: action)
-            .disabled(!isEnabled)
-            .padding(.horizontal, MahamSpacing.normal)
-            .padding(.vertical, MahamSpacing.small)
-            .frame(maxWidth: MahamSize.readableWidth)
-            .frame(maxWidth: .infinity)
-    }
-}
-
-/// One action of a card.
-struct PlanningActionItem: Identifiable {
-    let id: String
-    let title: String
-    let systemImage: String
-    var isDestructive: Bool = false
-    let perform: () -> Void
-}
-
-/// The actions of a card as buttons: the safe ones first, the destructive ones apart below
-/// them in the error colour. Buttons sit side by side while their words fit on one line,
-/// and stack otherwise.
-struct PlanningCardActions: View {
-    let items: [PlanningActionItem]
-
-    var body: some View {
-        let safe: [PlanningActionItem] = items.filter { (item: PlanningActionItem) in !item.isDestructive }
-        let destructive: [PlanningActionItem] = items.filter { (item: PlanningActionItem) in item.isDestructive }
-        VStack(alignment: .leading, spacing: MahamSpacing.medium) {
-            if !safe.isEmpty {
-                row(safe)
-            }
-            if !safe.isEmpty && !destructive.isEmpty {
-                MahamRowDivider()
-            }
-            if !destructive.isEmpty {
-                row(destructive)
-            }
-        }
-    }
-
-    private func row(_ items: [PlanningActionItem]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.medium) {
-                buttons(items)
-            }
-            VStack(spacing: MahamSpacing.medium) {
-                buttons(items)
-            }
-        }
-    }
-
-    private func buttons(_ items: [PlanningActionItem]) -> some View {
-        ForEach(items) { (item: PlanningActionItem) in
-            MahamButton(
-                item.title,
-                systemImage: item.systemImage,
-                kind: .secondary,
-                role: item.isDestructive ? .destructive : nil,
-                action: item.perform
-            )
-        }
-    }
 }
 
 /// A field that opens a list to choose one value from. While `blockedMessage` is set the
@@ -311,20 +217,7 @@ struct MultiChoiceListScreen: View {
     }
 
     private func row(_ option: OptionChoice) -> some View {
-        let isSelected: Bool = selection.contains(option.id)
-        return HStack(spacing: MahamSpacing.medium) {
-            Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                .font(MahamFont.heading)
-                .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                .accessibilityHidden(true)
-            Text(option.label)
-                .font(MahamFont.body)
-                .foregroundStyle(MahamColor.textPrimary)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(minHeight: MahamSize.control)
-        .contentShape(Rectangle())
+        CheckboxRowLabel(title: option.label, isChecked: selection.contains(option.id))
     }
 }
 
@@ -356,13 +249,9 @@ struct OptionalTimeField: View {
     @ViewBuilder
     private var field: some View {
         if let time, isEnabled {
-            DatePicker(label, selection: selection(from: time), displayedComponents: .hourAndMinute)
-                .labelsHidden()
-                .environment(\.timeZone, ShiftTime.pickerTimeZone)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(minHeight: MahamSize.control)
-                .padding(.horizontal, MahamSpacing.small)
-                .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
+            MahamDatePickerField(label, date: time.pickerDate, kind: .time, timeZone: ShiftTime.pickerTimeZone) { (chosen: Date) in
+                onPick(ShiftTime(pickerDate: chosen))
+            }
         } else {
             Button {
                 if let blockedMessage {
@@ -378,13 +267,6 @@ struct OptionalTimeField: View {
             .accessibilityLabel(label)
             .accessibilityValue(time?.twelveHourText ?? placeholder)
         }
-    }
-
-    private func selection(from time: ShiftTime) -> Binding<Date> {
-        Binding(
-            get: { time.pickerDate },
-            set: { (date: Date) in onPick(ShiftTime(pickerDate: date)) }
-        )
     }
 }
 

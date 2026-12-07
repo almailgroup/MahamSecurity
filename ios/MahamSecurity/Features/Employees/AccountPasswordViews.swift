@@ -17,20 +17,18 @@ private struct AccountPasswordGateModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert(
+            .mahamDialog(
                 localizer(.twoFactorAuthentication),
                 isPresented: needsTwoFactor,
-                actions: {
-                    Button(localizer(.cancel), role: .cancel) {
+                message: localizer(.employeeChangePasswordRequires2faMessage),
+                actions: [
+                    MahamDialogAction(localizer(.continueLabel)) {
+                        gate.openTwoFactorSetup()
+                    },
+                    MahamDialogAction.cancel {
                         gate.cancel()
                     }
-                    Button(localizer(.continueLabel)) {
-                        gate.openTwoFactorSetup()
-                    }
-                },
-                message: {
-                    Text(localizer(.employeeChangePasswordRequires2faMessage))
-                }
+                ]
             )
             .sheet(isPresented: asksCode) {
                 AccountPasswordCodeSheet(gate: gate)
@@ -81,7 +79,7 @@ private struct AccountPasswordCodeSheet: View {
                 MahamTextField(localizer(.enterVerificationCode), text: $typed)
                     .keyboardType(.asciiCapableNumberPad)
                     .textContentType(.oneTimeCode)
-                MahamButton(localizer(.verify), isLoading: gate.isVerifying) {
+                MahamButton(localizer(.verify), systemImage: "checkmark.shield", size: .key, isLoading: gate.isVerifying) {
                     KeyboardControl.dismiss()
                     Task {
                         await gate.verify()
@@ -143,23 +141,21 @@ private struct AccountPasswordResetForm: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             fields
-            MahamButton(localizer(.continueButtonLabel), isLoading: model.isSubmitting) {
+            MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key, isLoading: model.isSubmitting) {
                 submit()
             }
             .disabled(!model.canSubmit)
         }
         .scrollDismissesKeyboard(.interactively)
-        .alert(
+        .mahamDialog(
             localizer(.changePasswordSuccessTitle),
             isPresented: showsCompleted,
-            actions: {
-                Button(localizer(.continueButtonLabel)) {
+            message: localizer(.changePasswordSuccessDescription),
+            actions: [
+                MahamDialogAction(localizer(.continueButtonLabel)) {
                     model.acknowledgeCompleted()
                 }
-            },
-            message: {
-                Text(localizer(.changePasswordSuccessDescription))
-            }
+            ]
         )
     }
 

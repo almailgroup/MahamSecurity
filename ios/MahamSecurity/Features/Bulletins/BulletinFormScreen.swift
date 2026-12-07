@@ -83,7 +83,7 @@ private struct BulletinForm: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.save()
@@ -125,16 +125,9 @@ private struct BulletinAudienceField: View {
 
     var body: some View {
         LabeledField(localizer(.sendTo) + " *") {
-            Picker(localizer(.sendTo), selection: audience) {
-                ForEach(BulletinFormModel.audiences) { (option: PolicyAudience) in
-                    Text(localizer(option.title)).tag(option)
-                }
+            MahamMenuPicker(localizer(.sendTo), selection: audience, options: BulletinFormModel.audiences) { (option: PolicyAudience) in
+                localizer(option.title)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
@@ -239,12 +232,9 @@ private struct BulletinContentFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.medium) {
             header
-            Picker(localizer(.contentByLanguage), selection: language) {
-                ForEach(BulletinFormModel.languages) { (option: AppLanguage) in
-                    Text(tabTitle(option)).tag(option)
-                }
+            MahamSegmentedPicker(localizer(.contentByLanguage), selection: language, options: BulletinFormModel.languages) { (option: AppLanguage) in
+                tabTitle(option)
             }
-            .pickerStyle(.segmented)
             BulletinLanguageFields(model: model, language: model.language)
                 .id(model.language)
         }

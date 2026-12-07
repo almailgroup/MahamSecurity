@@ -26,6 +26,7 @@ struct HomeAttendanceCard: View {
                     MahamButton(
                         localizer(model.attendanceActionTitle),
                         systemImage: "clock",
+                        size: .key,
                         role: model.isCheckedIn ? .destructive : nil,
                         isLoading: flow.isStarting
                     ) {
@@ -50,15 +51,9 @@ struct HomeAttendanceCard: View {
                 .foregroundStyle(MahamColor.textPrimary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if model.attendanceDetailsID != nil {
-                Button {
+                MahamButton(localizer(.attendance), systemImage: "calendar.badge.clock", kind: .text) {
                     model.openAttendanceDetails()
-                } label: {
-                    Image(systemName: "chevron.forward")
-                        .foregroundStyle(MahamColor.textSecondary)
-                        .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(localizer(.attendance))
             }
         }
     }
@@ -174,22 +169,16 @@ private struct ScheduleEntries: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.medium) {
-            HStack {
+            HStack(spacing: MahamSpacing.medium) {
                 Text(localizer(.todaySchedule))
                     .font(MahamFont.heading)
                     .foregroundStyle(MahamColor.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 if let details {
-                    Button {
+                    MahamButton(localizer(.shift), systemImage: "info.circle", kind: .text) {
                         model.openShiftDetails(details)
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .foregroundStyle(MahamColor.textSecondary)
-                            .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(localizer(.shift))
                 }
             }
             ForEach(entries) { (entry: TodaySchedule.Entry) in

@@ -220,6 +220,13 @@ struct LeaveListTab: View {
                     toolbarItems
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                if model.canAdd {
+                    BottomActionButton(title: localizer(.applyLeave), systemImage: "calendar.badge.plus", size: .key) {
+                        model.add()
+                    }
+                }
+            }
             .mahamConfirmation($confirmation)
             .overlay {
                 if model.busyLeaveID != nil {
@@ -253,14 +260,6 @@ struct LeaveListTab: View {
         }
         ListFilterButton(isApplied: model.isFilterApplied) {
             filter = LeaveFilterRequest(draft: model.makeFilterDraft())
-        }
-        if model.canAdd {
-            Button {
-                model.add()
-            } label: {
-                Image(systemName: "plus")
-            }
-            .accessibilityLabel(localizer(.applyLeave))
         }
     }
 
@@ -628,9 +627,9 @@ struct LeaveRejectSheet: View {
                     error: localizer.text(draft.reasonError),
                     isRequired: true
                 )
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.reject), role: .destructive, action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.reject), systemImage: "xmark", size: .key, role: .destructive, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }

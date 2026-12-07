@@ -518,6 +518,7 @@ struct TaskExportMenu: View {
     var body: some View {
         if isExporting {
             ProgressView()
+                .frame(minWidth: MahamSize.minimumTapTarget, minHeight: 44)
                 .accessibilityLabel(localizer(.loading))
         } else {
             Menu {
@@ -529,45 +530,77 @@ struct TaskExportMenu: View {
                     }
                 }
             } label: {
-                Image(systemName: "arrow.down.to.line")
+                MahamToolbarLabel(title: localizer(.download), systemImage: "arrow.down.to.line")
             }
             .accessibilityLabel(localizer(.download))
         }
     }
 }
 
-/// A row of actions under a card, separated by hairlines.
+/// The actions under a card: their words in tinted capsules, at least 56 points tall and
+/// 12 points apart. Up to three sit side by side while their words fit on one line; more,
+/// or longer words, stack.
 struct TaskActionBar: View {
     let actions: [TaskActionItem]
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize || actions.count > 3 {
-            VStack(spacing: MahamSpacing.xSmall) {
-                ForEach(actions) { (action: TaskActionItem) in
-                    button(action)
-                }
-            }
+        if actions.count > 3 {
+            column
         } else {
-            HStack(spacing: MahamSpacing.xSmall) {
-                ForEach(actions) { (action: TaskActionItem) in
-                    button(action)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MahamSpacing.betweenButtons) {
+                    buttons
                 }
+                column
             }
         }
     }
 
-    private func button(_ action: TaskActionItem) -> some View {
+    private var column: some View {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            buttons
+        }
+    }
+
+    private var buttons: some View {
+        ForEach(actions) { (action: TaskActionItem) in
+            TaskActionButton(action: action)
+        }
+    }
+}
+
+/// One action of `TaskActionBar`. The capsule carries the action's colour; the words keep a
+/// text colour that reads on it in both appearances.
+private struct TaskActionButton: View {
+    let action: TaskActionItem
+
+    var body: some View {
         Button(action: action.perform) {
             Text(action.title)
-                .font(MahamFont.label)
-                .foregroundStyle(action.tint.color)
+                .font(MahamFont.button)
+                .dynamicTypeSize(DynamicTypeSize.large...)
+                .foregroundStyle(textColor)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: MahamSize.minimumTapTarget)
-                .background(action.tint.color.opacity(0.1), in: RoundedRectangle.mahamRounded(MahamRadius.small))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, MahamSpacing.normal)
+                .padding(.vertical, MahamSpacing.small)
+                .frame(maxWidth: .infinity, minHeight: MahamSize.control)
+                .background(action.tint.color.opacity(0.14), in: Capsule())
+                .overlay {
+                    Capsule()
+                        .strokeBorder(action.tint.color.opacity(0.5), lineWidth: 1)
+                }
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MahamPressedOpacityButtonStyle())
+    }
+
+    private var textColor: Color {
+        switch action.tint {
+        case .brand: return MahamColor.brandText
+        case .danger: return MahamColor.errorText
+        case .muted, .hex: return MahamColor.textPrimary
+        }
     }
 }
 

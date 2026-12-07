@@ -80,7 +80,7 @@ private struct IncidentResponseForm: View {
                 if let failure = localizer.text(model.failure) {
                     FieldErrorText(text: failure)
                 }
-                MahamButton(localizer(model.submitTitle), isLoading: model.isSaving) {
+                MahamButton(localizer(model.submitTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                     Task {
                         await model.submit()
                     }
@@ -225,8 +225,8 @@ private struct IncidentAssignForm: View {
     }
 
     private var actions: some View {
-        VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.assign), isLoading: model.isSubmitting) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            MahamButton(localizer(.assign), systemImage: "person.badge.plus", isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }

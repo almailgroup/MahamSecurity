@@ -71,9 +71,9 @@ private struct IncidentReportListContent: View {
                         IncidentReportListToolbar(model: model, onFilter: openFilter)
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.addIncidentReport)) {
+                        BottomActionButton(title: localizer(.addIncidentReport), systemImage: "plus", size: .key) {
                             model.add()
                         }
                     }

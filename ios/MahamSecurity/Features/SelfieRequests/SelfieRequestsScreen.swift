@@ -119,12 +119,9 @@ private struct SelfieRequestList: View {
     @ViewBuilder
     private var toolbarItems: some View {
         if model.canSend {
-            Button {
+            MahamToolbarButton(localizer(.selfieReminderSend), systemImage: "camera.badge.ellipsis") {
                 showsSend = true
-            } label: {
-                Image(systemName: "camera.badge.ellipsis")
             }
-            .accessibilityLabel(localizer(.selfieReminderSend))
         }
         if model.canExport {
             TaskExportMenu(isExporting: model.isExporting) { (format: AttendanceExportFormat) in

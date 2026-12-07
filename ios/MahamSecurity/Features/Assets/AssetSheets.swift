@@ -93,7 +93,7 @@ private struct AssetForm: View {
                 onRemovePicked: { (id: PickedFile.ID) in model.removeNewPhoto(id: id) },
                 onAdd: askForPhotos
             )
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
@@ -116,16 +116,13 @@ private struct AssetForm: View {
 
     private var conditionField: some View {
         LabeledField(localizer(.assetCondition) + " *") {
-            Picker(localizer(.assetCondition), selection: condition) {
-                ForEach(AssetCondition.allCases, id: \.self) { (option: AssetCondition) in
-                    Text(localizer(option.title)).tag(option)
-                }
+            MahamMenuPicker(
+                localizer(.assetCondition),
+                selection: condition,
+                options: AssetCondition.allCases
+            ) { (option: AssetCondition) in
+                localizer(option.title)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
@@ -268,13 +265,13 @@ private struct AssetAssignForm: View {
                 prompt: localizer(.assetNotes),
                 error: localizer.text(model.notesError)
             )
-            VStack(spacing: MahamSpacing.small) {
-                MahamButton(localizer(model.submitTitle), isLoading: model.isSubmitting) {
+            VStack(spacing: MahamSpacing.betweenButtons) {
+                MahamButton(localizer(model.submitTitle), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                     Task {
                         await model.submit()
                     }
                 }
-                MahamButton(localizer(.cancel), kind: .secondary) {
+                MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                     dismiss()
                 }
                 .disabled(model.isSubmitting)
@@ -294,12 +291,13 @@ private struct AssetAssignForm: View {
 
     private var targetField: some View {
         LabeledField(localizer(.assetAssignmentLevel)) {
-            Picker(localizer(.assetAssignmentLevel), selection: target) {
-                ForEach(AssetAssignTarget.allCases, id: \.self) { (option: AssetAssignTarget) in
-                    Text(localizer(option.title)).tag(option)
-                }
+            MahamSegmentedPicker(
+                localizer(.assetAssignmentLevel),
+                selection: target,
+                options: AssetAssignTarget.allCases
+            ) { (option: AssetAssignTarget) in
+                localizer(option.title)
             }
-            .pickerStyle(.segmented)
         }
     }
 
@@ -500,7 +498,7 @@ private struct AssetPicksScreen: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 }
@@ -552,14 +550,14 @@ private struct AssetHandoverForm: View {
                 prompt: localizer(.assetNotes),
                 error: localizer.text(model.notesError)
             )
-            VStack(spacing: MahamSpacing.small) {
-                MahamButton(localizer(.reassignAsset), isLoading: model.isSubmitting) {
+            VStack(spacing: MahamSpacing.betweenButtons) {
+                MahamButton(localizer(.reassignAsset), systemImage: "arrow.left.arrow.right", size: .key, isLoading: model.isSubmitting) {
                     Task {
                         await model.submit()
                     }
                 }
                 .disabled(!model.canSubmit)
-                MahamButton(localizer(.cancel), kind: .secondary) {
+                MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                     dismiss()
                 }
                 .disabled(model.isSubmitting)
@@ -677,13 +675,13 @@ private struct AssetReturnForm: View {
                 prompt: localizer(.assetNotes),
                 error: localizer.text(model.notesError)
             )
-            VStack(spacing: MahamSpacing.small) {
-                MahamButton(localizer(.returnAsset), isLoading: model.isSubmitting) {
+            VStack(spacing: MahamSpacing.betweenButtons) {
+                MahamButton(localizer(.returnAsset), systemImage: "arrow.uturn.backward", size: .key, isLoading: model.isSubmitting) {
                     Task {
                         await model.submit()
                     }
                 }
-                MahamButton(localizer(.cancel), kind: .secondary) {
+                MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                     dismiss()
                 }
                 .disabled(model.isSubmitting)

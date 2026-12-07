@@ -61,8 +61,8 @@ private struct EmployeeAttendanceContent: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if model.canView {
-                        AttendanceExportMenu(isExporting: model.isExporting, onExport: export)
-                        AttendanceFilterButton(isApplied: model.isFilterApplied, action: openFilter)
+                        TaskExportMenu(isExporting: model.isExporting, onExport: export)
+                        ListFilterButton(isApplied: model.isFilterApplied, action: openFilter)
                     }
                 }
             }
@@ -103,11 +103,13 @@ private struct EmployeeAttendanceContent: View {
     }
 
     private var workforcePicker: some View {
-        Picker(localizer(.attendance), selection: workforce) {
-            Text(localizer(.employees)).tag(Workforce.employees)
-            Text(localizer(.siteSupervisors)).tag(Workforce.siteSupervisors)
+        MahamSegmentedPicker(
+            localizer(.attendance),
+            selection: workforce,
+            options: [Workforce.employees, Workforce.siteSupervisors]
+        ) { (option: Workforce) in
+            localizer(option == Workforce.employees ? LKey.employees : LKey.siteSupervisors)
         }
-        .pickerStyle(.segmented)
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)
     }
@@ -176,59 +178,6 @@ private struct EmployeeAttendanceContent: View {
         Task {
             await model.export(format)
         }
-    }
-}
-
-/// The download button with its two formats. While a file is being fetched it shows a
-/// spinner and takes no taps.
-private struct AttendanceExportMenu: View {
-    let isExporting: Bool
-    let onExport: (AttendanceExportFormat) -> Void
-
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        if isExporting {
-            ProgressView()
-                .accessibilityLabel(localizer(.loading))
-        } else {
-            Menu {
-                ForEach(AttendanceExportFormat.allCases, id: \.self) { (format: AttendanceExportFormat) in
-                    Button {
-                        onExport(format)
-                    } label: {
-                        Label(format.title, systemImage: format == .excel ? "tablecells" : "doc.richtext")
-                    }
-                }
-            } label: {
-                Image(systemName: "arrow.down.to.line")
-            }
-            .accessibilityLabel(localizer(.download))
-        }
-    }
-}
-
-/// The filter button, marked with a dot while a filter is applied.
-private struct AttendanceFilterButton: View {
-    let isApplied: Bool
-    let action: () -> Void
-
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "line.3.horizontal.decrease")
-                .overlay(alignment: .topTrailing) {
-                    if isApplied {
-                        Circle()
-                            .fill(MahamColor.error)
-                            .frame(width: 8, height: 8)
-                            .offset(x: 4, y: -4)
-                    }
-                }
-        }
-        .accessibilityLabel(localizer(.filter))
-        .accessibilityAddTraits(isApplied ? .isSelected : [])
     }
 }
 

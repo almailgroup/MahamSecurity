@@ -2,7 +2,8 @@ import MahamFeatures
 import SwiftUI
 
 /// Draws a `PagedList`: the first load, the error state with retry, the empty state, the
-/// rows, pull to refresh, and more rows as the end comes into view.
+/// rows, pull to refresh, and more rows as the end comes into view. Rows are 12 points
+/// apart; a row that opens something wraps its whole card in the button, as below.
 ///
 /// ```swift
 /// PaginatedListView(model.employees, emptyTitle: localizer(.noEmployeesFound)) { employee in
@@ -98,12 +99,12 @@ struct PaginatedListView<Item: Identifiable & Sendable, Row: View>: View where I
                 .padding(MahamSpacing.normal)
                 .accessibilityLabel(localizer(.loading))
         } else if let failure = list.loadMoreFailure {
-            VStack(spacing: MahamSpacing.xSmall) {
+            VStack(spacing: MahamSpacing.small) {
                 Text(localizer(failure))
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.textSecondary)
                     .multilineTextAlignment(.center)
-                MahamButton(localizer(.retry), kind: .text) {
+                MahamButton(localizer(.retry), systemImage: "arrow.clockwise", kind: .secondary) {
                     Task { await list.loadMore() }
                 }
             }

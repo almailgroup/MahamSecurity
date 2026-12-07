@@ -61,20 +61,15 @@ private struct ChatLocationContent: View {
                     .foregroundStyle(MahamColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button {
-                onSend(location)
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(localizer(.chatSendCurrentLocation))
-                        .font(MahamFont.button)
-                    if let accuracy = localizer.text(model.accuracyText) {
-                        Text(accuracy)
-                            .font(MahamFont.caption)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if let accuracy = localizer.text(model.accuracyText) {
+                Text(accuracy)
+                    .font(MahamFont.caption)
+                    .foregroundStyle(MahamColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .mahamPrimaryButtonStyle()
+            MahamButton(localizer(.chatSendCurrentLocation), systemImage: "location.fill", size: .key) {
+                onSend(location)
+            }
         }
     }
 }

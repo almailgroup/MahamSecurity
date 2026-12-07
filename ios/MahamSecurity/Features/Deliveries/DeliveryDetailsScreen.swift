@@ -145,7 +145,7 @@ private struct DeliveryActionsBar: View {
     var body: some View {
         VStack(spacing: MahamSpacing.small) {
             if model.canAccept {
-                MahamButton(localizer(.deliveryAccept)) {
+                MahamButton(localizer(.deliveryAccept), systemImage: "checkmark", size: .key) {
                     onOpen(.accept)
                 }
             }
@@ -155,7 +155,7 @@ private struct DeliveryActionsBar: View {
                 }
             }
             if model.canReceive {
-                MahamButton(localizer(.deliveryMarkReceived)) {
+                MahamButton(localizer(.deliveryMarkReceived), systemImage: "checkmark", size: .key) {
                     onOpen(.receive)
                 }
             }

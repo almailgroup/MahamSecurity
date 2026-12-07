@@ -29,12 +29,9 @@ struct SiteLocationPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    MahamToolbarButton(localizer(.close), systemImage: "xmark") {
                         dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
                     }
-                    .accessibilityLabel(localizer(.close))
                 }
             }
         }
@@ -153,7 +150,7 @@ private struct SiteLocationPickerContent: View {
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textSecondary)
             }
-            MahamButton(localizer(.addMoreLocationDetails)) {
+            MahamButton(localizer(.addMoreLocationDetails), systemImage: "plus") {
                 isSearchFocused = false
                 showsDetails = true
             }
@@ -317,7 +314,7 @@ private struct SiteLocationDetailsSheet: View {
                     maxLength: SiteLocationPickerModel.detailsLimit
                 )
                 .submitLabel(.done)
-                MahamButton(localizer(.save)) {
+                MahamButton(localizer(.save), systemImage: "checkmark", size: .key) {
                     guard let choice: SiteLocationChoice = model.choice else { return }
                     // Closing the map closes this sheet with it.
                     onSave(choice)

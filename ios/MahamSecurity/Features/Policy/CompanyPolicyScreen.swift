@@ -89,15 +89,14 @@ private struct CompanyPolicyContent: View {
                     await model.search(searchText)
                 }
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .topBarTrailing) {
                         ListFilterButton(isApplied: model.isFilterApplied, action: openFilter)
-                        if model.canAdd {
-                            Button {
-                                model.add()
-                            } label: {
-                                Image(systemName: "plus")
-                            }
-                            .accessibilityLabel(localizer(.addPolicy))
+                    }
+                }
+                .safeAreaInset(edge: .bottom) {
+                    if model.canAdd {
+                        BottomActionButton(title: localizer(.addPolicy), systemImage: "plus") {
+                            model.add()
                         }
                     }
                 }
@@ -211,39 +210,31 @@ private struct PolicyFilterSheet: View {
 
     private var audiencePicker: some View {
         LabeledField(localizer(.visibleTo)) {
-            Picker(localizer(.visibleTo), selection: $filters.audience) {
-                Text(localizer(.all)).tag(PolicyAudience?.none)
-                ForEach(PolicyAudience.formOrder) { (audience: PolicyAudience) in
-                    Text(localizer(audience.title)).tag(PolicyAudience?.some(audience))
-                }
+            MahamMenuPicker(
+                localizer(.visibleTo),
+                selection: $filters.audience,
+                options: [PolicyAudience?.none] + PolicyAudience.formOrder.map { (audience: PolicyAudience) -> PolicyAudience? in audience }
+            ) { (choice: PolicyAudience?) in
+                choice.map { (audience: PolicyAudience) -> String in localizer(audience.title) } ?? localizer(.all)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
     private var statusPicker: some View {
         LabeledField(localizer(.status)) {
-            Picker(localizer(.status), selection: $filters.status) {
-                Text(localizer(.all)).tag(Int?.none)
-                ForEach(PolicyFilters.statuses, id: \.self) { (status: Int) in
-                    Text(localizer(PolicyFilters.title(ofStatus: status))).tag(Int?.some(status))
-                }
+            MahamMenuPicker(
+                localizer(.status),
+                selection: $filters.status,
+                options: [Int?.none] + PolicyFilters.statuses.map { (status: Int) -> Int? in status }
+            ) { (choice: Int?) in
+                choice.map { (status: Int) -> String in localizer(PolicyFilters.title(ofStatus: status)) } ?? localizer(.all)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
     private var actions: some View {
         VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.apply)) {
+            MahamButton(localizer(.apply), systemImage: "checkmark") {
                 onApply(filters)
             }
             if canClear {

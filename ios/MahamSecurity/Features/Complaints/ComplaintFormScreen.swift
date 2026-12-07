@@ -65,7 +65,7 @@ private struct ComplaintForm: View {
             )
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
@@ -250,7 +250,7 @@ private struct ComplaintReplyForm: View {
             )
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(.update), isLoading: model.isSaving) {
+            MahamButton(localizer(.update), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }

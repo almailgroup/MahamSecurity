@@ -78,15 +78,15 @@ struct EmployeeLeavePolicyChangeSheet: View {
     }
 
     private var buttons: some View {
-        VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.confirmPolicyChange), isLoading: model.isConfirming) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            MahamButton(localizer(.confirmPolicyChange), systemImage: "checkmark", size: .key, isLoading: model.isConfirming) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.confirm()
                 }
             }
             .disabled(!model.canConfirm)
-            MahamButton(localizer(.cancel), kind: .secondary) {
+            MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }
             .disabled(model.isConfirming)

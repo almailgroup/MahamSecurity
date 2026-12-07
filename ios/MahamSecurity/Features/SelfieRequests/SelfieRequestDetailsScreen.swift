@@ -46,7 +46,7 @@ private struct SelfieRequestDetailsContent: View {
             content
                 .safeAreaInset(edge: .bottom) {
                     if model.canRevoke {
-                        MahamButton(localizer(.approvalRevokeCurrentFinal), role: .destructive) {
+                        MahamButton(localizer(.approvalRevokeCurrentFinal), systemImage: "arrow.uturn.backward", size: .key, role: .destructive) {
                             revoke = SelfieRevokeRequest(request: model.request)
                         }
                         .padding(.horizontal, MahamSpacing.normal)

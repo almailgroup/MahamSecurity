@@ -133,7 +133,7 @@ private struct AssignedTaskDayContent: View {
         }
         .safeAreaInset(edge: .bottom) {
             if model.showsUpdateButton {
-                MahamButton(localizer(.updateTask)) {
+                MahamButton(localizer(.updateTask), systemImage: "square.and.pencil", size: .key) {
                     model.update()
                 }
                 .padding(.horizontal, MahamSpacing.normal)

@@ -95,7 +95,7 @@ private struct TaskForm: View {
             TaskFormFiles(model: model, onAdd: askForFiles)
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
@@ -316,8 +316,8 @@ private struct TaskDatesFields: View {
     }
 }
 
-/// A required day: a button until one is chosen, then the system's compact date picker,
-/// in the company's time zone.
+/// A required day: a button until one is chosen, then a date field, in the company's time
+/// zone.
 private struct TaskDayPickerField: View {
     let title: String
     let placeholder: String
@@ -328,16 +328,7 @@ private struct TaskDayPickerField: View {
 
     var body: some View {
         if let date {
-            HStack {
-                DatePicker(title, selection: selection(from: date), in: range, displayedComponents: .date)
-                    .labelsHidden()
-                    .environment(\.timeZone, clock.timeZone)
-                    .environment(\.calendar, clock.calendar)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.control)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
+            MahamDatePickerField(title, date: date, in: range, timeZone: clock.timeZone, onChange: onChange)
         } else {
             Button {
                 onChange(range.lowerBound)
@@ -345,14 +336,8 @@ private struct TaskDayPickerField: View {
                 FieldValueLabel(text: nil, placeholder: placeholder, systemImage: "calendar")
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(title)
         }
-    }
-
-    private func selection(from date: Date) -> Binding<Date> {
-        Binding(
-            get: { date },
-            set: { (chosen: Date) in onChange(chosen) }
-        )
     }
 }
 
@@ -366,10 +351,10 @@ private struct TaskWeekdaysField: View {
         LabeledField(localizer(.repeatOn)) {
             VStack(alignment: .leading, spacing: 0) {
                 Toggle(localizer(.selectAll), isOn: allDays)
-                    .frame(minHeight: MahamSize.minimumTapTarget)
+                    .toggleStyle(MahamCheckboxToggleStyle())
                 ForEach(TaskWeekday.all, id: \.self) { (day: Int) in
                     Toggle(localizer(TaskWeekday.title(of: day)), isOn: weekday(day))
-                        .frame(minHeight: MahamSize.minimumTapTarget)
+                        .toggleStyle(MahamCheckboxToggleStyle())
                 }
                 if let error = localizer.text(model.weekdaysError) {
                     Text(error)

@@ -66,9 +66,9 @@ private struct PenaltiesContent: View {
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.addPenalty)) {
+                        BottomActionButton(title: localizer(.addPenalty), systemImage: "plus") {
                             form = PenaltyFormRequest(workforce: model.addWorkforce)
                         }
                     }

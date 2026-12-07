@@ -61,11 +61,11 @@ private struct AttendanceConfirmationSheet: View {
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: MahamSpacing.medium) {
-                    MahamButton(localizer(action.title), isLoading: !flow.canConfirm) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(action.title), systemImage: "clock", size: .key, isLoading: !flow.canConfirm) {
                         flow.confirm()
                     }
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                    MahamButton(localizer(.cancel), systemImage: "xmark", kind: .secondary, size: .key) {
                         flow.cancelConfirmation()
                     }
                 }
@@ -74,6 +74,7 @@ private struct AttendanceConfirmationSheet: View {
     }
 }
 
+/// The missing permission as a dialog: "Open Settings" above "Cancel".
 private struct PermissionAlertModifier: ViewModifier {
     let alert: PermissionAlert?
     let onOpenSettings: () -> Void
@@ -82,21 +83,20 @@ private struct PermissionAlertModifier: ViewModifier {
     @Environment(Localizer.self) private var localizer
 
     func body(content: Content) -> some View {
-        content.alert(
+        content.mahamDialog(
             localizer(.permissionDeniedModalTitle),
             isPresented: isPresented,
-            presenting: alert,
-            actions: { (current: PermissionAlert) in
-                Button(localizer(current.actionTitle)) {
+            message: alert.map { (current: PermissionAlert) -> String in
+                localizer(current.message, localizer(current.permissionName))
+            },
+            actions: [
+                MahamDialogAction(alert.map { (current: PermissionAlert) -> String in localizer(current.actionTitle) }) {
                     onOpenSettings()
-                }
-                Button(localizer(.cancel), role: .cancel) {
+                },
+                MahamDialogAction.cancel {
                     onDismiss()
                 }
-            },
-            message: { (current: PermissionAlert) in
-                Text(localizer(current.message, localizer(current.permissionName)))
-            }
+            ]
         )
     }
 

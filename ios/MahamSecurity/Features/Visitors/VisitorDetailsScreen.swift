@@ -43,12 +43,9 @@ private struct VisitorDetailsContent: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if model.canEdit {
-                        Button {
+                        MahamToolbarButton(localizer(.edit), systemImage: "pencil") {
                             model.edit()
-                        } label: {
-                            Image(systemName: "pencil")
                         }
-                        .accessibilityLabel(localizer(.edit))
                     }
                 }
             }

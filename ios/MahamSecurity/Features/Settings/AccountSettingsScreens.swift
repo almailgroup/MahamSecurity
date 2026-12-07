@@ -84,22 +84,20 @@ private struct ChangePasswordForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.xLarge) {
             fields
-            MahamButton(localizer(.continueButtonLabel), isLoading: model.isSubmitting) {
+            MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key, isLoading: model.isSubmitting) {
                 submit()
             }
             .disabled(!model.canSubmit)
         }
-        .alert(
+        .mahamDialog(
             localizer(.changePasswordSuccessTitle),
             isPresented: showsCompleted,
-            actions: {
-                Button(localizer(.continueButtonLabel)) {
+            message: localizer(.changePasswordSuccessDescription),
+            actions: [
+                MahamDialogAction(localizer(.continueButtonLabel)) {
                     model.acknowledgeCompleted()
                 }
-            },
-            message: {
-                Text(localizer(.changePasswordSuccessDescription))
-            }
+            ]
         )
     }
 

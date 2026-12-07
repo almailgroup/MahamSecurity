@@ -31,19 +31,18 @@ struct RichTextView: View {
                 }
                 return .handled
             })
-            .alert(
+            .mahamDialog(
                 localizer(.openLink),
                 isPresented: asksAboutLink,
-                presenting: pendingLink,
-                actions: { (url: URL) in
-                    Button(localizer(.openLink)) {
-                        openURL(url)
-                    }
-                    Button(localizer(.cancel), role: .cancel) {}
-                },
-                message: { (url: URL) in
-                    Text(url.absoluteString)
-                }
+                message: pendingLink?.absoluteString,
+                actions: [
+                    MahamDialogAction(localizer(.openLink)) {
+                        if let url = pendingLink {
+                            openURL(url)
+                        }
+                    },
+                    MahamDialogAction.cancel()
+                ]
             )
     }
 

@@ -272,7 +272,8 @@ private struct AccountDeletionDetailsSheet: View {
     }
 }
 
-/// Approve and reject, side by side; one above the other when the text is too large.
+/// Approve above reject: full-width key buttons, the destructive one apart below in the
+/// error colour.
 struct DecisionButtons: View {
     let onApprove: () -> Void
     let onReject: () -> Void
@@ -280,20 +281,10 @@ struct DecisionButtons: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.small) {
-                buttons
-            }
-            VStack(spacing: MahamSpacing.small) {
-                buttons
-            }
+        VStack(spacing: MahamSpacing.large) {
+            MahamButton(localizer(.approve), systemImage: "checkmark", size: .key, action: onApprove)
+            MahamButton(localizer(.reject), systemImage: "xmark", kind: .secondary, size: .key, role: .destructive, action: onReject)
         }
-    }
-
-    @ViewBuilder
-    private var buttons: some View {
-        MahamButton(localizer(.reject), kind: .secondary, role: .destructive, action: onReject)
-        MahamButton(localizer(.approve), action: onApprove)
     }
 }
 
@@ -340,10 +331,10 @@ struct RejectReasonSheet<Header: View>: View {
                     error: hasTried ? localizer.text(validate(reason)) : nil,
                     isRequired: true
                 )
-                MahamButton(localizer(.reject), role: .destructive) {
+                MahamButton(localizer(.reject), systemImage: "xmark", size: .key, role: .destructive) {
                     submit()
                 }
-                MahamButton(localizer(.cancel), kind: .secondary) {
+                MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                     dismiss()
                 }
             }

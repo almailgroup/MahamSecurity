@@ -82,37 +82,37 @@ struct AttendanceFilterSheet: View {
 
     private var statusPicker: some View {
         AttendanceFilterField(label: localizer(.attendanceFilterStatus)) {
-            Picker(localizer(.attendanceFilterStatus), selection: $draft.status) {
-                Text(localizer(.all)).tag(AttendanceListFilter?.none)
-                ForEach(AttendanceListFilter.allCases, id: \.self) { (filter: AttendanceListFilter) in
-                    Text(localizer(filter.title)).tag(AttendanceListFilter?.some(filter))
+            MahamMenuPicker(
+                localizer(.attendanceFilterStatus),
+                selection: $draft.status,
+                options: [AttendanceListFilter?.none] + AttendanceListFilter.allCases.map { (filter: AttendanceListFilter) in
+                    AttendanceListFilter?.some(filter)
                 }
+            ) { (filter: AttendanceListFilter?) in
+                filter.map { (filter: AttendanceListFilter) in localizer(filter.title) } ?? localizer(.all)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
     private var dates: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
             AttendanceFilterField(label: localizer(.fromDate)) {
-                AttendanceDateField(
+                OptionalDateField(
                     title: localizer(.fromDate),
                     date: draft.fromDate,
                     range: draft.fromRange,
+                    suggested: draft.fromRange.upperBound,
                     clock: draft.clock
                 ) { (date: Date?) in
                     draft.setFromDate(date)
                 }
             }
             AttendanceFilterField(label: localizer(.toDate)) {
-                AttendanceDateField(
+                OptionalDateField(
                     title: localizer(.toDate),
                     date: draft.toDate,
                     range: draft.toRange,
+                    suggested: draft.toRange.upperBound,
                     clock: draft.clock
                 ) { (date: Date?) in
                     draft.setToDate(date)
@@ -122,12 +122,12 @@ struct AttendanceFilterSheet: View {
     }
 
     private var actions: some View {
-        VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.apply)) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            MahamButton(localizer(.apply), systemImage: "checkmark") {
                 onApply(draft)
             }
             if draft.canClear {
-                MahamButton(localizer(.clear), kind: .secondary, action: onClear)
+                MahamButton(localizer(.clear), systemImage: "xmark", kind: .secondary, action: onClear)
             }
         }
         .padding(.top, MahamSpacing.small)
@@ -147,7 +147,7 @@ private struct AttendanceFilterField<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
             Text(label)
-                .font(MahamFont.label)
+                .font(MahamFont.fieldLabel)
                 .foregroundStyle(MahamColor.textSecondary)
             content
         }
@@ -179,58 +179,6 @@ private struct AttendanceFilterValue: View {
     }
 }
 
-/// A date that may be left unset. Days are chosen in the company's time zone.
-private struct AttendanceDateField: View {
-    let title: String
-    let date: Date?
-    let range: ClosedRange<Date>
-    let clock: CompanyClock
-    let onChange: (Date?) -> Void
-
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        HStack(spacing: MahamSpacing.small) {
-            if let date {
-                DatePicker(title, selection: selection(from: date), in: range, displayedComponents: .date)
-                    .labelsHidden()
-                    .environment(\.timeZone, clock.timeZone)
-                    .environment(\.calendar, clock.calendar)
-                Spacer(minLength: 0)
-                Button {
-                    onChange(nil)
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(MahamColor.textSecondary)
-                        .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: localizer(.clear) + " " + title))
-            } else {
-                Button {
-                    onChange(range.upperBound)
-                } label: {
-                    Label(localizer(.selectDate), systemImage: "calendar")
-                        .font(MahamFont.body)
-                        .foregroundStyle(MahamColor.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, MahamSpacing.normal)
-        .frame(minHeight: MahamSize.control)
-        .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
-    }
-
-    private func selection(from date: Date) -> Binding<Date> {
-        Binding(
-            get: { date },
-            set: { (chosen: Date) in onChange(chosen) }
-        )
-    }
-}
-
 /// One choice in a searchable list of the filter sheet.
 struct AttendanceOption: Identifiable, Hashable {
     let id: String
@@ -254,12 +202,10 @@ private struct AttendanceOptionList: View {
     var body: some View {
         List {
             if selectedID != nil {
-                Button {
+                MahamButton(localizer(.clear), systemImage: "xmark.circle", kind: .secondary) {
                     choose(nil)
-                } label: {
-                    Label(localizer(.clear), systemImage: "xmark.circle")
-                        .foregroundStyle(MahamColor.textSecondary)
                 }
+                .listRowSeparator(.hidden)
             }
             ForEach(results) { (option: AttendanceOption) in
                 Button {
@@ -308,7 +254,7 @@ private struct AttendanceOptionList: View {
                 .opacity(option.id == selectedID ? 1 : 0)
                 .accessibilityHidden(true)
         }
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 

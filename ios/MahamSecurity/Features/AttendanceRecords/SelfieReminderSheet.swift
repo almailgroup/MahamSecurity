@@ -60,7 +60,7 @@ private struct SelfieReminderRowView: View {
                 .accessibilityHidden(true)
         }
         .padding(.vertical, MahamSpacing.small)
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 }

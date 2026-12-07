@@ -57,7 +57,7 @@ private struct SupportTicketForm: View {
             SupportFilesField(files: model.files, canAdd: model.canAddFiles, onAdd: pickFiles) { (id: PickedFile.ID) in
                 model.removeFile(id: id)
             }
-            MahamButton(localizer(.submit), isLoading: model.isSubmitting) {
+            MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }

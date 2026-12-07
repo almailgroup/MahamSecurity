@@ -89,14 +89,14 @@ private struct ComplaintAssignForm: View {
     }
 
     private var actions: some View {
-        VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(model.submitTitle), isLoading: model.isSubmitting) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            MahamButton(localizer(model.submitTitle), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }
             }
             .disabled(!model.canSubmit)
-            MahamButton(localizer(.cancel), kind: .secondary) {
+            MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }
             .disabled(model.isSubmitting)

@@ -109,19 +109,16 @@ private struct AttendanceDayContent: View {
     }
 
     private var recordsHeader: some View {
-        HStack(spacing: MahamSpacing.small) {
+        VStack(alignment: .leading, spacing: MahamSpacing.medium) {
             Text(localizer(.attendanceRecordsTitle))
                 .font(MahamFont.heading)
                 .foregroundStyle(MahamColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if model.showsAddManualEntry {
-                AttendanceIconButton(
-                    systemImage: "plus",
-                    label: localizer(.addAttendance),
-                    tint: MahamColor.textPrimary,
-                    action: { model.addManualEntry() }
-                )
+                MahamButton(localizer(.addAttendance), systemImage: "plus", kind: .secondary) {
+                    model.addManualEntry()
+                }
             }
         }
     }
@@ -209,10 +206,8 @@ private struct PendingManualEntryCard: View {
                         .font(MahamFont.caption)
                         .foregroundStyle(MahamColor.textSecondary)
                 }
-                HStack {
-                    Spacer(minLength: 0)
-                    MahamButton(localizer(.reviewRequest), kind: .text, action: onReview)
-                }
+                MahamButton(localizer(.reviewRequest), systemImage: "eye", kind: .secondary, action: onReview)
+                    .padding(.top, MahamSpacing.xSmall)
             }
         }
     }
@@ -230,30 +225,30 @@ private struct AttendanceVisitView: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        HStack(alignment: .center, spacing: MahamSpacing.small) {
-            MahamCard(padding: MahamSpacing.medium) {
-                VStack(alignment: .leading, spacing: MahamSpacing.small) {
-                    AttendancePunchLineView(line: visit.checkIn, onPhoto: onPhoto, onAnswer: onAnswer)
+        MahamCard(padding: MahamSpacing.medium) {
+            VStack(alignment: .leading, spacing: MahamSpacing.small) {
+                AttendancePunchLineView(line: visit.checkIn, onPhoto: onPhoto, onAnswer: onAnswer)
+                MahamRowDivider()
+                AttendancePunchLineView(line: visit.checkOut, onPhoto: onPhoto, onAnswer: onAnswer)
+                if !actions.isEmpty {
                     MahamRowDivider()
-                    AttendancePunchLineView(line: visit.checkOut, onPhoto: onPhoto, onAnswer: onAnswer)
-                }
-            }
-            if visit.canEdit || visit.canDelete {
-                VStack(spacing: MahamSpacing.xSmall) {
-                    if visit.canEdit {
-                        AttendanceIconButton(systemImage: "pencil.circle.fill", label: localizer(.editAttendance), action: onEdit)
-                    }
-                    if visit.canDelete {
-                        AttendanceIconButton(
-                            systemImage: "trash.circle.fill",
-                            label: localizer(.delete),
-                            tint: MahamColor.error,
-                            action: onDelete
-                        )
-                    }
+                    MahamCardActions(items: actions)
+                        .padding(.top, MahamSpacing.xSmall)
                 }
             }
         }
+    }
+
+    /// "Edit Attendance" and, apart from it in red, "Delete", with their words.
+    private var actions: [MahamActionItem] {
+        var items: [MahamActionItem] = []
+        if visit.canEdit {
+            items.append(MahamActionItem(id: "edit", title: localizer(.editAttendance), systemImage: "pencil", perform: onEdit))
+        }
+        if visit.canDelete {
+            items.append(MahamActionItem(id: "delete", title: localizer(.delete), systemImage: "trash", isDestructive: true, perform: onDelete))
+        }
+        return items
     }
 }
 
@@ -347,15 +342,16 @@ private struct AttendanceApprovalBlock: View {
                 tile(title: localizer(.attendanceApprovalCompanyApproval), status: request.companyStatus)
             }
             if canAnswer {
-                HStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.reject), kind: .secondary, role: .destructive) {
-                        onAnswer(false)
-                    }
-                    MahamButton(localizer(.approve)) {
+                // Full-width key actions, the safe one first and the red one apart below it.
+                VStack(spacing: MahamSpacing.large) {
+                    MahamButton(localizer(.approve), systemImage: "checkmark", size: .key) {
                         onAnswer(true)
                     }
+                    MahamButton(localizer(.reject), systemImage: "xmark", kind: .secondary, size: .key, role: .destructive) {
+                        onAnswer(false)
+                    }
                 }
-                .padding(.top, MahamSpacing.xSmall)
+                .padding(.top, MahamSpacing.small)
             }
         }
     }

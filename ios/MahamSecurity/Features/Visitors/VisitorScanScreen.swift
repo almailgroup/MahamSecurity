@@ -184,9 +184,9 @@ private struct VisitorScanLocationSheet: View {
                 .onSubmit {
                     submit()
                 }
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.submit), isLoading: model.isSubmitting, action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         model.cancelLocation()
                     }
                     .disabled(model.isSubmitting)

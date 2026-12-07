@@ -64,13 +64,13 @@ private struct ScanTorchButton: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        Button {
+        MahamToolbarButton(
+            localizer(.flashlight),
+            systemImage: model.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill",
+            isSelected: model.isTorchOn
+        ) {
             model.toggleTorch()
-        } label: {
-            Image(systemName: model.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
         }
-        .accessibilityLabel(localizer(.flashlight))
-        .accessibilityAddTraits(model.isTorchOn ? .isSelected : [])
     }
 }
 
@@ -125,7 +125,7 @@ private struct ScanRefusalView: View {
                     .foregroundStyle(MahamColor.textPrimary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                MahamButton(localizer(.tryAgainButtonLabel), action: retry)
+                MahamButton(localizer(.tryAgainButtonLabel), systemImage: "arrow.clockwise", size: .key, action: retry)
             }
             .padding(MahamSpacing.xLarge)
             .frame(maxWidth: MahamSize.readableWidth)

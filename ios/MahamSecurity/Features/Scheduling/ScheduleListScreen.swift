@@ -61,7 +61,7 @@ private struct ScheduleListContent: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    LabeledFilterButton(isApplied: model.isFilterApplied, action: openFilter)
+                    ListFilterButton(isApplied: model.isFilterApplied, action: openFilter)
                         .disabled(model.isPreparingFilter)
                 }
             }
@@ -232,7 +232,7 @@ private struct ScheduleCardView: View {
                     }
                 }
                 if !card.actions.isEmpty {
-                    PlanningCardActions(items: card.actions.map(item))
+                    MahamCardActions(items: card.actions.map(item))
                 }
             }
         }
@@ -275,8 +275,8 @@ private struct ScheduleCardView: View {
         }
     }
 
-    private func item(_ action: ScheduleAction) -> PlanningActionItem {
-        PlanningActionItem(
+    private func item(_ action: ScheduleAction) -> MahamActionItem {
+        MahamActionItem(
             id: action.id,
             title: localizer(action.title),
             systemImage: ScheduleActionSymbol.name(action),

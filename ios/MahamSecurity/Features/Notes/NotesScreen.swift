@@ -105,9 +105,9 @@ private struct NotesContent: View {
         .task(id: searchText) {
             await model.search(searchText)
         }
-        .overlay(alignment: .bottomTrailing) {
+        .safeAreaInset(edge: .bottom) {
             if model.canAdd {
-                ListAddButton(label: localizer(.addCompanyNoteLabel)) {
+                BottomActionButton(title: localizer(.addCompanyNoteLabel), systemImage: "plus") {
                     form = NoteFormRequest(note: nil)
                 }
             }
@@ -320,7 +320,7 @@ private struct NoteForm: View {
                 isRequired: true
             )
             filesField
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.save()

@@ -19,23 +19,21 @@ struct ResetPasswordScreen: View {
                 subtitle: localizer(.resetPasswordDesc)
             )
             fields
-            MahamButton(localizer(.continueButtonLabel)) {
+            MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 submit()
             }
             .disabled(!model.canSubmit)
         }
         .navigationBarTitleDisplayMode(.inline)
-        .alert(
+        .mahamDialog(
             localizer(.resetPasswordSuccessTitle),
             isPresented: showsCompleted,
-            actions: {
-                Button(localizer(.continueLoginButtonLabel)) {
+            message: localizer(.resetPasswordSuccessDescription),
+            actions: [
+                MahamDialogAction(localizer(.continueLoginButtonLabel)) {
                     onFinished()
                 }
-            },
-            message: {
-                Text(localizer(.resetPasswordSuccessDescription))
-            }
+            ]
         )
     }
 

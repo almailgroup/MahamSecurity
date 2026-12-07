@@ -54,7 +54,7 @@ private struct TaskDayUpdateForm: View {
             TaskDayUpdateFiles(model: model, onAdd: askForFiles)
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(.submit), isLoading: model.isSubmitting) {
+            MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }

@@ -57,12 +57,9 @@ private struct PenaltyOptionForm: View {
     var body: some View {
         MahamScreen {
             header
-            Picker(localizer(.penaltyOption), selection: language) {
-                ForEach(PenaltyOptionFormModel.languages) { (option: AppLanguage) in
-                    Text(option.tabLabel + " *").tag(option)
-                }
+            MahamSegmentedPicker(localizer(.penaltyOption), selection: language, options: PenaltyOptionFormModel.languages) { (option: AppLanguage) in
+                option.tabLabel + " *"
             }
-            .pickerStyle(.segmented)
             PenaltyOptionTitleField(model: model, language: model.language)
                 .id(model.language)
             MahamTextField(
@@ -76,7 +73,7 @@ private struct PenaltyOptionForm: View {
         }
         .safeAreaInset(edge: .bottom) {
             if !model.isViewMode {
-                MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+                MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                     Task {
                         await model.save()
                     }

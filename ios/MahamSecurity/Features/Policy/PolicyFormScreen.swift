@@ -67,7 +67,7 @@ private struct PolicyFormContent: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
@@ -147,16 +147,9 @@ private struct PolicyAudienceField: View {
 
     var body: some View {
         LabeledField(localizer(.visibleTo) + " *") {
-            Picker(localizer(.visibleTo), selection: audience) {
-                ForEach(PolicyAudience.formOrder) { (option: PolicyAudience) in
-                    Text(localizer(option.title)).tag(option)
-                }
+            MahamMenuPicker(localizer(.visibleTo), selection: audience, options: PolicyAudience.formOrder) { (option: PolicyAudience) in
+                localizer(option.title)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 
@@ -263,12 +256,9 @@ private struct PolicyContentFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.medium) {
             header
-            Picker(localizer(.contentByLanguage), selection: language) {
-                ForEach(PolicyFormModel.languages) { (option: AppLanguage) in
-                    Text(option.tabLabel + " *").tag(option)
-                }
+            MahamSegmentedPicker(localizer(.contentByLanguage), selection: language, options: PolicyFormModel.languages) { (option: AppLanguage) in
+                option.tabLabel + " *"
             }
-            .pickerStyle(.segmented)
             PolicyLanguageFields(model: model, language: model.language)
                 .id(model.language)
         }

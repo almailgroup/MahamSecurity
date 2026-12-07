@@ -318,9 +318,9 @@ private struct TaskRescheduleSheet: View {
                     isRequired: true
                 )
                 dateField
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.reschedule), action: submit)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.reschedule), systemImage: "calendar", size: .key, action: submit)
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }

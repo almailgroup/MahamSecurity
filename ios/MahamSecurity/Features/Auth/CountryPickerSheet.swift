@@ -42,12 +42,9 @@ struct CountryPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button {
+                    MahamToolbarButton(localizer(.close), systemImage: "xmark") {
                         dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
                     }
-                    .accessibilityLabel(localizer(.close))
                 }
             }
         }
@@ -84,7 +81,7 @@ private struct CountryRow: View {
                     .opacity(isSelected ? 1 : 0)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

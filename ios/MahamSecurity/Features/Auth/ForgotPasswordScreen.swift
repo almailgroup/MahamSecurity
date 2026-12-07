@@ -18,7 +18,7 @@ struct ForgotPasswordScreen: View {
             )
             IdentifierFieldView(field: model.identifier)
                 .submitLabel(.done)
-            MahamButton(localizer(.continueButtonLabel)) {
+            MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 KeyboardControl.dismiss()
                 onSubmit()
             }

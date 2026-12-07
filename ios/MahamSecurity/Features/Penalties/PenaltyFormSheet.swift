@@ -64,7 +64,7 @@ private struct PenaltyForm: View {
                 isRequired: true
             )
             PenaltyFormPictures(model: model, onAdd: askForFiles)
-            MahamButton(localizer(.submit), isLoading: model.isSubmitting) {
+            MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
                 }
@@ -87,11 +87,9 @@ private struct PenaltyForm: View {
 
     private var workforcePicker: some View {
         LabeledField(localizer(.selectAssigneeType)) {
-            Picker(localizer(.selectAssigneeType), selection: workforce) {
-                Text(localizer(.employee)).tag(Workforce.employees)
-                Text(localizer(.siteSupervisor)).tag(Workforce.siteSupervisors)
+            MahamSegmentedPicker(localizer(.selectAssigneeType), selection: workforce, options: [Workforce.employees, Workforce.siteSupervisors]) { (option: Workforce) in
+                option == Workforce.employees ? localizer(.employee) : localizer(.siteSupervisor)
             }
-            .pickerStyle(.segmented)
         }
     }
 
@@ -235,30 +233,10 @@ private struct PenaltyFormDate: View {
 
     var body: some View {
         LabeledField(localizer(.date) + " *") {
-            HStack {
-                DatePicker(
-                    localizer(.date),
-                    selection: date,
-                    in: model.dateRange,
-                    displayedComponents: [.date]
-                )
-                .labelsHidden()
-                .environment(\.timeZone, model.clock.timeZone)
-                .environment(\.calendar, model.clock.calendar)
-                Spacer(minLength: 0)
+            MahamDatePickerField(localizer(.date), date: model.date, in: model.dateRange, timeZone: model.clock.timeZone) { (chosen: Date) in
+                model.setDate(chosen)
             }
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.control)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
-            .accessibilityValue(model.dateText)
         }
-    }
-
-    private var date: Binding<Date> {
-        Binding(
-            get: { model.date },
-            set: { (chosen: Date) in model.setDate(chosen) }
-        )
     }
 }
 

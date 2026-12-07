@@ -183,7 +183,7 @@ private struct DisableTwoFactorSheet: View {
                 )
                 .keyboardType(.asciiCapableNumberPad)
                 .textContentType(.oneTimeCode)
-                MahamButton(localizer(.disable), role: .destructive, isLoading: model.isSubmitting) {
+                MahamButton(localizer(.disable), systemImage: "xmark", size: .key, role: .destructive, isLoading: model.isSubmitting) {
                     submit()
                 }
                 .disabled(!model.canSubmit)

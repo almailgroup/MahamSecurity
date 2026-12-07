@@ -37,7 +37,7 @@ struct MahamTextArea: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.small) {
             Text(isRequired ? label + " *" : label)
-                .font(MahamFont.label)
+                .font(MahamFont.fieldLabel)
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityHidden(true)
             field

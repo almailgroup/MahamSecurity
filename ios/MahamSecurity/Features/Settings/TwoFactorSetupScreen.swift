@@ -57,17 +57,15 @@ private struct TwoFactorSetupContent: View {
                 .padding(.horizontal, MahamSpacing.large)
                 .padding(.vertical, MahamSpacing.medium)
         }
-        .alert(
+        .mahamDialog(
             localizer(.twoFactorAuthenticatorHasBeenSetUpSuccessfully),
             isPresented: showsCompleted,
-            actions: {
-                Button(localizer(.continueLabel)) {
+            message: localizer(.youHaveSuccessfullyEnabledTwoFactorAuthenticatorForYourAccount),
+            actions: [
+                MahamDialogAction(localizer(.continueLabel)) {
                     model.acknowledgeCompleted()
                 }
-            },
-            message: {
-                Text(localizer(.youHaveSuccessfullyEnabledTwoFactorAuthenticatorForYourAccount))
-            }
+            ]
         )
     }
 
@@ -155,11 +153,11 @@ private struct TwoFactorStepButtons: View {
                 }
             }
             if model.isLastStep {
-                MahamButton(localizer(submitTitle), isLoading: model.isSubmitting) {
+                MahamButton(localizer(submitTitle), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                     submit()
                 }
             } else {
-                MahamButton(localizer(.next)) {
+                MahamButton(localizer(.next), systemImage: "arrow.forward") {
                     model.next()
                 }
             }

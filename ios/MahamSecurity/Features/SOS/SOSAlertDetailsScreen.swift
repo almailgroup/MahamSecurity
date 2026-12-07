@@ -46,7 +46,7 @@ private struct SOSAlertDetailsContent: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         if model.canReply {
-                            Button(localizer(.reply)) {
+                            MahamToolbarButton(localizer(.reply), systemImage: "arrowshape.turn.up.left") {
                                 showsReply = true
                             }
                         }
@@ -112,15 +112,9 @@ private struct SOSAlertSummaryCard: View {
                 if let position = details.position {
                     SOSAlertMap(position: position, title: localizer(.sos))
                     if let url = position.mapsURL {
-                        Button {
+                        MahamButton(localizer(.sosAlertDetailsOpenInMaps), systemImage: "map", kind: .secondary) {
                             openURL(url)
-                        } label: {
-                            Label(localizer(.sosAlertDetailsOpenInMaps), systemImage: "map")
-                                .font(MahamFont.label)
-                                .foregroundStyle(MahamColor.brand)
-                                .frame(minHeight: MahamSize.minimumTapTarget)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -259,10 +253,10 @@ private struct SOSReplySheet: View {
         MahamSheet(localizer(.reply)) {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
                 MahamTextArea(localizer(.reply), text: $text, prompt: localizer(.sosAlertDetailsReplyHint))
-                VStack(spacing: MahamSpacing.small) {
-                    MahamButton(localizer(.submit), isLoading: model.isReplying, action: submit)
+                VStack(spacing: MahamSpacing.betweenButtons) {
+                    MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isReplying, action: submit)
                         .disabled(isEmpty)
-                    MahamButton(localizer(.cancel), kind: .secondary) {
+                    MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                         dismiss()
                     }
                 }

@@ -93,28 +93,24 @@ private struct LegalDocumentContent: View {
             .toolbar {
                 if model.canEdit {
                     ToolbarItem(placement: .primaryAction) {
-                        Button {
+                        MahamToolbarButton(localizer(.edit), systemImage: "square.and.pencil") {
                             model.openEditor()
-                        } label: {
-                            Image(systemName: "square.and.pencil")
                         }
-                        .accessibilityLabel(localizer(.edit))
                     }
                 }
             }
-            .alert(
+            .mahamDialog(
                 localizer(.openLink),
                 isPresented: asksAboutLink,
-                presenting: model.pendingLink,
-                actions: { (url: URL) in
-                    Button(localizer(.openLink)) {
-                        openURL(url)
-                    }
-                    Button(localizer(.cancel), role: .cancel) {}
-                },
-                message: { (url: URL) in
-                    Text(url.absoluteString)
-                }
+                message: model.pendingLink?.absoluteString,
+                actions: [
+                    MahamDialogAction(localizer(.openLink)) { [pendingLink = model.pendingLink] in
+                        if let pendingLink {
+                            openURL(pendingLink)
+                        }
+                    },
+                    MahamDialogAction.cancel()
+                ]
             )
     }
 
@@ -132,12 +128,9 @@ private struct LegalDocumentContent: View {
     }
 
     private var languagePicker: some View {
-        Picker(localizer(.language), selection: language) {
-            ForEach(model.languages) { (option: AppLanguage) in
-                Text(option.nativeName).tag(option)
-            }
+        MahamSegmentedPicker(localizer(.language), selection: language, options: model.languages) { (option: AppLanguage) in
+            option.nativeName
         }
-        .pickerStyle(.segmented)
     }
 
     @ViewBuilder

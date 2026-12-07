@@ -143,8 +143,8 @@ struct PolicyFactsBox: View {
     }
 }
 
-/// Switch on or off, edit and delete, in a row; in a column when the text is too large
-/// for a row.
+/// Switch on or off, edit and delete: buttons with their words, the destructive ones
+/// apart below the safe ones.
 private struct PolicyActionRow: View {
     let isActive: Bool
     let actions: PolicyCardActions
@@ -152,44 +152,27 @@ private struct PolicyActionRow: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                buttons
-            }
-            VStack(spacing: 0) {
-                buttons
-            }
-        }
+        MahamCardActions(items: items)
+            .padding(MahamSpacing.normal)
     }
 
-    @ViewBuilder
-    private var buttons: some View {
+    private var items: [MahamActionItem] {
+        var items: [MahamActionItem] = []
         if actions.showsStatus {
-            actionButton(
-                localizer(isActive ? .inactive : .active),
+            items.append(MahamActionItem(
+                id: "status",
+                title: localizer(isActive ? .inactive : .active),
                 systemImage: isActive ? "pause.circle" : "checkmark.circle",
-                color: isActive ? MahamColor.error : MahamColor.success,
-                action: actions.onToggleStatus
-            )
+                isDestructive: isActive,
+                perform: actions.onToggleStatus
+            ))
         }
         if actions.showsEdit {
-            actionButton(localizer(.edit), systemImage: "pencil", color: MahamColor.brand, action: actions.onEdit)
+            items.append(MahamActionItem(id: "edit", title: localizer(.edit), systemImage: "pencil", perform: actions.onEdit))
         }
         if actions.showsDelete {
-            actionButton(localizer(.delete), systemImage: "trash", color: MahamColor.error, action: actions.onDelete)
+            items.append(MahamActionItem(id: "delete", title: localizer(.delete), systemImage: "trash", isDestructive: true, perform: actions.onDelete))
         }
-    }
-
-    private func actionButton(_ title: String, systemImage: String, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(MahamFont.label)
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: MahamSize.minimumTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+        return items
     }
 }

@@ -102,7 +102,7 @@ private struct SupportTicketAssignForm: View {
     }
 
     private var actions: some View {
-        VStack(spacing: MahamSpacing.small) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
             MahamButton(localizer(model.title), isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()

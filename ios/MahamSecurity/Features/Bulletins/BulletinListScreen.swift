@@ -98,9 +98,9 @@ private struct BulletinListContent: View {
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(model.kind.formTitle(isEditing: false))) {
+                        BottomActionButton(title: localizer(model.kind.formTitle(isEditing: false)), systemImage: "plus") {
                             model.add()
                         }
                     }

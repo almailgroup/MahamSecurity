@@ -86,7 +86,7 @@ private struct IncidentReportForm: View {
             )
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
@@ -180,30 +180,16 @@ private struct IncidentDateField: View {
 
     var body: some View {
         LabeledField(localizer(.incidentDateTime) + " *") {
-            HStack {
-                DatePicker(
-                    localizer(.incidentDateTime),
-                    selection: date,
-                    in: model.dateRange,
-                    displayedComponents: [.date, .hourAndMinute]
-                )
-                .labelsHidden()
-                .environment(\.timeZone, model.clock.timeZone)
-                .environment(\.calendar, model.clock.calendar)
-                Spacer(minLength: 0)
+            MahamDatePickerField(
+                localizer(.incidentDateTime),
+                date: model.incidentDate,
+                in: model.dateRange,
+                kind: .dayAndTime,
+                timeZone: model.clock.timeZone
+            ) { (chosen: Date) in
+                model.setIncidentDate(chosen)
             }
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.control)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
-            .accessibilityValue(model.incidentDateText)
         }
-    }
-
-    private var date: Binding<Date> {
-        Binding(
-            get: { model.incidentDate },
-            set: { (chosen: Date) in model.setIncidentDate(chosen) }
-        )
     }
 }
 

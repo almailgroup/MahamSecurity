@@ -50,11 +50,9 @@ private struct LeaveBalancesContent: View {
     var body: some View {
         if balances.canView {
             VStack(spacing: 0) {
-                Picker(localizer(.leaveBalanceAndHistory), selection: $tab) {
-                    Text(localizer(.leaveBalance)).tag(LeaveBalanceTab.balance)
-                    Text(localizer(.leaveHistory)).tag(LeaveBalanceTab.history)
+                MahamSegmentedPicker(localizer(.leaveBalanceAndHistory), selection: $tab, options: [LeaveBalanceTab.balance, LeaveBalanceTab.history]) { (option: LeaveBalanceTab) in
+                    option == LeaveBalanceTab.balance ? localizer(.leaveBalance) : localizer(.leaveHistory)
                 }
-                .pickerStyle(.segmented)
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.vertical, MahamSpacing.small)
                 if tab == .balance {
@@ -212,7 +210,7 @@ private struct LeaveBalanceDetailSheet: View {
                     LeaveBalanceFigure(title: localizer(.consumedTitle), value: row.consumed)
                     LeaveBalanceFigure(title: localizer(.annualQuota), value: row.annualQuota)
                 }
-                MahamButton(localizer(.applyLeave), action: onApply)
+                MahamButton(localizer(.applyLeave), systemImage: "calendar.badge.plus", size: .key, action: onApply)
             }
             .frame(maxWidth: .infinity)
         }

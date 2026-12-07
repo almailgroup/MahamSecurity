@@ -143,9 +143,9 @@ private struct ComplaintListContent: View {
                         ComplaintListToolbar(model: model, onFilter: openFilter)
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.complaints)) {
+                        BottomActionButton(title: localizer(.addComplaint), systemImage: "plus", size: .key) {
                             model.add()
                         }
                     }

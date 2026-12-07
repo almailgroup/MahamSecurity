@@ -26,7 +26,7 @@ struct OneTimeCodeScreen: View {
                 label: localizer(.otpVerificationScreenTitle)
             )
             .frame(maxWidth: .infinity)
-            MahamButton(localizer(.continueButtonLabel)) {
+            MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 submit()
             }
             .disabled(!model.canSubmit)
@@ -52,17 +52,15 @@ struct OneTimeCodeScreen: View {
                 model.refreshCountdown()
             }
         }
-        .alert(
+        .mahamDialog(
             localizer(.success),
             isPresented: showsVerified,
-            actions: {
-                Button(localizer(.continueLabel)) {
+            message: localizer(.otpVerifiedSuccessfully),
+            actions: [
+                MahamDialogAction(localizer(.continueLabel)) {
                     onContinue()
                 }
-            },
-            message: {
-                Text(localizer(.otpVerifiedSuccessfully))
-            }
+            ]
         )
     }
 

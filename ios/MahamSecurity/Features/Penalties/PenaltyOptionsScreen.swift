@@ -59,9 +59,9 @@ private struct PenaltyOptionsContent: View {
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.addPenaltyOption)) {
+                        BottomActionButton(title: localizer(.addPenaltyOption), systemImage: "plus") {
                             model.add()
                         }
                     }
@@ -211,12 +211,9 @@ struct ActiveStatusFilterSheet: View {
                     .font(MahamFont.label)
                     .foregroundStyle(MahamColor.textSecondary)
                 LabeledField(localizer(.status)) {
-                    Picker(localizer(.status), selection: $status) {
-                        ForEach(ActiveStatusFilter.allCases, id: \.self) { (option: ActiveStatusFilter) in
-                            Text(localizer(option.title)).tag(option)
-                        }
+                    MahamSegmentedPicker(localizer(.status), selection: $status, options: ActiveStatusFilter.allCases) { (option: ActiveStatusFilter) in
+                        localizer(option.title)
                     }
-                    .pickerStyle(.segmented)
                 }
                 FilterSheetActions(
                     canClear: canClear,

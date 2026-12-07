@@ -87,23 +87,15 @@ struct PunchSymbol: View {
     }
 }
 
-/// An icon button of the smallest tappable size.
+/// A tinted round icon button, 56 by 56 points, whose label VoiceOver reads.
 struct AttendanceIconButton: View {
     let systemImage: String
     let label: String
-    var tint: Color = MahamColor.textSecondary
+    var tint: Color? = nil
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(MahamFont.body)
-                .foregroundStyle(tint)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        MahamIconButton(label, systemImage: systemImage, tint: tint, action: action)
     }
 }
 
@@ -219,17 +211,19 @@ struct AttendanceDayCardView: View {
     }
 
     private var reminderButton: some View {
-        Button(action: onReminders) {
+        let tint: Color = Color(attendanceHex: AttendanceTint.warning)
+        return Button(action: onReminders) {
             Image(systemName: "photo.on.rectangle")
-                .font(MahamFont.body)
-                .foregroundStyle(Color(attendanceHex: AttendanceTint.warning))
+                .font(MahamFont.heading)
+                .foregroundStyle(tint)
                 .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+                .background(tint.opacity(0.14), in: Circle())
                 .overlay(alignment: .topTrailing) {
                     CountBadge(String(card.selfieReminderCount))
                 }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MahamPressedOpacityButtonStyle())
         .accessibilityLabel(localizer(.allSelfieRemindersCount, String(card.selfieReminderCount)))
     }
 
@@ -347,16 +341,9 @@ struct AttendancePhotoSheet: View {
     }
 
     private var closeButton: some View {
-        Button {
+        MahamIconButton(localizer(.close), systemImage: "xmark", titlePlacement: .beside, style: .onMedia) {
             dismiss()
-        } label: {
-            Image(systemName: "xmark")
-                .font(MahamFont.bodyStrong)
-                .foregroundStyle(Color.white)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                .background(Color.white.opacity(0.2), in: Circle())
         }
         .padding(MahamSpacing.normal)
-        .accessibilityLabel(localizer(.close))
     }
 }

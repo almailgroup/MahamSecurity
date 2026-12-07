@@ -282,8 +282,7 @@ struct EmployeeAddressSection<Model: AccountAddressForm>: View {
                         .font(MahamFont.body)
                         .foregroundStyle(MahamColor.textPrimary)
                 }
-                .tint(MahamColor.brand)
-                .frame(minHeight: MahamSize.minimumTapTarget)
+                .toggleStyle(MahamSwitchToggleStyle())
             }
             Group {
                 MahamTextField(
@@ -688,8 +687,7 @@ struct EmployeeExtrasSection: View {
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)
             }
-            .tint(MahamColor.brand)
-            .frame(minHeight: MahamSize.minimumTapTarget)
+            .toggleStyle(MahamSwitchToggleStyle())
             Text(localizer(.canReturnAssetsNote))
                 .font(MahamFont.caption)
                 .foregroundStyle(MahamColor.textSecondary)

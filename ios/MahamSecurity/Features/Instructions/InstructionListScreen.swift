@@ -55,7 +55,7 @@ private struct InstructionListContent: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         if model.showsFilter {
-                            LabeledFilterButton(isApplied: model.isFilterApplied, action: openFilter)
+                            ListFilterButton(isApplied: model.isFilterApplied, action: openFilter)
                                 .disabled(model.isPreparingFilter)
                         }
                     }
@@ -155,7 +155,7 @@ private struct InstructionCardView: View {
             VStack(alignment: .leading, spacing: MahamSpacing.medium) {
                 summary
                 if !card.actions.isEmpty {
-                    PlanningCardActions(items: card.actions.map(item))
+                    MahamCardActions(items: card.actions.map(item))
                 }
             }
         }
@@ -195,12 +195,12 @@ private struct InstructionCardView: View {
         }
     }
 
-    private func item(_ action: InstructionAction) -> PlanningActionItem {
+    private func item(_ action: InstructionAction) -> MahamActionItem {
         switch action {
         case .edit:
-            return PlanningActionItem(id: action.id, title: localizer(.edit), systemImage: "pencil", perform: { onAction(action) })
+            return MahamActionItem(id: action.id, title: localizer(.edit), systemImage: "pencil", perform: { onAction(action) })
         case .delete:
-            return PlanningActionItem(
+            return MahamActionItem(
                 id: action.id,
                 title: localizer(.delete),
                 systemImage: "trash",

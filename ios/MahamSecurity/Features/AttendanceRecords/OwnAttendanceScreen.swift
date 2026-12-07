@@ -121,7 +121,7 @@ private struct OwnAttendanceSpanStrip: View {
     var body: some View {
         let spans: [OwnAttendanceModel.Span] = model.spans(languageCode: localizer.language.code)
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MahamSpacing.small) {
+            HStack(spacing: MahamSpacing.betweenButtons) {
                 ForEach(spans) { (span: OwnAttendanceModel.Span) in
                     spanButton(span)
                 }
@@ -132,28 +132,11 @@ private struct OwnAttendanceSpanStrip: View {
     }
 
     private func spanButton(_ span: OwnAttendanceModel.Span) -> some View {
-        let isSelected: Bool = span.id == model.selectedSpan
-        return Button {
+        MahamChip(span.monthName ?? localizer(.thirtyDays), isSelected: span.id == model.selectedSpan) {
             Task {
                 await model.select(span)
             }
-        } label: {
-            Text(span.monthName ?? localizer(.thirtyDays))
-                .font(MahamFont.label)
-                .foregroundStyle(isSelected ? MahamColor.onBrand : MahamColor.textPrimary)
-                .padding(.horizontal, MahamSpacing.normal)
-                .frame(minHeight: MahamSize.minimumTapTarget)
-                .background(
-                    isSelected ? MahamColor.brand : MahamColor.surface,
-                    in: RoundedRectangle.mahamRounded(MahamRadius.small)
-                )
-                .overlay {
-                    RoundedRectangle.mahamRounded(MahamRadius.small)
-                        .strokeBorder(MahamColor.outlineStrong.opacity(0.4), lineWidth: 1)
-                }
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -201,7 +184,7 @@ private struct OwnAttendanceRowView: View {
         }
         .padding(.leading, MahamSpacing.normal)
         .padding(.trailing, MahamSpacing.xSmall)
-        .frame(minHeight: MahamSize.control)
+        .frame(minHeight: MahamSize.listRow)
         .background(tint)
     }
 

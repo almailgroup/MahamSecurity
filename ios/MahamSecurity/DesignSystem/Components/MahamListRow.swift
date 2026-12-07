@@ -10,12 +10,16 @@ import SwiftUI
 /// }
 /// .buttonStyle(.plain)
 ///
+/// Toggle(localizer(.darkMode), isOn: $isDark)
+///     .toggleStyle(MahamSwitchToggleStyle())   // a switch row hit together with its label
+///
 /// MahamListRow(localizer(.darkMode), systemImage: "moon", showsChevron: false) {
 ///     Toggle("", isOn: $isDark).labelsHidden()
 /// }
 /// ```
 ///
-/// The row has no tap handling of its own: wrap it in a `Button` or a `NavigationLink`.
+/// The row is at least 64 points tall and its whole area takes the tap, not only the
+/// words. It has no tap handling of its own: wrap it in a `Button` or a `NavigationLink`.
 /// Separate rows of one card with `MahamRowDivider()`.
 struct MahamListRow<Trailing: View>: View {
     private let title: String
@@ -73,7 +77,7 @@ struct MahamListRow<Trailing: View>: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 
@@ -146,7 +150,7 @@ struct CountBadge: View {
 }
 
 /// The heading above a card or a group of rows, with an optional action on the trailing
-/// side such as "See all".
+/// side such as "See all", drawn as a tinted button that is easy to find and to hit.
 struct MahamSectionHeader: View {
     private let title: String
     private let actionTitle: String?
@@ -159,16 +163,14 @@ struct MahamSectionHeader: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: MahamSpacing.medium) {
+        HStack(alignment: .center, spacing: MahamSpacing.medium) {
             Text(title)
                 .font(MahamFont.heading)
                 .foregroundStyle(MahamColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: MahamSpacing.small)
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .font(MahamFont.label)
-                    .buttonStyle(.borderless)
+                MahamButton(actionTitle, kind: .text, action: action)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -59,9 +59,9 @@ private struct SiteSupervisorListContent: View {
                         }
                     }
                 }
-                .overlay(alignment: .bottomTrailing) {
+                .safeAreaInset(edge: .bottom) {
                     if model.canAdd {
-                        ListAddButton(label: localizer(.addSiteSupervisor)) {
+                        BottomActionButton(title: localizer(.addSiteSupervisor), systemImage: "plus") {
                             model.add()
                         }
                     }

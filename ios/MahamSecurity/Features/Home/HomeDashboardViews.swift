@@ -103,7 +103,8 @@ struct CEOAssignmentBanner: View {
     }
 }
 
-/// The tiles that lead to the modules: three to a row, two at the largest text sizes.
+/// The tiles that lead to the modules: two to a row, one at the largest text sizes, so
+/// each tile is a large target whose words are never cut.
 struct HomeShortcutGrid: View {
     let model: HomeModel
     /// The heading above the tiles. A guard's buttons have none.
@@ -136,7 +137,7 @@ struct HomeShortcutGrid: View {
     }
 
     private var columns: [GridItem] {
-        let count: Int = dynamicTypeSize.isAccessibilitySize ? 2 : 3
+        let count: Int = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         return Array(repeating: GridItem(.flexible(), spacing: MahamSpacing.medium), count: count)
     }
 }
@@ -150,18 +151,19 @@ private struct HomeShortcutTile: View {
         Button(action: action) {
             VStack(spacing: MahamSpacing.small) {
                 Image(systemName: systemImage)
-                    .font(MahamFont.heading)
-                    .foregroundStyle(MahamColor.brand)
+                    .font(MahamFont.title)
+                    .foregroundStyle(MahamColor.brandText)
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(MahamFont.caption.weight(.semibold))
+                    .font(MahamFont.button)
+                    .dynamicTypeSize(DynamicTypeSize.large...)
                     .foregroundStyle(MahamColor.textPrimary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(MahamSpacing.small)
-            .frame(maxWidth: .infinity, minHeight: 96)
+            .padding(MahamSpacing.medium)
+            .frame(maxWidth: .infinity, minHeight: 112)
+            .contentShape(Rectangle())
             .background(MahamColor.surface, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
             .overlay {
                 RoundedRectangle.mahamRounded(MahamRadius.medium)
@@ -185,12 +187,13 @@ struct EmployeeAvailabilitySection: View {
                 .font(MahamFont.heading)
                 .foregroundStyle(MahamColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Picker(localizer(.employeeAvailability), selection: workforce) {
-                Text(localizer(.employees)).tag(Workforce.employees)
-                Text(localizer(.siteSupervisors)).tag(Workforce.siteSupervisors)
+            MahamSegmentedPicker(
+                localizer(.employeeAvailability),
+                selection: workforce,
+                options: [Workforce.employees, Workforce.siteSupervisors]
+            ) { (option: Workforce) in
+                localizer(option == Workforce.employees ? LKey.employees : LKey.siteSupervisors)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             if overview.showsPlaceholder {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 120)
@@ -246,10 +249,9 @@ private struct EmployeeAvailabilityList: View {
                         EmployeeAvailabilityRow(model: model, person: visible[index])
                     }
                     if people.count > EmployeeAvailabilityOverview.visibleLimit {
-                        MahamButton(localizer(.viewMore), systemImage: "arrow.forward", kind: .text) {
+                        MahamButton(localizer(.viewMore), systemImage: "arrow.forward", kind: .secondary) {
                             model.openAvailabilityList()
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
             }
@@ -286,15 +288,9 @@ private struct EmployeeAvailabilityRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             StatusChip(statusText(status), tone: status.isFree ? .success : .pending)
             if let warning = EmployeeAvailabilityOverview.gapWarning(for: person) {
-                Button {
+                MahamIconButton(localizer(warning), systemImage: "exclamationmark.triangle", tint: MahamColor.inProgress) {
                     model.showGapWarning(for: person)
-                } label: {
-                    Image(systemName: "exclamationmark.triangle")
-                        .foregroundStyle(MahamColor.pending)
-                        .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(localizer(warning))
             }
         }
     }

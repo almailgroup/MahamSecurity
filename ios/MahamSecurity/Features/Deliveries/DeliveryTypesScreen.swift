@@ -60,17 +60,16 @@ private struct DeliveryTypesContent: View {
                     await model.search(searchText)
                 }
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .topBarTrailing) {
                         ListFilterButton(isApplied: model.isFilterApplied) {
                             filter = DeliveryTypeFilterRequest(status: model.statusFilter)
                         }
-                        if model.canAdd {
-                            Button {
-                                form = DeliveryTypeFormRequest(type: nil)
-                            } label: {
-                                Image(systemName: "plus")
-                            }
-                            .accessibilityLabel(localizer(.deliveryAddType))
+                    }
+                }
+                .safeAreaInset(edge: .bottom) {
+                    if model.canAdd {
+                        BottomActionButton(title: localizer(.deliveryAddType), systemImage: "plus") {
+                            form = DeliveryTypeFormRequest(type: nil)
                         }
                     }
                 }
@@ -223,15 +222,12 @@ private struct DeliveryTypeForm: View {
         MahamSheet(localizer(model.titleKey)) {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
                 header
-                Picker(localizer(.deliveryTypeName), selection: language) {
-                    ForEach(DeliveryTypeFormModel.languages) { (option: AppLanguage) in
-                        Text(option.tabLabel + " *").tag(option)
-                    }
+                MahamSegmentedPicker(localizer(.deliveryTypeName), selection: language, options: DeliveryTypeFormModel.languages) { (option: AppLanguage) in
+                    option.tabLabel + " *"
                 }
-                .pickerStyle(.segmented)
                 DeliveryTypeNameField(model: model, language: model.language)
                     .id(model.language)
-                MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+                MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                     Task {
                         await model.save()
                     }

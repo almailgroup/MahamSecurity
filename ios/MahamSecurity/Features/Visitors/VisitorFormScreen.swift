@@ -96,7 +96,7 @@ private struct VisitorForm: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), isLoading: model.isSaving) {
+            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
@@ -320,8 +320,7 @@ private struct VisitorTimesFields: View {
     }
 }
 
-/// A day: a button until one is chosen, then the system's compact date picker, in the
-/// company's time zone.
+/// A day: a button until one is chosen, then a date field, in the company's time zone.
 private struct VisitorDayControl: View {
     let title: String
     let date: Date?
@@ -334,34 +333,19 @@ private struct VisitorDayControl: View {
 
     var body: some View {
         if let date {
-            HStack {
-                DatePicker(title, selection: selection(from: date), in: range, displayedComponents: .date)
-                    .labelsHidden()
-                    .environment(\.timeZone, clock.timeZone)
-                    .environment(\.calendar, clock.calendar)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.control)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
+            MahamDatePickerField(title, date: date, in: range, timeZone: clock.timeZone, onChange: onChange)
         } else {
             Button(action: onEmptyTap) {
                 FieldValueLabel(text: nil, placeholder: localizer(.selectDate), systemImage: "calendar")
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(title)
         }
-    }
-
-    private func selection(from date: Date) -> Binding<Date> {
-        Binding(
-            get: { date },
-            set: { (chosen: Date) in onChange(chosen) }
-        )
     }
 }
 
-/// A time of day: a button until one is chosen, then the system's compact time picker, in
-/// the company's time zone.
+/// A time of day: a button until one is chosen, then a time field, in the company's time
+/// zone.
 private struct VisitorTimeControl: View {
     let title: String
     let time: Date?
@@ -373,29 +357,14 @@ private struct VisitorTimeControl: View {
 
     var body: some View {
         if let time {
-            HStack {
-                DatePicker(title, selection: selection(from: time), displayedComponents: .hourAndMinute)
-                    .labelsHidden()
-                    .environment(\.timeZone, clock.timeZone)
-                    .environment(\.calendar, clock.calendar)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.control)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
+            MahamDatePickerField(title, date: time, kind: .time, timeZone: clock.timeZone, onChange: onChange)
         } else {
             Button(action: onEmptyTap) {
                 FieldValueLabel(text: nil, placeholder: localizer(.selectTime), systemImage: "clock")
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(title)
         }
-    }
-
-    private func selection(from time: Date) -> Binding<Date> {
-        Binding(
-            get: { time },
-            set: { (chosen: Date) in onChange(chosen) }
-        )
     }
 }
 
@@ -618,7 +587,7 @@ private struct VisitorVehicleToggle: View {
                     }
                 }
             }
-            .tint(MahamColor.brand)
+            .toggleStyle(MahamSwitchToggleStyle())
         }
     }
 

@@ -80,7 +80,7 @@ private struct IntroPanel: View {
             }
             .frame(height: textHeight)
             PageDots(count: model.pages.count, selected: model.pageIndex)
-            MahamButton(localizer(model.primaryActionTitle)) {
+            MahamButton(localizer(model.primaryActionTitle), systemImage: "arrow.forward", size: .key) {
                 withAnimation(.easeInOut(duration: 0.3)) {
                     model.advance()
                 }

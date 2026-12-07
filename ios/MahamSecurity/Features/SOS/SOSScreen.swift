@@ -32,13 +32,18 @@ private struct SOSAlertContent: View {
     let model: SOSAlertModel
 
     @Environment(Localizer.self) private var localizer
-    @State private var showsInfo: Bool = false
 
     var body: some View {
         MahamScreen(spacing: MahamSpacing.xLarge) {
             control
                 .frame(maxWidth: .infinity)
-                .padding(.top, MahamSpacing.xLarge)
+                .padding(.top, MahamSpacing.large)
+            // What the button does, on the screen rather than behind an info symbol.
+            Text(localizer(.sosInfoDesc))
+                .font(MahamFont.body)
+                .foregroundStyle(MahamColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             MahamTextArea(
                 localizer(.emergencyNote),
                 text: note,
@@ -49,25 +54,11 @@ private struct SOSAlertContent: View {
             .disabled(model.phase == .sending)
         }
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
+            ToolbarItem(placement: .topBarTrailing) {
+                MahamToolbarButton(localizer(.sosAlertHistoryTitle), systemImage: "clock.arrow.circlepath") {
                     model.openHistory()
-                } label: {
-                    Image(systemName: "clock.arrow.circlepath")
                 }
-                .accessibilityLabel(localizer(.sosAlertHistoryTitle))
-                Button {
-                    showsInfo = true
-                } label: {
-                    Image(systemName: "info.circle")
-                }
-                .accessibilityLabel(localizer(.sos))
             }
-        }
-        .alert(localizer(.sos), isPresented: $showsInfo) {
-            Button(localizer(.close), role: .cancel) {}
-        } message: {
-            Text(localizer(.sosInfoDesc))
         }
         .permissionAlert(
             model.permissionAlert,
@@ -96,7 +87,8 @@ private struct SOSAlertContent: View {
     }
 }
 
-/// The large red button.
+/// The large red button: the full width, 200 points tall, with a warning symbol over the
+/// word.
 private struct SOSButton: View {
     let model: SOSAlertModel
 
@@ -108,15 +100,20 @@ private struct SOSButton: View {
                 await model.press()
             }
         } label: {
-            Text(localizer(.sosLabel))
-                .font(.system(size: 56, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .padding(MahamSpacing.large)
-                .frame(width: 200, height: 200)
-                .mahamGlass(in: Circle(), tint: MahamColor.error, interactive: true)
-                .contentShape(Circle())
+            VStack(spacing: MahamSpacing.small) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 48, weight: .semibold))
+                    .accessibilityHidden(true)
+                Text(localizer(.sosLabel))
+                    .font(.system(size: 48, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .foregroundStyle(MahamColor.onError)
+            .padding(MahamSpacing.large)
+            .frame(maxWidth: .infinity, minHeight: 200)
+            .mahamGlass(in: RoundedRectangle.mahamRounded(MahamRadius.xLarge), tint: MahamColor.error, interactive: true)
+            .contentShape(RoundedRectangle.mahamRounded(MahamRadius.xLarge))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(localizer(.sos))
@@ -182,14 +179,23 @@ private struct SOSRunningControl: View {
     private var centre: some View {
         if model.phase == .sending {
             ProgressView()
-                .tint(Color.white)
+                .tint(MahamColor.onError)
                 .controlSize(.large)
                 .accessibilityLabel(localizer(.loading))
         } else {
-            Image(systemName: "xmark")
-                .font(.system(size: 44, weight: .bold))
-                .foregroundStyle(Color.white)
-                .accessibilityHidden(true)
+            VStack(spacing: MahamSpacing.xSmall) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 44, weight: .bold))
+                Text(localizer(.cancel))
+                    .font(MahamFont.button)
+                    .dynamicTypeSize(DynamicTypeSize.large...DynamicTypeSize.xxxLarge)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 150)
+            }
+            .foregroundStyle(MahamColor.onError)
+            .accessibilityHidden(true)
         }
     }
 }

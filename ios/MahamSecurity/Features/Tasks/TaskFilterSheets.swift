@@ -26,17 +26,13 @@ struct TaskMenuPicker<Value: Hashable>: View {
 
     var body: some View {
         LabeledField(title) {
-            Picker(title, selection: $selection) {
-                Text(allTitle).tag(Value?.none)
-                ForEach(choices, id: \.self) { (choice: Value) in
-                    Text(label(choice)).tag(Value?.some(choice))
-                }
+            MahamMenuPicker(
+                title,
+                selection: $selection,
+                options: [Value?.none] + choices.map { (choice: Value) -> Value? in choice }
+            ) { (choice: Value?) in
+                choice.map { (choice: Value) -> String in label(choice) } ?? allTitle
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 }
@@ -49,15 +45,9 @@ struct PendingApprovalPicker: View {
 
     var body: some View {
         LabeledField(localizer(.approvalStatus)) {
-            Picker(localizer(.approvalStatus), selection: $isOn) {
-                Text(localizer(.all)).tag(false)
-                Text(localizer(.pending)).tag(true)
+            MahamSegmentedPicker(localizer(.approvalStatus), selection: $isOn, options: [false, true]) { (isPending: Bool) in
+                localizer(isPending ? LKey.pending : LKey.all)
             }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: MahamSize.control)
-            .padding(.horizontal, MahamSpacing.small)
-            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
     }
 }
@@ -106,7 +96,7 @@ struct FilterSheetActions: View {
 
     var body: some View {
         VStack(spacing: MahamSpacing.small) {
-            MahamButton(localizer(.apply), action: onApply)
+            MahamButton(localizer(.apply), systemImage: "checkmark", action: onApply)
             if canClear {
                 MahamButton(localizer(.clear), kind: .secondary, action: onClear)
             }

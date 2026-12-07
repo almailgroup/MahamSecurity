@@ -35,9 +35,7 @@ struct ChatInboxView: View {
             EmptyStateView(
                 title: localizer(.chatNoConversations),
                 message: localizer(.chatNoConversationsHint),
-                systemImage: "bubble.left.and.bubble.right",
-                actionTitle: localizer(.chatNew),
-                action: { model.openNewChat() }
+                systemImage: "bubble.left.and.bubble.right"
             )
         } else {
             VStack(spacing: 0) {
@@ -109,14 +107,12 @@ private struct ChatThreadList: View {
     }
 
     private var emptyFilter: some View {
+        // "Create group" is at the bottom of the inbox, so the empty state does not repeat it.
         let state: (title: LKey, message: LKey, offersGroup: Bool) = model.filteredEmptyState
-        let action: (() -> Void)? = state.offersGroup ? { model.openCreateGroup() } : nil
         return EmptyStateView(
             title: localizer(state.title),
             message: localizer(state.message),
-            systemImage: model.filter == .groups ? "person.3" : "magnifyingglass",
-            actionTitle: state.offersGroup ? localizer(.chatCreateGroup) : nil,
-            action: action
+            systemImage: model.filter == .groups ? "person.3" : "magnifyingglass"
         )
         .frame(maxHeight: .infinity)
     }
@@ -148,6 +144,7 @@ private struct ChatThreadRowView: View {
             trailing
         }
         .padding(.vertical, MahamSpacing.xSmall)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -301,7 +298,7 @@ struct ChatContactRow: View {
             Spacer(minLength: MahamSpacing.small)
             trailingView
         }
-        .frame(minHeight: MahamSize.minimumTapTarget)
+        .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
     }
 
