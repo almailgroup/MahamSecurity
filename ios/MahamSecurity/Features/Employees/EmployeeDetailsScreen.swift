@@ -123,8 +123,9 @@ private struct EmployeeDetailsContent: View {
     }
 }
 
-/// The picture, name, type, number and status, and how to reach the employee.
-private struct EmployeeHeaderCard: View {
+/// The picture, name, type, number and status, and how to reach the person. The site
+/// supervisor details share it.
+struct EmployeeHeaderCard: View {
     let header: EmployeeHeader
     let onCopyNumber: () -> Void
 
@@ -154,7 +155,7 @@ private struct EmployeeHeaderCard: View {
                 .font(MahamFont.heading)
                 .foregroundStyle(MahamColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            if let typeTitle = header.typeTitle {
+            if let typeTitle = header.typeTitle ?? header.typeLabel.map({ (key: LKey) in localizer(key) }) {
                 Text(typeTitle)
                     .font(MahamFont.label)
                     .foregroundStyle(MahamColor.textSecondary)
@@ -170,7 +171,7 @@ private struct EmployeeHeaderCard: View {
     private func numberButton(_ number: String) -> some View {
         Button(action: onCopyNumber) {
             HStack(spacing: MahamSpacing.xSmall) {
-                Text(localizer(.employeeIdLabel) + ": " + number)
+                Text(localizer(header.numberLabel) + ": " + number)
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.textPrimary)
                     .multilineTextAlignment(.leading)
@@ -219,7 +220,7 @@ private struct EmployeeHeaderCard: View {
 }
 
 /// Experience, site, days off and leave policy, side by side where they fit.
-private struct EmployeeStatsGrid: View {
+struct EmployeeStatsGrid: View {
     let stats: [EmployeeStat]
 
     @Environment(Localizer.self) private var localizer
@@ -261,9 +262,10 @@ private struct EmployeeStatsGrid: View {
 }
 
 /// One section of the record: its heading and its rows, with "-" for what is not known.
-private struct EmployeeSectionCard: View {
+struct EmployeeSectionCard: View {
     let section: EmployeeDetailSection
-    let onViewBalance: () -> Void
+    /// Opens the leave balances; without it the leave policy row offers none.
+    var onViewBalance: (() -> Void)?
 
     @Environment(Localizer.self) private var localizer
 
@@ -278,8 +280,8 @@ private struct EmployeeSectionCard: View {
                             value: row.value.map { (text: ComposedText) in localizer.composed(text) } ?? "-",
                             systemImage: EmployeeDetailText.symbol(row.field)
                         )
-                        if row.field == .leavePolicy {
-                            balanceButton
+                        if row.field == .leavePolicy, let onViewBalance {
+                            balanceButton(onViewBalance)
                         }
                     }
                 }
@@ -287,8 +289,8 @@ private struct EmployeeSectionCard: View {
         }
     }
 
-    private var balanceButton: some View {
-        Button(action: onViewBalance) {
+    private func balanceButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Text(localizer(.viewLeaveBalance))
                 .font(MahamFont.label)
                 .foregroundStyle(MahamColor.brand)
@@ -299,7 +301,7 @@ private struct EmployeeSectionCard: View {
 }
 
 /// Whether the civil ID, passport and licence are on record, and the stored files.
-private struct EmployeeDocumentsCard: View {
+struct EmployeeDocumentsCard: View {
     let tiles: [EmployeeDocumentTile]
     let attachments: [TaskAttachment]
     let onOpen: (TaskAttachment) -> Void
@@ -359,7 +361,7 @@ enum EmployeeDetailText {
         case .nationality, .country: return "globe"
         case .gender: return "person.2"
         case .qualification: return "graduationcap"
-        case .employeeNumber: return "number"
+        case .employeeNumber, .supervisorNumber: return "number"
         case .phone: return "phone"
         case .email: return "envelope"
         case .employeeType: return "person.badge.shield.checkmark"

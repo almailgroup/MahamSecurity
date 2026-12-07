@@ -89,6 +89,8 @@ final class AppEnvironment {
     @ObservationIgnored let supportTicketRepository: any SupportTicketRepository
     @ObservationIgnored let employeeRepository: any EmployeeRepository
     @ObservationIgnored let accountPasswordRepository: any AccountPasswordRepository
+    @ObservationIgnored let siteRepository: any SiteRepository
+    @ObservationIgnored let siteSupervisorRepository: any SiteSupervisorRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -232,6 +234,8 @@ final class AppEnvironment {
         self.supportTicketRepository = LiveSupportTicketRepository(client: client)
         self.employeeRepository = LiveEmployeeRepository(client: client)
         self.accountPasswordRepository = LiveAccountPasswordRepository(client: client)
+        self.siteRepository = LiveSiteRepository(client: client)
+        self.siteSupervisorRepository = LiveSiteSupervisorRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -386,14 +390,16 @@ final class AppEnvironment {
         )
     }
 
-    func makeEmployeeAttendanceModel() -> EmployeeAttendanceModel {
+    /// - Parameter initialSite: the site the list is fixed to, when opened from a site.
+    func makeEmployeeAttendanceModel(initialSite: SiteOption? = nil) -> EmployeeAttendanceModel {
         EmployeeAttendanceModel(
             session: session,
             navigation: navigation,
             messages: messages,
             attendances: attendanceRepository,
             directory: directoryRepository,
-            changes: attendanceChanges
+            changes: attendanceChanges,
+            initialSite: initialSite
         )
     }
 
@@ -1121,6 +1127,90 @@ final class AppEnvironment {
         EmployeeTypeFormModel(type: type, messages: messages, employees: employeeRepository)
     }
 
+    // MARK: Sites
+
+    func makeSiteListModel() -> SiteListModel {
+        SiteListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            sites: siteRepository,
+            users: userRepository,
+            changes: employeeChanges
+        )
+    }
+
+    func makeSiteFormModel(arguments: SiteFormArguments) -> SiteFormModel {
+        SiteFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            sites: siteRepository,
+            places: employeeRepository,
+            profiles: profileRepository,
+            changes: employeeChanges
+        )
+    }
+
+    func makeSiteDetailsModel(site: Site) -> SiteDetailsModel {
+        SiteDetailsModel(
+            site: site,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            sites: siteRepository,
+            files: TemporaryExportFileStore()
+        )
+    }
+
+    /// - Parameter initial: the position the site has, which the map opens on.
+    func makeSiteLocationPickerModel(initial: SiteLocationChoice?) -> SiteLocationPickerModel {
+        SiteLocationPickerModel(
+            initial: initial,
+            location: location,
+            addresses: addresses,
+            search: SystemPlaceSearch()
+        )
+    }
+
+    // MARK: Site supervisors
+
+    func makeSiteSupervisorListModel() -> SiteSupervisorListModel {
+        SiteSupervisorListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            supervisors: siteSupervisorRepository,
+            users: userRepository,
+            changes: employeeChanges
+        )
+    }
+
+    func makeSiteSupervisorDetailsModel(supervisorID: String) -> SiteSupervisorDetailsModel {
+        SiteSupervisorDetailsModel(
+            supervisorID: supervisorID,
+            session: session,
+            messages: messages,
+            supervisors: siteSupervisorRepository,
+            configuration: configuration
+        )
+    }
+
+    func makeSiteSupervisorFormModel(arguments: SiteSupervisorFormArguments) -> SiteSupervisorFormModel {
+        SiteSupervisorFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            supervisors: siteSupervisorRepository,
+            employees: employeeRepository,
+            profiles: profileRepository,
+            uploads: uploadRepository,
+            changes: employeeChanges
+        )
+    }
+
     // MARK: News and announcements
 
     func makeBulletinListModel(kind: BulletinKind, scope: BulletinListQuery.Scope) -> BulletinListModel {
@@ -1150,8 +1240,15 @@ final class AppEnvironment {
 
     // MARK: Notes
 
-    func makeNoteListModel() -> NoteListModel {
-        NoteListModel(session: session, messages: messages, notes: noteRepository, configuration: configuration)
+    /// - Parameter initialSite: the site whose notes are shown, when opened from a site.
+    func makeNoteListModel(initialSite: SiteOption? = nil) -> NoteListModel {
+        NoteListModel(
+            session: session,
+            messages: messages,
+            notes: noteRepository,
+            configuration: configuration,
+            initialSite: initialSite
+        )
     }
 
     func makeNoteFormModel(note: Note?) -> NoteFormModel {

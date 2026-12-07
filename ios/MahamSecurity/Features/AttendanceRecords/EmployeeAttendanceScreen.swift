@@ -5,11 +5,17 @@ import UIKit
 
 /// The attendance of employees and site supervisors, for the owner, company staff and
 /// site supervisors: a paged list of days with filters and an export. A row opens the
-/// day in full.
+/// day in full. Opened from a site's details, it is fixed to that site.
 struct EmployeeAttendanceScreen: View {
+    let initialSite: SiteOption?
+
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
     @State private var model: EmployeeAttendanceModel?
+
+    init(initialSite: SiteOption? = nil) {
+        self.initialSite = initialSite
+    }
 
     var body: some View {
         content
@@ -19,7 +25,7 @@ struct EmployeeAttendanceScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 if model == nil {
-                    model = app.makeEmployeeAttendanceModel()
+                    model = app.makeEmployeeAttendanceModel(initialSite: initialSite)
                 }
             }
     }

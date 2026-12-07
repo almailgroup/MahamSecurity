@@ -3,11 +3,18 @@ import MahamFeatures
 import SwiftUI
 
 /// "Notes": the notes of the company, of site supervisors and of employees, a tab for each
-/// kind of author the account may read. Notes are written and changed in a sheet.
+/// kind of author the account may read. Notes are written and changed in a sheet. Opened
+/// from a site's details, it shows the notes written at that site.
 struct NotesScreen: View {
+    let initialSite: SiteOption?
+
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
     @State private var model: NoteListModel?
+
+    init(initialSite: SiteOption? = nil) {
+        self.initialSite = initialSite
+    }
 
     var body: some View {
         content
@@ -17,7 +24,7 @@ struct NotesScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 if model == nil {
-                    model = app.makeNoteListModel()
+                    model = app.makeNoteListModel(initialSite: initialSite)
                 }
             }
     }

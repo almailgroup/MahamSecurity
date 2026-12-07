@@ -164,7 +164,7 @@ public final class SiteLocationPickerModel {
     }
 
     /// `29.37590, 47.97740`, for a pin whose address the system does not know.
-    nonisolated static func coordinatesText(_ position: DevicePosition) -> String {
+    public nonisolated static func coordinatesText(_ position: DevicePosition) -> String {
         String(format: "%.5f, %.5f", locale: Locale(identifier: "en_US_POSIX"), position.latitude, position.longitude)
     }
 

@@ -8,7 +8,7 @@ private func requiredLabel(_ text: String, _ isRequired: Bool = true) -> String 
 }
 
 /// The heading of a group of fields.
-private struct EmployeeFormHeading: View {
+struct EmployeeFormHeading: View {
     let title: String
 
     var body: some View {
@@ -22,7 +22,7 @@ private struct EmployeeFormHeading: View {
 
 /// A warning under a group of fields, such as "Please enter either a mobile number or an
 /// email address."
-private struct EmployeeFormWarning: View {
+struct EmployeeFormWarning: View {
     let text: String
 
     var body: some View {
@@ -39,7 +39,7 @@ private struct EmployeeFormWarning: View {
 }
 
 /// A day that may be left empty, with its label and the message under it.
-private struct EmployeeDateField: View {
+struct EmployeeDateField: View {
     let title: String
     let label: String
     let date: Date?
@@ -262,9 +262,10 @@ private struct EmployeePersonalFields: View {
 // MARK: Addresses
 
 /// The permanent address, or the present one with "Same as permanent address": the line,
-/// and the country, state and city from the server's lists.
-struct EmployeeAddressSection: View {
-    let model: EmployeeFormModel
+/// and the country, state and city from the server's lists. The employee and site
+/// supervisor forms share it.
+struct EmployeeAddressSection<Model: AccountAddressForm>: View {
+    let model: Model
     let kind: EmployeeAddressKind
 
     @Environment(AppEnvironment.self) private var app
@@ -289,7 +290,7 @@ struct EmployeeAddressSection: View {
                     requiredLabel(localizer(.addressLabel), isPermanent),
                     text: line,
                     prompt: localizer(isPermanent ? .permanentPleaseEnterAddress : .presentPleaseEnterAddress),
-                    error: isPermanent ? localizer.text(model.error(for: .address)) : nil,
+                    error: isPermanent ? localizer.text(model.addressError) : nil,
                     maxLength: EmployeeRules.addressLimit
                 )
                 .textContentType(.fullStreetAddress)
@@ -554,9 +555,10 @@ struct EmployeeWorkSection: View {
 
 // MARK: Papers
 
-/// Passport, civil ID and driving licence, each with its expiry date.
-struct EmployeeIdentitySection: View {
-    @Bindable var model: EmployeeFormModel
+/// Passport, civil ID and driving licence, each with its expiry date. The employee and
+/// site supervisor forms share it.
+struct EmployeeIdentitySection<Model: AccountPapersForm>: View {
+    let model: Model
 
     @Environment(Localizer.self) private var localizer
 
@@ -565,9 +567,9 @@ struct EmployeeIdentitySection: View {
             EmployeeFormHeading(title: localizer(.identificationDocuments))
             MahamTextField(
                 localizer(.passportNumber),
-                text: $model.passportNumber,
+                text: Binding(get: { model.passportNumber }, set: { (text: String) in model.passportNumber = text }),
                 prompt: localizer(.enterPassportNumber),
-                error: localizer.text(model.error(for: .passportNumber))
+                error: localizer.text(model.passportNumberError)
             )
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
@@ -575,22 +577,22 @@ struct EmployeeIdentitySection: View {
                 .passportExpiryDate,
                 date: model.passportExpiry,
                 isRequired: model.requiresPassportExpiry,
-                error: model.error(for: .passportExpiry)
+                error: model.passportExpiryError
             ) { (date: Date?) in
                 model.setPassportExpiry(date)
             }
             MahamTextField(
                 localizer(.civilIdLabel),
-                text: $model.civilID,
+                text: Binding(get: { model.civilID }, set: { (text: String) in model.civilID = text }),
                 prompt: localizer(.enterCivilId),
-                error: localizer.text(model.error(for: .civilID))
+                error: localizer.text(model.civilIDError)
             )
             .keyboardType(.numberPad)
             expiryField(
                 .civilIdExpiryDateLabel,
                 date: model.civilIDExpiry,
                 isRequired: model.requiresCivilIDExpiry,
-                error: model.error(for: .civilIDExpiry)
+                error: model.civilIDExpiryError
             ) { (date: Date?) in
                 model.setCivilIDExpiry(date)
             }
@@ -599,9 +601,9 @@ struct EmployeeIdentitySection: View {
             }
             MahamTextField(
                 localizer(.drivingLicenceNumber),
-                text: $model.drivingLicence,
+                text: Binding(get: { model.drivingLicence }, set: { (text: String) in model.drivingLicence = text }),
                 prompt: localizer(.enterDrivingLicenceNumber),
-                error: localizer.text(model.error(for: .drivingLicence))
+                error: localizer.text(model.drivingLicenceError)
             )
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
@@ -657,7 +659,9 @@ struct EmployeeExtrasSection: View {
                 error: localizer.text(model.error(for: .experience))
             )
             .keyboardType(.numberPad)
-            EmployeeWeekOffField(model: model)
+            EmployeeWeekOffField(selected: model.weekOffDays, hint: .employeeWeekOffHint) { (day: Int) in
+                model.toggleWeekOff(day)
+            }
             assetReturnSwitch
             MahamTextArea(
                 localizer(.notes),
@@ -695,8 +699,10 @@ struct EmployeeExtrasSection: View {
 }
 
 /// "Week Off": up to five days, Sunday first.
-private struct EmployeeWeekOffField: View {
-    let model: EmployeeFormModel
+struct EmployeeWeekOffField: View {
+    let selected: Set<Int>
+    let hint: LKey
+    let onToggle: (Int) -> Void
 
     @Environment(Localizer.self) private var localizer
 
@@ -710,7 +716,7 @@ private struct EmployeeWeekOffField: View {
                         dayButton(day)
                     }
                 }
-                Text(localizer(.employeeWeekOffHint))
+                Text(localizer(hint))
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -719,9 +725,9 @@ private struct EmployeeWeekOffField: View {
     }
 
     private func dayButton(_ day: Int) -> some View {
-        let isOn: Bool = model.weekOffDays.contains(day)
+        let isOn: Bool = selected.contains(day)
         return Button {
-            model.toggleWeekOff(day)
+            onToggle(day)
         } label: {
             Label {
                 Text(localizer(TaskWeekday.title(of: day)))

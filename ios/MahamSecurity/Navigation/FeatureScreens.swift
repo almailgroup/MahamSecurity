@@ -224,6 +224,25 @@ struct RouteScreen: View {
         case .employeePayrollHistory:
             // The payroll feature is a later stage.
             FeatureUnavailableView(title: route.title)
+        case .sites:
+            SiteListScreen()
+        case .siteDetails(let site):
+            SiteDetailsScreen(site: site)
+        case .siteForm(let arguments):
+            SiteFormScreen(arguments: arguments)
+        case .siteNotes(let site):
+            NotesScreen(initialSite: site)
+        case .siteAttendance(let site):
+            EmployeeAttendanceScreen(initialSite: site)
+        case .siteShiftings, .siteSchedules:
+            // Opened from a site's details; shifting and scheduling are a later stage.
+            FeatureUnavailableView(title: route.title)
+        case .siteSupervisors:
+            SiteSupervisorListScreen()
+        case .siteSupervisorDetails(let id):
+            SiteSupervisorDetailsScreen(supervisorID: id)
+        case .siteSupervisorForm(let arguments):
+            SiteSupervisorFormScreen(arguments: arguments)
         case .feedback:
             FeedbackScreen()
         case .manageNews:
@@ -269,8 +288,7 @@ struct RouteScreen: View {
         case .siteSupervisorAvailability, .selfieVerification:
             // Opened from Home and from notifications; their features are not built yet.
             FeatureUnavailableView(title: route.title)
-        case .sites, .siteSupervisors,
-             .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
+        case .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
              .companyPayroll,
              .attendanceApproval, .manualEntries,
              .rolePermission, .commonSetting, .attendanceGraceSettings,

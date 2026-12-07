@@ -1,5 +1,3 @@
-import CoreImage
-import CoreImage.CIFilterBuiltins
 import MahamCore
 import MahamFeatures
 import SwiftUI
@@ -310,7 +308,7 @@ private struct VisitorPassCard: View {
                 .accessibilityAddTraits(isShown ? .isSelected : [])
                 if isShown {
                     MahamRowDivider()
-                    VisitorQRCodeView(text: code)
+                    QRCodeView(text: code)
                         .frame(width: 220, height: 220)
                         .accessibilityLabel(localizer(.visitorPassQrTitle))
                     Text(localizer(.visitorPassQrScanDesc))
@@ -346,37 +344,6 @@ private struct VisitorPassCard: View {
                 .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
-    }
-}
-
-/// A QR code drawn black on white, so that any scanner reads it in either appearance.
-private struct VisitorQRCodeView: View {
-    let text: String
-
-    var body: some View {
-        if let image: UIImage = Self.render(text) {
-            Image(uiImage: image)
-                .interpolation(.none)
-                .resizable()
-                .scaledToFit()
-                .padding(MahamSpacing.small)
-                .background(Color.white, in: RoundedRectangle.mahamRounded(MahamRadius.small))
-        } else {
-            Image(systemName: "qrcode")
-                .font(.system(size: 80))
-                .foregroundStyle(MahamColor.textSecondary)
-        }
-    }
-
-    private static func render(_ text: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        filter.correctionLevel = "H"
-        guard let output: CIImage = filter.outputImage else { return nil }
-        let scaled: CIImage = output.transformed(by: CGAffineTransform(scaleX: 10, y: 10))
-        let context: CIContext = CIContext()
-        guard let cgImage: CGImage = context.createCGImage(scaled, from: scaled.extent) else { return nil }
-        return UIImage(cgImage: cgImage)
     }
 }
 
