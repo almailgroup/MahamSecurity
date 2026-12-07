@@ -81,11 +81,9 @@ struct AccountPhotoHeader: View {
     @State private var picksPhoto: Bool = false
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            picture
-            Button {
-                picksPhoto = true
-            } label: {
+        VStack(spacing: MahamSpacing.medium) {
+            ZStack(alignment: .bottomTrailing) {
+                picture
                 Image(systemName: "camera.fill")
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.onBrand)
@@ -94,10 +92,11 @@ struct AccountPhotoHeader: View {
                     .overlay {
                         Circle().strokeBorder(MahamColor.surface, lineWidth: 2)
                     }
-                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget, alignment: .bottomTrailing)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(localizer(.editProfilePicture))
+            MahamButton(localizer(.editProfilePicture), systemImage: "camera", kind: .text) {
+                picksPhoto = true
+            }
             .disabled(isDisabled)
         }
         .frame(maxWidth: .infinity)

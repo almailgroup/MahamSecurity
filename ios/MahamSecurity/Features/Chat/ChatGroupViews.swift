@@ -356,10 +356,9 @@ struct ChatEditGroupView: View {
         }
     }
 
+    /// The picture with a camera mark, and under it the worded button that picks another.
     private var picture: some View {
-        Button {
-            pickRequest = FilePickRequest(sources: [.library], allowsPDF: false, selectionLimit: 1, asksForSource: false)
-        } label: {
+        VStack(spacing: MahamSpacing.medium) {
             ZStack(alignment: .bottomTrailing) {
                 groupImage
                 Image(systemName: "camera.fill")
@@ -367,11 +366,13 @@ struct ChatEditGroupView: View {
                     .foregroundStyle(MahamColor.onBrand)
                     .frame(width: 32, height: 32)
                     .background(MahamColor.brand, in: Circle())
+                    .accessibilityHidden(true)
+            }
+            MahamButton(localizer(.gallery), systemImage: "photo", kind: .text) {
+                pickRequest = FilePickRequest(sources: [.library], allowsPDF: false, selectionLimit: 1, asksForSource: false)
             }
         }
-        .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
-        .accessibilityLabel(localizer(.gallery))
     }
 
     @ViewBuilder

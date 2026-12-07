@@ -35,6 +35,7 @@ struct MahamIconButton: View {
     }
 
     private let title: String
+    private let spokenTitle: String?
     private let systemImage: String
     private let titlePlacement: TitlePlacement
     private let style: Style
@@ -46,10 +47,13 @@ struct MahamIconButton: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(Localizer.self) private var localizer
 
+    /// - Parameter spokenTitle: What VoiceOver reads in place of the title, when the shown
+    ///   word needs the context around it, such as "Delete vehicle 2" for "Delete".
     /// - Parameter tint: A status colour in place of the brand colour, such as the warning
     ///   colour of a warning symbol. Use one that reads as text on the surface.
     init(
         _ title: String,
+        spokenTitle: String? = nil,
         systemImage: String,
         titlePlacement: TitlePlacement = .hidden,
         style: Style = .tinted,
@@ -59,6 +63,7 @@ struct MahamIconButton: View {
         action: @escaping () -> Void
     ) {
         self.title = title
+        self.spokenTitle = spokenTitle
         self.systemImage = systemImage
         self.titlePlacement = titlePlacement
         self.style = style
@@ -84,7 +89,7 @@ struct MahamIconButton: View {
         }
         .buttonStyle(MahamPressedOpacityButtonStyle())
         .allowsHitTesting(!isLoading)
-        .accessibilityLabel(title)
+        .accessibilityLabel(spokenTitle ?? title)
         .accessibilityValue(isLoading ? localizer(.loading) : "")
     }
 

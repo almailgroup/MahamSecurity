@@ -151,7 +151,7 @@ private struct NotificationsMenu: View {
                     Label(localizer(.deleteAllLabel), systemImage: "trash")
                 }
             } label: {
-                Image(systemName: "ellipsis")
+                MahamToolbarLabel(title: localizer(.moreActions), systemImage: "ellipsis.circle")
             }
             .accessibilityLabel(localizer(.moreActions))
         }
@@ -206,6 +206,9 @@ private struct NotificationRows: View {
                 Task {
                     await model.markRead(notification)
                 }
+            },
+            onDelete: {
+                onDelete(notification)
             }
         )
         .listRowInsets(EdgeInsets(
@@ -268,23 +271,27 @@ private struct NotificationRow: View {
     let imageURL: URL?
     let onOpen: () -> Void
     let onExpand: () -> Void
+    let onDelete: () -> Void
 
     @Environment(Localizer.self) private var localizer
     @State private var isExpanded: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+        VStack(alignment: .leading, spacing: MahamSpacing.small) {
             Button(action: onOpen) {
                 summary
             }
             .buttonStyle(.plain)
-            if NotificationsModel.isLong(message) {
-                Button(toggleTitle, action: toggle)
-                    .buttonStyle(.plain)
-                    .font(MahamFont.caption.weight(.semibold))
-                    .foregroundStyle(MahamColor.brand)
-                    .padding(.leading, MahamSize.avatar + MahamSpacing.medium)
+            // "Read more" beside the message, and "Delete" apart at the far end in the error
+            // colour; swiping the row also offers delete. Both ask before deleting.
+            HStack(spacing: MahamSpacing.betweenButtons) {
+                if NotificationsModel.isLong(message) {
+                    MahamButton(toggleTitle, systemImage: isExpanded ? "chevron.up" : "chevron.down", kind: .text, action: toggle)
+                }
+                Spacer(minLength: MahamSpacing.betweenButtons)
+                MahamIconButton(localizer(.delete), systemImage: "trash", titlePlacement: .beside, role: .destructive, action: onDelete)
             }
+            .padding(.leading, MahamSize.avatar + MahamSpacing.medium)
         }
         .padding(MahamSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -320,6 +327,7 @@ private struct NotificationRow: View {
                     .foregroundStyle(MahamColor.textSecondary)
             }
         }
+        .frame(minHeight: MahamSize.listRow, alignment: .top)
         .contentShape(Rectangle())
     }
 

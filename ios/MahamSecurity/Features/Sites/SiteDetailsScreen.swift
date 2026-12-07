@@ -266,8 +266,14 @@ private struct SiteModuleGrid: View {
     let onOpen: (SiteModule) -> Void
 
     @Environment(Localizer.self) private var localizer
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 100), spacing: MahamSpacing.medium, alignment: .top)]
+    /// Two tiles a row, as on the home screen, so the words can be button-sized; one at the
+    /// accessibility text sizes.
+    private var columns: [GridItem] {
+        let count: Int = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: MahamSpacing.medium, alignment: .top), count: count)
+    }
 
     var body: some View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: MahamSpacing.medium) {
@@ -278,12 +284,13 @@ private struct SiteModuleGrid: View {
                     VStack(spacing: MahamSpacing.small) {
                         Image(systemName: Self.symbol(module))
                             .font(MahamFont.heading)
-                            .foregroundStyle(MahamColor.brand)
+                            .foregroundStyle(MahamColor.brandText)
                             .frame(width: 44, height: 44)
                             .background(MahamColor.brand.opacity(0.12), in: Circle())
                             .accessibilityHidden(true)
                         Text(localizer(module.title))
-                            .font(MahamFont.caption)
+                            .font(MahamFont.button)
+                            .dynamicTypeSize(DynamicTypeSize.large...)
                             .foregroundStyle(MahamColor.textPrimary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)

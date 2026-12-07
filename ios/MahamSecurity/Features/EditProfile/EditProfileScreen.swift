@@ -107,7 +107,7 @@ private struct EditProfileHeader: View {
             ZStack(alignment: .bottomTrailing) {
                 picture
                 if model.canUpdate {
-                    cameraButton
+                    cameraBadge
                 }
             }
             Text(model.header.name)
@@ -117,6 +117,12 @@ private struct EditProfileHeader: View {
             Text(model.header.email)
                 .font(MahamFont.label)
                 .foregroundStyle(MahamColor.textSecondary)
+            if model.canUpdate {
+                MahamButton(localizer(.editProfilePicture), systemImage: "camera", kind: .text) {
+                    asksForSource = true
+                }
+                .disabled(model.isProcessingPhoto || model.isSaving)
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -160,23 +166,17 @@ private struct EditProfileHeader: View {
         }
     }
 
-    private var cameraButton: some View {
-        Button {
-            asksForSource = true
-        } label: {
-            Image(systemName: "camera.fill")
-                .font(MahamFont.caption)
-                .foregroundStyle(MahamColor.onBrand)
-                .frame(width: 32, height: 32)
-                .background(MahamColor.brand, in: Circle())
-                .overlay {
-                    Circle().strokeBorder(MahamColor.surface, lineWidth: 2)
-                }
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget, alignment: .bottomTrailing)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(localizer(.editProfilePicture))
-        .disabled(model.isProcessingPhoto || model.isSaving)
+    /// A mark on the picture; the worded button under the email changes it.
+    private var cameraBadge: some View {
+        Image(systemName: "camera.fill")
+            .font(MahamFont.caption)
+            .foregroundStyle(MahamColor.onBrand)
+            .frame(width: 32, height: 32)
+            .background(MahamColor.brand, in: Circle())
+            .overlay {
+                Circle().strokeBorder(MahamColor.surface, lineWidth: 2)
+            }
+            .accessibilityHidden(true)
     }
 
     private func openCamera() async {

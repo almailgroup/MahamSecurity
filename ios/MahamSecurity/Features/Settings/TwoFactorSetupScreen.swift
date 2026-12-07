@@ -295,18 +295,10 @@ private struct SecretKeyTile: View {
                     // The key is Latin letters and digits in every language.
                     .environment(\.layoutDirection, .leftToRight)
             }
-            Button {
+            MahamIconButton(localizer(.copy), systemImage: "doc.on.doc", titlePlacement: .beside) {
                 model.copySecret()
-            } label: {
-                Image(systemName: "doc.on.doc")
-                    .font(MahamFont.body)
-                    .foregroundStyle(MahamColor.brand)
-                    .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
             .disabled(!model.hasSecret)
-            .accessibilityLabel(localizer(.copy))
         }
         .padding(.leading, MahamSpacing.normal)
         .padding(.trailing, MahamSpacing.xSmall)

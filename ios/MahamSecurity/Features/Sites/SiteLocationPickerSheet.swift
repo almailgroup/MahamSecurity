@@ -206,15 +206,9 @@ private struct SiteLocationSearchPanel: View {
                 .autocorrectionDisabled()
                 .textContentType(.fullStreetAddress)
             if !text.isEmpty {
-                Button {
+                MahamIconButton(localizer(.clear), systemImage: "xmark.circle.fill", style: .plain) {
                     text = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(MahamColor.textSecondary)
-                        .frame(minWidth: MahamSize.minimumTapTarget, minHeight: MahamSize.minimumTapTarget)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(localizer(.clear))
             }
         }
         .padding(.horizontal, MahamSpacing.medium)

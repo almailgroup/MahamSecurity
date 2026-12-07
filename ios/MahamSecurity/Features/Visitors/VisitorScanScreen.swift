@@ -68,13 +68,13 @@ private struct VisitorTorchButton: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        Button {
+        MahamToolbarButton(
+            localizer(.flashlight),
+            systemImage: model.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill",
+            isSelected: model.isTorchOn
+        ) {
             model.toggleTorch()
-        } label: {
-            Image(systemName: model.isTorchOn ? "flashlight.on.fill" : "flashlight.off.fill")
         }
-        .accessibilityLabel(localizer(.flashlight))
-        .accessibilityAddTraits(model.isTorchOn ? .isSelected : [])
     }
 }
 

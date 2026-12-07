@@ -681,16 +681,15 @@ private struct VisitorVehicleRowView: View {
                 .foregroundStyle(MahamColor.textPrimary)
             Spacer(minLength: 0)
             if model.canRemoveVehicles {
-                Button {
+                MahamIconButton(
+                    localizer(.delete),
+                    spokenTitle: localizer(.delete) + " " + localizer(.vehiclesLabel) + " " + String(number),
+                    systemImage: "trash",
+                    titlePlacement: .beside,
+                    role: .destructive
+                ) {
                     model.removeVehicle(id: vehicle.id)
-                } label: {
-                    Image(systemName: "trash")
-                        .foregroundStyle(MahamColor.error)
-                        .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(localizer(.delete) + " " + localizer(.vehiclesLabel) + " " + String(number))
             }
         }
     }

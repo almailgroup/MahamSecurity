@@ -109,7 +109,7 @@ private struct SupportConversationContent: View {
                 Label(localizer(.close), systemImage: "xmark.circle")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
+            MahamToolbarLabel(title: localizer(.moreActions), systemImage: "ellipsis.circle")
         }
         .accessibilityLabel(localizer(.moreActions))
     }
@@ -318,10 +318,10 @@ private struct SupportComposer: View {
     @State private var pickRequest: FilePickRequest?
 
     var body: some View {
-        VStack(spacing: MahamSpacing.small) {
+        VStack(spacing: MahamSpacing.betweenButtons) {
             if !model.files.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: MahamSpacing.small) {
+                    HStack(spacing: MahamSpacing.betweenButtons) {
                         ForEach(model.files) { (file: PickedFile) in
                             PickedFileTile(name: file.fileName, imageData: file.isImage ? file.data : nil) {
                                 model.removeFile(id: file.id)
@@ -330,50 +330,30 @@ private struct SupportComposer: View {
                     }
                 }
             }
-            HStack(alignment: .bottom, spacing: MahamSpacing.small) {
-                HStack(alignment: .bottom, spacing: 0) {
-                    TextField(localizer(.typeSomething), text: text, axis: .vertical)
-                        .lineLimit(1...4)
-                        .font(MahamFont.body)
-                        .padding(.vertical, MahamSpacing.small)
-                    Button {
-                        pickRequest = FilePickRequest(
-                            sources: [.camera, .library, .files],
-                            allowsPDF: true,
-                            selectionLimit: max(1, SupportTicketFiles.messageRules.maxCount - model.files.count),
-                            allowsVideos: true
-                        )
-                    } label: {
-                        Image(systemName: "paperclip")
-                            .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!model.canAddFiles)
-                    .accessibilityLabel(localizer(.uploadFile))
+            HStack(alignment: .bottom, spacing: MahamSpacing.medium) {
+                MahamIconButton(localizer(.uploadFile), systemImage: "paperclip", titlePlacement: .below) {
+                    pickRequest = FilePickRequest(
+                        sources: [.camera, .library, .files],
+                        allowsPDF: true,
+                        selectionLimit: max(1, SupportTicketFiles.messageRules.maxCount - model.files.count),
+                        allowsVideos: true
+                    )
                 }
-                .padding(.leading, MahamSpacing.normal)
-                .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.xLarge))
-                Button {
-                    Task {
-                        await model.send()
-                    }
-                } label: {
-                    ZStack {
-                        if model.isSending {
-                            ProgressView()
-                                .tint(MahamColor.onBrand)
-                        } else {
-                            Image(systemName: "paperplane.fill")
-                                .foregroundStyle(MahamColor.onBrand)
-                        }
-                    }
-                    .frame(width: 52, height: 52)
-                    .background(MahamColor.brand, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .disabled(model.isSending)
-                .accessibilityLabel(localizer(.send))
+                .disabled(!model.canAddFiles)
+                TextField(localizer(.typeSomething), text: text, axis: .vertical)
+                    .lineLimit(1...4)
+                    .font(MahamFont.body)
+                    .padding(.horizontal, MahamSpacing.normal)
+                    .padding(.vertical, MahamSpacing.small)
+                    .frame(minHeight: MahamSize.control)
+                    .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.xLarge))
             }
+            MahamButton(localizer(.send), systemImage: "paperplane.fill", size: .key, isLoading: model.isSending) {
+                Task {
+                    await model.send()
+                }
+            }
+            .disabled(model.isSending)
         }
         .padding(.horizontal, MahamSpacing.medium)
         .padding(.vertical, MahamSpacing.small)

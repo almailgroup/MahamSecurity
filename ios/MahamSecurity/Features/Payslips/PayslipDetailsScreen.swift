@@ -84,14 +84,11 @@ private struct PayslipDetailsContent: View {
             ProgressView()
                 .accessibilityLabel(localizer(.loading))
         } else if model.canDownload {
-            Button {
+            MahamToolbarButton(localizer(.download), systemImage: "arrow.down.to.line") {
                 Task {
                     await model.download()
                 }
-            } label: {
-                Image(systemName: "arrow.down.to.line")
             }
-            .accessibilityLabel(localizer(.download))
         }
     }
 
