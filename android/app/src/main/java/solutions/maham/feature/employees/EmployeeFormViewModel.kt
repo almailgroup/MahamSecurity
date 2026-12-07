@@ -168,22 +168,9 @@ data class EmployeeFormUiState(
     override fun address(kind: EmployeeAddressKind): EmployeeAddress =
         if (kind == EmployeeAddressKind.PERMANENT) values.permanent else values.presentAddress
 
-    /** The days a date field offers: the Flutter ranges, widened to take in a stored date. */
-    override fun range(field: EmployeeDateField): ClosedRange<LocalDate> = when (field) {
-        EmployeeDateField.BIRTH -> EmployeeRules.birthRange(today, values.dateOfBirth)
-        EmployeeDateField.JOIN -> EmployeeRules.joinRange(today, values.joinDate)
-        EmployeeDateField.CIVIL_ID_EXPIRY -> EmployeeRules.expiryRange(today, values.civilIdExpiry)
-        EmployeeDateField.PASSPORT_EXPIRY -> EmployeeRules.expiryRange(today, values.passportExpiry)
-        EmployeeDateField.LICENCE_EXPIRY -> EmployeeRules.expiryRange(today, values.drivingLicenceExpiry)
-    }
+    override fun range(field: EmployeeDateField): ClosedRange<LocalDate> = values.dateRange(field, today)
 
-    override fun dateOf(field: EmployeeDateField): LocalDate? = when (field) {
-        EmployeeDateField.BIRTH -> values.dateOfBirth
-        EmployeeDateField.JOIN -> values.joinDate
-        EmployeeDateField.CIVIL_ID_EXPIRY -> values.civilIdExpiry
-        EmployeeDateField.PASSPORT_EXPIRY -> values.passportExpiry
-        EmployeeDateField.LICENCE_EXPIRY -> values.drivingLicenceExpiry
-    }
+    override fun dateOf(field: EmployeeDateField): LocalDate? = values.dateOf(field)
 }
 
 /**

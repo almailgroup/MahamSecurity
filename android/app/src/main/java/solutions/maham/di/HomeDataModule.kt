@@ -11,6 +11,7 @@ import solutions.maham.BuildConfig
 import solutions.maham.core.dashboard.PendingCounts
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.location.DeviceLocator
+import solutions.maham.core.location.PlaceFinder
 import solutions.maham.core.location.PlaceNamer
 import solutions.maham.core.network.ApiClient
 import solutions.maham.core.realtime.ActiveSosAlerts
@@ -95,4 +96,7 @@ abstract class LocationModule {
 
     @Binds
     abstract fun placeNamer(locator: FusedDeviceLocator): PlaceNamer
+
+    @Binds
+    abstract fun placeFinder(locator: FusedDeviceLocator): PlaceFinder
 }

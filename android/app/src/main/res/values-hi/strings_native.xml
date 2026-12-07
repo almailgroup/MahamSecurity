@@ -88,4 +88,7 @@
     <string name="send_expired_document_notification_message">क्या आप वाकई %1$s को समाप्त दस्तावेज़ की सूचना भेजना चाहते हैं?</string>
     <string name="add_complaint">शिकायत जोड़ें</string>
     <string name="chat_group_change_photo">फ़ोटो बदलें</string>
+    <!-- Sites: the location picker without an embedded map, which the Flutter app draws on a Google map. -->
+    <string name="site_location_use_current">मेरी लोकेशन इस्तेमाल करें</string>
+    <string name="site_location_view_on_map">मैप पर देखें</string>
 </resources>

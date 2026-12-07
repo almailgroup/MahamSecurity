@@ -173,7 +173,7 @@ internal fun rememberFormDayFormat(): DateTimeFormatter {
     return remember(locale) { DateTimeFormatter.ofPattern("yyyy-MM-dd", locale) }
 }
 
-/** The picture, taken from the library; a picture without a face is refused. */
+/** The picture, taken from the library, with a worded button to change it. */
 @Composable
 internal fun PersonPhotoHeader(state: PersonFormState, onChange: () -> Unit) {
     // A worded button under the picture, not a small badge on it, so the change is easy to find and hit.

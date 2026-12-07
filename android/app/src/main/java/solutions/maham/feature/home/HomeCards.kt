@@ -362,7 +362,7 @@ internal fun CeoRoleWarning(modifier: Modifier = Modifier) {
  * label, and one when the text is set very large.
  */
 @Composable
-private fun shortcutColumns(): Int = if (LocalDensity.current.fontScale > 1.5f) 1 else 2
+internal fun shortcutColumns(): Int = if (LocalDensity.current.fontScale > 1.5f) 1 else 2
 
 /** The "Main Features" cards, two to a row. */
 @Composable
@@ -406,7 +406,7 @@ internal fun GuardShortcuts(shortcuts: List<GuardShortcut>, onShortcut: (GuardSh
 
 /** Lays [items] out in rows of [columns] equal cells; a short last row keeps the cell width. */
 @Composable
-private fun <T> TileRows(items: List<T>, columns: Int, tile: @Composable RowScope.(T) -> Unit) {
+internal fun <T> TileRows(items: List<T>, columns: Int, tile: @Composable RowScope.(T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         items.chunked(columns).forEach { row ->
             Row(
@@ -421,7 +421,7 @@ private fun <T> TileRows(items: List<T>, columns: Int, tile: @Composable RowScop
 }
 
 @Composable
-private fun ShortcutTile(
+internal fun ShortcutTile(
     label: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,

@@ -2,6 +2,7 @@ package solutions.maham.feature.employees
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.snapshotFlow
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -13,6 +14,8 @@ import kotlinx.coroutines.launch
 import solutions.maham.R
 import solutions.maham.core.employee.EmployeeAddress
 import solutions.maham.core.employee.EmployeeAddressKind
+import solutions.maham.core.employee.EmployeeFormValues
+import solutions.maham.core.employee.EmployeeRules
 import solutions.maham.core.employee.LeavePolicyChange
 import solutions.maham.core.employee.LeavePolicyOption
 import solutions.maham.core.profile.Nationality
@@ -261,4 +264,22 @@ internal suspend fun pictureWithFace(file: LocalFile, faces: FaceDetector, messe
 } catch (failure: Exception) {
     messenger.showError(failure)
     null
+}
+
+/** The day [field] holds. */
+internal fun EmployeeFormValues.dateOf(field: EmployeeDateField): LocalDate? = when (field) {
+    EmployeeDateField.BIRTH -> dateOfBirth
+    EmployeeDateField.JOIN -> joinDate
+    EmployeeDateField.CIVIL_ID_EXPIRY -> civilIdExpiry
+    EmployeeDateField.PASSPORT_EXPIRY -> passportExpiry
+    EmployeeDateField.LICENCE_EXPIRY -> drivingLicenceExpiry
+}
+
+/** The days a date field offers: the Flutter ranges, widened to take in a stored date. */
+internal fun EmployeeFormValues.dateRange(field: EmployeeDateField, today: LocalDate): ClosedRange<LocalDate> = when (field) {
+    EmployeeDateField.BIRTH -> EmployeeRules.birthRange(today, dateOfBirth)
+    EmployeeDateField.JOIN -> EmployeeRules.joinRange(today, joinDate)
+    EmployeeDateField.CIVIL_ID_EXPIRY -> EmployeeRules.expiryRange(today, civilIdExpiry)
+    EmployeeDateField.PASSPORT_EXPIRY -> EmployeeRules.expiryRange(today, passportExpiry)
+    EmployeeDateField.LICENCE_EXPIRY -> EmployeeRules.expiryRange(today, drivingLicenceExpiry)
 }

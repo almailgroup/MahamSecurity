@@ -88,4 +88,7 @@
     <string name="send_expired_document_notification_message">هل أنت متأكد أنك تريد إرسال إشعار المستندات المنتهية إلى %1$s؟</string>
     <string name="add_complaint">إضافة شكوى</string>
     <string name="chat_group_change_photo">تغيير الصورة</string>
+    <!-- Sites: the location picker without an embedded map, which the Flutter app draws on a Google map. -->
+    <string name="site_location_use_current">استخدم موقعي</string>
+    <string name="site_location_view_on_map">عرض على الخريطة</string>
 </resources>
