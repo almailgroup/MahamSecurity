@@ -210,10 +210,11 @@ public struct CompanyScheduleQuery: Sendable, Hashable {
     }
 
     /// `GET /scheduling/assigned-schedules`, the site supervisor's view of the schedules at
-    /// their sites. The server reads the search, the days and the type only.
+    /// their sites. The server reads the search, the person, the days and the type only.
     func supervisedParameters(page: Int, limit: Int) -> QueryParameters {
         var parameters: QueryParameters = ["page": page, "limit": limit]
         parameters.set("search", Self.nonEmpty(search))
+        parameters.set("assigneeId", Self.nonEmpty(assigneeID))
         parameters.set("fromDate", Self.nonEmpty(fromDate))
         parameters.set("toDate", Self.nonEmpty(toDate))
         parameters.set("assigneeUserType", workforce?.rawValue)

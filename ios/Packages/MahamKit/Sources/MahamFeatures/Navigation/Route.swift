@@ -120,10 +120,16 @@ public enum Route: Sendable, Hashable {
     case siteSupervisorForm(SiteSupervisorFormArguments)
     /// `/home/profile/shifting-list`
     case shiftings
+    /// Adding a shift, or changing one from the list's row (`.../shifting-list/create-shifting`).
+    case shiftingForm(ShiftingFormArguments)
     /// `/home/profile/instruction`
     case instructions
+    /// Adding an instruction, or changing one from the list's row (`.../instruction/instruction-entry`).
+    case instructionForm(InstructionFormArguments)
     /// `/home/profile/schedule-list`
     case schedules
+    /// Adding a schedule, or changing one from the list's row (`.../schedule-list/assign-guard`).
+    case scheduleForm(ScheduleFormArguments)
     /// `/home/profile/employee-availability`
     case employeeAvailability
     /// `/home/profile/leave-policy`
@@ -582,8 +588,11 @@ public extension Route {
         case .siteSupervisorDetails: return .siteSupervisorDetails
         case .siteSupervisorForm(let arguments): return arguments.isEditing ? .editSiteSupervisor : .addSiteSupervisor
         case .shiftings: return .shifting
+        case .shiftingForm(let arguments): return arguments.isEditing ? .editShifting : .addShifting
         case .instructions: return .instruction
+        case .instructionForm(let arguments): return arguments.isEditing ? .editInstruction : .addInstruction
         case .schedules: return .schedulingListTitle
+        case .scheduleForm(let arguments): return arguments.isEditing ? .updateSchedule : .addSchedule
         case .employeeAvailability: return .employeeAvailability
         case .leavePolicies, .myLeavePolicy: return .leavePolicy
         case .leaves: return .leave
