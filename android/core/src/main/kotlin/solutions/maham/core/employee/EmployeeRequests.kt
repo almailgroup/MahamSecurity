@@ -11,8 +11,10 @@ import kotlinx.serialization.json.put
 import solutions.maham.core.model.FileBody
 import solutions.maham.core.profile.Gender
 
-/** The storage folder and file type of employee documents, as the Flutter form names them. */
-const val EMPLOYEE_DOCUMENT_FOLDER = "document"
+/**
+ * The file type of employee documents, as the Flutter form names them. They are stored in the
+ * same `document` folder as task files.
+ */
 const val EMPLOYEE_DOCUMENT_TYPE = "document"
 
 /** The storage folder of employee pictures. */

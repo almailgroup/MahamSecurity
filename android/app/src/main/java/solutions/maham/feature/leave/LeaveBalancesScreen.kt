@@ -155,7 +155,7 @@ private fun BalanceTile(balance: LeaveBalance, onClick: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun BalanceFigure(label: String, value: String, modifier: Modifier = Modifier, emphasised: Boolean = false) {
+internal fun BalanceFigure(label: String, value: String, modifier: Modifier = Modifier, emphasised: Boolean = false) {
     Column(modifier = modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(

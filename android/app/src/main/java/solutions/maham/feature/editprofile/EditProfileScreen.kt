@@ -207,7 +207,7 @@ fun EditProfileScreen(
 
 /** Opens the system photo picker for one picture and copies it into the cache. */
 @Composable
-private fun rememberGalleryPicker(onPicked: (solutions.maham.core.task.LocalFile) -> Unit, onUnavailable: () -> Unit): () -> Unit {
+internal fun rememberGalleryPicker(onPicked: (solutions.maham.core.task.LocalFile) -> Unit, onUnavailable: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val picked by rememberUpdatedState(onPicked)
@@ -452,7 +452,7 @@ private fun EmployeeForm(state: EditProfileUiState, viewModel: EditProfileViewMo
 }
 
 @Composable
-private fun SectionTitle(resId: Int) {
+internal fun SectionTitle(resId: Int) {
     Text(
         text = stringResource(resId),
         modifier = Modifier.padding(top = Spacing.small).semantics { heading() },

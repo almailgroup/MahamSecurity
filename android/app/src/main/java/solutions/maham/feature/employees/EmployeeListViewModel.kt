@@ -48,6 +48,7 @@ import solutions.maham.core.selfie.SelfieSendTarget
 import solutions.maham.core.session.Access
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionState
+import solutions.maham.core.session.user
 import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.validation.Validators
 import solutions.maham.designsystem.component.onSearchSettled
