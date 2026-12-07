@@ -98,9 +98,12 @@ data class SupportConversationUiState(
     private val isClosed: Boolean
         get() = status == SupportTicketStatus.CLOSED
 
-    /** A guard can answer an open ticket even before its assignment is known. */
+    /**
+     * A guard can answer an open ticket even before its assignment is known. Nobody writes in a
+     * closed one, also when it was closed after the screen opened.
+     */
     val canSend: Boolean
-        get() = mayWrite || (viewer.accountType == AccountType.GUARD && !isClosed)
+        get() = !isClosed && (mayWrite || viewer.accountType == AccountType.GUARD)
 
     val composer: SupportComposerMode
         get() = when {

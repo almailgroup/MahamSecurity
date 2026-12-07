@@ -4,6 +4,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,6 +20,8 @@ import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.model.Permission
 import solutions.maham.core.model.User
 import solutions.maham.core.network.ApiException
+import solutions.maham.core.realtime.ChatEvents
+import solutions.maham.core.realtime.SocketMessage
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionState
 import solutions.maham.designsystem.message.AppMessage
@@ -50,10 +53,12 @@ class ProfileViewModelTest {
     private val messenger = AppMessenger()
     private lateinit var sessionManager: SessionManager
 
+    private val chat = ChatHub(FakeSocketClient())
+
     private suspend fun viewModel(user: User, vararg permissions: Permission): ProfileViewModel {
         sessionManager = signedInSession(user, *permissions, accounts = accounts, auth = auth)
         accounts.calls.clear()
-        return ProfileViewModel(sessionManager, pendingCountsOf(sessionManager, dashboard), accounts, testMediaUrls, messenger, ChatHub(FakeSocketClient()))
+        return ProfileViewModel(sessionManager, pendingCountsOf(sessionManager, dashboard), accounts, testMediaUrls, messenger, chat)
     }
 
     private fun ProfileViewModel.items() = state.value.entries.map { it.item }
@@ -101,6 +106,17 @@ class ProfileViewModelTest {
         val allowed = viewModel(testUser(AccountType.COMPANY_ROLE), Permission.EMPLOYEE_LIST, Permission.COMPANY_PROFILE_VIEW)
         assertTrue(ProfileMenuItem.EMPLOYEE in allowed.items())
         assertTrue(allowed.state.value.showsUserProfileButton)
+    }
+
+    @Test
+    fun `the Chat row counts the unread chat messages the server reports`() = runTest {
+        val viewModel = viewModel(testUser(AccountType.GUARD))
+        fun badge() = viewModel.state.value.entries.first { it.item == ProfileMenuItem.CHAT }.badge
+        assertEquals(0, badge())
+
+        chat.onMessage(SocketMessage(ChatEvents.INBOX, Json.parseToJsonElement("""{"data":[],"meta":{"unreadTotal":6}}""")))
+
+        assertEquals(6, badge())
     }
 
     @Test
