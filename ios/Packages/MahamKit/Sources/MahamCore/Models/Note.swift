@@ -135,10 +135,13 @@ public struct NotePage: Sendable, Hashable {
 public struct NoteListQuery: Sendable, Hashable {
     public var authorType: AccountType
     public var search: String?
+    /// Only the notes written at this site, when the list is opened from a site.
+    public var siteID: String?
 
-    public init(authorType: AccountType, search: String? = nil) {
+    public init(authorType: AccountType, search: String? = nil, siteID: String? = nil) {
         self.authorType = authorType
         self.search = search
+        self.siteID = siteID
     }
 
     func parameters(page: Int, limit: Int) -> QueryParameters {
@@ -147,6 +150,7 @@ public struct NoteListQuery: Sendable, Hashable {
             parameters.set("search", search)
         }
         parameters.set("userType", authorType.serverValue)
+        parameters.set("siteId", siteID)
         return parameters
     }
 }

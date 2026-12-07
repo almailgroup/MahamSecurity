@@ -95,8 +95,29 @@ public enum Route: Sendable, Hashable {
     case accountPasswordReset(AccountPasswordResetArguments)
     /// `/home/profile/create-site-list`
     case sites
+    /// One site from the list, with its QR code and the site's own lists
+    /// (`.../create-site-list/site-detail` with the row as its extra).
+    case siteDetails(Site)
+    /// Adding a site, or changing one from the list's row (`.../create-site-list/add-site`).
+    case siteForm(SiteFormArguments)
+    /// The notes written at one site, opened from the site's own screen
+    /// (`/home/profile/employee-notes` with the site as its extra).
+    case siteNotes(SiteOption)
+    /// The attendance at one site, opened from the site's own screen
+    /// (`/home/profile/attendance` with the site as its extra).
+    case siteAttendance(SiteOption)
+    /// The shifts of one site, opened from the site's own screen (`/home/shifting-list`
+    /// with the site as its extra).
+    case siteShiftings(SiteOption)
+    /// The schedules of one site, opened from the site's own screen (`/home/schedule-list`
+    /// with the site as its extra).
+    case siteSchedules(SiteOption)
     /// `/home/profile/site-supervisor-list`
     case siteSupervisors
+    /// One site supervisor's record (`.../site-supervisor-list/details` with the id).
+    case siteSupervisorDetails(id: String)
+    /// Adding a site supervisor, or changing one (`.../site-supervisor-list/add`).
+    case siteSupervisorForm(SiteSupervisorFormArguments)
     /// `/home/profile/shifting-list`
     case shiftings
     /// `/home/profile/instruction`
@@ -377,6 +398,29 @@ public enum EmployeeFormArguments: Sendable, Hashable {
     }
 }
 
+/// What the site form is opened for (Flutter `AddSiteArgs`). A change starts from the
+/// list's row, as the Flutter form does.
+public enum SiteFormArguments: Sendable, Hashable {
+    case add
+    case edit(Site)
+
+    public var isEditing: Bool {
+        if case .edit = self { return true }
+        return false
+    }
+}
+
+/// What the site supervisor form is opened for. A change loads the supervisor again.
+public enum SiteSupervisorFormArguments: Sendable, Hashable {
+    case add
+    case edit(supervisorID: String)
+
+    public var isEditing: Bool {
+        if case .edit = self { return true }
+        return false
+    }
+}
+
 /// Whose password is set (Flutter `GuardChangePasswordView` arguments).
 public struct AccountPasswordResetArguments: Sendable, Hashable {
     public let userID: String
@@ -528,7 +572,15 @@ public extension Route {
         case .employeePayrollHistory: return .payrollHistory
         case .accountPasswordReset: return .changePasswordScreenTitle
         case .sites: return .site
+        case .siteDetails: return .siteDetails
+        case .siteForm(let arguments): return arguments.isEditing ? .editSite : .addSite
+        case .siteNotes: return .notes
+        case .siteAttendance: return .attendance
+        case .siteShiftings: return .shifting
+        case .siteSchedules: return .schedulingListTitle
         case .siteSupervisors: return .siteSupervisorList
+        case .siteSupervisorDetails: return .siteSupervisorDetails
+        case .siteSupervisorForm(let arguments): return arguments.isEditing ? .editSiteSupervisor : .addSiteSupervisor
         case .shiftings: return .shifting
         case .instructions: return .instruction
         case .schedules: return .schedulingListTitle
