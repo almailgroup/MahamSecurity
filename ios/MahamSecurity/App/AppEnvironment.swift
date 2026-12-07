@@ -91,6 +91,9 @@ final class AppEnvironment {
     @ObservationIgnored let accountPasswordRepository: any AccountPasswordRepository
     @ObservationIgnored let siteRepository: any SiteRepository
     @ObservationIgnored let siteSupervisorRepository: any SiteSupervisorRepository
+    @ObservationIgnored let shiftingRepository: any ShiftingRepository
+    @ObservationIgnored let instructionRepository: any InstructionRepository
+    @ObservationIgnored let scheduleRepository: any ScheduleRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -154,6 +157,13 @@ final class AppEnvironment {
     /// Lets the employee list know that an employee was saved, moved to another leave
     /// policy or given a new password above it.
     @ObservationIgnored let employeeChanges: EmployeeChangeLog
+    /// Lets the shift list know that a shift was saved on the form.
+    @ObservationIgnored let shiftingChanges: ShiftingChangeLog
+    /// Lets the instruction list know that an instruction was saved on the form.
+    @ObservationIgnored let instructionChanges: InstructionChangeLog
+    /// Lets the schedule lists know that a schedule was saved or a period changed above
+    /// them.
+    @ObservationIgnored let scheduleChanges: ScheduleChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -236,6 +246,9 @@ final class AppEnvironment {
         self.accountPasswordRepository = LiveAccountPasswordRepository(client: client)
         self.siteRepository = LiveSiteRepository(client: client)
         self.siteSupervisorRepository = LiveSiteSupervisorRepository(client: client)
+        self.shiftingRepository = LiveShiftingRepository(client: client)
+        self.instructionRepository = LiveInstructionRepository(client: client)
+        self.scheduleRepository = LiveScheduleRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -254,6 +267,9 @@ final class AppEnvironment {
         let supportTicketChanges = SupportTicketChangeLog()
         self.supportTicketChanges = supportTicketChanges
         self.employeeChanges = EmployeeChangeLog()
+        self.shiftingChanges = ShiftingChangeLog()
+        self.instructionChanges = InstructionChangeLog()
+        self.scheduleChanges = ScheduleChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1209,6 +1225,103 @@ final class AppEnvironment {
             uploads: uploadRepository,
             changes: employeeChanges
         )
+    }
+
+    // MARK: Shifts, instructions and schedules
+
+    func makeShiftingListModel(initialSite: SiteOption?) -> ShiftingListModel {
+        ShiftingListModel(
+            initialSite: initialSite,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            shiftings: shiftingRepository,
+            employees: employeeRepository,
+            changes: shiftingChanges
+        )
+    }
+
+    func makeShiftingFormModel(arguments: ShiftingFormArguments) -> ShiftingFormModel {
+        ShiftingFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            shiftings: shiftingRepository,
+            employees: employeeRepository,
+            changes: shiftingChanges
+        )
+    }
+
+    func makeInstructionListModel() -> InstructionListModel {
+        InstructionListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            instructions: instructionRepository,
+            employees: employeeRepository,
+            changes: instructionChanges
+        )
+    }
+
+    func makeInstructionFormModel(arguments: InstructionFormArguments) -> InstructionFormModel {
+        InstructionFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            instructions: instructionRepository,
+            employees: employeeRepository,
+            changes: instructionChanges
+        )
+    }
+
+    func makeScheduleListModel(initialSite: SiteOption?) -> ScheduleListModel {
+        ScheduleListModel(
+            initialSite: initialSite,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            schedules: scheduleRepository,
+            employees: employeeRepository,
+            people: directoryRepository,
+            supervisors: siteSupervisorRepository,
+            changes: scheduleChanges
+        )
+    }
+
+    func makeScheduleFormModel(arguments: ScheduleFormArguments) -> ScheduleFormModel {
+        ScheduleFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            schedules: scheduleRepository,
+            employees: employeeRepository,
+            people: directoryRepository,
+            supervisors: siteSupervisorRepository,
+            shiftings: shiftingRepository,
+            instructions: instructionRepository,
+            changes: scheduleChanges
+        )
+    }
+
+    func makePeriodChangeModel(arguments: PeriodChangeArguments) -> PeriodChangeModel {
+        PeriodChangeModel(
+            arguments: arguments,
+            session: session,
+            messages: messages,
+            schedules: scheduleRepository,
+            employees: employeeRepository,
+            people: directoryRepository,
+            supervisors: siteSupervisorRepository,
+            shiftings: shiftingRepository,
+            changes: scheduleChanges
+        )
+    }
+
+    func makeEmployeeAvailabilityModel(initialTab: AvailabilityTab) -> EmployeeAvailabilityModel {
+        EmployeeAvailabilityModel(initialTab: initialTab, session: session, schedules: scheduleRepository)
     }
 
     // MARK: News and announcements

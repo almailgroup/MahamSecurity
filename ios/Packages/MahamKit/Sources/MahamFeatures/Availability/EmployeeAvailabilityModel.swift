@@ -209,6 +209,7 @@ public final class EmployeeAvailabilityModel {
     public func selectTab(_ tab: AvailabilityTab) async {
         guard canView, tab != self.tab else { return }
         self.tab = tab
+        searchField.reset()
         if let workforce = tab.workforce {
             window = .all
             criteria.current = Criteria(workforce: workforce)

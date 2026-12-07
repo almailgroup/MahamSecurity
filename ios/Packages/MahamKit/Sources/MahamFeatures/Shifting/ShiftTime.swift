@@ -42,6 +42,12 @@ public struct ShiftTime: Sendable, Hashable, Comparable {
         Date(timeIntervalSince1970: TimeInterval(minutesFromMidnight * 60))
     }
 
+    /// The time of day now in the company's time zone, where an empty time field starts.
+    public static func current(in clock: CompanyClock) -> ShiftTime {
+        let parts = clock.calendar.dateComponents([.hour, .minute], from: clock.now())
+        return ShiftTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0) ?? ShiftTime(pickerDate: clock.now())
+    }
+
     public init(pickerDate: Date) {
         let seconds = Int(pickerDate.timeIntervalSince1970.rounded(.down))
         let minutes = ((seconds / 60) % (24 * 60) + 24 * 60) % (24 * 60)

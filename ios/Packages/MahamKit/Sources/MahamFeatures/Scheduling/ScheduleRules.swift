@@ -179,7 +179,6 @@ enum ScheduleDay {
 
     /// The time of day now, in the company's zone.
     static func timeNow(clock: CompanyClock) -> ShiftTime {
-        let parts = clock.calendar.dateComponents([.hour, .minute], from: clock.now())
-        return ShiftTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0) ?? ShiftTime(pickerDate: clock.now())
+        ShiftTime.current(in: clock)
     }
 }

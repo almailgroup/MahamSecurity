@@ -48,9 +48,9 @@ struct DestinationRootScreen: View {
         case .shift:
             ShiftListScreen()
         case .shifting:
-            FeatureUnavailableView(title: destination.title)
+            ShiftingListScreen()
         case .instruction:
-            FeatureUnavailableView(title: destination.title)
+            InstructionListScreen()
         case .setting:
             SettingsScreen()
         }
@@ -234,9 +234,10 @@ struct RouteScreen: View {
             NotesScreen(initialSite: site)
         case .siteAttendance(let site):
             EmployeeAttendanceScreen(initialSite: site)
-        case .siteShiftings, .siteSchedules:
-            // Opened from a site's details; shifting and scheduling are a later stage.
-            FeatureUnavailableView(title: route.title)
+        case .siteShiftings(let site):
+            ShiftingListScreen(initialSite: site)
+        case .siteSchedules(let site):
+            ScheduleListScreen(initialSite: site)
         case .siteSupervisors:
             SiteSupervisorListScreen()
         case .siteSupervisorDetails(let id):
@@ -285,10 +286,26 @@ struct RouteScreen: View {
             // Reached from a day of attendance; manual entry and attendance approval are
             // later stages.
             FeatureUnavailableView(title: route.title)
-        case .siteSupervisorAvailability, .selfieVerification:
-            // Opened from Home and from notifications; their features are not built yet.
+        case .shiftings:
+            ShiftingListScreen()
+        case .shiftingForm(let arguments):
+            ShiftingFormScreen(arguments: arguments)
+        case .instructions:
+            InstructionListScreen()
+        case .instructionForm(let arguments):
+            InstructionFormScreen(arguments: arguments)
+        case .schedules:
+            ScheduleListScreen()
+        case .scheduleForm(let arguments):
+            ScheduleFormScreen(arguments: arguments)
+        case .employeeAvailability:
+            EmployeeAvailabilityScreen(initialTab: .employees)
+        case .siteSupervisorAvailability:
+            EmployeeAvailabilityScreen(initialTab: .siteSupervisors)
+        case .selfieVerification:
+            // Opened from notifications; its feature is not built yet.
             FeatureUnavailableView(title: route.title)
-        case .shiftings, .instructions, .schedules, .employeeAvailability, .leavePolicies,
+        case .leavePolicies,
              .companyPayroll,
              .attendanceApproval, .manualEntries,
              .rolePermission, .commonSetting, .attendanceGraceSettings,
