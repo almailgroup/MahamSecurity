@@ -248,6 +248,12 @@ data class LeaveBalance(
     @Serializable(with = LenientBooleanSerializer::class)
     val advanceNoticeRequired: Boolean? = null,
     val advanceNoticeDays: List<AdvanceNotice> = emptyList(),
+    /** Days that move on to the next leave year. */
+    @Serializable(with = LenientIntSerializer::class)
+    val carryForwardDays: Int? = null,
+    /** Days of service before the leave can be taken. */
+    @Serializable(with = LenientIntSerializer::class)
+    val eligibleAfterDays: Int? = null,
 ) {
     /** The days granted for the year. */
     val quota: Double?

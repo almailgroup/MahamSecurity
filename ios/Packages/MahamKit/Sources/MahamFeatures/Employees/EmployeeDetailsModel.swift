@@ -9,6 +9,8 @@ public enum EmployeeDetailField: String, Sendable, Hashable, CaseIterable {
     case gender
     case qualification
     case employeeNumber
+    /// A site supervisor's number.
+    case supervisorNumber
     case phone
     case email
     case employeeType
@@ -39,6 +41,7 @@ public enum EmployeeDetailField: String, Sendable, Hashable, CaseIterable {
         case .gender: return .gender
         case .qualification: return .qualification
         case .employeeNumber: return .employeeIdLabel
+        case .supervisorNumber: return .siteSupervisorId
         case .phone: return .phoneNumber
         case .email: return .email
         case .employeeType: return .employeeType
@@ -151,6 +154,10 @@ public struct EmployeeHeader: Sendable, Hashable {
     public let mobile: String?
     /// Where the employee lives, or their nationality.
     public let location: String?
+    /// What the number is called next to it.
+    public var numberLabel: LKey = .employeeIdLabel
+    /// The account type, shown when there is no `typeTitle`.
+    public var typeLabel: LKey?
 }
 
 /// One figure of the strip under the header.

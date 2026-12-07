@@ -83,4 +83,9 @@
     <string name="incident_role_without_permission">%1$s (No incident report permission)</string>
     <!-- Profile update requests: the label of a requested picture change, which the Flutter app spells from the field name. -->
     <string name="profile_update_field_profile_image">Profile Image</string>
+    <!-- Employees: the document status, the expired filter and its notification question, which the Flutter app writes in English only. -->
+    <string name="document_not_uploaded">Not Uploaded</string>
+    <string name="employee_filter_expired">Expired</string>
+    <string name="send_expired_document_notification_title">Send Expired Document Notification</string>
+    <string name="send_expired_document_notification_message">Are you sure you want to send an expired document notification to %1$s?</string>
 </resources>

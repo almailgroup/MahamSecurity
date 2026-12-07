@@ -50,6 +50,8 @@ public struct NoteCard: Sendable, Hashable {
 public final class NoteListModel {
     public let tabs: [AccountType]
     public private(set) var selectedTab: AccountType
+    /// The site the list was opened from; only its notes are listed.
+    public let initialSite: SiteOption?
     public let list: PagedList<NoteEntry>
     /// The note whose deletion is under way.
     public private(set) var busyNoteID: String?
@@ -67,18 +69,20 @@ public final class NoteListModel {
         messages: MessageCenter,
         notes: any NoteRepository,
         configuration: AppConfiguration? = nil,
+        initialSite: SiteOption? = nil,
         timekeeper: Timekeeper = .system
     ) {
         self.session = session
         self.messages = messages
         self.notes = notes
         self.configuration = configuration
+        self.initialSite = initialSite
         self.timekeeper = timekeeper
-        let tabs = Self.tabs(for: session.accountType)
+        let tabs = initialSite == nil ? Self.tabs(for: session.accountType) : Self.siteTabs
         self.tabs = tabs
         let first = tabs.first ?? .guard
         self.selectedTab = first
-        let criteria = SharedValue(NoteListQuery(authorType: first))
+        let criteria = SharedValue(NoteListQuery(authorType: first, siteID: initialSite?.id))
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<NoteEntry> { page, limit in
@@ -101,6 +105,10 @@ public final class NoteListModel {
             return [.guard]
         }
     }
+
+    /// The tabs of a site's notes (Flutter `initialSite`): the site's own, its supervisors'
+    /// and its employees', each filtered by the site.
+    nonisolated static let siteTabs: [AccountType] = [.siteManagement, .siteSupervisor, .guard]
 
     // MARK: Who sees what
 

@@ -412,3 +412,14 @@ data class DeliveryDetailsRoute(val deliveryId: String)
 /** `/home/guard-details` of an employee. */
 @Serializable
 data class EmployeeDetailsRoute(val employeeId: String)
+
+/**
+ * The employee list of one site, as the site's details open it (`/home/profile/guard-list`
+ * with the site chosen and fixed).
+ */
+@Serializable
+data class SiteEmployeeListRoute(val siteId: String, val siteName: String? = null)
+
+/** `/home/guard-details/payroll-guard-detail`: the payroll history of one employee. */
+@Serializable
+data class EmployeePayrollHistoryRoute(val employeeId: String)

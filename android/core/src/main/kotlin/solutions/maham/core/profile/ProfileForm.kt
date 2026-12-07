@@ -265,18 +265,33 @@ object ProfileRules {
     fun saveErrors(fields: ProfileFields, kind: ProfileFormKind, today: LocalDate): Map<ProfileField, ProfileFieldError> = buildMap {
         putAll(liveErrors(fields, kind, today))
         if (fields.dateOfBirth?.isAfter(today) == true) put(ProfileField.DATE_OF_BIRTH, ProfileFieldError.DATE_OF_BIRTH_IN_FUTURE)
-        measureError(fields.height, MAX_HEIGHT)?.let { put(ProfileField.HEIGHT, ProfileFieldError.HEIGHT_FORMAT) }
-        measureError(fields.weight, MAX_WEIGHT)?.let { put(ProfileField.WEIGHT, ProfileFieldError.WEIGHT_FORMAT) }
-        val qualification = fields.qualification.trim()
-        if (qualification.isNotEmpty() && qualification.length !in 2..100) put(ProfileField.QUALIFICATION, ProfileFieldError.QUALIFICATION_LENGTH)
-        val experience = fields.experience.trim()
-        if (experience.isNotEmpty() && (!DIGITS.matches(experience) || (experience.toIntOrNull() ?: Int.MAX_VALUE) > MAX_EXPERIENCE)) {
-            put(ProfileField.EXPERIENCE, ProfileFieldError.EXPERIENCE_RANGE)
-        }
+        heightError(fields.height)?.let { put(ProfileField.HEIGHT, it) }
+        weightError(fields.weight)?.let { put(ProfileField.WEIGHT, it) }
+        qualificationError(fields.qualification)?.let { put(ProfileField.QUALIFICATION, it) }
+        experienceError(fields.experience)?.let { put(ProfileField.EXPERIENCE, it) }
         // A civil ID expiry in the past is refused even without a civil ID.
         if (kind == ProfileFormKind.EMPLOYEE && ProfileField.CIVIL_ID_EXPIRY !in this && fields.civilIdExpiry?.isBefore(today) == true) {
             put(ProfileField.CIVIL_ID_EXPIRY, ProfileFieldError.DATE_IN_PAST)
         }
+    }
+
+    /** Optional; when given, centimetres up to 300 with at most two decimals. */
+    fun heightError(raw: String): ProfileFieldError? = measureError(raw, MAX_HEIGHT)?.let { ProfileFieldError.HEIGHT_FORMAT }
+
+    /** Optional; when given, kilograms up to 500 with at most two decimals. */
+    fun weightError(raw: String): ProfileFieldError? = measureError(raw, MAX_WEIGHT)?.let { ProfileFieldError.WEIGHT_FORMAT }
+
+    /** Optional; when given, 2 to 100 characters. */
+    fun qualificationError(raw: String): ProfileFieldError? {
+        val value = raw.trim()
+        return if (value.isNotEmpty() && value.length !in 2..100) ProfileFieldError.QUALIFICATION_LENGTH else null
+    }
+
+    /** Optional; when given, whole years from 0 to 60. */
+    fun experienceError(raw: String): ProfileFieldError? {
+        val value = raw.trim()
+        val outOfRange = value.isNotEmpty() && (!DIGITS.matches(value) || (value.toIntOrNull() ?: Int.MAX_VALUE) > MAX_EXPERIENCE)
+        return if (outOfRange) ProfileFieldError.EXPERIENCE_RANGE else null
     }
 
     private fun measureError(raw: String, max: Double): Unit? {

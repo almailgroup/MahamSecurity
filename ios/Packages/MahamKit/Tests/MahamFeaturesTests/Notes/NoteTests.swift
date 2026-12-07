@@ -40,8 +40,15 @@ struct NoteHarness {
 
     var userID: String { menu.session.user?.id ?? "" }
 
-    func list() -> NoteListModel {
-        NoteListModel(session: menu.session, messages: menu.messages, notes: notes, configuration: nil, timekeeper: time.running)
+    func list(initialSite: SiteOption? = nil) -> NoteListModel {
+        NoteListModel(
+            session: menu.session,
+            messages: menu.messages,
+            notes: notes,
+            configuration: nil,
+            initialSite: initialSite,
+            timekeeper: time.running
+        )
     }
 
     func form(_ note: Note? = nil) -> NoteFormModel {
@@ -103,6 +110,24 @@ struct NoteListTests {
             NoteListQuery(authorType: .company),
             NoteListQuery(authorType: .siteSupervisor),
             NoteListQuery(authorType: .siteSupervisor, search: "gate"),
+        ])
+    }
+
+    @Test("opened from a site, the list shows the site's, its supervisors' and its employees' notes of that site")
+    func siteNotes() async {
+        let harness = await NoteHarness(.company)
+        let model = harness.list(initialSite: SiteOption(id: "s-1", name: "Tower A"))
+        #expect(model.tabs == [.siteManagement, .siteSupervisor, .guard])
+        #expect(model.selectedTab == .siteManagement)
+        // The company writes on its own tab only, which a site's notes do not have.
+        #expect(!model.canAdd)
+
+        await model.start()
+        await model.select(.guard)
+
+        #expect(harness.notes.queries.get() == [
+            NoteListQuery(authorType: .siteManagement, siteID: "s-1"),
+            NoteListQuery(authorType: .guard, siteID: "s-1"),
         ])
     }
 
