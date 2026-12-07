@@ -1,8 +1,6 @@
 package solutions.maham.feature.employees
 
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -50,7 +48,6 @@ import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionState
 import solutions.maham.core.session.user
 import solutions.maham.core.time.CompanyTime
-import solutions.maham.core.validation.Validators
 import solutions.maham.designsystem.component.onSearchSettled
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
@@ -153,8 +150,11 @@ class EmployeeListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
+    private val passwordCheck = PasswordCheck(viewModelScope, sessionManager, accounts, messenger)
+
     /** The code from the authenticator app, before a password is changed. */
-    val passwordCode = TextFieldState()
+    val passwordCode: TextFieldState
+        get() = passwordCheck.code
 
     private val fixedSiteId = siteId?.takeIf { it.isNotEmpty() }
 
@@ -172,8 +172,8 @@ class EmployeeListViewModel @AssistedInject constructor(
     }
 
     val state: StateFlow<EmployeeListUiState> =
-        combine(pager.state, sessionManager.state, local, snapshotFlow { passwordCode.text.toString() }, ::describe)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, describe(pager.state.value, sessionManager.state.value, local.value, ""))
+        combine(pager.state, sessionManager.state, local, passwordCheck.state, ::describe)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, describe(pager.state.value, sessionManager.state.value, local.value, PasswordCheckState()))
 
     init {
         viewModelScope.launch {
@@ -189,9 +189,8 @@ class EmployeeListViewModel @AssistedInject constructor(
         viewModelScope.launch { changes.version.drop(1).collect { refresh() } }
     }
 
-    private fun describe(list: PagedList<Employee>, session: SessionState, local: Local, code: String): EmployeeListUiState {
+    private fun describe(list: PagedList<Employee>, session: SessionState, local: Local, password: PasswordCheckState): EmployeeListUiState {
         val access = Access.of(session)
-        val gate = local.passwordGate
         return EmployeeListUiState(
             canView = access.allows(EmployeeRules.LIST),
             canAdd = access.allows(EmployeeRules.ADD),
@@ -203,8 +202,8 @@ class EmployeeListViewModel @AssistedInject constructor(
             filterSheet = local.sheet,
             question = local.question,
             busyEmployeeId = local.busyEmployeeId,
-            passwordGate = gate,
-            canVerifyCode = gate != null && !gate.needsTwoFactor && !gate.isVerifying && Validators.authenticatorCode(code) == null,
+            passwordGate = password.gate,
+            canVerifyCode = password.canVerify,
             zone = CompanyTime.zoneOf(session.user),
             access = access,
             selfieSettings = local.selfieSettings,
@@ -373,46 +372,15 @@ class EmployeeListViewModel @AssistedInject constructor(
 
     // Password
 
-    private fun beginPasswordChange(target: PasswordTarget) {
-        if (local.value.passwordGate != null) return
-        passwordCode.clearText()
-        val hasTwoFactor = sessionManager.state.value.user?.isTwoFactorEnabled == true
-        local.update { it.copy(passwordGate = PasswordGate(target, needsTwoFactor = !hasTwoFactor)) }
-    }
+    private fun beginPasswordChange(target: PasswordTarget) = passwordCheck.begin(target)
 
     fun openTwoFactorSetup() {
-        if (local.value.passwordGate?.needsTwoFactor != true) return
-        local.update { it.copy(passwordGate = null) }
-        eventChannel.trySend(EmployeeListEvent.OpenTwoFactorSetup)
+        if (passwordCheck.leaveForTwoFactorSetup()) eventChannel.trySend(EmployeeListEvent.OpenTwoFactorSetup)
     }
 
-    fun cancelPasswordChange() {
-        if (local.value.passwordGate?.isVerifying == true) return
-        passwordCode.clearText()
-        local.update { it.copy(passwordGate = null) }
-    }
+    fun cancelPasswordChange() = passwordCheck.cancel()
 
-    fun verifyCode() {
-        val gate = local.value.passwordGate ?: return
-        if (!state.value.canVerifyCode) return
-        val code = Validators.normalizedAuthenticatorCode(passwordCode.text.toString())
-        local.update { it.copy(passwordGate = gate.copy(isVerifying = true)) }
-        viewModelScope.launch {
-            try {
-                accounts.verifyTwoFactorCode(code)
-                passwordCode.clearText()
-                local.update { it.copy(passwordGate = null) }
-                eventChannel.trySend(EmployeeListEvent.OpenPasswordReset(gate.target))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                // A refused code ends the flow, as in the Flutter app; the button starts it again.
-                messenger.showError(failure)
-                passwordCode.clearText()
-                local.update { it.copy(passwordGate = null) }
-            }
-        }
-    }
+    fun verifyCode() = passwordCheck.verify { target -> eventChannel.trySend(EmployeeListEvent.OpenPasswordReset(target)) }
 
     private data class Local(
         val filters: EmployeeFilters,
@@ -422,6 +390,5 @@ class EmployeeListViewModel @AssistedInject constructor(
         val selfieSettings: SelfieReminderSettings? = null,
         val question: EmployeeQuestion? = null,
         val busyEmployeeId: String? = null,
-        val passwordGate: PasswordGate? = null,
     )
 }

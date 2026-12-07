@@ -32,13 +32,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 import solutions.maham.core.location.DeviceLocator
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.DevicePosition
+import solutions.maham.core.location.FoundPlace
 import solutions.maham.core.location.PlaceAddress
+import solutions.maham.core.location.PlaceFinder
 import solutions.maham.core.location.PlaceNamer
 import solutions.maham.di.IoDispatcher
 
 /**
  * The phone's position from the fused location provider, named by the platform geocoder, which
- * also names stored positions.
+ * also names stored positions and finds places by name. The geocoder needs no key of the app's
+ * own; a phone without one finds nothing.
  *
  * A position is tried three ways, as the Flutter app does: precise within fifteen seconds,
  * then balanced within eight, then the last one the phone remembers.
@@ -47,7 +50,7 @@ import solutions.maham.di.IoDispatcher
 class FusedDeviceLocator @Inject constructor(
     @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
-) : DeviceLocator, PlaceNamer {
+) : DeviceLocator, PlaceNamer, PlaceFinder {
 
     private val client by lazy { LocationServices.getFusedLocationProviderClient(context) }
 
@@ -71,6 +74,15 @@ class FusedDeviceLocator @Inject constructor(
     }
 
     override suspend fun addressOf(position: DevicePosition): PlaceAddress? = withContext(io) { geocode(position) }
+
+    override suspend fun search(query: String, limit: Int): List<FoundPlace> {
+        val text = query.trim()
+        if (text.isEmpty() || limit <= 0) return emptyList()
+        return withContext(io) { lookUp(text, limit) }.mapNotNull { address ->
+            if (!address.hasLatitude() || !address.hasLongitude()) return@mapNotNull null
+            FoundPlace(DevicePosition(address.latitude, address.longitude), address.toPlaceAddress())
+        }
+    }
 
     override suspend fun currentPosition(): DevicePosition? =
         locate()?.let { DevicePosition(it.latitude, it.longitude) }
@@ -147,6 +159,37 @@ class FusedDeviceLocator @Inject constructor(
             null
         }
         return found?.toPlaceAddress()
+    }
+
+    private suspend fun lookUp(text: String, limit: Int): List<Address> {
+        if (!Geocoder.isPresent()) return emptyList()
+        val geocoder = Geocoder(context, Locale.getDefault())
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                suspendCancellableCoroutine { continuation ->
+                    geocoder.getFromLocationName(
+                        text,
+                        limit,
+                        object : Geocoder.GeocodeListener {
+                            override fun onGeocode(addresses: MutableList<Address>) {
+                                if (continuation.isActive) continuation.resume(addresses.toList())
+                            }
+
+                            override fun onError(errorMessage: String?) {
+                                if (continuation.isActive) continuation.resume(emptyList())
+                            }
+                        },
+                    )
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                geocoder.getFromLocationName(text, limit).orEmpty()
+            }
+        } catch (_: IOException) {
+            emptyList()
+        } catch (_: IllegalArgumentException) {
+            emptyList()
+        }
     }
 
     companion object {

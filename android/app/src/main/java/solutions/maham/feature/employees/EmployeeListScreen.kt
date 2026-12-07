@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.employee.Employee
@@ -39,7 +38,6 @@ import solutions.maham.core.model.ActiveStatusFilter
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ConfirmationDialog
-import solutions.maham.designsystem.component.DialogMessage
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
@@ -47,7 +45,6 @@ import solutions.maham.designsystem.component.FilterHeading
 import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
-import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
@@ -59,7 +56,6 @@ import solutions.maham.designsystem.component.SwitchRow
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.FormSubmitBar
-import solutions.maham.feature.settings.AuthenticatorCodeField
 
 /** "Employee List", of the company or of one site. */
 @Composable
@@ -147,19 +143,13 @@ internal fun EmployeeListScreen(
     }
     state.filterSheet?.let { EmployeeFilterSheetView(it, viewModel) }
     state.question?.let { QuestionDialog(it, isBusy = state.busyEmployeeId != null, viewModel = viewModel) }
-    state.passwordGate?.let { gate ->
-        if (gate.needsTwoFactor) {
-            ConfirmationDialog(
-                title = stringResource(R.string.two_factor_authentication),
-                message = stringResource(R.string.employee_change_password_requires2fa_message),
-                confirmLabel = stringResource(R.string.continue_label),
-                onConfirm = viewModel::openTwoFactorSetup,
-                onDismiss = viewModel::cancelPasswordChange,
-            )
-        } else {
-            VerifyCodeDialog(gate = gate, canVerify = state.canVerifyCode, viewModel = viewModel)
-        }
-    }
+    PasswordGateDialogs(
+        state = PasswordCheckState(state.passwordGate, state.canVerifyCode),
+        code = viewModel.passwordCode,
+        onVerify = viewModel::verifyCode,
+        onCancel = viewModel::cancelPasswordChange,
+        onOpenTwoFactorSetup = viewModel::openTwoFactorSetup,
+    )
 }
 
 @Composable
@@ -297,35 +287,6 @@ private fun QuestionDialog(question: EmployeeQuestion, isBusy: Boolean, viewMode
             confirmLoading = isBusy,
         )
         EmployeeAction.PEER_VERIFICATION, EmployeeAction.EDIT, EmployeeAction.CHANGE_PASSWORD -> Unit
-    }
-}
-
-/** "Verify your identity": a code from the authenticator app before a password is changed. */
-@Composable
-private fun VerifyCodeDialog(gate: PasswordGate, canVerify: Boolean, viewModel: EmployeeListViewModel) {
-    MahamDialog(
-        title = stringResource(R.string.verify_identity_for_employee_password_title),
-        onDismissRequest = { if (!gate.isVerifying) viewModel.cancelPasswordChange() },
-        properties = DialogProperties(dismissOnBackPress = !gate.isVerifying, dismissOnClickOutside = false),
-        buttons = {
-            PrimaryButton(
-                text = stringResource(R.string.verify),
-                onClick = viewModel::verifyCode,
-                enabled = canVerify || gate.isVerifying,
-                loading = gate.isVerifying,
-                leadingIcon = painterResource(R.drawable.ic_tick),
-            )
-            SecondaryButton(
-                text = stringResource(R.string.cancel),
-                onClick = viewModel::cancelPasswordChange,
-                enabled = !gate.isVerifying,
-            )
-        },
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            DialogMessage(stringResource(R.string.please_enter_the_verification_code_from_your_google_authenticator_app))
-            AuthenticatorCodeField(state = viewModel.passwordCode, error = null, enabled = !gate.isVerifying)
-        }
     }
 }
 

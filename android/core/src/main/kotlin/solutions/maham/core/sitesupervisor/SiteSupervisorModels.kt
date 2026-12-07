@@ -11,6 +11,7 @@ import solutions.maham.core.model.AttachedFile
 import solutions.maham.core.model.AttachedFileListSerializer
 import solutions.maham.core.model.LenientBooleanSerializer
 import solutions.maham.core.model.LenientInstantSerializer
+import solutions.maham.core.model.LenientIntListSerializer
 import solutions.maham.core.model.LenientIntSerializer
 import solutions.maham.core.model.LenientObjectListSerializer
 import solutions.maham.core.model.LenientObjectSerializer
@@ -161,8 +162,8 @@ data class SiteSupervisorProfile(
     val experience: Int? = null,
     @Serializable(with = LenientStringSerializer::class)
     val leavePolicyId: String? = null,
-    @Serializable(with = WeekOffDayListSerializer::class)
-    val weekOffDays: List<Int?> = emptyList(),
+    @Serializable(with = LenientIntListSerializer::class)
+    val weekOffDays: List<Int> = emptyList(),
 )
 
 /**

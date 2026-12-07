@@ -21,30 +21,38 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import solutions.maham.core.export.ExportFileStore
 import solutions.maham.core.export.ExportFormat
+import solutions.maham.core.export.PictureFileStore
 import solutions.maham.core.export.SavedFile
 
 /**
  * Keeps exported lists where the Flutter app keeps them, in `Download/Security-Saas`, so that
  * they show up in the phone's Downloads. Before Android 10 that folder needs the storage
  * permission, so there the files stay in the app's own download folder, which needs none,
- * and are opened through the app's file provider.
+ * and are opened through the app's file provider. Pictures the app draws, such as a site's QR
+ * code, are kept in the same folder.
  */
 @Singleton
-class DownloadsExportFileStore @Inject constructor(@ApplicationContext private val context: Context) : ExportFileStore {
+class DownloadsExportFileStore @Inject constructor(@ApplicationContext private val context: Context) : ExportFileStore, PictureFileStore {
 
     override suspend fun save(bytes: ByteArray, fileName: String, format: ExportFormat): SavedFile =
         withContext(Dispatchers.IO) {
-            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                saveToDownloads(bytes, fileName, format)
-            } else {
-                saveToAppFolder(bytes, fileName)
-            }
+            val uri = write(bytes, fileName, format.mimeType)
             SavedFile(name = fileName, location = uri.toString(), format = format)
         }
 
-    override fun open(file: SavedFile): Boolean {
+    override suspend fun savePng(bytes: ByteArray, fileName: String): Boolean {
+        val uri = withContext(Dispatchers.IO) { write(bytes, fileName, PNG_TYPE) }
+        return open(uri, PNG_TYPE)
+    }
+
+    override fun open(file: SavedFile): Boolean = open(file.location.toUri(), file.format.mimeType)
+
+    private fun write(bytes: ByteArray, fileName: String, mimeType: String): Uri =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) saveToDownloads(bytes, fileName, mimeType) else saveToAppFolder(bytes, fileName)
+
+    private fun open(uri: Uri, mimeType: String): Boolean {
         val view = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(file.location.toUri(), file.format.mimeType)
+            .setDataAndType(uri, mimeType)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         // No app for the file: the Flutter app opens the folder instead.
         return start(view) || start(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -60,11 +68,11 @@ class DownloadsExportFileStore @Inject constructor(@ApplicationContext private v
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun saveToDownloads(bytes: ByteArray, fileName: String, format: ExportFormat): Uri {
+    private fun saveToDownloads(bytes: ByteArray, fileName: String, mimeType: String): Uri {
         val resolver = context.contentResolver
         val details = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, format.mimeType)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
             // Hidden from other apps until it is complete.
             put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -97,5 +105,6 @@ class DownloadsExportFileStore @Inject constructor(@ApplicationContext private v
         // Matches res/xml/export_paths.xml and the provider in the manifest.
         const val INTERNAL_DOWNLOADS = "downloads"
         const val AUTHORITY_SUFFIX = ".exports"
+        const val PNG_TYPE = "image/png"
     }
 }
