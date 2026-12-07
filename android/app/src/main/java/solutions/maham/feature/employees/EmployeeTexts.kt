@@ -17,6 +17,7 @@ internal fun EmployeeFieldError.message(): UiText = when (this) {
     is EmployeeFieldError.MinLength -> uiText(R.string.minimum_minlength_characters_required, count.toString())
     is EmployeeFieldError.MaxLength -> uiText(R.string.maximum_maxlength_characters_only_allowed, count.toString())
     EmployeeFieldError.EmployeeNumberFormat -> uiText(R.string.supervisor_number_format)
+    EmployeeFieldError.InvalidInput -> uiText(R.string.please_enter_a_valid_input)
     is EmployeeFieldError.Profile -> error.profileMessage()
     is EmployeeFieldError.Password -> uiText(error.messageRes)
 }

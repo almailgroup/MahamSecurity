@@ -26,6 +26,9 @@ sealed interface EmployeeFieldError {
     /** An employee number with something other than letters, digits and hyphens. */
     data object EmployeeNumberFormat : EmployeeFieldError
 
+    /** A value the server's pattern or range refuses, such as a site name or radius: "Please enter a valid input." */
+    data object InvalidInput : EmployeeFieldError
+
     data class Profile(val error: ProfileFieldError) : EmployeeFieldError
 
     data class Password(val error: NewPasswordError) : EmployeeFieldError

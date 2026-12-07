@@ -1,5 +1,7 @@
 package solutions.maham.core.location
 
+import java.util.Locale
+
 /**
  * A place as the phone names it. The parts are what a check-in sends to the server; an unknown
  * part is an empty text.
@@ -80,4 +82,23 @@ interface DeviceLocator {
 fun interface PlaceNamer {
     /** The address of [position], or null when the phone cannot name it. Never throws. */
     suspend fun addressOf(position: DevicePosition): PlaceAddress?
+}
+
+/**
+ * A place a search found: where it is and how the phone names it.
+ *
+ * @property address null when the phone gives the point without a name.
+ */
+data class FoundPlace(val position: DevicePosition, val address: PlaceAddress?) {
+
+    /** What a list of results shows: the address, else the coordinates. */
+    val label: String
+        get() = address?.fullAddress?.takeIf { it.isNotBlank() }
+            ?: String.format(Locale.ROOT, "%.5f, %.5f", position.latitude, position.longitude)
+}
+
+/** Finds places by what the user types, as the phone's geocoder does, which needs no key of its own. */
+fun interface PlaceFinder {
+    /** The places [query] names, at most [limit] of them; empty when none is found or the phone cannot search. Never throws. */
+    suspend fun search(query: String, limit: Int): List<FoundPlace>
 }
