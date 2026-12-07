@@ -34,9 +34,11 @@ public final class SupportTicketFormModel {
     /// Flutter's `ExtraInput.dirty(minLength: 5, atleastOneLetter: true)`.
     public static let titleRule = ExtraInputRule(minLength: 5, requiresLetter: true)
     public static let titleMaxLength = 100
-    /// Flutter's `ExtraInput.dirty(minLength: 10, maxLength: 2000, atleastOneLetter: true)`.
-    public static let messageRule = ExtraInputRule(minLength: 10, maxLength: 2000, requiresLetter: true)
-    public static let messageMaxLength = 2000
+    /// Flutter's `ExtraInput.dirty(minLength: 10, atleastOneLetter: true)`, capped at the
+    /// server's 500 characters (`createTicketValidator`); Flutter allowed 2,000, which the
+    /// server refuses.
+    public static let messageRule = ExtraInputRule(minLength: 10, maxLength: 500, requiresLetter: true)
+    public static let messageMaxLength = 500
 
     public private(set) var title = ""
     public private(set) var message = ""
