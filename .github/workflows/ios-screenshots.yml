@@ -11,12 +11,26 @@ name: iOS screenshots
 
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit to photograph (leave empty for the latest commit on the branch)."
+        required: false
+        default: ""
+      runner:
+        description: "GitHub Mac type. Pick another one if the run waits a long time for a machine."
+        required: false
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
+          - macos-15-intel
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-screenshots-${{ github.ref }}
+  group: ios-screenshots-${{ github.ref }}-${{ github.event.inputs.commit }}
   cancel-in-progress: true
 
 env:
@@ -25,12 +39,34 @@ env:
 jobs:
   screenshots:
     name: Screenshots (macOS)
-    runs-on: macos-26
+    runs-on: ${{ github.event.inputs.runner || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - name: Show Xcode version
-        run: xcodebuild -version
+        with:
+          ref: ${{ github.event.inputs.commit || github.sha }}
+      - name: Use Xcode 26
+        run: |
+          # The app needs the iOS 26 SDK. Older Mac images have Xcode 26 installed but may
+          # default to an older Xcode, so pick the newest released Xcode 26 if needed.
+          current=$(xcodebuild -version | head -1 | awk '{print $2}')
+          case "$current" in
+            26.*) echo "Using the default Xcode $current" ;;
+            *)
+              candidates=$(ls -d /Applications/Xcode_26*.app 2>/dev/null || true)
+              chosen=$(printf '%s\n' "$candidates" | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)
+              [ -n "$chosen" ] || chosen=$(printf '%s\n' "$candidates" | sort -V | tail -1)
+              if [ -z "$chosen" ]; then
+                echo "::error::This Mac has no Xcode 26. Run the workflow again with another Mac type."
+                ls -d /Applications/Xcode*.app || true
+                exit 1
+              fi
+              sudo xcode-select -s "$chosen/Contents/Developer"
+              ;;
+          esac
+          xcodebuild -version
+          xcodebuild -version | head -1 | grep -q '^Xcode 26' || { echo "::error::Xcode 26 could not be selected"; exit 1; }
+
       - name: Pick a simulator
         id: sim
         run: |
