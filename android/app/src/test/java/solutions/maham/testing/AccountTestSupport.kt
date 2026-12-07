@@ -45,6 +45,7 @@ class ScriptedAccountRepository : AccountRepository {
     var disableAnswer: suspend () -> Unit = { error("disableTwoFactor was not expected") }
     var languageAnswer: suspend (String) -> Unit = { error("updateLanguage was not expected") }
     var deletionAnswer: suspend () -> Unit = { error("requestAccountDeletion was not expected") }
+    var verifyAnswer: suspend () -> Unit = { error("verifyTwoFactorCode was not expected") }
 
     override suspend fun profile(): User {
         calls += "profile"
@@ -76,7 +77,10 @@ class ScriptedAccountRepository : AccountRepository {
         disableAnswer()
     }
 
-    override suspend fun verifyTwoFactorCode(code: String) = error("verifyTwoFactorCode was not expected")
+    override suspend fun verifyTwoFactorCode(code: String) {
+        calls += "verifyTwoFactorCode($code)"
+        verifyAnswer()
+    }
 
     override suspend fun updateLanguage(languageCode: String) {
         calls += "updateLanguage($languageCode)"

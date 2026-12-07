@@ -18,6 +18,7 @@ import solutions.maham.core.employee.LeaveBalanceOverride
 import solutions.maham.core.model.FileBody
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.network.encryptedResponse
+import solutions.maham.core.network.jsonResponse
 import solutions.maham.core.network.testClient
 import solutions.maham.core.profile.Gender
 import solutions.maham.core.session.AuthTokens
@@ -344,7 +345,7 @@ class EmployeeRepositoryTest {
 
     @Test
     fun aRefusal_isThrownWithTheServersMessage() {
-        server.enqueue(encryptedResponse("""{"error":"Email already exists"}""", code = 400))
+        server.enqueue(jsonResponse(400, """{"error":"Email already exists"}"""))
 
         val failure = failureOf<ApiException.Http> { employees.create(EmployeeDraft(name = "Omar")) }
 
