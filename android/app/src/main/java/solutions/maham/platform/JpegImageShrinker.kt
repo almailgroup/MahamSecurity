@@ -3,6 +3,7 @@ package solutions.maham.platform
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.core.graphics.scale
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -56,8 +57,8 @@ class JpegImageShrinker @Inject constructor(
         val decoded = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         val side = max(decoded.width, decoded.height)
         if (side <= MAX_SIDE) return decoded
-        val scale = MAX_SIDE.toFloat() / side
-        val scaled = Bitmap.createScaledBitmap(decoded, (decoded.width * scale).roundToInt(), (decoded.height * scale).roundToInt(), true)
+        val ratio = MAX_SIDE.toFloat() / side
+        val scaled = decoded.scale((decoded.width * ratio).roundToInt(), (decoded.height * ratio).roundToInt())
         if (scaled != decoded) decoded.recycle()
         return scaled
     }

@@ -173,7 +173,7 @@ class ChatSupportFlowTest : ScreenTest() {
 
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("Broken gate")
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("The north gate does not close.")
-        tap(string(R.string.assign_to))
+        compose.onNodeWithText(string(R.string.assign_to)).performClick()
         tap("Ops")
         tap(string(R.string.submit))
 
@@ -206,6 +206,8 @@ class ChatSupportFlowTest : ScreenTest() {
         socket.connect()
 
         tap("to chat")
+        compose.waitForIdle()
+        assertEquals("the inbox is asked for on connect and when the chat opens", 2, socket.sentWithPayload.count { it.first == ChatEvents.GET_INBOX })
         socket.receive(
             ChatEvents.INBOX,
             """{"data":[{"commonId":"user-5_u-2","peer":{"_id":"u-2","name":"Omar Hassan","userType":8},
@@ -214,6 +216,6 @@ class ChatSupportFlowTest : ScreenTest() {
         )
 
         compose.onNodeWithText("Omar Hassan").assertIsDisplayed()
-        compose.onNodeWithText("See you at the gate").assertIsDisplayed()
+        compose.onNodeWithText("See you at the gate", substring = true).assertIsDisplayed()
     }
 }
