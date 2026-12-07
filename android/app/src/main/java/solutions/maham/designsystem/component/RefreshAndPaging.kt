@@ -146,7 +146,7 @@ private fun LoadMoreFailedRow(error: Throwable, onRetry: () -> Unit) {
     val message = error.toMessage() ?: return
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -155,6 +155,6 @@ private fun LoadMoreFailedRow(error: Throwable, onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        MahamTextButton(text = stringResource(R.string.retry), onClick = onRetry)
+        SecondaryButton(text = stringResource(R.string.retry), onClick = onRetry)
     }
 }

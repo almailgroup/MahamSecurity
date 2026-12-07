@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -53,17 +52,21 @@ import solutions.maham.core.attendance.manualEntryInitials
 import solutions.maham.core.model.ApprovalStatus
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.PendingManualEntryRequest
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.uiText
+import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.openMapAt
@@ -372,9 +375,12 @@ private fun RecordsHeading(showsAdd: Boolean, onAdd: () -> Unit) {
             fontWeight = FontWeight.Bold,
         )
         if (showsAdd) {
-            IconButton(onClick = onAdd) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add))
-            }
+            MahamIconButton(
+                icon = painterResource(R.drawable.ic_add),
+                contentDescription = stringResource(R.string.add),
+                onClick = onAdd,
+                showLabel = true,
+            )
         }
     }
 }
@@ -432,21 +438,25 @@ private fun RecordCard(
             }
         }
         if (record.canEdit || record.canDelete) {
-            Column {
+            // Edit on top and delete below, apart, so the one that cannot be undone is not hit by mistake.
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
                 if (record.canEdit) {
-                    IconButton(onClick = links.onEditRecords, enabled = canChange) {
-                        Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit))
-                    }
+                    MahamIconButton(
+                        icon = painterResource(R.drawable.ic_edit),
+                        contentDescription = stringResource(R.string.edit),
+                        onClick = links.onEditRecords,
+                        enabled = canChange,
+                    )
                 }
                 val recordId = punch.id
                 if (record.canDelete && recordId != null) {
-                    IconButton(onClick = { onDelete(recordId) }, enabled = canChange) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_delete),
-                            contentDescription = stringResource(R.string.delete),
-                            tint = if (canChange) MaterialTheme.colorScheme.error else LocalContentColor.current,
-                        )
-                    }
+                    MahamIconButton(
+                        icon = painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(R.string.delete),
+                        onClick = { onDelete(recordId) },
+                        enabled = canChange,
+                        tint = if (canChange) MahamTheme.destructive.content else LocalContentColor.current,
+                    )
                 }
             }
         }
@@ -486,9 +496,11 @@ private fun RecordSide(
         }
         if (wasEnteredByHand) ManualEntryBadge(enteredBy)
         if (photoUrl != null) {
-            IconButton(onClick = { onShowPhoto(photoUrl, photoDescription) }) {
-                Icon(painterResource(R.drawable.ic_image), contentDescription = photoDescription)
-            }
+            MahamIconButton(
+                icon = painterResource(R.drawable.ic_image),
+                contentDescription = photoDescription,
+                onClick = { onShowPhoto(photoUrl, photoDescription) },
+            )
         }
     }
 }
@@ -543,16 +555,19 @@ private fun ApprovalProgressView(title: String, approval: ApprovalProgress, onAn
             )
         }
         if (approval.canAnswer) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SecondaryButton(
-                    text = stringResource(R.string.reject),
-                    onClick = { onAnswer(false) },
-                    modifier = Modifier.weight(1f),
-                )
+            StackedButtons(modifier = Modifier.fillMaxWidth().padding(top = Spacing.small)) {
                 PrimaryButton(
                     text = stringResource(R.string.approve),
                     onClick = { onAnswer(true) },
-                    modifier = Modifier.weight(1f),
+                    leadingIcon = painterResource(R.drawable.ic_tick),
+                    size = ButtonSize.KEY,
+                )
+                SecondaryButton(
+                    text = stringResource(R.string.reject),
+                    onClick = { onAnswer(false) },
+                    destructive = true,
+                    leadingIcon = painterResource(R.drawable.ic_close_circle),
+                    size = ButtonSize.KEY,
                 )
             }
         }

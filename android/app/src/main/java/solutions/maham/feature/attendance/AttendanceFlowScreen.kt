@@ -10,14 +10,12 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
@@ -25,10 +23,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import solutions.maham.R
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.DialogMessage
 import solutions.maham.designsystem.component.LoadingState
+import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.platform.FusedDeviceLocator
 
 /**
@@ -188,17 +190,23 @@ private fun punchName(isCheckOut: Boolean): String = stringResource(if (isCheckO
 @Composable
 private fun PunchQuestion(isCheckOut: Boolean, isReady: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
     val question = stringResource(if (isCheckOut) R.string.are_you_sure_want_to_checkout else R.string.are_you_sure_want_to_checkin)
-    AlertDialog(
+    MahamDialog(
+        title = punchName(isCheckOut),
         onDismissRequest = onCancel,
-        confirmButton = { MahamTextButton(text = punchName(isCheckOut), onClick = onConfirm, loading = !isReady) },
-        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onCancel) },
-        title = { Text(punchName(isCheckOut)) },
-        text = { Text(if (isReady) question else question + "\n\n" + stringResource(R.string.attendance_locating)) },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+        buttons = {
+            PrimaryButton(
+                text = punchName(isCheckOut),
+                onClick = onConfirm,
+                loading = !isReady,
+                destructive = isCheckOut,
+                leadingIcon = painterResource(R.drawable.ic_clock),
+                size = ButtonSize.KEY,
+            )
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = onCancel)
+        },
+    ) {
+        DialogMessage(if (isReady) question else question + "\n\n" + stringResource(R.string.attendance_locating))
+    }
 }
 
 @Composable

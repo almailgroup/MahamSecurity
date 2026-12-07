@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -36,6 +34,7 @@ import solutions.maham.R
 import solutions.maham.core.penalty.PenaltyStatus
 import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -78,11 +77,9 @@ internal fun PenaltiesScreen(
         actions = {
             if (state.canExport) ExportMenuButton(isExporting = state.isExporting, onExport = viewModel::export)
         },
-        floatingActionButton = {
+        bottomBar = {
             if (state.rights.canView && state.canAdd) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_penalty))
-                }
+                AddButtonBar(text = stringResource(R.string.add_penalty), onClick = viewModel::add)
             }
         },
     ) { padding ->

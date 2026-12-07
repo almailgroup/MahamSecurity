@@ -7,28 +7,26 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
@@ -53,12 +51,15 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
 import solutions.maham.R
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /** The share of the window a pick list fills, so the sheet keeps its height while the list is searched. */
@@ -66,7 +67,8 @@ private const val LIST_HEIGHT_FRACTION = 0.55f
 
 /**
  * A field that is filled by picking: its label, the picked value, and a way to take the value
- * out again.
+ * out again. Like a text field it is at least [Sizes.touchTarget] tall, and the whole field
+ * opens the picker.
  *
  * @param onClear null for a field that always has a value.
  * @param error shown under the field in the error colour.
@@ -90,7 +92,7 @@ fun PickerField(
                 .clip(MaterialTheme.shapes.small)
                 .border(BorderStroke(1.dp, outline), MaterialTheme.shapes.small)
                 .clickable(role = Role.DropdownList, onClick = onClick)
-                .heightIn(min = 56.dp)
+                .heightIn(min = Sizes.touchTarget)
                 .padding(start = Spacing.medium, end = Spacing.xSmall),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall),
             verticalAlignment = Alignment.CenterVertically,
@@ -108,13 +110,12 @@ fun PickerField(
                 }
             }
             if (value != null && onClear != null) {
-                IconButton(onClick = onClear) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close_circle),
-                        contentDescription = "${stringResource(R.string.clear)}: $label",
-                        tint = colors.onSurfaceVariant,
-                    )
-                }
+                MahamIconButton(
+                    icon = painterResource(R.drawable.ic_close_circle),
+                    contentDescription = "${stringResource(R.string.clear)}: $label",
+                    onClick = onClear,
+                    tint = colors.onSurfaceVariant,
+                )
             } else {
                 Icon(
                     painter = painterResource(iconRes),
@@ -220,16 +221,10 @@ fun DayPickerDialog(
             override fun isSelectableYear(year: Int): Boolean = year in earliest.year..latest.year
         },
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            MahamTextButton(
-                text = stringResource(R.string.ok),
-                onClick = { state.selectedDateMillis?.let { onPick(it.toPickerDay()) } },
-                enabled = state.selectedDateMillis != null,
-            )
-        },
-        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss) },
+    CalendarDialog(
+        onDismiss = onDismiss,
+        onConfirm = { state.selectedDateMillis?.let { onPick(it.toPickerDay()) } },
+        confirmEnabled = state.selectedDateMillis != null,
     ) {
         DatePicker(state = state, showModeToggle = false)
     }
@@ -264,19 +259,13 @@ fun DayRangePickerDialog(
             override fun isSelectableYear(year: Int): Boolean = year in earliest.year..latest.year
         },
     )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            MahamTextButton(
-                text = stringResource(R.string.ok),
-                onClick = {
-                    val first = state.selectedStartDateMillis?.toPickerDay() ?: return@MahamTextButton
-                    onPick(first, state.selectedEndDateMillis?.toPickerDay() ?: first)
-                },
-                enabled = state.selectedStartDateMillis != null,
-            )
+    CalendarDialog(
+        onDismiss = onDismiss,
+        onConfirm = {
+            val first = state.selectedStartDateMillis?.toPickerDay() ?: return@CalendarDialog
+            onPick(first, state.selectedEndDateMillis?.toPickerDay() ?: first)
         },
-        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss) },
+        confirmEnabled = state.selectedStartDateMillis != null,
     ) {
         if (title != null) {
             DateRangePicker(
@@ -315,34 +304,67 @@ fun ClockPickerDialog(
         initialMinute = start.minute,
         is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current),
     )
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.select_time),
         onDismissRequest = onDismiss,
-        confirmButton = {
-            MahamTextButton(text = stringResource(R.string.ok), onClick = { onPick(LocalTime.of(state.hour, state.minute)) })
+        buttons = {
+            PrimaryButton(text = stringResource(R.string.ok), onClick = { onPick(LocalTime.of(state.hour, state.minute)) })
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss)
         },
-        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss) },
-        text = { TimePicker(state = state) },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    )
+    ) {
+        TimePicker(state = state, modifier = Modifier.align(Alignment.CenterHorizontally))
+    }
 }
 
-/** The filter button of a list's top bar, marked while a filter is applied. */
+/**
+ * The window of a calendar: the Material calendar at its own width, and "OK" and "Cancel"
+ * stacked under it at full width. The calendar gives up height first on a short screen, so
+ * the buttons stay in view.
+ */
+@Composable
+private fun CalendarDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    confirmEnabled: Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.requiredWidth(CalendarWidth).heightIn(max = CalendarMaxHeight),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Column {
+                Column(modifier = Modifier.weight(1f, fill = false), content = content)
+                StackedButtons(modifier = Modifier.fillMaxWidth().padding(Spacing.xLarge).padding(top = 0.dp)) {
+                    PrimaryButton(text = stringResource(R.string.ok), onClick = onConfirm, enabled = confirmEnabled)
+                    SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+// The width the Material calendar is drawn for, and its height with the two buttons under it.
+private val CalendarWidth = 360.dp
+private val CalendarMaxHeight = 700.dp
+
+/**
+ * The filter button of a list's top bar: its icon and the word "Filter" where the bar has
+ * room, with a dot while a filter is applied.
+ */
 @Composable
 fun FilterButton(isApplied: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val applied = stringResource(R.string.active)
-    IconButton(
+    TopBarAction(
+        icon = painterResource(R.drawable.ic_filter),
+        label = stringResource(R.string.filter),
         onClick = onClick,
-        // The red dot alone would tell a screen reader nothing.
+        // The dot alone would tell a screen reader nothing.
         modifier = modifier.semantics { if (isApplied) stateDescription = applied },
-    ) {
-        BadgedBox(badge = { if (isApplied) Badge() }) {
-            Icon(
-                painter = painterResource(R.drawable.ic_filter),
-                contentDescription = stringResource(R.string.filter),
-                tint = if (isApplied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
+        marked = isApplied,
+    )
 }
 
 private fun LocalDate.toPickerMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

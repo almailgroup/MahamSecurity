@@ -8,19 +8,16 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,11 +33,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 import solutions.maham.R
@@ -49,6 +44,7 @@ import solutions.maham.core.asset.pickerLabel
 import solutions.maham.core.model.Asset
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.BackButton
+import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
@@ -280,18 +276,7 @@ private fun AssetChecklist(assets: List<Asset>, selected: Set<String>, onToggle:
             LazyColumn {
                 items(matches, key = { it.id ?: it.hashCode() }) { asset ->
                     val checked = asset.id in selected
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle(asset) })
-                            .heightIn(min = 56.dp)
-                            .padding(horizontal = Spacing.normal),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = checked, onCheckedChange = null)
-                        Text(asset.pickerLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    }
+                    CheckboxRow(label = asset.pickerLabel, checked = checked, onCheckedChange = { onToggle(asset) })
                 }
             }
         }

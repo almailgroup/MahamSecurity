@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +30,7 @@ import java.time.format.DateTimeFormatter
 import solutions.maham.R
 import solutions.maham.core.peer.PeerVerificationStatus
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
@@ -76,11 +75,9 @@ internal fun PeerVerificationListScreen(
         actions = {
             if (rights.canList && state.filter.isApplied) MahamTextButton(text = stringResource(R.string.clear_filters), onClick = viewModel::clearFilter)
         },
-        floatingActionButton = {
+        bottomBar = {
             if (rights.canList && rights.canAssign) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.assign_peer_verification))
-                }
+                AddButtonBar(text = stringResource(R.string.assign_peer_verification), onClick = viewModel::add)
             }
         },
     ) { padding ->

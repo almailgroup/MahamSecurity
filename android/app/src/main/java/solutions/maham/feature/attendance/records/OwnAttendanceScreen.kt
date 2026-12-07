@@ -1,6 +1,7 @@
 package solutions.maham.feature.attendance.records
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
@@ -31,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +44,7 @@ import solutions.maham.core.model.DailyAttendance
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
@@ -201,11 +202,20 @@ private fun OwnAttendanceRow(
     val line = remember(day) { OwnAttendanceLine.of(day) }
     // A marked day is tinted with the colour of its status, as in the Flutter list.
     val tint = line.mark?.color?.copy(alpha = 0.18f)
+    val timeLogs = stringResource(R.string.time_logs)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (tint != null) Modifier.background(tint) else Modifier)
-            .heightIn(min = Sizes.touchTarget)
+            // A worked day opens its time log from anywhere on the row, not only from the small icon.
+            .then(
+                if (line is OwnAttendanceLine.Worked) {
+                    Modifier.clickable(onClickLabel = timeLogs, role = Role.Button, onClick = onShowTimeLog)
+                } else {
+                    Modifier
+                },
+            )
+            .heightIn(min = Sizes.listRowMinHeight)
             .padding(start = Spacing.normal, end = Spacing.xSmall),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -228,20 +238,18 @@ private fun OwnAttendanceRow(
                 line.status?.let { status -> StatusLabel(status, modifier = Modifier.padding(end = Spacing.medium)) }
             is OwnAttendanceLine.Worked -> {
                 if (line.hasPunches) {
-                    IconButton(onClick = onShowPlaces) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_location),
-                            contentDescription = stringResource(R.string.attendance_view_places),
-                        )
-                    }
-                }
-                Text(formatWorkedMinutes(line.effectiveMinutes), style = MaterialTheme.typography.bodyMedium)
-                IconButton(onClick = onShowTimeLog) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_info),
-                        contentDescription = stringResource(R.string.time_logs),
+                    MahamIconButton(
+                        icon = painterResource(R.drawable.ic_location),
+                        contentDescription = stringResource(R.string.attendance_view_places),
+                        onClick = onShowPlaces,
                     )
                 }
+                Text(formatWorkedMinutes(line.effectiveMinutes), style = MaterialTheme.typography.bodyMedium)
+                MahamIconButton(
+                    icon = painterResource(R.drawable.ic_info),
+                    contentDescription = timeLogs,
+                    onClick = onShowTimeLog,
+                )
             }
         }
     }

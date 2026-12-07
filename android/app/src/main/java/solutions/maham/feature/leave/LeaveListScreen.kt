@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -51,7 +49,9 @@ import solutions.maham.core.leave.overallStatus
 import solutions.maham.core.leave.siteStep
 import solutions.maham.core.model.Leave
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.DetailRow
@@ -82,7 +82,7 @@ internal fun CompanyLeaveScreen(viewModel: LeaveListViewModel, links: LeaveListL
         title = stringResource(R.string.leave_list),
         onBack = onBack,
         actions = { if (state.canView && state.list.items.isNotEmpty()) ExportMenuButton(state.isExporting, viewModel::export) },
-        floatingActionButton = { if (state.canView && state.canAdd) AddLeaveButton(viewModel::add) },
+        bottomBar = { if (state.canView && state.canAdd) AddLeaveButton(viewModel::add) },
     ) { padding ->
         val area = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         if (!state.canView) {
@@ -114,7 +114,7 @@ internal fun SupervisorLeaveScreen(
         title = stringResource(R.string.leave),
         onBack = onBack,
         actions = { if (onEmployees && state.list.items.isNotEmpty()) ExportMenuButton(state.isExporting, list::export) },
-        floatingActionButton = { if (onEmployees && state.canAdd) AddLeaveButton(list::add) },
+        bottomBar = { if (onEmployees && state.canAdd) AddLeaveButton(list::add) },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
@@ -159,9 +159,7 @@ private fun LeaveListEvents(viewModel: LeaveListViewModel, links: LeaveListLinks
 
 @Composable
 private fun AddLeaveButton(onClick: () -> Unit) {
-    FloatingActionButton(onClick = onClick) {
-        Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.apply_leave))
-    }
+    AddButtonBar(text = stringResource(R.string.apply_leave), onClick = onClick, size = ButtonSize.KEY)
 }
 
 @Composable

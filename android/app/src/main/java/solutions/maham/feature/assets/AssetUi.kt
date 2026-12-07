@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -73,6 +74,7 @@ import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.FieldNote
 import solutions.maham.feature.complaints.LoadingField
@@ -168,8 +170,15 @@ private fun InfoLine(label: String, value: String) {
 @Composable
 internal fun ActiveChip(active: Boolean, onClick: (() -> Unit)?) {
     val label = stringResource(if (active) R.string.active else R.string.inactive)
-    val chip = Modifier.then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-    Box(modifier = chip) {
+    // A chip that can be tapped gets the tap area of a button around it.
+    val chip = if (onClick != null) {
+        Modifier
+            .sizeIn(minWidth = Sizes.touchTarget, minHeight = Sizes.touchTarget)
+            .clickable(role = Role.Button, onClick = onClick)
+    } else {
+        Modifier
+    }
+    Box(modifier = chip, contentAlignment = Alignment.CenterStart) {
         StatusChip(label = label, tone = if (active) StatusTone.SUCCESS else StatusTone.DANGER)
     }
 }

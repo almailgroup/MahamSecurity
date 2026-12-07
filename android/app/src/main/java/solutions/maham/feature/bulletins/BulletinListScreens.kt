@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +32,7 @@ import solutions.maham.core.policy.PolicyAudience
 import solutions.maham.core.policy.PolicyFilter
 import solutions.maham.core.policy.PolicyStatusFilter
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -194,11 +193,9 @@ internal fun CompanyBulletinsContent(
         modifier = modifier,
         onBack = onBack,
         actions = { if (rights.canView) FilterButton(isApplied = state.filter.isApplied, onClick = actions.onOpenFilter) },
-        floatingActionButton = {
+        bottomBar = {
             if (rights.canView && rights.canAdd) {
-                FloatingActionButton(onClick = actions.onAdd, containerColor = MaterialTheme.colorScheme.primary) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(kind.addTitle))
-                }
+                AddButtonBar(text = stringResource(kind.addTitle), onClick = actions.onAdd)
             }
         },
     ) { padding ->

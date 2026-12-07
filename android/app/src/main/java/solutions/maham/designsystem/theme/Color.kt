@@ -40,6 +40,15 @@ internal object Palette {
     val Outline = Color(0xFF7C7C7C)
 
     val Red = Color(0xFFF1023B)
+
+    /** The fill of a destructive button: the brand red deepened until white reads on it at 4.5:1. */
+    val DeepRed = Color(0xFFD1003A)
+
+    /** A destructive label on a light surface or a light red tint. */
+    val DarkRed = Color(0xFFA0002B)
+
+    /** A destructive label on a dark surface or a dark red tint. */
+    val SoftRed = Color(0xFFFF7A93)
     val Blue = Color(0xFF2563EB)
     val PaleBlue = Color(0xFFDBEAFE)
     val SteelBlue = Color(0xFF9DB2CE)
@@ -202,3 +211,31 @@ data class StatusColors(
     val info: Color = Palette.Info,
     val danger: Color = Palette.Red,
 )
+
+/**
+ * The colours of a destructive action: delete, reject, sign out. The brand red carries white
+ * text at only 4.4:1 and is paler still as text on a surface, so destructive buttons use
+ * these deeper shades, which keep every label at 4.5:1 or more in light and dark.
+ *
+ * @property container the fill of a filled destructive button, with [onContainer] on it.
+ * @property content the label, icon and border of an outlined or tinted destructive button,
+ *   drawn on a surface or on [tint].
+ * @property tint the faint red behind a tinted destructive button; it is drawn over the surface.
+ */
+@Immutable
+data class DestructiveColors(
+    val container: Color,
+    val onContainer: Color,
+    val content: Color,
+    val tint: Color,
+)
+
+internal fun destructiveColors(dark: Boolean) = DestructiveColors(
+    container = Palette.DeepRed,
+    onContainer = Palette.White,
+    content = if (dark) Palette.SoftRed else Palette.DarkRed,
+    tint = Palette.Red.copy(alpha = if (dark) 0.16f else 0.12f),
+)
+
+/** How strongly the accent tints the shape of a tinted button. The label is the surface's text colour. */
+internal const val TINT_ALPHA = 0.16f

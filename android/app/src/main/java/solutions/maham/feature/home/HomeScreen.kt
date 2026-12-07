@@ -2,6 +2,7 @@ package solutions.maham.feature.home
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,7 +48,9 @@ import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.LoadingState
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.RefreshBox
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -159,7 +160,14 @@ internal fun HomeContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { HomeTopBar(state, onOpenProfile, onOpenNotifications, onSos) },
+        topBar = {
+            Column {
+                HomeTopBar(state, onOpenProfile, onOpenNotifications)
+                // Under the bar rather than in the list, so that it is there whatever the
+                // dashboard shows, even while it loads or after it failed.
+                if (state.showsSosButton) SosButton(onSos)
+            }
+        },
         containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) { padding ->
@@ -252,8 +260,32 @@ private fun HomeSections(content: @Composable () -> Unit) {
 }
 
 /**
+ * The SOS button of those who check in: a key action across the width, in the destructive red,
+ * with its icon and its word. It opens the SOS screen, where the alert is sent.
+ */
+@Composable
+private fun SosButton(onSos: () -> Unit) {
+    val label = stringResource(R.string.sos)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = Spacing.normal)
+            .padding(bottom = Spacing.small),
+    ) {
+        KeyActionButton(
+            text = label,
+            icon = painterResource(R.drawable.ic_sos),
+            onClick = onSos,
+            modifier = Modifier.semantics { contentDescription = label },
+            destructive = true,
+        )
+    }
+}
+
+/**
  * The bar of the Home tab: who is signed in and where the phone is, the way into the profile
- * menu, the notifications with their unread count and, for those who check in, the SOS button.
+ * menu and the notifications with their unread count.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -261,7 +293,6 @@ private fun HomeTopBar(
     state: HomeUiState,
     onOpenProfile: () -> Unit,
     onOpenNotifications: () -> Unit,
-    onSos: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val profileLabel = stringResource(R.string.user_profile)
@@ -303,15 +334,6 @@ private fun HomeTopBar(
         },
         actions = {
             NotificationBell(unreadCount = state.unreadCount, onClick = onOpenNotifications)
-            if (state.showsSosButton) {
-                IconButton(onClick = onSos) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_sos),
-                        contentDescription = stringResource(R.string.sos),
-                        tint = colors.error,
-                    )
-                }
-            }
         },
         expandedHeight = height,
         colors = TopAppBarDefaults.topAppBarColors(
@@ -324,16 +346,16 @@ private fun HomeTopBar(
 
 private val TWO_LINES = 48.sp
 
+/** The bell, with the unread count on it. The name and the address need the rest of the bar, so it has no word. */
 @Composable
 private fun NotificationBell(unreadCount: Int, onClick: () -> Unit) {
     Box(contentAlignment = Alignment.TopEnd) {
-        IconButton(onClick = onClick) {
-            Icon(
-                painter = painterResource(R.drawable.ic_bell),
-                contentDescription = stringResource(R.string.notification_screen_title),
-            )
-        }
-        CountBadge(count = unreadCount)
+        MahamIconButton(
+            icon = painterResource(R.drawable.ic_bell),
+            contentDescription = stringResource(R.string.notification_screen_title),
+            onClick = onClick,
+        )
+        CountBadge(count = unreadCount, modifier = Modifier.padding(top = Spacing.xSmall, end = Spacing.xSmall))
     }
 }
 

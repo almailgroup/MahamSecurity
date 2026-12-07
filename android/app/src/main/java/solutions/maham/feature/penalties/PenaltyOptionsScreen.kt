@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +32,7 @@ import solutions.maham.core.model.PenaltyOption
 import solutions.maham.core.penalty.formattedAmount
 import solutions.maham.core.penalty.isActiveOption
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.ConfirmationDialog
@@ -71,11 +70,9 @@ internal fun PenaltyOptionsScreen(
     MahamScreen(
         title = stringResource(R.string.penalty_options),
         onBack = onBack,
-        floatingActionButton = {
+        bottomBar = {
             if (state.canView && state.canAdd) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_penalty_option))
-                }
+                AddButtonBar(text = stringResource(R.string.add_penalty_option), onClick = viewModel::add)
             }
         },
     ) { padding ->

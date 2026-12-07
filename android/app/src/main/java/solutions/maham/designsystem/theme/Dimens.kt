@@ -15,11 +15,33 @@ object Spacing {
     val xLarge = 24.dp
     val xxLarge = 32.dp
     val xxxLarge = 40.dp
+
+    /** The least room between two neighbouring buttons, so that a finger does not hit the wrong one. */
+    val betweenButtons = 12.dp
 }
 
+/**
+ * The sizes of the owner's "large, clear controls" rule. Most users are guards with little
+ * experience of smartphones, so every control is bigger than Material's defaults. The
+ * components apply these sizes themselves; a screen only needs them for a control it draws on
+ * its own.
+ */
 object Sizes {
-    /** The smallest area a finger can hit reliably. */
-    val touchTarget = 48.dp
+    /** The smallest area anything tappable may have, in both directions. */
+    val touchTarget = 56.dp
+
+    /** The least height of every button. */
+    val buttonHeight = 56.dp
+
+    /** The least height of a key guard action: check-in and out, SOS, a task, submitting a form. */
+    val keyActionHeight = 64.dp
+
+    /** The least height of a list row; the whole row is the tap area. */
+    val listRowMinHeight = 64.dp
+
+    /** The least height of a chip or a segmented choice. */
+    val chipMinHeight = 48.dp
+
     val avatar = 40.dp
 
     /** Forms and empty views stop growing here on tablets and in landscape. */

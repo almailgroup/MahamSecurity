@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +37,7 @@ import solutions.maham.core.model.ApprovalStatus
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.MahamCard
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Spacing
 
@@ -97,31 +97,34 @@ internal fun AttendanceDayCard(
                 }
             }
             if (day.selfieReminders.isNotEmpty()) {
-                IconButton(onClick = onShowReminders) {
-                    BadgedBox(
-                        badge = {
-                            Badge(containerColor = AttendanceColors.Manual, contentColor = Color.White) {
-                                Text(day.selfieReminders.size.toString())
-                            }
-                        },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_image),
-                            contentDescription = stringResource(
-                                R.string.all_selfie_reminders_count,
-                                day.selfieReminders.size.toString(),
-                            ),
-                        )
-                    }
+                BadgedBox(
+                    badge = {
+                        // The count is already part of the button's description.
+                        Badge(
+                            modifier = Modifier.clearAndSetSemantics {},
+                            containerColor = AttendanceColors.Manual,
+                            contentColor = Color.White,
+                        ) {
+                            Text(day.selfieReminders.size.toString())
+                        }
+                    },
+                ) {
+                    MahamIconButton(
+                        icon = painterResource(R.drawable.ic_image),
+                        contentDescription = stringResource(
+                            R.string.all_selfie_reminders_count,
+                            day.selfieReminders.size.toString(),
+                        ),
+                        onClick = onShowReminders,
+                    )
                 }
             }
             if (day.attendances.isNotEmpty()) {
-                IconButton(onClick = onShowPlaces) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_location),
-                        contentDescription = stringResource(R.string.attendance_view_places),
-                    )
-                }
+                MahamIconButton(
+                    icon = painterResource(R.drawable.ic_location),
+                    contentDescription = stringResource(R.string.attendance_view_places),
+                    onClick = onShowPlaces,
+                )
             }
         }
         HorizontalDivider()

@@ -4,8 +4,6 @@ import android.media.MediaPlayer
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,14 +11,14 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +55,7 @@ import java.io.File
 import solutions.maham.R
 import solutions.maham.core.task.AttachmentKind
 import solutions.maham.core.task.extensionOf
+import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.openFileExternally
 
@@ -82,7 +81,7 @@ data class AttachmentItem(val location: String, val name: String, val kind: Atta
 /**
  * Files as a row of tiles that wraps: a photo shows itself, anything else an icon and its type.
  *
- * @param onRemove shows a remove button on every tile; null for files that stay.
+ * @param onRemove shows a remove button under every tile; null for files that stay.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -96,8 +95,8 @@ fun AttachmentTiles(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
+        verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
     ) {
         items.forEach { item ->
             AttachmentTile(item = item, size = tileSize, onClick = { onOpen(item) }, onRemove = onRemove?.let { remove -> { remove(item) } })
@@ -106,15 +105,18 @@ fun AttachmentTiles(
     }
 }
 
-/** One file of [AttachmentTiles]. */
+/**
+ * One file of [AttachmentTiles]. A removable file has its remove button under the tile, a
+ * full touch target of its own, apart from the tile that opens the file.
+ */
 @Composable
 fun AttachmentTile(item: AttachmentItem, size: Dp, onClick: () -> Unit, onRemove: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val openLabel = stringResource(R.string.attachment_open, item.name)
-    Box(modifier = Modifier.size(size)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .size(size)
                 .clip(MaterialTheme.shapes.small)
                 .border(BorderStroke(1.dp, colors.outlineVariant), MaterialTheme.shapes.small)
                 .background(colors.surfaceContainerHigh)
@@ -148,17 +150,12 @@ fun AttachmentTile(item: AttachmentItem, size: Dp, onClick: () -> Unit, onRemove
             }
         }
         if (onRemove != null) {
-            IconButton(
+            MahamIconButton(
+                icon = painterResource(R.drawable.ic_delete),
+                contentDescription = stringResource(R.string.attachment_remove, item.name),
                 onClick = onRemove,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-12).dp).size(32.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close_circle),
-                    contentDescription = stringResource(R.string.attachment_remove, item.name),
-                    modifier = Modifier.size(20.dp).background(colors.surface, CircleShape),
-                    tint = colors.error,
-                )
-            }
+                tint = MahamTheme.destructive.content,
+            )
         }
     }
 }
@@ -218,7 +215,7 @@ fun PhotoViewerDialog(model: Any, description: String, onDismiss: () -> Unit) {
                     },
                 contentScale = ContentScale.Fit,
             )
-            CloseButton(onDismiss, Modifier.align(Alignment.TopEnd))
+            OverlayCloseButton(onDismiss, Modifier.align(Alignment.TopEnd))
         }
     }
 }
@@ -247,20 +244,24 @@ private fun VideoDialog(item: AttachmentItem, onDismiss: () -> Unit, onUnavailab
                 modifier = Modifier.fillMaxWidth().align(Alignment.Center),
                 onRelease = VideoView::stopPlayback,
             )
-            CloseButton(onDismiss, Modifier.align(Alignment.TopEnd))
+            OverlayCloseButton(onDismiss, Modifier.align(Alignment.TopEnd))
         }
     }
 }
 
+/**
+ * Closes a picture or a video shown over the whole window. On the dark dim the tinted shape of
+ * a button would not show, so the icon sits on a dark disc; back closes the viewer too.
+ */
 @Composable
-private fun CloseButton(onClick: () -> Unit, modifier: Modifier) {
-    IconButton(onClick = onClick, modifier = modifier.padding(Spacing.small)) {
-        Icon(
-            painter = painterResource(R.drawable.ic_close_circle),
-            contentDescription = stringResource(R.string.close),
-            tint = Color.White,
-        )
-    }
+fun OverlayCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    MahamIconButton(
+        icon = painterResource(R.drawable.ic_close_circle),
+        contentDescription = stringResource(R.string.close),
+        onClick = onClick,
+        modifier = modifier.padding(Spacing.small).background(Color.Black.copy(alpha = 0.5f), CircleShape),
+        tint = Color.White,
+    )
 }
 
 private const val MIN_ZOOM = 0.9f

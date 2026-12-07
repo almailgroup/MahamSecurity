@@ -22,11 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,9 +62,11 @@ import solutions.maham.core.time.at
 import solutions.maham.core.time.dayAt
 import solutions.maham.core.time.formatShiftTime
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamCard
-import solutions.maham.designsystem.component.MahamTextButton
-import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.MahamIconButton
+import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.asString
@@ -112,12 +110,12 @@ internal fun AttendanceCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!recordId.isNullOrEmpty()) {
-                    IconButton(onClick = { onDetails(recordId) }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_right),
-                            contentDescription = stringResource(R.string.view_details),
-                        )
-                    }
+                    MahamIconButton(
+                        icon = painterResource(R.drawable.ic_arrow_right),
+                        contentDescription = stringResource(R.string.view_details),
+                        onClick = { onDetails(recordId) },
+                        showLabel = true,
+                    )
                 }
             }
             Box(
@@ -139,12 +137,11 @@ internal fun AttendanceCard(
             }
             if (attendance.isKnown) StatusChip(label = stringResource(status.phase.labelRes), tone = status.phase.tone)
             if (attendance.showsAction) {
-                PrimaryButton(
+                KeyActionButton(
                     text = stringResource(if (status.isCheckedIn) R.string.checkout else R.string.checkin),
+                    icon = painterResource(R.drawable.ic_clock),
                     onClick = onAction,
-                    modifier = Modifier.fillMaxWidth(),
                     destructive = status.isCheckedIn,
-                    leadingIcon = painterResource(R.drawable.ic_clock),
                 )
             }
         }
@@ -202,12 +199,12 @@ internal fun ScheduleCard(
                     )
                     val detailsId = schedule.detailsId
                     if (!detailsId.isNullOrEmpty()) {
-                        IconButton(onClick = { onDetails(detailsId) }) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_info),
-                                contentDescription = stringResource(R.string.shift_details),
-                            )
-                        }
+                        MahamIconButton(
+                            icon = painterResource(R.drawable.ic_info),
+                            contentDescription = stringResource(R.string.shift_details),
+                            onClick = { onDetails(detailsId) },
+                            showLabel = true,
+                        )
                     }
                 }
                 schedule.entries.forEachIndexed { index, entry ->
@@ -360,10 +357,17 @@ internal fun CeoRoleWarning(modifier: Modifier = Modifier) {
     }
 }
 
-/** The "Main Features" cards: three to a row, two when the text is set large. */
+/**
+ * How many shortcut cards share a row: two, so that every label fits at the size of a button
+ * label, and one when the text is set very large.
+ */
+@Composable
+private fun shortcutColumns(): Int = if (LocalDensity.current.fontScale > 1.5f) 1 else 2
+
+/** The "Main Features" cards, two to a row. */
 @Composable
 internal fun ShortcutGrid(shortcuts: List<HomeShortcut>, onShortcut: (HomeShortcut) -> Unit, modifier: Modifier = Modifier) {
-    val columns = if (LocalDensity.current.fontScale > 1.3f) 2 else 3
+    val columns = shortcutColumns()
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         Text(
             text = stringResource(R.string.main_features),
@@ -381,12 +385,12 @@ internal fun ShortcutGrid(shortcuts: List<HomeShortcut>, onShortcut: (HomeShortc
     }
 }
 
-/** The six buttons of a guard, tinted in turn. */
+/** The six buttons of a guard, tinted in turn, two to a row. */
 @Composable
 internal fun GuardShortcuts(shortcuts: List<GuardShortcut>, onShortcut: (GuardShortcut) -> Unit, modifier: Modifier = Modifier) {
     val status = MahamTheme.status
     val tints = listOf(status.info, status.success, status.inProgress)
-    val columns = if (LocalDensity.current.fontScale > 1.3f) 2 else 3
+    val columns = shortcutColumns()
     Column(modifier = modifier) {
         TileRows(items = shortcuts, columns = columns) { shortcut ->
             ShortcutTile(
@@ -439,13 +443,7 @@ private fun ShortcutTile(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(26.dp), tint = tint ?: colors.onSurfaceVariant)
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(text = label, style = MahamTheme.controlType.button, textAlign = TextAlign.Center)
         }
     }
 }
@@ -563,21 +561,12 @@ internal fun AvailabilitySection(
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            Workforce.entries.forEachIndexed { index, workforce ->
-                SegmentedButton(
-                    selected = state.workforce == workforce,
-                    onClick = { onWorkforce(workforce) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = Workforce.entries.size),
-                ) {
-                    Text(
-                        text = stringResource(if (workforce == Workforce.EMPLOYEES) R.string.employees else R.string.site_supervisors),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+        SegmentedChoice(
+            options = Workforce.entries,
+            selected = state.workforce,
+            label = { stringResource(if (it == Workforce.EMPLOYEES) R.string.employees else R.string.site_supervisors) },
+            onSelect = onWorkforce,
+        )
         if (state.isLoading && state.free.isEmpty() && state.freeingUp.isEmpty()) {
             Box(modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xxLarge), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
@@ -620,7 +609,7 @@ private fun AvailabilityCard(title: String, people: List<EmployeeAvailability>, 
             }
             if (people.size > AvailabilityOverview.VISIBLE) {
                 Spacer(Modifier.height(Spacing.small))
-                MahamTextButton(text = stringResource(R.string.view_more), onClick = onViewMore, modifier = Modifier.fillMaxWidth())
+                SecondaryButton(text = stringResource(R.string.view_more), onClick = onViewMore, modifier = Modifier.fillMaxWidth())
             }
         }
     }

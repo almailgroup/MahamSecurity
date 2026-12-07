@@ -1,19 +1,93 @@
 package solutions.maham.designsystem.component
 
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import solutions.maham.R
+import solutions.maham.designsystem.theme.Spacing
+
+/**
+ * The frame of every dialog: a title, [content] that scrolls when it is long, and [buttons]
+ * stacked at the foot, each the full width and the same size (see [StackedButtons]). Put the
+ * main action first and the safe choice last, nearest the thumb.
+ *
+ * @param onDismissRequest called on back and on a tap outside, unless [properties] turn them off.
+ */
+@Composable
+fun MahamDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    buttons: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    properties: DialogProperties = DialogProperties(),
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+        Surface(
+            modifier = modifier.sizeIn(minWidth = DialogMinWidth, maxWidth = DialogMaxWidth),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Column(modifier = Modifier.padding(Spacing.xLarge)) {
+                // The buttons stay in view; a long text or a large font scrolls above them.
+                Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    Text(
+                        text = title,
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    if (content != null) {
+                        Spacer(Modifier.height(Spacing.normal))
+                        content()
+                    }
+                }
+                Spacer(Modifier.height(Spacing.xLarge))
+                StackedButtons(modifier = Modifier.fillMaxWidth(), content = buttons)
+            }
+        }
+    }
+}
+
+private val DialogMinWidth = 280.dp
+private val DialogMaxWidth = 560.dp
+
+/** The message of a dialog, in the colour and style of every dialog's text. */
+@Composable
+fun DialogMessage(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 /**
  * Asks the user to confirm an action. Show it while a flag in the screen's state is set, and
  * clear the flag in [onDismiss].
  *
- * @param destructive draws the confirming button in the error colour.
+ * The confirming button is filled and comes first; the dismissing one is outlined and comes
+ * last, nearest the thumb, so the safe choice is the easiest to reach.
+ *
+ * @param destructive draws the confirming button in the destructive red.
  * @param confirmLoading keeps the dialog open with a spinner while the action runs; the dialog
  *   cannot be dismissed meanwhile.
  * @param dismissible false for a dialog that must be answered with one of its buttons.
@@ -32,22 +106,16 @@ fun ConfirmationDialog(
     dismissible: Boolean = true,
 ) {
     val canLeave = dismissible && !confirmLoading
-    AlertDialog(
+    MahamDialog(
+        title = title,
         onDismissRequest = { if (canLeave) onDismiss() },
-        confirmButton = {
-            MahamTextButton(text = confirmLabel, onClick = onConfirm, loading = confirmLoading, destructive = destructive)
-        },
         modifier = modifier,
-        dismissButton = {
-            MahamTextButton(text = dismissLabel, onClick = onDismiss, enabled = !confirmLoading)
-        },
-        title = { Text(title) },
-        text = message?.let { { Text(it) } },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         properties = DialogProperties(dismissOnBackPress = canLeave, dismissOnClickOutside = canLeave),
+        buttons = {
+            PrimaryButton(text = confirmLabel, onClick = onConfirm, loading = confirmLoading, destructive = destructive)
+            SecondaryButton(text = dismissLabel, onClick = onDismiss, enabled = !confirmLoading)
+        },
+        content = message?.let { { DialogMessage(it) } },
     )
 }
 
@@ -67,16 +135,12 @@ fun NoticeDialog(
     message: String? = null,
     onDismiss: (() -> Unit)? = null,
 ) {
-    AlertDialog(
+    MahamDialog(
+        title = title,
         onDismissRequest = { onDismiss?.invoke() },
-        confirmButton = { MahamTextButton(text = confirmLabel, onClick = onConfirm) },
         modifier = modifier,
-        title = { Text(title) },
-        text = message?.let { { Text(it) } },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         properties = DialogProperties(dismissOnBackPress = onDismiss != null, dismissOnClickOutside = onDismiss != null),
+        buttons = { PrimaryButton(text = confirmLabel, onClick = onConfirm) },
+        content = message?.let { { DialogMessage(it) } },
     )
 }

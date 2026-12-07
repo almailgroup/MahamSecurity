@@ -3,10 +3,12 @@ package solutions.maham.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -61,13 +63,21 @@ fun FilterDateRow(
     }
 }
 
-/** "Clear Filters", while a filter is applied, and "Apply". */
+/** "Apply" and, while a filter is applied, "Clear Filters" below it, stacked across the width. */
 @Composable
 fun FilterButtons(canClear: Boolean, onClear: () -> Unit, onApply: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    StackedButtons(modifier = Modifier.fillMaxWidth()) {
+        PrimaryButton(
+            text = stringResource(R.string.apply),
+            onClick = onApply,
+            leadingIcon = painterResource(R.drawable.ic_tick),
+        )
         if (canClear) {
-            SecondaryButton(text = stringResource(R.string.clear_filters), onClick = onClear, modifier = Modifier.weight(1f))
+            SecondaryButton(
+                text = stringResource(R.string.clear_filters),
+                onClick = onClear,
+                leadingIcon = painterResource(R.drawable.ic_close_circle),
+            )
         }
-        PrimaryButton(text = stringResource(R.string.apply), onClick = onApply, modifier = Modifier.weight(1f))
     }
 }

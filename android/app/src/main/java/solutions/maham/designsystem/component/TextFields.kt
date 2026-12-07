@@ -1,5 +1,6 @@
 package solutions.maham.designsystem.component
 
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -10,8 +11,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.then
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
@@ -37,9 +36,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import solutions.maham.R
 import solutions.maham.core.validation.Validators
 import solutions.maham.core.visitor.VisitorInput
+import solutions.maham.designsystem.theme.Sizes
 
 /**
- * The text field of every form.
+ * The text field of every form, at least [Sizes.touchTarget] tall.
  *
  * The text lives in a [TextFieldState], which the ViewModel of the form holds (one per field)
  * and reads with `state.text`; `snapshotFlow { state.text }` observes it for validation while
@@ -83,7 +83,7 @@ fun MahamTextField(
         }
     OutlinedTextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = Sizes.touchTarget),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = LocalTextStyle.current.copy(textDirection = textDirection, textAlign = alignment),
@@ -127,18 +127,17 @@ fun MahamPasswordField(
     val supporting = error ?: helper
     OutlinedSecureTextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = Sizes.touchTarget),
         enabled = enabled,
         textStyle = LocalTextStyle.current.copy(textDirection = direction),
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
         trailingIcon = {
-            IconButton(onClick = { revealed = !revealed }) {
-                Icon(
-                    painter = painterResource(if (revealed) R.drawable.ic_eye_slash else R.drawable.ic_eye),
-                    contentDescription = stringResource(if (revealed) R.string.hide_password else R.string.show_password),
-                )
-            }
+            MahamIconButton(
+                icon = painterResource(if (revealed) R.drawable.ic_eye_slash else R.drawable.ic_eye),
+                contentDescription = stringResource(if (revealed) R.string.hide_password else R.string.show_password),
+                onClick = { revealed = !revealed },
+            )
         },
         supportingText = supporting?.let { { Text(it) } },
         isError = error != null,

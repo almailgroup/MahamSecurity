@@ -3,6 +3,7 @@ package solutions.maham.feature.auth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,9 +20,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.validation.Validators
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.NoticeDialog
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Spacing
 
 /** Left-to-right isolate marks: an email address or a phone number keeps its order inside Arabic text. */
@@ -117,9 +118,10 @@ internal fun OtpVerificationContent(
                     textAlign = TextAlign.Center,
                 )
             } else {
-                MahamTextButton(
+                SecondaryButton(
                     text = stringResource(R.string.resend_code_link),
                     onClick = onResend,
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
                     enabled = state.canResend || state.isResending,
                     loading = state.isResending,
                 )

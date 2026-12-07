@@ -21,11 +21,10 @@ import androidx.compose.ui.semantics.semantics
 import solutions.maham.R
 import solutions.maham.core.attendance.AttendanceStatusFilter
 import solutions.maham.designsystem.component.DayPickerDialog
+import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
-import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Spacing
 
 @get:StringRes
@@ -200,15 +199,6 @@ private fun FilterForm(
                 iconRes = R.drawable.ic_calendar,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            if (sheet.canClear) {
-                SecondaryButton(
-                    text = stringResource(R.string.clear_filters),
-                    onClick = actions.onClear,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            PrimaryButton(text = stringResource(R.string.apply), onClick = actions.onApply, modifier = Modifier.weight(1f))
-        }
+        FilterButtons(canClear = sheet.canClear, onClear = actions.onClear, onApply = actions.onApply)
     }
 }

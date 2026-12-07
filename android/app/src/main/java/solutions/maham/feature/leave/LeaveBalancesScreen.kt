@@ -42,11 +42,11 @@ import solutions.maham.R
 import solutions.maham.core.model.LeaveBalance
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
+import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.RefreshBox
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -198,7 +198,7 @@ private fun BalanceSheet(balance: LeaveBalance, onDismiss: () -> Unit, onApply: 
                 SheetFigure(oneDecimal(balance.used), stringResource(R.string.consumed_title), Modifier.weight(1f))
                 SheetFigure(oneDecimal(balance.quota), stringResource(R.string.annual_quota), Modifier.weight(1f))
             }
-            PrimaryButton(text = stringResource(R.string.apply_leave), onClick = onApply, modifier = Modifier.fillMaxWidth())
+            KeyActionButton(text = stringResource(R.string.apply_leave), icon = painterResource(R.drawable.ic_leave), onClick = onApply)
         }
     }
 }

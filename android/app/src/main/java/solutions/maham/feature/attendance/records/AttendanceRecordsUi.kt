@@ -21,11 +21,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,10 +74,12 @@ import solutions.maham.core.model.SelfieReminder
 import solutions.maham.core.time.at
 import solutions.maham.core.time.formatShiftTime
 import solutions.maham.designsystem.component.MahamBottomSheet
-import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.MahamDialog
+import solutions.maham.designsystem.component.OverlayCloseButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /*
@@ -243,50 +244,33 @@ internal fun TimeLogDialog(day: DailyAttendance, formats: AttendanceFormats, onD
         ?.joinToString(" - ")
     val records = day.sessions
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
+    MahamDialog(
+        title = stringResource(R.string.time_logs),
+        onDismissRequest = onDismiss,
+        buttons = { SecondaryButton(text = stringResource(R.string.close), onClick = onDismiss) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Column(
-                modifier = Modifier.padding(Spacing.normal).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.small),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .padding(horizontal = Spacing.medium, vertical = Spacing.small),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = stringResource(R.string.time_logs),
-                    modifier = Modifier.fillMaxWidth().semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                        .padding(horizontal = Spacing.medium, vertical = Spacing.small),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(heading, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-                    if (hours != null) {
-                        Text(
-                            text = hours,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                Text(heading, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                if (hours != null) {
+                    Text(
+                        text = hours,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
-                records.forEachIndexed { index, punch ->
-                    if (index > 0) HorizontalDivider()
-                    TimeLogLine(punch, formats)
-                }
-                MahamTextButton(
-                    text = stringResource(R.string.close),
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End),
-                )
+            }
+            records.forEachIndexed { index, punch ->
+                if (index > 0) HorizontalDivider()
+                TimeLogLine(punch, formats)
             }
         }
     }
@@ -378,7 +362,7 @@ internal fun PunchPlacesSheet(
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.normal)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
         ) {
             entries.forEachIndexed { index, entry ->
                 PunchEntryChoice(
@@ -447,7 +431,7 @@ private fun PunchEntryChoice(entry: PunchEntry, time: String, selected: Boolean,
                 MaterialTheme.shapes.small,
             )
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = 56.dp)
+            .heightIn(min = Sizes.touchTarget)
             .padding(Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -502,13 +486,7 @@ internal fun PhotoDialog(imageUrl: String, description: String, onDismiss: () ->
                     },
                 contentScale = ContentScale.Fit,
             )
-            IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.small)) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_close_circle),
-                    contentDescription = stringResource(R.string.close),
-                    tint = Color.White,
-                )
-            }
+            OverlayCloseButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd))
         }
     }
 }
@@ -549,7 +527,7 @@ internal fun SelfieRemindersSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(role = Role.Button) { shown = index }
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = Sizes.listRowMinHeight)
                     .padding(horizontal = Spacing.normal, vertical = Spacing.small),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
                 verticalAlignment = Alignment.CenterVertically,
@@ -638,10 +616,10 @@ private fun SelfieReminderDialog(
                         contentScale = ContentScale.Crop,
                     )
                 }
-                MahamTextButton(
+                SecondaryButton(
                     text = stringResource(R.string.close),
                     onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End).padding(Spacing.small),
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.normal),
                 )
             }
         }

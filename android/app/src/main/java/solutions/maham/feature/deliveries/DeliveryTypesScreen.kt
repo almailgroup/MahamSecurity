@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -46,6 +44,7 @@ import solutions.maham.core.delivery.DeliveryTypeStatusFilter
 import solutions.maham.core.model.DeliveryType
 import solutions.maham.core.settings.AppLanguage
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.ConfirmationDialog
@@ -73,11 +72,9 @@ internal fun DeliveryTypesScreen(viewModel: DeliveryTypesViewModel, onBack: () -
     MahamScreen(
         title = stringResource(R.string.delivery_types),
         onBack = onBack,
-        floatingActionButton = {
+        bottomBar = {
             if (state.canView && state.canAdd) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.delivery_add_type))
-                }
+                AddButtonBar(text = stringResource(R.string.delivery_add_type), onClick = viewModel::add)
             }
         },
     ) { padding ->

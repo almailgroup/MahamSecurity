@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /**
@@ -54,7 +55,7 @@ fun FileField(
                     .clip(MaterialTheme.shapes.small)
                     .border(BorderStroke(1.dp, if (error != null) colors.error else colors.outline), MaterialTheme.shapes.small)
                     .clickable(enabled = onAdd != null, role = Role.Button, onClick = { onAdd?.invoke() })
-                    .heightIn(min = 56.dp)
+                    .heightIn(min = Sizes.touchTarget)
                     .padding(horizontal = Spacing.medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

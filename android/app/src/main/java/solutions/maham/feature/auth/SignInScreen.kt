@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +27,7 @@ import solutions.maham.designsystem.component.LanguagePickerSheet
 import solutions.maham.designsystem.component.MahamPasswordField
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.theme.Spacing
 
 /** Sign-in: the root of the signed-out screens. Back closes the app. */
@@ -67,9 +66,11 @@ internal fun SignInContent(
     AuthFormScreen(
         modifier = modifier,
         actions = {
-            IconButton(onClick = { choosingLanguage = true }) {
-                Icon(painterResource(R.drawable.ic_language), contentDescription = stringResource(R.string.change_language))
-            }
+            TopBarAction(
+                icon = painterResource(R.drawable.ic_language),
+                label = stringResource(R.string.change_language),
+                onClick = { choosingLanguage = true },
+            )
         },
     ) {
         BrandMark(modifier = Modifier.align(Alignment.CenterHorizontally))

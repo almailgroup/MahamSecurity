@@ -7,17 +7,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,10 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import solutions.maham.R
@@ -44,9 +30,11 @@ import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.SiteOption
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.ExportMenuButton
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
+import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
@@ -145,7 +133,7 @@ internal fun EmployeeAttendanceContent(
         onBack = onBack,
         actions = {
             if (state.canView) {
-                ExportButton(isExporting = state.isExporting, onExport = onExport)
+                ExportMenuButton(isExporting = state.isExporting, onExport = onExport)
                 FilterButton(isApplied = state.isFilterApplied, onClick = filterActions.onOpen)
             }
         },
@@ -216,63 +204,15 @@ internal fun EmployeeAttendanceContent(
     }
 }
 
-/** Offers the list as an Excel or a PDF file; while one is being downloaded, shows that instead. */
-@Composable
-private fun ExportButton(isExporting: Boolean, onExport: (ExportFormat) -> Unit) {
-    if (isExporting) {
-        val downloading = stringResource(R.string.loading)
-        Box(
-            modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = downloading },
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-        }
-        return
-    }
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(painterResource(R.drawable.ic_download), contentDescription = stringResource(R.string.download))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ExportFormat.entries.forEach { format ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(format.labelRes)) },
-                    onClick = {
-                        expanded = false
-                        onExport(format)
-                    },
-                )
-            }
-        }
-    }
-}
-
-private val ExportFormat.labelRes: Int
-    get() = when (this) {
-        ExportFormat.EXCEL -> R.string.export_format_excel
-        ExportFormat.PDF -> R.string.export_format_pdf
-    }
-
 @Composable
 private fun WorkforceSwitch(selected: AttendanceWorkforce, onSelect: (AttendanceWorkforce) -> Unit) {
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
-    ) {
-        AttendanceWorkforce.entries.forEachIndexed { index, workforce ->
-            SegmentedButton(
-                selected = selected == workforce,
-                onClick = { onSelect(workforce) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = AttendanceWorkforce.entries.size),
-            ) {
-                Text(
-                    text = stringResource(
-                        if (workforce == AttendanceWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors,
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
+    SegmentedChoice(
+        options = AttendanceWorkforce.entries,
+        selected = selected,
+        label = { workforce ->
+            stringResource(if (workforce == AttendanceWorkforce.EMPLOYEES) R.string.employees else R.string.site_supervisors)
+        },
+        onSelect = onSelect,
+        modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+    )
 }

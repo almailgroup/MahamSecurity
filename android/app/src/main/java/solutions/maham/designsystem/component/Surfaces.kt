@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /**
@@ -63,6 +64,7 @@ fun MahamCard(
  * an [Avatar]) and something at the end (a switch, a [StatusChip]).
  *
  * A row with [onClick] and no [trailing] content shows an arrow that points the reading way.
+ * The row is at least [Sizes.listRowMinHeight] tall and the whole of it answers a tap.
  *
  * @param badgeCount the number of waiting items; hidden at zero, "99+" above 99.
  */
@@ -83,7 +85,7 @@ fun ListRow(
         modifier = modifier
             .fillMaxWidth()
             .then(click)
-            .heightIn(min = 56.dp)
+            .heightIn(min = Sizes.listRowMinHeight)
             .padding(horizontal = Spacing.normal, vertical = Spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         verticalAlignment = Alignment.CenterVertically,

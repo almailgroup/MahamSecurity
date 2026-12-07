@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +50,7 @@ import solutions.maham.core.note.NOTE_FILE_RULES
 import solutions.maham.core.note.NoteRules
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
@@ -79,11 +79,9 @@ fun NotesScreen(viewModel: NotesViewModel, messenger: AppMessenger, onBack: () -
     MahamScreen(
         title = stringResource(R.string.notes),
         onBack = onBack,
-        floatingActionButton = {
+        bottomBar = {
             if (state.rules.canView && state.canAdd) {
-                FloatingActionButton(onClick = viewModel::add, containerColor = MaterialTheme.colorScheme.primary) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_company_note_label))
-                }
+                AddButtonBar(text = stringResource(R.string.add_company_note_label), onClick = viewModel::add)
             }
         },
     ) { padding ->

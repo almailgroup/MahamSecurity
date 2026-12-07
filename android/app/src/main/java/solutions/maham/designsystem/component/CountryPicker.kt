@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import solutions.maham.R
 import solutions.maham.core.country.Countries
 import solutions.maham.core.country.Country
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /** The share of the window the country list fills, so the sheet keeps its height while the list is filtered. */
@@ -64,7 +65,7 @@ fun CountryCodeButton(
     Row(
         modifier = modifier
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
+            .heightIn(min = Sizes.touchTarget)
             .padding(start = Spacing.medium)
             // Read as one control; the flag emoji alone would be read as two letters.
             .clearAndSetSemantics { contentDescription = description },
@@ -126,7 +127,7 @@ private fun CountryRow(country: Country, name: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
+            .heightIn(min = Sizes.listRowMinHeight)
             .padding(horizontal = Spacing.normal, vertical = Spacing.small)
             .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(Spacing.normal),

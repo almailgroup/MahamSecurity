@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,6 +50,7 @@ import solutions.maham.core.support.SupportAssigneeLabel
 import solutions.maham.core.support.SupportHistoryAction
 import solutions.maham.core.support.SupportListArgs
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ExportMenuButton
 import solutions.maham.designsystem.component.FilterButton
@@ -121,11 +121,9 @@ internal fun SupportTicketListScreen(viewModel: SupportTicketListViewModel, link
         actions = {
             if (state.canExport) ExportMenuButton(isExporting = state.isExporting, onExport = viewModel::export)
         },
-        floatingActionButton = {
+        bottomBar = {
             if (spec.canCreate && !spec.accessDenied) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.create_new_ticket))
-                }
+                AddButtonBar(text = stringResource(R.string.create_new_ticket), onClick = viewModel::add)
             }
         },
     ) { padding ->

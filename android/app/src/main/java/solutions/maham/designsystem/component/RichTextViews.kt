@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconButtonDefaults
@@ -67,6 +67,7 @@ import solutions.maham.core.richtext.ListKind
 import solutions.maham.core.richtext.RichText
 import solutions.maham.core.richtext.RichTextEditing
 import solutions.maham.core.richtext.RichTextHtml
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /**
@@ -379,12 +380,15 @@ private fun RichTextToolbar(
 @Composable
 private fun ToolbarToggle(checked: Boolean, @DrawableRes iconRes: Int, @StringRes labelRes: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    // A chosen style is filled with the accent, so the state shows by more than a colour change.
     IconToggleButton(
         checked = checked,
         onCheckedChange = { onClick() },
+        modifier = Modifier.sizeIn(minWidth = Sizes.touchTarget, minHeight = Sizes.touchTarget),
         colors = IconButtonDefaults.iconToggleButtonColors(
-            contentColor = colors.onSurfaceVariant,
-            checkedContentColor = colors.primary,
+            contentColor = colors.onSurface,
+            checkedContainerColor = colors.primary,
+            checkedContentColor = colors.onPrimary,
         ),
     ) {
         Icon(painterResource(iconRes), contentDescription = stringResource(labelRes))
@@ -438,36 +442,29 @@ private fun LinkDialog(
     val typedAddress = address.text.toString().trim()
     val addressValid = LinkAddress.isValid(typedAddress)
     val canConfirm = typedText.isNotEmpty() && typedAddress.isNotEmpty() && addressValid
-    AlertDialog(
+    MahamDialog(
+        title = stringResource(R.string.insert_url),
         onDismissRequest = onDismiss,
-        confirmButton = {
-            MahamTextButton(
-                text = stringResource(R.string.ok),
-                onClick = { onConfirm(typedText, typedAddress) },
-                enabled = canConfirm,
+        buttons = {
+            PrimaryButton(text = stringResource(R.string.ok), onClick = { onConfirm(typedText, typedAddress) }, enabled = canConfirm)
+            SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss)
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            MahamTextField(
+                state = text,
+                label = stringResource(R.string.rich_text_link_text),
+                placeholder = stringResource(R.string.please_enter_text_for_your_link),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
-        },
-        dismissButton = { MahamTextButton(text = stringResource(R.string.cancel), onClick = onDismiss) },
-        title = { Text(stringResource(R.string.insert_url)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-                MahamTextField(
-                    state = text,
-                    label = stringResource(R.string.rich_text_link_text),
-                    placeholder = stringResource(R.string.please_enter_text_for_your_link),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                )
-                MahamTextField(
-                    state = address,
-                    label = stringResource(R.string.rich_text_link_address),
-                    placeholder = stringResource(R.string.please_enter_the_link_url),
-                    error = if (typedAddress.isNotEmpty() && !addressValid) stringResource(R.string.please_enter_valid_link) else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    textDirection = TextDirection.Ltr,
-                )
-            }
-        },
-        shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    )
+            MahamTextField(
+                state = address,
+                label = stringResource(R.string.rich_text_link_address),
+                placeholder = stringResource(R.string.please_enter_the_link_url),
+                error = if (typedAddress.isNotEmpty() && !addressValid) stringResource(R.string.please_enter_valid_link) else null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                textDirection = TextDirection.Ltr,
+            )
+        }
+    }
 }

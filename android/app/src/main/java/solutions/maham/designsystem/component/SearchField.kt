@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -34,9 +33,11 @@ fun SearchField(state: TextFieldState, modifier: Modifier = Modifier) {
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = if (state.text.isNotEmpty()) {
             {
-                IconButton(onClick = { state.clearText() }) {
-                    Icon(painterResource(R.drawable.ic_close_circle), contentDescription = stringResource(R.string.clear))
-                }
+                MahamIconButton(
+                    icon = painterResource(R.drawable.ic_close_circle),
+                    contentDescription = stringResource(R.string.clear),
+                    onClick = { state.clearText() },
+                )
             }
         } else {
             null

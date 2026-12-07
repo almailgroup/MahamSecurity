@@ -13,11 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +35,8 @@ import solutions.maham.core.model.Visitor
 import solutions.maham.core.visitor.VisitorPurpose
 import solutions.maham.core.visitor.VisitorRights
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -56,6 +54,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -92,23 +91,24 @@ internal fun VisitorListScreen(
         onBack = onBack,
         actions = {
             if (rights.canView && rights.canScan) {
-                IconButton(onClick = viewModel::scan) {
-                    Icon(painterResource(R.drawable.ic_qr_scan), contentDescription = stringResource(R.string.scan_visitor_qr))
-                }
+                TopBarAction(
+                    icon = painterResource(R.drawable.ic_qr_scan),
+                    label = stringResource(R.string.scan_visitor_qr),
+                    onClick = viewModel::scan,
+                )
             }
             if (rights.canExport && state.list.items.isNotEmpty()) {
                 ExportMenuButton(isExporting = state.isExporting, onExport = viewModel::export)
             }
         },
-        floatingActionButton = {
+        bottomBar = {
             if (rights.canView && rights.canAdd) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    if (state.preparingAdd) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_visitor_entry))
-                    }
-                }
+                AddButtonBar(
+                    text = stringResource(R.string.add_visitor_entry),
+                    onClick = viewModel::add,
+                    loading = state.preparingAdd,
+                    size = ButtonSize.KEY,
+                )
             }
         },
     ) { padding ->

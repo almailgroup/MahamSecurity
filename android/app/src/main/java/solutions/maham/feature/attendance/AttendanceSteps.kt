@@ -22,9 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,9 +52,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import java.io.File
 import solutions.maham.R
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.KeyActionButton
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -89,14 +91,11 @@ internal fun ScanScreen(
         modifier = modifier,
         actions = {
             if (showsCamera && !step.isSubmitting) {
-                IconButton(onClick = onToggleTorch) {
-                    Icon(
-                        painter = painterResource(if (step.torchOn) R.drawable.ic_flashlight_off else R.drawable.ic_flashlight_on),
-                        contentDescription = stringResource(
-                            if (step.torchOn) R.string.attendance_flashlight_off else R.string.attendance_flashlight_on,
-                        ),
-                    )
-                }
+                TopBarAction(
+                    icon = painterResource(if (step.torchOn) R.drawable.ic_flashlight_off else R.drawable.ic_flashlight_on),
+                    label = stringResource(if (step.torchOn) R.string.attendance_flashlight_off else R.string.attendance_flashlight_on),
+                    onClick = onToggleTorch,
+                )
             }
         },
     ) { padding ->
@@ -108,7 +107,12 @@ internal fun ScanScreen(
                 isError = true,
                 modifier = body,
             ) {
-                PrimaryButton(text = stringResource(R.string.try_again_button_label), onClick = onRetry, modifier = Modifier.fillMaxWidth())
+                PrimaryButton(
+                    text = stringResource(R.string.try_again_button_label),
+                    onClick = onRetry,
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = painterResource(R.drawable.ic_qr_scan),
+                )
             }
             step.camera == CameraAccess.DENIED -> ScanNotice(
                 icon = painterResource(R.drawable.ic_camera),
@@ -224,17 +228,16 @@ internal fun SelfieScreen(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
     MahamScreen(
         title = stringResource(R.string.selfie_verification),
         onBack = onBack,
         modifier = modifier,
         bottomBar = {
-            Surface(color = colors.background) {
-                PrimaryButton(
+            BottomActionBar {
+                KeyActionButton(
                     text = stringResource(R.string.submit_verification),
+                    icon = painterResource(R.drawable.ic_tick),
                     onClick = onSubmit,
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.normal),
                     loading = step.isSubmitting,
                 )
             }
@@ -297,18 +300,20 @@ private fun SelfieBox(photo: File?, enabled: Boolean, onOpenCamera: () -> Unit, 
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-            IconButton(
+            // Tapping the picture takes another; this only clears it.
+            MahamIconButton(
+                icon = painterResource(R.drawable.ic_close_circle),
+                contentDescription = stringResource(R.string.cancel),
                 onClick = onRemove,
                 modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.small).background(CameraScrim, CircleShape),
                 enabled = enabled,
-            ) {
-                Icon(painterResource(R.drawable.ic_close_circle), contentDescription = stringResource(R.string.cancel), tint = OnCamera)
-            }
+                tint = OnCamera,
+            )
         }
     }
 }
 
-/** The front camera with its shutter button. */
+/** The front camera, with the button that takes the picture across the foot of the screen. */
 @Composable
 internal fun SelfieCaptureScreen(
     cameras: AttendanceCameras,
@@ -320,7 +325,25 @@ internal fun SelfieCaptureScreen(
     val shutter = remember { SelfieShutter() }
     var cameraFailed by remember { mutableStateOf(false) }
 
-    MahamScreen(title = stringResource(R.string.capture_selfie), onBack = onBack, modifier = modifier) { padding ->
+    val captureLabel = stringResource(R.string.capture_selfie)
+    MahamScreen(
+        title = captureLabel,
+        onBack = onBack,
+        modifier = modifier,
+        bottomBar = {
+            if (!cameraFailed) {
+                BottomActionBar {
+                    KeyActionButton(
+                        text = captureLabel,
+                        icon = painterResource(R.drawable.ic_camera),
+                        onClick = shutter::press,
+                        modifier = Modifier.semantics { contentDescription = captureLabel },
+                        enabled = shutter.isReady,
+                    )
+                }
+            }
+        },
+    ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
             if (cameraFailed) {
                 Text(
@@ -338,34 +361,8 @@ internal fun SelfieCaptureScreen(
                     onUnavailable = { cameraFailed = true },
                     modifier = Modifier.fillMaxSize(),
                 )
-                ShutterButton(
-                    enabled = shutter.isReady,
-                    onClick = shutter::press,
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Spacing.xLarge),
-                )
             }
         }
     }
 }
 
-@Composable
-private fun ShutterButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.capture_selfie)
-    Box(
-        modifier = modifier
-            .size(72.dp)
-            .clip(CircleShape)
-            .background(OnCamera.copy(alpha = if (enabled) 0.3f else 0.12f), CircleShape)
-            .border(BorderStroke(4.dp, OnCamera.copy(alpha = if (enabled) 1f else 0.4f)), CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_camera),
-            contentDescription = null,
-            modifier = Modifier.size(32.dp),
-            tint = OnCamera.copy(alpha = if (enabled) 1f else 0.4f),
-        )
-    }
-}

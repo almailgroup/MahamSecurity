@@ -2,6 +2,7 @@ package solutions.maham.designsystem.message
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import solutions.maham.R
 import solutions.maham.designsystem.text.resolve
 import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.designsystem.theme.contrast
 
@@ -84,9 +86,10 @@ fun MahamSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifie
                 {
                     TextButton(
                         onClick = data::performAction,
+                        modifier = Modifier.heightIn(min = Sizes.buttonHeight),
                         colors = ButtonDefaults.textButtonColors(contentColor = colors.inversePrimary),
                     ) {
-                        Text(label)
+                        Text(label, style = MahamTheme.controlType.button)
                     }
                 }
             },

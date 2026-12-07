@@ -9,20 +9,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.intl.LocaleList
-import androidx.compose.ui.unit.dp
 import solutions.maham.R
 import solutions.maham.core.settings.AppLanguage
 import solutions.maham.core.settings.ThemeMode
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /**
@@ -100,7 +105,10 @@ fun ThemeModePickerSheet(
     }
 }
 
-/** One option of a single-choice list. Put the rows in a column with `Modifier.selectableGroup()`. */
+/**
+ * One option of a single-choice list, at least [Sizes.listRowMinHeight] tall. The whole row is
+ * the control. Put the rows in a column with `Modifier.selectableGroup()`.
+ */
 @Composable
 fun ChoiceRow(
     label: String,
@@ -113,7 +121,7 @@ fun ChoiceRow(
         modifier = modifier
             .fillMaxWidth()
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 56.dp)
+            .heightIn(min = Sizes.listRowMinHeight)
             .padding(horizontal = Spacing.normal, vertical = Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.normal),
         verticalAlignment = Alignment.CenterVertically,
@@ -121,5 +129,89 @@ fun ChoiceRow(
         Text(label, modifier = Modifier.weight(1f), style = textStyle, color = MaterialTheme.colorScheme.onSurface)
         // The row is the control; the button only draws the state.
         RadioButton(selected = selected, onClick = null)
+    }
+}
+
+/**
+ * A checkbox with its label, as one control at least [Sizes.listRowMinHeight] tall: a tap
+ * anywhere on the row, the words included, ticks or clears it.
+ *
+ * @param subtitle a second line under the label.
+ * @param leading something in front of the label, such as an [Avatar].
+ */
+@Composable
+fun CheckboxRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Checkbox, modifier, enabled, leading) {
+        // The row is the control; the box only draws the state.
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/**
+ * A switch with its label, as one control at least [Sizes.listRowMinHeight] tall: a tap
+ * anywhere on the row, the words included, turns it on or off.
+ *
+ * @param subtitle a second line under the label.
+ * @param leading something in front of the label, such as a [MenuIcon].
+ */
+@Composable
+fun SwitchRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Switch, modifier, enabled, leading) {
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+@Composable
+private fun ToggleRow(
+    label: String,
+    subtitle: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    role: Role,
+    modifier: Modifier,
+    enabled: Boolean,
+    leading: (@Composable () -> Unit)?,
+    control: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = role, onValueChange = onCheckedChange)
+            .heightIn(min = Sizes.listRowMinHeight)
+            .padding(horizontal = Spacing.normal, vertical = Spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
+            leading?.invoke()
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+            )
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+        control()
     }
 }

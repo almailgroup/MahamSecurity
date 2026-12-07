@@ -26,7 +26,7 @@ import solutions.maham.designsystem.theme.Spacing
  *
  * The sheet opens at its full height and its content scrolls, so that it works at large text
  * sizes and above the keyboard. The content gets no horizontal padding: rows reach the edges,
- * anything else adds [Spacing.normal] itself.
+ * anything else adds [Spacing.normal] itself. Buttons go at the foot in [SheetButtons].
  *
  * @param scrollsContent false for content that scrolls by itself, such as a lazy list; a lazy
  *   list inside a scrolling sheet cannot be measured.
@@ -67,4 +67,17 @@ fun MahamBottomSheet(
             content()
         }
     }
+}
+
+/**
+ * The buttons at the foot of a [MahamBottomSheet]: stacked, each the full width of the sheet's
+ * gutter and the same size, [Spacing.betweenButtons] apart. Put the main action first and the
+ * safe choice last, nearest the thumb.
+ */
+@Composable
+fun SheetButtons(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    StackedButtons(
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.normal),
+        content = content,
+    )
 }

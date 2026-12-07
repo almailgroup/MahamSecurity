@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +41,9 @@ import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
+import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.uiText
@@ -90,9 +91,11 @@ internal fun OwnAttendanceDayContent(
         modifier = modifier,
         onBack = onBack,
         actions = {
-            IconButton(onClick = onOpenHistory) {
-                Icon(painterResource(R.drawable.ic_info), contentDescription = stringResource(R.string.attendance))
-            }
+            TopBarAction(
+                icon = painterResource(R.drawable.ic_info),
+                label = stringResource(R.string.attendance),
+                onClick = onOpenHistory,
+            )
         },
     ) { padding ->
         Box(
@@ -224,7 +227,7 @@ private fun OwnRecordSide(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
             .background(if (side == PunchSide.CHECK_IN) colors.surfaceContainerHighest else colors.errorContainer)
-            .heightIn(min = Sizes.touchTarget)
+            .heightIn(min = Sizes.listRowMinHeight)
             .padding(start = Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -244,13 +247,12 @@ private fun OwnRecordSide(
         val latitude = point?.latitude
         val longitude = point?.longitude
         if (latitude != null && longitude != null) {
-            IconButton(onClick = { onOpenMap(latitude, longitude) }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_location),
-                    contentDescription = "$sideName: ${stringResource(R.string.location)}",
-                    tint = textColor,
-                )
-            }
+            MahamIconButton(
+                icon = painterResource(R.drawable.ic_location),
+                contentDescription = "$sideName: ${stringResource(R.string.location)}",
+                onClick = { onOpenMap(latitude, longitude) },
+                tint = textColor,
+            )
         }
     }
 }

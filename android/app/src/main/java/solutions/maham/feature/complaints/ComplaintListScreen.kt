@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,8 +33,10 @@ import solutions.maham.core.complaint.ComplaintType
 import solutions.maham.core.model.Complaint
 import solutions.maham.core.model.ComplaintStatus
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -135,11 +134,14 @@ internal fun ComplaintListScreen(viewModel: ComplaintListViewModel, messenger: A
         actions = {
             if (state.canExport) ExportMenuButton(isExporting = state.isExporting, onExport = viewModel::export)
         },
-        floatingActionButton = {
+        bottomBar = {
             if (viewer.canView && state.spec.canAdd) {
-                FloatingActionButton(onClick = viewModel::add) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.complaints))
-                }
+                AddButtonBar(
+                    text = stringResource(R.string.add_complaint),
+                    onClick = viewModel::add,
+                    description = stringResource(R.string.complaints),
+                    size = ButtonSize.KEY,
+                )
             }
         },
     ) { padding ->

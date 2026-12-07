@@ -2,7 +2,6 @@ package solutions.maham.feature.auth
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,13 +28,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,15 +45,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import solutions.maham.R
 import solutions.maham.core.settings.AppLanguage
 import solutions.maham.designsystem.component.LanguagePickerSheet
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -118,35 +112,25 @@ internal fun IntroContent(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
+            // On the brand red the light outlined kind is the one that shows.
+            val changeLanguage = stringResource(R.string.change_language)
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.small),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal, vertical = Spacing.small),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
+                // "Skip" is short and keeps its width; the language takes what is left and wraps.
+                SecondaryButton(
+                    text = language.nativeName,
                     onClick = { choosingLanguage = true },
-                    colors = ButtonDefaults.textButtonColors(contentColor = colors.onPrimary),
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_language),
-                        contentDescription = stringResource(R.string.change_language),
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        text = language.nativeName,
-                        modifier = Modifier.padding(start = Spacing.xSmall),
-                        style = MaterialTheme.typography.bodyMedium.copy(localeList = LocaleList(language.code)),
-                    )
-                }
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .padding(end = Spacing.betweenButtons)
+                        .semantics { contentDescription = changeLanguage },
+                    leadingIcon = painterResource(R.drawable.ic_language),
+                )
                 if (!onLastPage) {
-                    OutlinedButton(
-                        onClick = onFinish,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onPrimary),
-                        border = BorderStroke(1.5.dp, colors.onPrimary),
-                    ) {
-                        Text(stringResource(R.string.skip), style = MaterialTheme.typography.labelLarge)
-                    }
+                    SecondaryButton(text = stringResource(R.string.skip), onClick = onFinish)
                 }
             }
 
