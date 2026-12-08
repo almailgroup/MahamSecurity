@@ -23,8 +23,8 @@ struct OwnLeaveScreen: View {
     }
 }
 
-/// "Apply leave" and "Leave balances" above the pending leaves. A site supervisor's "Site
-/// Supervisor Leave" tab shows the same.
+/// The days left of each leave type, "Apply leave" and "Leave balances" above the pending
+/// leaves. A site supervisor's "Site Supervisor Leave" tab shows the same.
 struct OwnLeaveContent: View {
     let model: OwnLeaveListModel
 
@@ -34,6 +34,9 @@ struct OwnLeaveContent: View {
     var body: some View {
         if model.canView {
             VStack(alignment: .leading, spacing: 0) {
+                if !model.balanceLines.isEmpty {
+                    LeaveBalanceLines(lines: model.balanceLines)
+                }
                 LeaveHomeTiles(onApply: { model.apply() }, onBalances: { model.openBalances() })
                 if !model.list.items.isEmpty {
                     Text(localizer(.pendingLeaveList))
@@ -48,6 +51,56 @@ struct OwnLeaveContent: View {
         } else {
             AccessDeniedView(goBack: { navigation.pop() })
         }
+    }
+}
+
+/// One line per leave type: its name, and "Available: 12 days" as the leave type field of
+/// the form says it.
+private struct LeaveBalanceLines: View {
+    let lines: [OwnLeaveBalanceLine]
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        MahamCard {
+            VStack(alignment: .leading, spacing: MahamSpacing.small) {
+                ForEach(lines) { line in
+                    // Name and days side by side; at large text sizes the days wrap under
+                    // the name instead of splitting a word.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: MahamSpacing.small) {
+                            name(line)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            days(line)
+                        }
+                        VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+                            name(line)
+                            days(line)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, MahamSpacing.normal)
+        .padding(.top, MahamSpacing.small)
+    }
+
+    private func name(_ line: OwnLeaveBalanceLine) -> some View {
+        Text(line.title)
+            .font(MahamFont.body)
+            .foregroundStyle(MahamColor.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func days(_ line: OwnLeaveBalanceLine) -> some View {
+        let available: String = localizer(.available)
+        let unit: String = localizer(.days)
+        return Text(available + ": " + line.days + " " + unit)
+            .font(MahamFont.bodyStrong)
+            .foregroundStyle(MahamColor.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -19,6 +19,9 @@ public final class OwnLeaveListModel {
     public let list: PagedList<LeaveEntry>
     /// The leave whose cancellation is under way.
     public private(set) var busyLeaveID: String?
+    /// The days left of each leave type, shown above "Apply leave" on the pending list so
+    /// the guard sees them without opening "Leave balances". Empty until they load.
+    public private(set) var balanceLines: [OwnLeaveBalanceLine] = []
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -27,6 +30,7 @@ public final class OwnLeaveListModel {
     @ObservationIgnored private let changes: LeaveChangeLog
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private var seenRevision: Int
+    @ObservationIgnored private var hasAskedBalances = false
 
     public init(
         kind: Kind,
@@ -63,14 +67,35 @@ public final class OwnLeaveListModel {
 
     public func start() async {
         guard canView else { return }
+        async let balancesRead: Void = loadBalancesOnce()
         await list.loadIfNeeded()
+        await balancesRead
     }
 
-    /// A leave applied, edited or cancelled on a screen above makes the list load again.
+    /// A leave applied, edited or cancelled on a screen above makes the list and the
+    /// balances load again.
     public func reappeared() async {
         guard canView, changes.revision != seenRevision else { return }
         seenRevision = changes.revision
+        async let balancesRead: Void = loadBalances()
         await list.refresh()
+        await balancesRead
+    }
+
+    private func loadBalancesOnce() async {
+        guard !hasAskedBalances else { return }
+        await loadBalances()
+    }
+
+    // The lines are a summary that "Leave balances" also shows, so a failed read keeps the
+    // last lines and says nothing.
+    private func loadBalances() async {
+        guard kind == .pending, let userID = session.user?.id else { return }
+        hasAskedBalances = true
+        guard let answer = try? await leaves.balances(personID: userID) else { return }
+        balanceLines = answer.balances.enumerated().map { index, balance in
+            OwnLeaveBalanceLine(id: balance.leaveTypeID ?? "balance-\(index)", balance: balance)
+        }
     }
 
     public func card(for entry: LeaveEntry) -> OwnLeaveCard {
@@ -121,6 +146,21 @@ public final class OwnLeaveListModel {
         } catch {
             LeaveErrors.report(error, to: messages)
         }
+    }
+}
+
+/// One leave type above "Apply leave": its name and the days left, in the words of the
+/// leave type field ("Available: 12 days").
+public struct OwnLeaveBalanceLine: Sendable, Hashable, Identifiable {
+    public let id: String
+    public let title: String
+    /// Days as Dart prints a number: `12`, `2.5`.
+    public let days: String
+
+    init(id: String, balance: LeaveBalance) {
+        self.id = id
+        title = balance.leaveName ?? ""
+        days = LeaveText.days(balance.remainingDays ?? 0)
     }
 }
 

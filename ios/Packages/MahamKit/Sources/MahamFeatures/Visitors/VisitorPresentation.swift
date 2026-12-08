@@ -32,6 +32,37 @@ public final class VisitorChangeLog {
 }
 
 /// How the visitor screens write dates and reach stored files.
+/// The one-tap "Check-out" of a visitor still inside, shared by the list and the details.
+/// No question first: the time can still be changed on the form.
+enum VisitorCheckOut {
+    /// Saves the check-out at `now` and answers the visitor as it now is, or nil when the
+    /// save failed, which is then shown.
+    @MainActor
+    static func save(
+        _ visitor: Visitor,
+        now: Date,
+        clock: CompanyClock,
+        visitors: any VisitorRepository,
+        messages: MessageCenter,
+        changes: VisitorChangeLog
+    ) async -> Visitor? {
+        // The company's local time, as the form sends it. The seconds are kept so that a
+        // visitor checked in this very minute is not checked out before the check-in.
+        let time = clock.text(now, pattern: "yyyy-MM-dd'T'HH:mm:ss.SSS")
+        do {
+            try await visitors.checkOutVisitor(id: visitor.id, at: time)
+        } catch {
+            TaskErrors.report(error, to: messages)
+            return nil
+        }
+        var updated = visitor
+        updated.checkOut = now
+        changes.recordChange()
+        messages.showSuccess(.key(.visitorUpdatedSuccessfully))
+        return updated
+    }
+}
+
 enum VisitorText {
     /// `2026-12-02 09:30 AM` in the company's time, as the cards show a check-in.
     static func moment(_ date: Date?, clock: CompanyClock) -> String? {
@@ -90,6 +121,8 @@ public struct VisitorCard: Sendable, Hashable, Identifiable {
     public let reason: String?
     public let showsEdit: Bool
     public let showsDelete: Bool
+    /// "Check-out" for a guard while the visitor is still inside.
+    public let showsCheckOut: Bool
 
     init(visitor: Visitor, clock: CompanyClock, showsEdit: Bool, showsDelete: Bool) {
         id = visitor.id
@@ -109,6 +142,7 @@ public struct VisitorCard: Sendable, Hashable, Identifiable {
         reason = VisitorText.filled(visitor.reason)
         self.showsEdit = showsEdit
         self.showsDelete = showsDelete
+        showsCheckOut = showsEdit && visitor.isCheckedIn
     }
 
     /// "CHECK-IN" while the visitor is inside, "CHECK-OUT" after.

@@ -24,8 +24,6 @@ public final class EmployeeFormModel {
         case employeeType
         case gender
         case dateOfBirth
-        case height
-        case weight
         case address
         /// The permanent address's country, state and city.
         case places
@@ -38,11 +36,18 @@ public final class EmployeeFormModel {
         case passportExpiry
         case civilID
         case civilIDExpiry
+        // Folded under "Optional".
+        case height
+        case weight
         case drivingLicence
         case qualification
         case experience
         case notes
     }
+
+    /// The fields the server does not need, which the screen folds under "Optional" with
+    /// the present address, the licence's expiry, the days off, asset returns and files.
+    public nonisolated static let optionalFields: Set<Field> = [.height, .weight, .drivingLicence, .qualification, .experience, .notes]
 
     /// The genders to choose from, in the Flutter order.
     public nonisolated static let genders: [Gender] = [.male, .female, .other]
@@ -101,6 +106,9 @@ public final class EmployeeFormModel {
     private var storedExperience = ""
     private var edited: Set<Field> = []
     public private(set) var check = FormCheck<Field>()
+    /// Whether the person opened "Optional". A change starts open, so that what the
+    /// employee already has is in view.
+    public private(set) var isOptionalOpen = false
 
     @ObservationIgnored var removedDocumentIDs: [String] = []
     @ObservationIgnored var baseline: EmployeeFormSnapshot?
@@ -141,9 +149,23 @@ public final class EmployeeFormModel {
         self.faces = faces
         self.changes = changes
         self.timekeeper = timekeeper
+        isOptionalOpen = arguments.isEditing
         if !arguments.isEditing {
             joinDate = Prefill.today(session.companyClock(now: timekeeper.now))
         }
+    }
+
+    // MARK: The optional fields
+
+    /// "Optional" is shown open when the person opened it, and stays open while one of its
+    /// fields shows a message, so that a tap on "Create" can point at it.
+    public var showsOptional: Bool {
+        isOptionalOpen || Self.optionalFields.contains { (field: Field) in error(for: field) != nil }
+    }
+
+    /// Opens or closes "Optional". A field in it with a message keeps it open.
+    public func toggleOptional() {
+        isOptionalOpen = !showsOptional
     }
 
     // MARK: What the form is

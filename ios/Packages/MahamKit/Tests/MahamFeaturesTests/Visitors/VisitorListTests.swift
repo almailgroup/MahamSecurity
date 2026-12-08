@@ -150,6 +150,56 @@ struct VisitorListTests {
         #expect(harness.menu.errorText == .verbatim("Visitor not found."))
     }
 
+    @Test("Check-out on a visitor still inside saves the time now at once and marks the card")
+    func checkOut() async {
+        let harness = await VisitorHarness(.guard)
+        harness.visitors.pages.set([1: .success(VisitorPage(visitors: [
+            VisitorSample.visitor("v-1"),
+            VisitorSample.visitor("v-2", checkOut: "2023-11-14T09:00:00Z"),
+        ]))])
+        let model = harness.list()
+        await model.start()
+        #expect(model.card(for: model.list.items[0]).showsCheckOut)
+        #expect(!model.card(for: model.list.items[1]).showsCheckOut)
+
+        await model.checkOut(model.list.items[0])
+        await model.checkOut(model.list.items[1])
+
+        // The company's time (Kuwait), with the seconds, as the form sends a time.
+        #expect(harness.visitors.checkOuts.get() == ["v-1|2023-11-15T01:13:20.000"])
+        #expect(harness.visitors.updated.get().isEmpty)
+        #expect(model.list.items[0].checkOut == harness.time.now)
+        #expect(!model.card(for: model.list.items[0]).showsCheckOut)
+        #expect(model.checkingOutVisitorID == nil)
+        #expect(harness.menu.successText == .key(.visitorUpdatedSuccessfully))
+        #expect(harness.changes.revision == 1)
+
+        // The list already shows it, so coming back does not load it again.
+        await model.reappeared()
+        #expect(harness.visitors.listRequests.get().count == 1)
+    }
+
+    @Test("a refused check-out is shown and the visitor stays inside; readers have no check-out")
+    func checkOutRefused() async {
+        let harness = await VisitorHarness(.guard)
+        harness.visitors.pages.set([1: .success(VisitorPage(visitors: [VisitorSample.visitor("v-1")]))])
+        harness.visitors.saveOutcome.set(.failure(MenuSample.refusal(400, "You must be checked in.")))
+        let model = harness.list()
+        await model.start()
+
+        await model.checkOut(model.list.items[0])
+
+        #expect(model.list.items[0].isCheckedIn)
+        #expect(harness.menu.errorText == .verbatim("You must be checked in."))
+        #expect(harness.changes.revision == 0)
+
+        let owner = await VisitorHarness(.company)
+        let ownerList = owner.list()
+        #expect(!ownerList.card(for: VisitorSample.visitor()).showsCheckOut)
+        await ownerList.checkOut(VisitorSample.visitor())
+        #expect(owner.visitors.checkOuts.get().isEmpty)
+    }
+
     @Test("a site supervisor cannot delete")
     func supervisorCannotDelete() async {
         let harness = await VisitorHarness(.siteSupervisor)

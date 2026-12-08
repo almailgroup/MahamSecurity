@@ -963,7 +963,9 @@ final class AppEnvironment {
             visitor: visitor,
             session: session,
             navigation: navigation,
+            messages: messages,
             visitors: visitorRepository,
+            changes: visitorChanges,
             configuration: configuration
         )
     }

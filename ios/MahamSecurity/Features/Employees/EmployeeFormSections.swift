@@ -20,6 +20,42 @@ struct EmployeeFormHeading: View {
     }
 }
 
+/// "Optional": a heading that opens and closes the fields the server does not need. The
+/// model keeps it open while one of them shows a message.
+struct EmployeeOptionalFold<Content: View>: View {
+    let isOpen: Bool
+    let onToggle: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            MahamRowDivider()
+            Button(action: onToggle) {
+                HStack(spacing: MahamSpacing.medium) {
+                    Text(localizer(.optional))
+                        .font(MahamFont.heading)
+                        .foregroundStyle(MahamColor.brand)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                        .font(.system(size: MahamIconSize.listRow, weight: .semibold))
+                        .foregroundStyle(MahamColor.brand)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: MahamSize.control)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint(isOpen ? localizer(.readLess) : localizer(.readMore))
+            if isOpen {
+                content()
+            }
+        }
+    }
+}
+
 /// A warning under a group of fields, such as "Please enter either a mobile number or an
 /// email address."
 struct EmployeeFormWarning: View {
@@ -73,7 +109,7 @@ struct EmployeeDateField: View {
 
 // MARK: Account
 
-/// Name, email address, mobile number, password, type, gender, birthday and measures.
+/// Name, email address, mobile number, password, type, gender and birthday.
 struct EmployeeAccountSection: View {
     @Bindable var model: EmployeeFormModel
 
@@ -180,7 +216,7 @@ private struct EmployeeTypeField: View {
     }
 }
 
-/// Gender, birthday, height and weight. A change keeps the gender and the measures.
+/// Gender and birthday. A change keeps the gender.
 private struct EmployeePersonalFields: View {
     @Bindable var model: EmployeeFormModel
 
@@ -202,12 +238,6 @@ private struct EmployeePersonalFields: View {
                 model.setDateOfBirth(date)
             }
             .formField(EmployeeFormModel.Field.dateOfBirth)
-            measures
-                .disabled(model.locksPersonalDetails)
-                .formField(EmployeeFormModel.Field.height)
-                // The two measures sit side by side or one under the other, so the
-                // weight is found at the same place as the height.
-                .background { Color.clear.formField(EmployeeFormModel.Field.weight) }
         }
     }
 
@@ -230,6 +260,30 @@ private struct EmployeePersonalFields: View {
             .buttonStyle(.plain)
             .disabled(model.locksPersonalDetails)
         }
+    }
+
+    nonisolated static func title(of gender: Gender) -> LKey {
+        switch gender {
+        case .male: return .male
+        case .female: return .female
+        case .other, .unknown: return .other
+        }
+    }
+}
+
+/// Height and weight, folded under "Optional". A change keeps the measures.
+struct EmployeeMeasureFields: View {
+    @Bindable var model: EmployeeFormModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        measures
+            .disabled(model.locksPersonalDetails)
+            .formField(EmployeeFormModel.Field.height)
+            // The two measures sit side by side or one under the other, so the weight is
+            // found at the same place as the height.
+            .background { Color.clear.formField(EmployeeFormModel.Field.weight) }
     }
 
     private var measures: some View {
@@ -263,14 +317,6 @@ private struct EmployeePersonalFields: View {
             error: localizer.text(model.error(for: .weight))
         )
         .keyboardType(.decimalPad)
-    }
-
-    nonisolated static func title(of gender: Gender) -> LKey {
-        switch gender {
-        case .male: return .male
-        case .female: return .female
-        case .other, .unknown: return .other
-        }
     }
 }
 
@@ -605,65 +651,87 @@ struct EmployeeWorkSection: View {
 // MARK: Papers
 
 /// Passport, civil ID and driving licence, each with its expiry date. The employee and
-/// site supervisor forms share it.
+/// site supervisor forms share it. The employee form shows the passport and the civil ID,
+/// one of which the server needs, apart from the licence, which it folds under "Optional".
 struct EmployeeIdentitySection<Model: AccountPapersForm>: View {
+    enum Part {
+        case all
+        case passportAndCivilID
+        case drivingLicence
+    }
+
     let model: Model
+    var part: Part = .all
 
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-            EmployeeFormHeading(title: localizer(.identificationDocuments))
-            MahamTextField(
-                localizer(.passportNumber),
-                text: Binding(get: { model.passportNumber }, set: { (text: String) in model.passportNumber = text }),
-                prompt: localizer(.enterPassportNumber),
-                error: localizer.text(model.passportNumberError)
-            )
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .formField(Model.field(for: .passportNumber))
-            expiryField(
-                .passportExpiryDate,
-                date: model.passportExpiry,
-                isRequired: model.requiresPassportExpiry,
-                error: model.passportExpiryError
-            ) { (date: Date?) in
-                model.setPassportExpiry(date)
+            if part != .drivingLicence {
+                papers
             }
-            .formField(Model.field(for: .passportExpiry))
-            MahamTextField(
-                localizer(.civilIdLabel),
-                text: Binding(get: { model.civilID }, set: { (text: String) in model.civilID = text }),
-                prompt: localizer(.enterCivilId),
-                error: localizer.text(model.civilIDError)
-            )
-            .keyboardType(.numberPad)
-            .formField(Model.field(for: .civilID))
-            expiryField(
-                .civilIdExpiryDateLabel,
-                date: model.civilIDExpiry,
-                isRequired: model.requiresCivilIDExpiry,
-                error: model.civilIDExpiryError
-            ) { (date: Date?) in
-                model.setCivilIDExpiry(date)
+            if part != .passportAndCivilID {
+                licence
             }
-            .formField(Model.field(for: .civilIDExpiry))
-            if model.showsCivilIDOrPassportMessage {
-                EmployeeFormWarning(text: localizer(.civilIdOrPassportRequiredError))
-            }
-            MahamTextField(
-                localizer(.drivingLicenceNumber),
-                text: Binding(get: { model.drivingLicence }, set: { (text: String) in model.drivingLicence = text }),
-                prompt: localizer(.enterDrivingLicenceNumber),
-                error: localizer.text(model.drivingLicenceError)
-            )
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .formField(Model.field(for: .drivingLicence))
-            expiryField(.drivingLicenceExpiryDate, date: model.drivingLicenceExpiry, isRequired: false, error: nil) { (date: Date?) in
-                model.setDrivingLicenceExpiry(date)
-            }
+        }
+    }
+
+    @ViewBuilder
+    private var papers: some View {
+        EmployeeFormHeading(title: localizer(.identificationDocuments))
+        MahamTextField(
+            localizer(.passportNumber),
+            text: Binding(get: { model.passportNumber }, set: { (text: String) in model.passportNumber = text }),
+            prompt: localizer(.enterPassportNumber),
+            error: localizer.text(model.passportNumberError)
+        )
+        .textInputAutocapitalization(.characters)
+        .autocorrectionDisabled()
+        .formField(Model.field(for: .passportNumber))
+        expiryField(
+            .passportExpiryDate,
+            date: model.passportExpiry,
+            isRequired: model.requiresPassportExpiry,
+            error: model.passportExpiryError
+        ) { (date: Date?) in
+            model.setPassportExpiry(date)
+        }
+        .formField(Model.field(for: .passportExpiry))
+        MahamTextField(
+            localizer(.civilIdLabel),
+            text: Binding(get: { model.civilID }, set: { (text: String) in model.civilID = text }),
+            prompt: localizer(.enterCivilId),
+            error: localizer.text(model.civilIDError)
+        )
+        .keyboardType(.numberPad)
+        .formField(Model.field(for: .civilID))
+        expiryField(
+            .civilIdExpiryDateLabel,
+            date: model.civilIDExpiry,
+            isRequired: model.requiresCivilIDExpiry,
+            error: model.civilIDExpiryError
+        ) { (date: Date?) in
+            model.setCivilIDExpiry(date)
+        }
+        .formField(Model.field(for: .civilIDExpiry))
+        if model.showsCivilIDOrPassportMessage {
+            EmployeeFormWarning(text: localizer(.civilIdOrPassportRequiredError))
+        }
+    }
+
+    @ViewBuilder
+    private var licence: some View {
+        MahamTextField(
+            localizer(.drivingLicenceNumber),
+            text: Binding(get: { model.drivingLicence }, set: { (text: String) in model.drivingLicence = text }),
+            prompt: localizer(.enterDrivingLicenceNumber),
+            error: localizer.text(model.drivingLicenceError)
+        )
+        .textInputAutocapitalization(.characters)
+        .autocorrectionDisabled()
+        .formField(Model.field(for: .drivingLicence))
+        expiryField(.drivingLicenceExpiryDate, date: model.drivingLicenceExpiry, isRequired: false, error: nil) { (date: Date?) in
+            model.setDrivingLicenceExpiry(date)
         }
     }
 

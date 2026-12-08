@@ -228,6 +228,20 @@ struct VisitorRepositoryTests {
         ])
     }
 
+    @Test("the one-tap check-out sends the visitor and the time only, so nothing else changes")
+    func checkOut() async throws {
+        let (repository, transport) = try makeRepository(["/api/visitor/update-visitor": try Fixture.encrypted(ok)])
+
+        try await repository.checkOutVisitor(id: "v-1", at: "2023-11-14T17:05:12.000")
+
+        let sent = try transport.onlyRequest()
+        #expect(sent.httpMethod == "PUT")
+        #expect(try Fixture.decryptedBody(of: sent) == [
+            "visitorId": "v-1",
+            "checkOut": "2023-11-14T17:05:12.000",
+        ])
+    }
+
     @Test("a deletion names the visitor in the path; the export sends the filters and the format")
     func deleteAndExport() async throws {
         let file = Data("pdf".utf8)

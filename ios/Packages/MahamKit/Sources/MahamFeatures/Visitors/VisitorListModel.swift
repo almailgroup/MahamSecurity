@@ -17,6 +17,8 @@ public final class VisitorListModel {
     public private(set) var employees: [EmployeeOption] = []
     /// The visitor whose deletion is under way.
     public private(set) var busyVisitorID: String?
+    /// The visitor whose one-tap check-out is under way.
+    public private(set) var checkingOutVisitorID: String?
     /// True while "Add" looks up the guard's running schedule.
     public private(set) var isCheckingSchedule = false
     public private(set) var isExporting = false
@@ -232,9 +234,27 @@ public final class VisitorListModel {
         navigation.push(.visitorForm(.edit(visitor, fromDetails: false)))
     }
 
+    /// "Check-out" on a visitor still inside: saved at once with the time now. The card
+    /// then shows the check-out; other screens load again.
+    public func checkOut(_ visitor: Visitor) async {
+        guard showsEdit, visitor.isCheckedIn, checkingOutVisitorID == nil, busyVisitorID == nil else { return }
+        checkingOutVisitorID = visitor.id
+        defer { checkingOutVisitorID = nil }
+        guard let updated = await VisitorCheckOut.save(
+            visitor,
+            now: timekeeper.now(),
+            clock: clock,
+            visitors: visitors,
+            messages: messages,
+            changes: changes
+        ) else { return }
+        list.update(updated)
+        seenRevision = changes.revision
+    }
+
     /// Deletes a visitor after the user confirmed.
     public func delete(_ visitor: Visitor) async {
-        guard showsDelete, busyVisitorID == nil else { return }
+        guard showsDelete, busyVisitorID == nil, checkingOutVisitorID == nil else { return }
         busyVisitorID = visitor.id
         defer { busyVisitorID = nil }
         do {

@@ -52,6 +52,11 @@ private struct VisitorDetailsContent: View {
             .fullScreenCover(item: $viewer) { (request: AttachmentRequest) in
                 AttachmentViewer(attachment: request.attachment)
             }
+            .overlay {
+                if model.isCheckingOut {
+                    BlockingLoaderView()
+                }
+            }
             .task {
                 await model.start()
             }
@@ -60,6 +65,18 @@ private struct VisitorDetailsContent: View {
     private func screen(details: VisitorDetails) -> some View {
         MahamScreen {
             VisitorInfoCard(details: details)
+            if model.canCheckOut {
+                // Saved at once with the time now; "Edit" still changes the time.
+                MahamButton(
+                    localizer(.attendanceCheckOut),
+                    systemImage: "rectangle.portrait.and.arrow.right",
+                    size: .key
+                ) {
+                    Task {
+                        await model.checkOut()
+                    }
+                }
+            }
             if !details.duty.isEmpty {
                 VisitorDutyCard(people: details.duty)
             }

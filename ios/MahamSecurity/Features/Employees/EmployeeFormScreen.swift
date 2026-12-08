@@ -84,12 +84,17 @@ private struct EmployeeFormBody: View {
                     footer: model.prerequisiteFooter
                 )
             }
+            // What the server needs first; the rest folded under "Optional".
             EmployeeAccountSection(model: model)
             EmployeeAddressSection(model: model, kind: .permanent)
-            EmployeeAddressSection(model: model, kind: .present)
             EmployeeWorkSection(model: model)
-            EmployeeIdentitySection(model: model)
-            EmployeeExtrasSection(model: model, onAddFiles: askForFiles)
+            EmployeeIdentitySection(model: model, part: .passportAndCivilID)
+            EmployeeOptionalFold(isOpen: model.showsOptional, onToggle: { model.toggleOptional() }) {
+                EmployeeMeasureFields(model: model)
+                EmployeeAddressSection(model: model, kind: .present)
+                EmployeeIdentitySection(model: model, part: .drivingLicence)
+                EmployeeExtrasSection(model: model, onAddFiles: askForFiles)
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .formCheckFeedback(model.check)

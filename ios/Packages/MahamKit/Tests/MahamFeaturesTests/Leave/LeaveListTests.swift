@@ -271,6 +271,43 @@ struct OwnLeaveTests {
         #expect(harness.menu.successText == .key(.leaveCancelledSuccessfully))
     }
 
+    @Test("the pending list shows the days left of each leave type; the history does not")
+    func balanceLines() async {
+        let harness = await LeaveHarness(.guard)
+        harness.leaves.balanceOutcome.set(.success(LeaveSample.balances(remaining: 2.5)))
+        let pending = harness.own(.pending)
+        let history = harness.own(.history)
+
+        await pending.start()
+        await history.start()
+        await pending.start()
+
+        #expect(harness.leaves.balanceRequests.get() == ["user-guard"])
+        #expect(pending.balanceLines.map(\.title) == ["Casual Leave", "Sick Leave"])
+        #expect(pending.balanceLines.map(\.days) == ["2.5", "0"])
+        #expect(history.balanceLines.isEmpty)
+    }
+
+    @Test("a change on a screen above reads the balances again; a failed read keeps the lines")
+    func balanceLinesReload() async {
+        let harness = await LeaveHarness(.siteSupervisor)
+        let model = harness.own()
+        await model.start()
+        #expect(model.balanceLines.map(\.days) == ["5", "0"])
+
+        harness.leaves.balanceOutcome.set(.success(LeaveSample.balances(remaining: 4)))
+        harness.changes.recordChange()
+        await model.reappeared()
+        #expect(model.balanceLines.map(\.days) == ["4", "0"])
+
+        harness.leaves.balanceOutcome.set(.failure(.noConnection))
+        harness.changes.recordChange()
+        await model.reappeared()
+        #expect(harness.leaves.balanceRequests.get().count == 3)
+        #expect(model.balanceLines.map(\.days) == ["4", "0"])
+        #expect(harness.menu.messages.current == nil)
+    }
+
     @Test("a leave that has started cannot be cancelled")
     func started() async {
         let harness = await LeaveHarness(.guard)

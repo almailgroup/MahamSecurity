@@ -133,6 +133,48 @@ struct EmployeeFormTests {
         #expect(draft.joinDate == "2023-11-15" && draft.country == "Kuwait" && draft.countryID == "c-kw")
     }
 
+    @Test("a new employee's optional fields start folded; a change starts open; a message keeps them open")
+    func optionalFold() async {
+        let harness = await EmployeeHarness(.company)
+        let model = await filledNewForm(harness)
+        #expect(!model.showsOptional)
+        // None of the folded fields is one the server needs.
+        #expect(EmployeeFormModel.optionalFields.isDisjoint(with: [.name, .password, .gender, .dateOfBirth, .joinDate, .address, .places, .employeeType, .site, .leavePolicy]))
+
+        model.toggleOptional()
+        #expect(model.showsOptional)
+        model.toggleOptional()
+        #expect(!model.showsOptional)
+
+        // A wrong weight opens the fold, which cannot be closed over the message.
+        model.weight = "501"
+        #expect(model.showsOptional)
+        model.toggleOptional()
+        #expect(model.showsOptional)
+        model.weight = "80"
+        #expect(!model.showsOptional)
+
+        let change = harness.form(.edit(employeeID: "g-1"))
+        #expect(change.showsOptional)
+    }
+
+    @Test("an early tap on Create goes to the first missing required field before any folded one")
+    func requiredFieldsComeFirst() async {
+        let harness = await EmployeeHarness(.company)
+        let model = harness.form()
+        await model.start()
+        model.weight = "501"
+
+        await model.save()
+
+        #expect(model.check.firstInvalidField == .name)
+        #expect(model.showsOptional)
+        let fields = EmployeeFormModel.Field.allCases
+        let lastRequired = fields.lastIndex { !EmployeeFormModel.optionalFields.contains($0) } ?? 0
+        let firstOptional = fields.firstIndex { EmployeeFormModel.optionalFields.contains($0) } ?? 0
+        #expect(lastRequired < firstOptional)
+    }
+
     @Test("without Kuwait in the list the country waits to be chosen; a change keeps the employee's own values")
     func presetsOnlyWhereKnown() async {
         let harness = await EmployeeHarness(.company)

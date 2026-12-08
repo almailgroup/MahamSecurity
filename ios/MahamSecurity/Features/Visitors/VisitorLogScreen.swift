@@ -89,7 +89,7 @@ private struct VisitorLogContent: View {
                     }
                 }
                 .overlay {
-                    if model.busyVisitorID != nil || model.isCheckingSchedule {
+                    if model.busyVisitorID != nil || model.checkingOutVisitorID != nil || model.isCheckingSchedule {
                         BlockingLoaderView()
                     }
                 }
@@ -124,6 +124,11 @@ private struct VisitorLogContent: View {
             VisitorCardView(
                 card: model.card(for: visitor),
                 onOpen: { model.open(visitor) },
+                onCheckOut: {
+                    Task {
+                        await model.checkOut(visitor)
+                    }
+                },
                 onEdit: { model.edit(visitor) },
                 onDelete: { askToDelete(visitor) }
             )
@@ -194,10 +199,11 @@ private struct VisitorLogToolbar: View {
 }
 
 /// One visitor on the list: who, how to reach them, when, why, and the actions the viewer
-/// may take.
+/// may take. A visitor still inside has "Check-out", which records the time now.
 private struct VisitorCardView: View {
     let card: VisitorCard
     let onOpen: () -> Void
+    let onCheckOut: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
 
@@ -212,6 +218,14 @@ private struct VisitorCardView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(localizer(.visitorEntryTitle))
+                if card.showsCheckOut {
+                    MahamButton(
+                        localizer(.attendanceCheckOut),
+                        systemImage: "rectangle.portrait.and.arrow.right",
+                        kind: .secondary,
+                        action: onCheckOut
+                    )
+                }
                 if card.hasActions {
                     TaskActionBar(actions: actions)
                 }

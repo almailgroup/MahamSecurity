@@ -110,7 +110,8 @@ private struct PayslipDetailsContent: View {
     }
 }
 
-/// The payslip itself, in the Flutter app's order.
+/// The payslip itself: the payable salary first and large, since that is what a guard
+/// opens it for, then the rest in the Flutter app's order.
 private struct PayslipCard: View {
     let sheet: PayslipSheet
 
@@ -123,6 +124,7 @@ private struct PayslipCard: View {
                     .font(MahamFont.heading)
                     .foregroundStyle(MahamColor.textPrimary)
                     .accessibilityAddTraits(.isHeader)
+                payable
                 MahamRowDivider()
                 PayslipField(title: localizer(.email), value: sheet.email)
                 PayslipFieldPair(
@@ -141,8 +143,6 @@ private struct PayslipCard: View {
                 )
                 PayslipSectionTitle(text: localizer(.earnings))
                 earnings
-                MahamRowDivider()
-                payable
             }
         }
     }
@@ -171,18 +171,21 @@ private struct PayslipCard: View {
         }
     }
 
+    /// "Payable Salary" over the amount in the display size; stacked, so a long amount at a
+    /// large text size wraps instead of being cut.
     private var payable: some View {
-        HStack(alignment: .firstTextBaseline, spacing: MahamSpacing.small) {
-            Text(localizer(.payableSalary) + ":")
+        VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+            Text(localizer(.payableSalary))
                 .font(MahamFont.bodyStrong)
-                .foregroundStyle(MahamColor.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(MahamColor.textSecondary)
             Text(sheet.payableSalary)
-                .font(MahamFont.bodyStrong)
+                .font(MahamFont.display)
                 .foregroundStyle(MahamColor.brand)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MahamSpacing.normal)
-        .padding(.vertical, MahamSpacing.small)
+        .padding(.vertical, MahamSpacing.medium)
         .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))
         .accessibilityElement(children: .combine)
     }

@@ -181,6 +181,31 @@ struct VisitorDetailsTests {
         #expect(!model.isLoadingScans)
     }
 
+    @Test("a guard checks out a visitor still inside from the details; the details show it")
+    func checkOut() async {
+        let harness = await VisitorHarness(.guard)
+        let model = harness.details(VisitorSample.visitor("v-1"))
+        #expect(model.canCheckOut)
+
+        await model.checkOut()
+
+        #expect(harness.visitors.checkOuts.get() == ["v-1|2023-11-15T01:13:20.000"])
+        #expect(model.visitor.checkOut == harness.time.now)
+        #expect(!model.canCheckOut)
+        #expect(!model.isCheckingOut)
+        #expect(harness.changes.revision == 1)
+        #expect(harness.menu.successText == .key(.visitorUpdatedSuccessfully))
+
+        await model.checkOut()
+        #expect(harness.visitors.checkOuts.get().count == 1)
+
+        let supervisor = await VisitorHarness(.siteSupervisor)
+        let read = supervisor.details(VisitorSample.visitor("v-1"))
+        #expect(!read.canCheckOut)
+        await read.checkOut()
+        #expect(supervisor.visitors.checkOuts.get().isEmpty)
+    }
+
     @Test("a failed fetch keeps the row and shows no scans")
     func failure() async {
         let harness = await VisitorHarness(.company)

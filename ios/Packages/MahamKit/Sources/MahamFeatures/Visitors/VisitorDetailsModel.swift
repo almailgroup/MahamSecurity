@@ -4,7 +4,8 @@ import MahamCore
 
 /// One visitor in full (Flutter `VisitorDetailView`): the record from the list or the scan,
 /// completed behind it with the populated record, the duty information, the documents and
-/// vehicles, the pass's QR code and every scan of the pass. A guard can change the visitor.
+/// vehicles, the pass's QR code and every scan of the pass. A guard can change the visitor,
+/// and check out one still inside with one tap.
 @MainActor
 @Observable
 public final class VisitorDetailsModel {
@@ -12,11 +13,14 @@ public final class VisitorDetailsModel {
     public private(set) var scans: [VisitorScan] = []
     /// The scan history's state. A failure reads as "no scans", as in the Flutter screen.
     public private(set) var isLoadingScans = false
+    public private(set) var isCheckingOut = false
 
     @ObservationIgnored private let listed: Visitor
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
+    @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let visitors: any VisitorRepository
+    @ObservationIgnored private let changes: VisitorChangeLog
     @ObservationIgnored private let configuration: AppConfiguration?
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private var hasStarted = false
@@ -25,7 +29,9 @@ public final class VisitorDetailsModel {
         visitor: Visitor,
         session: SessionStore,
         navigation: NavigationState,
+        messages: MessageCenter,
         visitors: any VisitorRepository,
+        changes: VisitorChangeLog,
         configuration: AppConfiguration?,
         timekeeper: Timekeeper = .system
     ) {
@@ -33,7 +39,9 @@ public final class VisitorDetailsModel {
         self.listed = visitor
         self.session = session
         self.navigation = navigation
+        self.messages = messages
         self.visitors = visitors
+        self.changes = changes
         self.configuration = configuration
         self.timekeeper = timekeeper
     }
@@ -48,6 +56,9 @@ public final class VisitorDetailsModel {
 
     /// Only a guard changes a visitor.
     public var canEdit: Bool { session.accountType == .guard }
+
+    /// "Check-out" for a guard while the visitor is still inside.
+    public var canCheckOut: Bool { canEdit && visitor.isCheckedIn }
 
     /// The scans, numbered from the newest.
     public var scanRows: [VisitorScanRow] {
@@ -83,5 +94,22 @@ public final class VisitorDetailsModel {
     public func edit() {
         guard canEdit else { return }
         navigation.push(.visitorForm(.edit(visitor, fromDetails: true)))
+    }
+
+    /// Saves the check-out at once with the time now; the details then show it and the
+    /// list loads again when it comes back.
+    public func checkOut() async {
+        guard canCheckOut, !isCheckingOut else { return }
+        isCheckingOut = true
+        defer { isCheckingOut = false }
+        guard let updated = await VisitorCheckOut.save(
+            visitor,
+            now: timekeeper.now(),
+            clock: clock,
+            visitors: visitors,
+            messages: messages,
+            changes: changes
+        ) else { return }
+        visitor = updated
     }
 }
