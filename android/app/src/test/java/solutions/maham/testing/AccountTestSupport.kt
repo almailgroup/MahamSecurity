@@ -6,6 +6,7 @@ import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.model.LegalDocument
 import solutions.maham.core.model.LegalDocumentType
+import solutions.maham.core.model.LegalTranslations
 import solutions.maham.core.model.OtpPurpose
 import solutions.maham.core.model.PasswordResetChallenge
 import solutions.maham.core.model.Permission
@@ -135,9 +136,27 @@ class ScriptedLegalRepository : LegalRepository {
     val calls = mutableListOf<Pair<LegalDocumentType, String>>()
     var answer: suspend (language: String) -> LegalDocument = { LegalDocument() }
 
+    /** The pages the editor asked for in every language. */
+    val translationCalls = mutableListOf<LegalDocumentType>()
+    var translationsAnswer: suspend () -> LegalTranslations = { LegalTranslations() }
+
+    /** What the editor saved, by page. */
+    val saves = mutableListOf<Pair<LegalDocumentType, Map<String, String>>>()
+    var saveAnswer: suspend () -> Unit = {}
+
     override suspend fun document(type: LegalDocumentType, languageCode: String): LegalDocument {
         calls += type to languageCode
         return answer(languageCode)
+    }
+
+    override suspend fun translations(type: LegalDocumentType): LegalTranslations {
+        translationCalls += type
+        return translationsAnswer()
+    }
+
+    override suspend fun save(type: LegalDocumentType, descriptions: Map<String, String>) {
+        saves += type to descriptions
+        saveAnswer()
     }
 }
 

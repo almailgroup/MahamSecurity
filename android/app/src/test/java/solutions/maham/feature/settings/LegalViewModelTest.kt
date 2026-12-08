@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import solutions.maham.core.legal.LegalChanges
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.LegalDocument
 import solutions.maham.core.model.LegalDocumentType
@@ -35,6 +36,7 @@ class LegalViewModelTest {
     private val legal = ScriptedLegalRepository()
     private val store = InMemoryPreferenceStore()
     private val languageManager = LanguageManager(store, RecordingLocaleApplier())
+    private val changes = LegalChanges()
     private lateinit var sessionManager: SessionManager
 
     private suspend fun document(
@@ -43,7 +45,7 @@ class LegalViewModelTest {
         type: LegalDocumentType = LegalDocumentType.PRIVACY_POLICY,
     ): LegalDocumentViewModel {
         sessionManager = signedInSession(user, *permissions, accounts = accounts, store = store)
-        return LegalDocumentViewModel(LegalDocumentRoute(type.value), legal, sessionManager, languageManager)
+        return LegalDocumentViewModel(LegalDocumentRoute(type.value), legal, sessionManager, languageManager, changes)
     }
 
     private fun access(type: AccountType, vararg permissions: Permission) =
@@ -62,7 +64,7 @@ class LegalViewModelTest {
     fun `who is offered the editor`() {
         assertFalse("a guard only reads", access(AccountType.GUARD).canEditLegalPages())
         assertTrue(access(AccountType.COMPANY).canEditLegalPages())
-        assertTrue(access(AccountType.SITE_SUPERVISOR).canEditLegalPages())
+        assertFalse("the server refuses a site supervisor's change", access(AccountType.SITE_SUPERVISOR).canEditLegalPages())
         assertFalse(access(AccountType.COMPANY_ROLE, Permission.COMPANY_CMS_PAGE_VIEW).canEditLegalPages())
         assertTrue(access(AccountType.COMPANY_ROLE, Permission.COMPANY_CMS_UPDATE).canEditLegalPages())
         assertFalse(Access.NONE.canEditLegalPages())
@@ -165,9 +167,21 @@ class LegalViewModelTest {
     }
 
     @Test
+    fun `a save in the editor loads the page again with the new text`() = runTest {
+        legal.answer = { LegalDocument("<p>old</p>") }
+        val viewModel = document(testUser(AccountType.COMPANY))
+
+        legal.answer = { LegalDocument("<p>new</p>") }
+        changes.recordChange()
+
+        assertEquals(listOf("en", "en"), legal.calls.map { it.second })
+        assertEquals(LegalContent.Loaded("<p>new</p>"), viewModel.state.value.content)
+    }
+
+    @Test
     fun `an unknown page type reads as the privacy policy`() = runTest {
         sessionManager = signedInSession(testUser(AccountType.GUARD))
-        val viewModel = LegalDocumentViewModel(LegalDocumentRoute(type = 9), legal, sessionManager, languageManager)
+        val viewModel = LegalDocumentViewModel(LegalDocumentRoute(type = 9), legal, sessionManager, languageManager, changes)
 
         assertEquals(LegalDocumentType.PRIVACY_POLICY, viewModel.state.value.type)
     }

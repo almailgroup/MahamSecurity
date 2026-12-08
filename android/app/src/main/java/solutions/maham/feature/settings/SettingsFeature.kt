@@ -15,7 +15,8 @@ import solutions.maham.navigation.FeatureRegistry
 
 /**
  * The settings tab and the account settings behind it: language, password, two-factor
- * authentication and the legal pages. The theme is chosen in a sheet on the tab itself.
+ * authentication and the legal pages with their editor. The theme is chosen in a sheet on the
+ * tab itself.
  *
  * The other lines of the menu lead to the routes of `navigation/FeatureRoutes.kt` and show
  * the shared "not available" screen until their features register them.
@@ -61,6 +62,13 @@ class SettingsFeature @Inject constructor() : AppFeature {
                     onEdit = { navigator.open(EditLegalDocumentRoute(route.type)) },
                 )
             }
+            screen<EditLegalDocumentRoute> { route ->
+                LegalDocumentEditorScreen(
+                    viewModel = viewModels.legalEditor(route),
+                    onBack = { navigator.back() },
+                    onSaved = { navigator.back() },
+                )
+            }
         }
     }
 }
@@ -81,6 +89,8 @@ internal interface SettingsViewModels {
     @Composable fun legal(): LegalViewModel
 
     @Composable fun legalDocument(route: LegalDocumentRoute): LegalDocumentViewModel
+
+    @Composable fun legalEditor(route: EditLegalDocumentRoute): LegalDocumentEditorViewModel
 }
 
 private object HiltSettingsViewModels : SettingsViewModels {
@@ -97,6 +107,10 @@ private object HiltSettingsViewModels : SettingsViewModels {
     @Composable
     override fun legalDocument(route: LegalDocumentRoute): LegalDocumentViewModel =
         hiltViewModel<LegalDocumentViewModel, LegalDocumentViewModel.Factory> { it.create(route) }
+
+    @Composable
+    override fun legalEditor(route: EditLegalDocumentRoute): LegalDocumentEditorViewModel =
+        hiltViewModel<LegalDocumentEditorViewModel, LegalDocumentEditorViewModel.Factory> { it.create(route) }
 }
 
 @Module

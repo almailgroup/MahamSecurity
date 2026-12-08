@@ -151,6 +151,24 @@ class NotificationDestinationTest {
     }
 
     @Test
+    fun `a site supervisor is led to the selfie as a guard is`() {
+        val reminder = notification(NotificationType.ATTENDANCE_ALERT).copy(attendanceId = "att-1", selfieReminderId = "rem-1")
+        val warning = notification(NotificationType.SELFIE_REMINDER_WARNING).copy(attendanceId = "att-1", selfieReminderId = "rem-1")
+
+        assertFor(NotificationDestination.SelfieVerification("att-1", "rem-1"), reminder, guard, supervisor)
+        assertFor(NotificationDestination.SelfieVerification("att-1", "rem-1", isWarning = true), warning, guard, supervisor)
+    }
+
+    @Test
+    fun `a selfie notification opens nothing for the company, whose selfie the server refuses`() {
+        listOf(NotificationType.ATTENDANCE_ALERT, NotificationType.SELFIE_REMINDER_WARNING).forEach { type ->
+            val named = notification(type).copy(attendanceId = "att-1", selfieReminderId = "rem-1")
+            assertFor(NotificationDestination.None, named, company, role)
+            assertFor(NotificationDestination.None, notification(type), company, role)
+        }
+    }
+
+    @Test
     fun `selfie reminders that need a decision open the missed selfies for those who decide`() {
         listOf(NotificationType.SELFIE_REMINDER_NEEDS_REVIEW, NotificationType.SELFIE_REMINDER_ESCALATED).forEach { type ->
             assertFor(NotificationDestination.MissedSelfieActions, notification(type), company, role, supervisor)

@@ -9,6 +9,7 @@ import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 import solutions.maham.BuildConfig
 import solutions.maham.core.dashboard.PendingCounts
+import solutions.maham.core.legal.LegalChanges
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.network.ApiClient
 import solutions.maham.core.repository.DashboardRepository
@@ -31,6 +32,10 @@ object AccountDataModule {
     @Provides
     @Singleton
     fun legalRepository(client: ApiClient): LegalRepository = DefaultLegalRepository(client)
+
+    @Provides
+    @Singleton
+    fun legalChanges(): LegalChanges = LegalChanges()
 
     // Lazy, because the session manager is built with the listeners below, this one included.
     @Provides

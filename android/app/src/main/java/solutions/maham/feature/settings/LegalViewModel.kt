@@ -14,11 +14,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import solutions.maham.core.model.AccountType
+import solutions.maham.core.legal.LegalChanges
+import solutions.maham.core.legal.LegalPageRules
 import solutions.maham.core.model.LegalDocumentType
 import solutions.maham.core.model.Permission
 import solutions.maham.core.repository.LegalRepository
@@ -32,11 +34,11 @@ import solutions.maham.core.settings.LanguageManager
 internal fun Access.canReadLegalPages(): Boolean = allows(Permission.COMPANY_CMS_PAGE_VIEW)
 
 /**
- * Who gets the way into the editor of a legal page: everyone but a guard, and a company role
- * only with `company_cms_update`. This is the rule of the Flutter app's save button.
+ * Who gets the way into the editor of a legal page: the company, and a company role with
+ * `company_cms_update`. The Flutter app offered it to a site supervisor too, whose change the
+ * server refuses.
  */
-internal fun Access.canEditLegalPages(): Boolean =
-    accountType != null && accountType != AccountType.GUARD && allows(Permission.COMPANY_CMS_UPDATE)
+internal fun Access.canEditLegalPages(): Boolean = LegalPageRules.mayEdit(this)
 
 /** The list of the legal pages. */
 @HiltViewModel
@@ -72,7 +74,7 @@ data class LegalDocumentUiState(
 
 /**
  * One legal page of the company, in any of the four languages. It opens in the language of
- * the app, and every change of tab asks the server again.
+ * the app, and every change of tab asks the server again, as does a save in the editor.
  */
 @HiltViewModel(assistedFactory = LegalDocumentViewModel.Factory::class)
 class LegalDocumentViewModel @AssistedInject constructor(
@@ -80,6 +82,7 @@ class LegalDocumentViewModel @AssistedInject constructor(
     private val legal: LegalRepository,
     private val sessionManager: SessionManager,
     languageManager: LanguageManager,
+    changes: LegalChanges,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -105,6 +108,9 @@ class LegalDocumentViewModel @AssistedInject constructor(
                 .map { Access.of(it).canReadLegalPages() }
                 .distinctUntilChanged()
                 .collect { allowed -> if (allowed) load() }
+        }
+        viewModelScope.launch {
+            changes.revision.drop(1).collect { load() }
         }
     }
 

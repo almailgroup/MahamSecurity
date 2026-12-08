@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,10 +36,12 @@ import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.dashboard.PendingCounts
+import solutions.maham.core.legal.LegalChanges
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.model.LegalDocument
 import solutions.maham.core.model.LegalDocumentType
+import solutions.maham.core.model.LegalTranslations
 import solutions.maham.core.model.Permission
 import solutions.maham.core.model.TwoFactorSetup
 import solutions.maham.core.model.User
@@ -57,6 +60,7 @@ import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.feature.profile.ProfileFeature
 import solutions.maham.feature.profile.ProfileViewModel
 import solutions.maham.navigation.AppFeature
+import solutions.maham.navigation.EditLegalDocumentRoute
 import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.RecordingLocaleApplier
 import solutions.maham.navigation.RecordingThemeApplier
@@ -82,6 +86,7 @@ class AccountFlowTest : ScreenTest() {
     private val auth = SignOutAuthRepository()
     private val dashboard = ScriptedDashboardRepository()
     private val legal = ScriptedLegalRepository()
+    private val legalChanges = LegalChanges()
     private val messenger = AppMessenger()
     private val store = InMemoryPreferenceStore()
     private val localeApplier = RecordingLocaleApplier()
@@ -117,7 +122,11 @@ class AccountFlowTest : ScreenTest() {
 
         @Composable
         override fun legalDocument(route: LegalDocumentRoute) =
-            viewModel { LegalDocumentViewModel(route, legal, sessionManager, languageManager) }
+            viewModel { LegalDocumentViewModel(route, legal, sessionManager, languageManager, legalChanges) }
+
+        @Composable
+        override fun legalEditor(route: EditLegalDocumentRoute) =
+            viewModel { LegalDocumentEditorViewModel(route, legal, sessionManager, messenger, legalChanges) }
     }
 
     private val features = FeatureRegistry.of(
@@ -378,14 +387,53 @@ class AccountFlowTest : ScreenTest() {
     }
 
     @Test
-    fun `the company is offered the editor, which is not built yet`() {
+    fun `the company edits a page, and the page shows the new text`() {
         open(testUser(AccountType.COMPANY))
         legal.answer = { LegalDocument("<p>Terms</p>") }
+        legal.translationsAnswer = {
+            LegalTranslations(
+                en = LegalDocument("<p>Terms</p>"),
+                ar = LegalDocument("<p>الشروط</p>"),
+                hi = LegalDocument("<p>शर्तें</p>"),
+                ur = LegalDocument("<p>شرائط</p>"),
+            )
+        }
+        legal.saveAnswer = { legal.answer = { LegalDocument("<p>New terms</p>") } }
 
         tap(R.string.legal)
         tap(R.string.privacy_policy)
         compose.onNodeWithContentDescription(string(R.string.edit)).performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextReplacement("New terms")
+        compose.onNodeWithText(string(R.string.save)).performClick()
+        compose.waitForIdle()
 
-        compose.onNodeWithText(string(R.string.feature_unavailable_title)).assertIsDisplayed()
+        assertEquals(
+            listOf(
+                LegalDocumentType.PRIVACY_POLICY to mapOf(
+                    "en" to "<p>New terms</p>",
+                    "ar" to "<p>الشروط</p>",
+                    "hi" to "<p>शर्तें</p>",
+                    "ur" to "<p>شرائط</p>",
+                ),
+            ),
+            legal.saves,
+        )
+        compose.onNodeWithText("New terms", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.edit)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a company role that may only read a page is offered no editor`() {
+        open(testUser(AccountType.COMPANY_ROLE), Permission.COMPANY_CMS_PAGE_VIEW)
+        legal.answer = { LegalDocument("<p>Terms</p>") }
+
+        tap(R.string.legal)
+        tap(R.string.privacy_policy)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Terms", substring = true).assertIsDisplayed()
+        compose.onAllNodes(hasClickAction() and hasContentDescription(string(R.string.edit)))
+            .assertCountEquals(0)
     }
 }

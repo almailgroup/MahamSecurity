@@ -99,6 +99,61 @@ class MenuRepositoriesTest {
     }
 
     @Test
+    fun translations_readEveryLanguageOfThePage() = runBlocking {
+        // cmsController.getcms without `lang` answers the whole page, one member per language.
+        server.enqueue(
+            encryptedResponse(
+                """{"message":"ok","data":{"_id":"cms-1","type":2,"companyId":"c-1",
+                   "en":{"description":"<p>Terms</p>"},"ar":{"description":"<p>الشروط</p>"},
+                   "hi":{"description":""},"createdAt":"2026-01-01T00:00:00.000Z"}}""",
+            ),
+        )
+
+        val translations = legal.translations(LegalDocumentType.TERMS_AND_CONDITIONS)
+
+        server.takeRequest().assertCall("GET", "/api/cms/get-cms?type=2")
+        assertEquals("<p>Terms</p>", translations.description("en"))
+        assertEquals("<p>الشروط</p>", translations.description("ar"))
+        assertEquals("", translations.description("hi"))
+        assertEquals("a language never written reads as empty", "", translations.description("ur"))
+    }
+
+    @Test
+    fun translations_ofAPageNeverWritten_areEmpty() = runBlocking {
+        server.enqueue(encryptedResponse("""{"message":"ok","data":{}}"""))
+
+        val translations = legal.translations(LegalDocumentType.PRIVACY_POLICY)
+
+        assertEquals(listOf("", "", "", ""), listOf("en", "ar", "hi", "ur").map(translations::description))
+    }
+
+    @Test
+    fun save_sendsTheFourLanguagesTogether() = runBlocking {
+        server.enqueue(encryptedResponse("""{"message":"CMS added successfully","data":{}}"""))
+
+        legal.save(
+            LegalDocumentType.END_USER_LICENSE,
+            mapOf("en" to "<p>Licence</p>", "ar" to "<p>ترخيص</p>", "hi" to "<p>लाइसेंस</p>", "ur" to "<p>لائسنس</p>"),
+        )
+
+        val request = server.takeRequest()
+        request.assertCall("POST", "/api/cms/add-cms")
+        request.assertBody(
+            """{"type":3,"descriptions":{"en":"<p>Licence</p>","ar":"<p>ترخيص</p>","hi":"<p>लाइसेंस</p>","ur":"<p>لائسنس</p>"}}""",
+        )
+    }
+
+    @Test
+    fun save_refusedByTheServer_carriesItsText() {
+        server.enqueue(jsonResponse(422, """{"error":"Description is required"}"""))
+
+        val refused = failureOf<ApiException.Http> { legal.save(LegalDocumentType.PRIVACY_POLICY, mapOf("en" to "")) }
+
+        assertEquals(422, refused.status)
+        assertEquals("Description is required", refused.serverMessage)
+    }
+
+    @Test
     fun legalDocumentTypes_haveTheServerValues() {
         assertEquals(listOf(1, 2, 3), LegalDocumentType.entries.map { it.value })
         assertEquals(LegalDocumentType.END_USER_LICENSE, LegalDocumentType.fromValue(3))

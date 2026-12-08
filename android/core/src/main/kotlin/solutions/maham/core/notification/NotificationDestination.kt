@@ -170,7 +170,11 @@ sealed interface NotificationDestination {
                 -> {
                     val attendanceId = notification.attendanceId
                     val reminderId = notification.selfieReminderId
-                    if (attendanceId.isNullOrEmpty() && reminderId.isNullOrEmpty()) {
+                    // The selfie is a guard's or a site supervisor's to send; the server refuses
+                    // it from anyone else.
+                    if (!isGuard && !isSupervisor) {
+                        None
+                    } else if (attendanceId.isNullOrEmpty() && reminderId.isNullOrEmpty()) {
                         SelfieVerification()
                     } else {
                         SelfieVerification(
