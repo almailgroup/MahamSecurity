@@ -50,6 +50,26 @@ private struct EmployeeListContent: View {
     @State private var filter: EmployeeFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addEmployee), systemImage: "plus", perform: { model.add() })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -101,8 +121,9 @@ private struct EmployeeListContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.emptyEmployeeTitle),
-            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
-            emptySystemImage: "person.3"
+            emptySystemImage: "person.3",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (employee: Employee) in
             EmployeeCardView(
                 card: model.card(for: employee),

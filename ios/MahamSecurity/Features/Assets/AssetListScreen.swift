@@ -45,6 +45,20 @@ private struct AssetListContent: View {
     @State private var sheet: AssetSheetRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             content
@@ -98,7 +112,8 @@ private struct AssetListContent: View {
                 model.list,
                 emptyTitle: localizer(.noAssetsFound),
                 emptyMessage: localizer(model.emptyMessage),
-                emptySystemImage: "shippingbox"
+                emptySystemImage: "shippingbox",
+                filtering: listFiltering
             ) { (asset: Asset) in
                 AssetCardView(card: model.card(for: asset)) { (action: AssetAction) in
                     perform(action, on: asset)

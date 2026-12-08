@@ -69,6 +69,8 @@ private struct AssignedTasksContent: View {
 /// "Site" tab.
 struct AssignedTaskList: View {
     let model: AssignedTasksModel
+    /// Only the "Site" tab has a filter that can empty the list.
+    var filtering: ListFiltering? = nil
 
     @Environment(Localizer.self) private var localizer
 
@@ -76,7 +78,8 @@ struct AssignedTaskList: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noTasksListFound),
-            emptySystemImage: "checklist"
+            emptySystemImage: "checklist",
+            filtering: filtering
         ) { (entry: TaskDayEntry) in
             Button {
                 model.open(entry)

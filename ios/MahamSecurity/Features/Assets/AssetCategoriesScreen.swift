@@ -51,6 +51,26 @@ private struct AssetCategoriesContent: View {
     @State private var filter: AssetCategoryFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addAssetCategory), systemImage: "plus", perform: { form = AssetCategoryFormRequest(category: nil) })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.selectStatus(.all)
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -108,7 +128,9 @@ private struct AssetCategoriesContent: View {
             model.list,
             emptyTitle: localizer(.noAssetCategoriesFound),
             emptyMessage: localizer(.noAssetCategoriesFoundDesc),
-            emptySystemImage: "square.grid.2x2"
+            emptySystemImage: "square.grid.2x2",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (category: AssetCategory) in
             AssetCategoryCardView(
                 card: model.card(for: category),

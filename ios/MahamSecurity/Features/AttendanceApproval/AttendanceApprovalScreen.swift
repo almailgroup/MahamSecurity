@@ -47,6 +47,20 @@ private struct AttendanceApprovalList: View {
     @State private var decision: ApprovalDecisionRequest?
     @State private var revoke: ApprovalRevokeRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             content
@@ -95,7 +109,8 @@ private struct AttendanceApprovalList: View {
                 model.list,
                 emptyTitle: localizer(.noAttendanceApprovals),
                 emptyMessage: localizer(.noAttendanceApprovalsDesc),
-                emptySystemImage: "clock.badge.exclamationmark"
+                emptySystemImage: "clock.badge.exclamationmark",
+                filtering: listFiltering
             ) { (approval: AttendanceApproval) in
                 let card: AttendanceApprovalCard = model.card(for: approval, languageCode: localizer.language.code)
                 AttendanceApprovalCardView(

@@ -294,11 +294,15 @@ struct GracePagedSection<Item: Identifiable & Sendable, Row: View>: View where I
             title: localizer(empty.title),
             message: empty.message.map { (key: LKey) in localizer(key) },
             systemImage: "tray",
-            actionTitle: onEmptyAction == nil ? nil : empty.actionTitle.map { (key: LKey) in localizer(key) },
-            action: onEmptyAction
+            action: emptyAction
         )
         .disabled(!model.canUpdate && empty.actionTitle != nil)
         .padding(.top, MahamSpacing.large)
+    }
+
+    private var emptyAction: EmptyStateAction? {
+        guard let onEmptyAction, let title = empty.actionTitle else { return nil }
+        return EmptyStateAction(title: localizer(title), systemImage: nil, perform: onEmptyAction)
     }
 
     private var rows: some View {

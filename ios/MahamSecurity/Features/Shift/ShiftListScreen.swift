@@ -40,6 +40,20 @@ private struct ShiftListContent: View {
     @State private var searchText: String = ""
     @State private var filter: DateRangeFilterRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         list
             .searchable(
@@ -70,7 +84,8 @@ private struct ShiftListContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noShiftListFound),
-            emptySystemImage: "calendar.badge.clock"
+            emptySystemImage: "calendar.badge.clock",
+            filtering: listFiltering
         ) { (entry: ShiftListModel.Entry) in
             ShiftCardView(card: model.card(for: entry)) {
                 model.open(entry)

@@ -97,6 +97,22 @@ struct PrefillTests {
         #expect(harness.session.filterMemory.recall(LeaveFilters.self, in: LeaveListModel.self) == nil)
     }
 
+    @Test("a supervisor's own days remember the filter on the Site tab only, the one with a filter button")
+    func ownDaysRememberWhereFiltered() async {
+        let harness = await TaskHarness(.siteSupervisor)
+        let siteTab = harness.assigned(remembersFilters: true)
+        var draft = siteTab.makeFilterDraft()
+        draft.status = .completed
+        await siteTab.apply(draft)
+
+        #expect(harness.assigned(remembersFilters: true).filters == AssignedTaskFilters(status: .completed))
+        // The Tasks/Logs tab has no filter button, so it must not open on a hidden filter.
+        let logsTab = harness.assigned()
+        #expect(!logsTab.isFilterApplied)
+        await logsTab.clearFilters()
+        #expect(harness.assigned(remembersFilters: true).filters == AssignedTaskFilters(status: .completed))
+    }
+
     @Test("a status list opens again on the status chosen last")
     func statusListReopens() async {
         let harness = await SiteHarness(.company)

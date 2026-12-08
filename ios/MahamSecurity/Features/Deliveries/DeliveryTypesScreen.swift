@@ -51,6 +51,26 @@ private struct DeliveryTypesContent: View {
     @State private var filter: DeliveryTypeFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.deliveryAddType), systemImage: "plus", perform: { form = DeliveryTypeFormRequest(type: nil) })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.selectStatus(.all)
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -108,7 +128,9 @@ private struct DeliveryTypesContent: View {
             model.list,
             emptyTitle: localizer(.deliveryNoTypesFound),
             emptyMessage: localizer(.deliveryNoTypesFoundDesc),
-            emptySystemImage: "shippingbox"
+            emptySystemImage: "shippingbox",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (type: DeliveryType) in
             DeliveryTypeCardView(
                 card: model.card(for: type, languageCode: localizer.language.code),

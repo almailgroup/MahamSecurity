@@ -47,6 +47,20 @@ private struct TaskPenaltiesContent: View {
     @State private var filter: TaskPenaltyFilterRequest?
     @State private var revoke: TaskPenaltyRevokeRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -64,7 +78,8 @@ private struct TaskPenaltiesContent: View {
             PaginatedListView(
                 model.list,
                 emptyTitle: localizer(.noTaskPenaltiesFound),
-                emptySystemImage: "exclamationmark.triangle"
+                emptySystemImage: "exclamationmark.triangle",
+                filtering: listFiltering
             ) { (entry: TaskPenaltyEntry) in
                 TaskPenaltyCardView(
                     card: model.card(for: entry),

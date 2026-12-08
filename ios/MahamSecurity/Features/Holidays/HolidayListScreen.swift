@@ -36,13 +36,19 @@ private struct HolidayListContent: View {
     @Environment(Localizer.self) private var localizer
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addHoliday), systemImage: "plus", perform: { model.add() })
+    }
+
     var body: some View {
         if model.canView {
             PaginatedListView(
                 model.list,
                 emptyTitle: localizer(.noHolidayListFound),
-                emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
-                emptySystemImage: "calendar"
+                emptySystemImage: "calendar",
+                emptyAction: emptyListAction
             ) { (holiday: Holiday) in
                 HolidayCardView(card: model.card(for: holiday, languageCode: localizer.language.code)) {
                     confirmDelete(holiday)

@@ -45,6 +45,20 @@ private struct EmployeeAvailabilityContent: View {
     @State private var searchText: String = ""
     @State private var filter: AvailabilityFilterRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.showsFilter && model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.showsFilter && model.isFilterApplied {
+            Task {
+                await model.applyWindow(.all)
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             VStack(spacing: 0) {
@@ -102,7 +116,8 @@ private struct EmployeeAvailabilityContent: View {
             PaginatedListView(
                 model.people,
                 emptyTitle: localizer(model.emptyTitle),
-                emptySystemImage: "person.2"
+                emptySystemImage: "person.2",
+                filtering: listFiltering
             ) { (row: AvailabilityRow) in
                 AvailabilityCardView(card: model.card(for: row, languageCode: localizer.language.code))
             }
@@ -127,18 +142,19 @@ private struct EmployeeAvailabilityContent: View {
             EmptyStateView(
                 title: localizer(failure),
                 systemImage: "exclamationmark.triangle",
-                actionTitle: localizer(.retry)
-            ) {
-                Task {
-                    await sites.reload()
-                }
-            }
+                action: EmptyStateAction(title: localizer(.retry), systemImage: nil, perform: {
+                    Task {
+                        await sites.reload()
+                    }
+                })
+            )
             .frame(maxHeight: .infinity)
         } else {
             PaginatedListView(
                 sites,
                 emptyTitle: localizer(model.emptyTitle),
-                emptySystemImage: "building.2"
+                emptySystemImage: "building.2",
+                filtering: listFiltering
             ) { (site: UnstaffedSite) in
                 UnstaffedSiteCardView(site: site, badge: localizer(model.siteBadge))
             }

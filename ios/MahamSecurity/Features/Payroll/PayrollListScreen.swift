@@ -39,6 +39,11 @@ private struct PayrollListContent: View {
     @State private var searchText: String = ""
     @State private var bankCard: PayrollSettingCard?
 
+    /// An empty list says when the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
+    }
+
     var body: some View {
         if model.canView {
             content
@@ -91,7 +96,8 @@ private struct PayrollListContent: View {
             PaginatedListView(
                 model.list,
                 emptyTitle: localizer(.noDataFound),
-                emptySystemImage: "banknote"
+                emptySystemImage: "banknote",
+                filtering: listFiltering
             ) { (setting: PayrollSetting) in
                 let card: PayrollSettingCard = model.card(for: setting)
                 PayrollSettingCardView(

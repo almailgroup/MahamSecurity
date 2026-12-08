@@ -54,6 +54,26 @@ private struct BulletinListContent: View {
     @State private var details: BulletinDetails?
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(model.kind.formTitle(isEditing: false)), systemImage: "plus", perform: { model.add() })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         guarded
             .mahamConfirmation($confirmation)
@@ -114,8 +134,9 @@ private struct BulletinListContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(model.kind.emptyTitle),
-            emptyMessage: model.emptyMessage.map { (key: LKey) in localizer(key) },
-            emptySystemImage: "bell.slash"
+            emptySystemImage: "bell.slash",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (entry: BulletinEntry) in
             BulletinCardView(
                 card: model.card(for: entry, language: localizer.language),

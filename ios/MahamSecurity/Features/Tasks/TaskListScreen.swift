@@ -23,7 +23,7 @@ struct TaskListScreen: View {
             .task {
                 if model == nil {
                     model = app.makeTaskListModel(initialSite: initialSite)
-                    ownDays = app.makeAssignedTasksModel()
+                    ownDays = app.makeAssignedTasksModel(remembersFilters: true)
                 }
             }
     }
@@ -153,7 +153,7 @@ private struct SupervisorOwnDaysTab: View {
     @State private var filter: AssignedTaskFilterRequest?
 
     var body: some View {
-        AssignedTaskList(model: model)
+        AssignedTaskList(model: model, filtering: ListFiltering(isFilterApplied: model.isFilterApplied, clear: clear))
             .task {
                 await model.start()
             }
@@ -193,6 +193,26 @@ private struct TaskListTab: View {
     @State private var filter: TaskFilterRequest?
     @State private var confirmation: ConfirmationRequest?
     @State private var attachment: AttachmentRequest?
+
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addTask), systemImage: "plus", perform: { model.add() })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
 
     var body: some View {
         list
@@ -248,8 +268,9 @@ private struct TaskListTab: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noTaskListFound),
-            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
-            emptySystemImage: "checklist"
+            emptySystemImage: "checklist",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (entry: TaskEntry) in
             TaskCardView(
                 card: model.card(for: entry),

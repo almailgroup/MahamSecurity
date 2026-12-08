@@ -224,3 +224,30 @@ struct PhoneNumberDirectionTests {
         #expect(DirectionalText.leftToRight("-") == "\u{2066}-\u{2069}")
     }
 }
+
+@Suite("Empty lists offer a next step")
+struct EmptyListContentTests {
+    @Test("a list with nothing yet keeps its own words; a filter or a search makes it say nothing matches")
+    func resolve() {
+        #expect(EmptyListContent.resolve(isFilterApplied: false) == .nothingYet)
+        #expect(EmptyListContent.resolve(isFilterApplied: false, searchText: "") == .nothingYet)
+        #expect(EmptyListContent.resolve(isFilterApplied: true) == .noMatches)
+        #expect(EmptyListContent.resolve(isFilterApplied: false, searchText: "Ahmed") == .noMatches)
+        #expect(EmptyListContent.resolve(isFilterApplied: true, searchText: "Ahmed") == .noMatches)
+    }
+
+    @Test("spaces alone search nothing, as the lists trim what is typed")
+    func spacesAreNoSearch() {
+        #expect(EmptyListContent.resolve(isFilterApplied: false, searchText: "   \n") == .nothingYet)
+        #expect(!EmptyListContent.isSearching(" "))
+        #expect(EmptyListContent.isSearching(" a "))
+    }
+
+    @Test("nothing matches: one title, one message, and Clear in every language")
+    func words() {
+        #expect(EmptyListContent.noMatchesTitle == .noDataFound)
+        #expect(EmptyListContent.noMatchesMessage == .emptyListNoMatches)
+        #expect(EmptyListContent.clearTitle == .clear)
+        #expect(LKey.nativeKeys.contains(.emptyListNoMatches))
+    }
+}

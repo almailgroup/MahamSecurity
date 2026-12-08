@@ -61,9 +61,11 @@ public final class LeavePolicyListModel {
 
     public var canManage: Bool { session.access.allows(LeavePolicyRules.manage) }
 
-    /// What the empty list says: that none was created yet, or that the company added none.
-    public var emptyMessage: LKey {
-        canManage ? .noLeavePolicyCreatedYet : .companyHasNotAddedLeavePolicyYet
+    /// Under the empty title, for those who only read: the company added none. Those who
+    /// manage policies get "Add Leave Policy" in the empty list itself, not words pointing
+    /// to a button elsewhere.
+    public var emptyMessage: LKey? {
+        canManage ? nil : .companyHasNotAddedLeavePolicyYet
     }
 
     public func start() async {

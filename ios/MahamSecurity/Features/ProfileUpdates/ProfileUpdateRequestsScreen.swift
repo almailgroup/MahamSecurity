@@ -47,6 +47,20 @@ private struct ProfileUpdateListContent: View {
     @State private var searchText: String = ""
     @State private var filter: ProfileUpdateFilterRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -87,7 +101,8 @@ private struct ProfileUpdateListContent: View {
             model.list,
             emptyTitle: localizer(.noRequestsFoundTitle),
             emptyMessage: localizer(.noRequestsFoundDescription),
-            emptySystemImage: "person.crop.circle.badge.questionmark"
+            emptySystemImage: "person.crop.circle.badge.questionmark",
+            filtering: listFiltering
         ) { (entry: ProfileUpdateEntry) in
             ProfileUpdateCardView(
                 card: model.card(for: entry),

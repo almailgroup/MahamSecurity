@@ -261,8 +261,15 @@ struct TaskHarness {
         )
     }
 
-    func assigned() -> AssignedTasksModel {
-        AssignedTasksModel(session: session, navigation: navigation, tasks: tasks, changes: changes, timekeeper: time.running)
+    func assigned(remembersFilters: Bool = false) -> AssignedTasksModel {
+        AssignedTasksModel(
+            session: session,
+            navigation: navigation,
+            tasks: tasks,
+            changes: changes,
+            timekeeper: time.running,
+            remembersFilters: remembersFilters
+        )
     }
 
     func assignedDay(_ day: TaskDay, checkedIn: Bool = true) -> AssignedTaskDayModel {

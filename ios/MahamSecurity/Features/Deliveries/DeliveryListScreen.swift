@@ -50,6 +50,20 @@ private struct DeliveryListContent: View {
     @State private var filter: DeliveryFilterRequest?
     @State private var report: DeliveryReportRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -115,7 +129,8 @@ private struct DeliveryListContent: View {
             model.list,
             emptyTitle: localizer(.deliveryEmptyTitle),
             emptyMessage: localizer(.deliveryEmptyDesc),
-            emptySystemImage: "shippingbox"
+            emptySystemImage: "shippingbox",
+            filtering: listFiltering
         ) { (delivery: Delivery) in
             DeliveryCardView(card: model.card(for: delivery, languageCode: localizer.language.code)) {
                 model.open(delivery)

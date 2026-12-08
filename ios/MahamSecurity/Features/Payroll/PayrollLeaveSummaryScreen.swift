@@ -45,6 +45,11 @@ private struct PayrollLeaveSummaryContent: View {
     @State private var searchText: String = ""
     @State private var confirmation: ConfirmationRequest?
 
+    /// An empty list says when the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
+    }
+
     var body: some View {
         if model.canUse {
             VStack(spacing: 0) {
@@ -64,7 +69,8 @@ private struct PayrollLeaveSummaryContent: View {
                 PaginatedListView(
                     model.list,
                     emptyTitle: localizer(.noLeaveListFound),
-                    emptySystemImage: "calendar"
+                    emptySystemImage: "calendar",
+                    filtering: listFiltering
                 ) { (entry: LeaveEntry) in
                     PayrollLeaveRowView(
                         model: model,

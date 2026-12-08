@@ -36,6 +36,15 @@ private struct SOSHistoryContent: View {
     @Environment(Localizer.self) private var localizer
     @State private var filter: DateRangeFilterRequest?
 
+    /// An empty list says when the filter empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, clear: {
+            Task {
+                await model.clearFilters()
+            }
+        })
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -83,7 +92,8 @@ private struct SOSHistoryContent: View {
             model.list,
             emptyTitle: localizer(.sosAlertHistoryEmptyTitle),
             emptyMessage: localizer(.sosAlertHistoryEmptyDescription),
-            emptySystemImage: "bell.slash"
+            emptySystemImage: "bell.slash",
+            filtering: listFiltering
         ) { (alert: SOSAlert) in
             if let entry = entries[alert.id] {
                 SOSHistoryEntryView(entry: entry) {

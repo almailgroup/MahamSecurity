@@ -64,6 +64,20 @@ private struct ManualEntryList: View {
     @State private var revoke: ManualEntryRevokeRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     init(model: ManualEntryListModel) {
         self.model = model
         _searchText = State(initialValue: model.initialSearch)
@@ -123,7 +137,8 @@ private struct ManualEntryList: View {
                 model.list,
                 emptyTitle: localizer(.attendanceApprovalManualEntry),
                 emptyMessage: localizer(.noAttendanceApprovalsDesc),
-                emptySystemImage: "calendar.badge.plus"
+                emptySystemImage: "calendar.badge.plus",
+                filtering: listFiltering
             ) { (request: ManualEntryRequest) in
                 row(request)
             }

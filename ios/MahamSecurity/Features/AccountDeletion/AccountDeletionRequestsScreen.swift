@@ -63,6 +63,11 @@ private struct AccountDeletionContent: View {
     @State private var sheet: AccountDeletionSheetRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// An empty list says when the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -117,7 +122,8 @@ private struct AccountDeletionContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noAccountDeletionRequestsFound),
-            emptySystemImage: "person.crop.circle.badge.xmark"
+            emptySystemImage: "person.crop.circle.badge.xmark",
+            filtering: listFiltering
         ) { (entry: AccountDeletionEntry) in
             let card: AccountDeletionCard = model.card(for: entry)
             AccountDeletionCardView(

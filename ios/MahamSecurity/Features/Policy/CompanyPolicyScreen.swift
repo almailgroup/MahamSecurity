@@ -51,6 +51,26 @@ private struct CompanyPolicyContent: View {
     @State private var details: PolicyDetails?
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addPolicy), systemImage: "plus", perform: { model.add() })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         guarded
             .mahamConfirmation($confirmation)
@@ -109,8 +129,9 @@ private struct CompanyPolicyContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noPolicyFound),
-            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
-            emptySystemImage: "doc.text.magnifyingglass"
+            emptySystemImage: "doc.text.magnifyingglass",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (entry: PolicyEntry) in
             PolicyCardView(
                 card: model.card(for: entry, language: localizer.language),

@@ -135,10 +135,11 @@ struct EmptyStateView: View {
     }
 }
 
-/// The next step an empty state offers: the list's main action with its words and symbol.
+/// The next step an empty state offers: the list's main action with its words and symbol,
+/// or "Retry" without a symbol, as the error state shows it.
 struct EmptyStateAction {
     let title: String
-    var systemImage: String = "plus"
+    var systemImage: String? = "plus"
     let perform: () -> Void
 }
 

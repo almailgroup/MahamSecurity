@@ -20,14 +20,18 @@ public final class AssignedTasksModel {
     @ObservationIgnored private let criteria: SharedValue<AssignedTaskQuery>
     @ObservationIgnored private var seenDayRevision: Int
     @ObservationIgnored private var seenListRevision: Int
+    @ObservationIgnored private let remembersFilters: Bool
 
+    /// - Parameter remembersFilters: true for the site supervisor's "Site" tab, the one place
+    ///   with a filter button; the Tasks/Logs tab must not open on a filter it cannot show.
     public init(
         session: SessionStore,
         navigation: NavigationState,
         tasks: any TaskRepository,
         changes: TaskChangeLog,
         configuration: AppConfiguration? = nil,
-        timekeeper: Timekeeper = .system
+        timekeeper: Timekeeper = .system,
+        remembersFilters: Bool = false
     ) {
         self.session = session
         self.navigation = navigation
@@ -36,7 +40,11 @@ public final class AssignedTasksModel {
         self.timekeeper = timekeeper
         self.seenDayRevision = changes.dayRevision
         self.seenListRevision = changes.dayListRevision
-        let remembered = session.filterMemory.recall(AssignedTaskFilters.self, in: AssignedTasksModel.self) ?? AssignedTaskFilters()
+        self.remembersFilters = remembersFilters
+        let recalled: AssignedTaskFilters? = remembersFilters
+            ? session.filterMemory.recall(AssignedTaskFilters.self, in: AssignedTasksModel.self)
+            : nil
+        let remembered: AssignedTaskFilters = recalled ?? AssignedTaskFilters()
         let criteria = SharedValue(remembered.query)
         self.filters = remembered
         self.criteria = criteria
@@ -108,6 +116,7 @@ public final class AssignedTasksModel {
     }
 
     private func rememberFilters() {
+        guard remembersFilters else { return }
         session.filterMemory.remember(filters, in: AssignedTasksModel.self, unfiltered: AssignedTaskFilters())
     }
 

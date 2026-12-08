@@ -61,6 +61,20 @@ private struct SelfieRequestList: View {
     @State private var showsSend: Bool = false
     @State private var photo: AttachmentRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             content
@@ -102,7 +116,8 @@ private struct SelfieRequestList: View {
                 model.list,
                 emptyTitle: localizer(.noRecordFound),
                 emptyMessage: localizer(.noMissedSelfieActionsAvailable),
-                emptySystemImage: "camera.badge.ellipsis"
+                emptySystemImage: "camera.badge.ellipsis",
+                filtering: listFiltering
             ) { (request: SelfieRequest) in
                 SelfieRequestCardView(
                     card: model.card(for: request, languageCode: localizer.language.code),

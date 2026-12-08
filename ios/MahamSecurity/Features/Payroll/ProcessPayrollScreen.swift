@@ -47,6 +47,20 @@ private struct ProcessPayrollContent: View {
     @State private var searchText: String = ""
     @State private var filter: ProcessPayrollFilterRequest?
 
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.applyFilter(employeeTypeID: nil)
+            }
+        }
+    }
+
     var body: some View {
         if model.canUse {
             content
@@ -95,7 +109,8 @@ private struct ProcessPayrollContent: View {
             PaginatedListView(
                 model.list,
                 emptyTitle: localizer(.noProcessPayroll),
-                emptySystemImage: "person.2"
+                emptySystemImage: "person.2",
+                filtering: listFiltering
             ) { (summary: MonthlyPayrollSummary) in
                 let card: ProcessPayrollCard = model.card(for: summary)
                 ProcessPayrollCardView(

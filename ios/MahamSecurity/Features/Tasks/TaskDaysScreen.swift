@@ -51,6 +51,15 @@ private struct TaskDaysContent: View {
     @State private var penalty: TaskPenaltyRequest?
     @State private var attachment: AttachmentRequest?
 
+    /// An empty list says when the filter empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, clear: {
+            Task {
+                await model.clearFilters()
+            }
+        })
+    }
+
     var body: some View {
         guarded
             .task {
@@ -112,7 +121,8 @@ private struct TaskDaysContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noTaskDetailsFound),
-            emptySystemImage: "calendar.badge.exclamationmark"
+            emptySystemImage: "calendar.badge.exclamationmark",
+            filtering: listFiltering
         ) { (entry: TaskDayEntry) in
             TaskDayRow(
                 card: model.card(for: entry),

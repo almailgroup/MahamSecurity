@@ -39,11 +39,17 @@ private struct MyPolicyContent: View {
     @State private var searchText: String = ""
     @State private var details: PolicyDetails?
 
+    /// An empty list says when the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
+    }
+
     var body: some View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noPolicyFound),
-            emptySystemImage: "doc.text.magnifyingglass"
+            emptySystemImage: "doc.text.magnifyingglass",
+            filtering: listFiltering
         ) { (entry: PolicyEntry) in
             PolicyCardView(card: model.card(for: entry, language: localizer.language)) {
                 details = model.details(for: entry, language: localizer.language)

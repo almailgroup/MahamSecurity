@@ -48,6 +48,26 @@ private struct ScheduleListContent: View {
     @State private var confirmation: ConfirmationRequest?
     @State private var periodChange: PeriodChangeArguments?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addSchedule), systemImage: "plus", perform: { model.add() })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             VStack(spacing: 0) {
@@ -123,7 +143,9 @@ private struct ScheduleListContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noScheduleListFound),
-            emptySystemImage: "calendar"
+            emptySystemImage: "calendar",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (schedule: CompanySchedule) in
             ScheduleCardView(card: model.card(for: schedule)) { (action: ScheduleAction) in
                 handle(action, on: schedule)

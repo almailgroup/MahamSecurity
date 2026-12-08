@@ -56,8 +56,7 @@ private struct MyLeavePolicyContent: View {
             EmptyStateView(
                 title: localizer(.noLeavePolicyFound),
                 systemImage: "doc.text.magnifyingglass",
-                actionTitle: localizer(.retry),
-                action: retry
+                action: EmptyStateAction(title: localizer(.retry), systemImage: nil, perform: retry)
             )
         case .loaded:
             if let summary = model.summary {

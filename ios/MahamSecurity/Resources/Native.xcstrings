@@ -30,35 +30,6 @@
         }
       }
     },
-    "addWithBottomButton" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use the button at the bottom of the screen to add one."
-          }
-        },
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استخدم الزر في أسفل الشاشة للإضافة."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "जोड़ने के लिए स्क्रीन के नीचे दिए गए बटन का उपयोग करें।"
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "شامل کرنے کے لیے اسکرین کے نیچے دیا گیا بٹن استعمال کریں۔"
-          }
-        }
-      }
-    },
     "attendanceApprovalApproveRecordNote" : {
       "extractionState" : "manual",
       "localizations" : {

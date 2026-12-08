@@ -35,7 +35,8 @@ struct ChatInboxView: View {
             EmptyStateView(
                 title: localizer(.chatNoConversations),
                 message: localizer(.chatNoConversationsHint),
-                systemImage: "bubble.left.and.bubble.right"
+                systemImage: "bubble.left.and.bubble.right",
+                action: EmptyStateAction(title: localizer(.chatNew), systemImage: "square.and.pencil", perform: { model.openNewChat() })
             )
         } else {
             VStack(spacing: 0) {

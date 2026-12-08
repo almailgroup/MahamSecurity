@@ -128,7 +128,8 @@ struct LeavePolicyListTests {
         #expect(reader.emptyMessage == .companyHasNotAddedLeavePolicyYet)
 
         let writer = await LeavePolicyHarness(.companyRole, permissions: [.leavePolicyList, .leavePolicyUpsert]).list()
-        #expect(writer.canManage && writer.emptyMessage == .noLeavePolicyCreatedYet)
+        // The empty list offers "Add Leave Policy" itself; the old words pointed to a button.
+        #expect(writer.canManage && writer.emptyMessage == nil)
 
         let upsertOnly = await LeavePolicyHarness(.companyRole, permissions: [.leavePolicyUpsert]).list()
         #expect(!upsertOnly.canView && !upsertOnly.canManage)

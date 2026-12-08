@@ -98,9 +98,6 @@ public extension LKey {
     static let sendExpiredDocumentNotificationMessage = LKey("sendExpiredDocumentNotificationMessage", table: nativeTable)
     /// The full-width button at the bottom of the complaints list.
     static let addComplaint = LKey("addComplaint", table: nativeTable)
-    /// Under the empty title of a list whose add button is at the bottom of the screen. It
-    /// replaces the older hints that pointed to a button in the bottom right corner.
-    static let addWithBottomButton = LKey("addWithBottomButton", table: nativeTable)
 
     /// A rejection reason shorter than the two characters the server accepts.
     static let reasonMinimumLength = LKey("reasonMinimumLength", table: nativeTable)
@@ -212,7 +209,6 @@ public extension LKey {
         .sendExpiredDocumentNotificationTitle,
         .sendExpiredDocumentNotificationMessage,
         .addComplaint,
-        .addWithBottomButton,
         .reasonMinimumLength,
         .manualEntryActionPenaltyAmount,
         .manualEntryActionDelete,

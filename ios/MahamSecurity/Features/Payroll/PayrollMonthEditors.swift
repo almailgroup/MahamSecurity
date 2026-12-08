@@ -71,6 +71,11 @@ private struct PayrollBankDetailsContent: View {
     @Environment(NavigationState.self) private var navigation
     @State private var searchText: String = ""
 
+    /// An empty list says when the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
+    }
+
     var body: some View {
         if model.canUse {
             ScrollViewReader { (proxy: ScrollViewProxy) in
@@ -84,7 +89,8 @@ private struct PayrollBankDetailsContent: View {
                         model.list,
                         emptyTitle: localizer(.noBankDetails),
                         emptyMessage: localizer(.noBankBonusDetailsDesc),
-                        emptySystemImage: "building.columns"
+                        emptySystemImage: "building.columns",
+                        filtering: listFiltering
                     ) { (person: PayrollPerson) in
                         let card: PayrollPersonCard = model.card(for: person)
                         PayrollEditorCard(
@@ -169,6 +175,11 @@ private struct PayrollBonusContent: View {
     @Environment(NavigationState.self) private var navigation
     @State private var searchText: String = ""
 
+    /// An empty list says when the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
+    }
+
     var body: some View {
         if model.canUse {
             ScrollViewReader { (proxy: ScrollViewProxy) in
@@ -178,7 +189,8 @@ private struct PayrollBonusContent: View {
                         model.list,
                         emptyTitle: localizer(.noBonusDetails),
                         emptyMessage: localizer(.noBankBonusDetailsDesc),
-                        emptySystemImage: "gift"
+                        emptySystemImage: "gift",
+                        filtering: listFiltering
                     ) { (person: PayrollPerson) in
                         let card: PayrollPersonCard = model.card(for: person)
                         PayrollEditorCard(

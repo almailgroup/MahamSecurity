@@ -130,6 +130,26 @@ private struct ComplaintListContent: View {
     @State private var approval: ComplaintApprovalRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addComplaint), systemImage: "plus", perform: { model.add() })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             content
@@ -206,7 +226,9 @@ private struct ComplaintListContent: View {
             model.list,
             emptyTitle: localizer(.noComplaintListFound),
             emptyMessage: localizer(.noComplaintListFoundDesc),
-            emptySystemImage: "exclamationmark.bubble"
+            emptySystemImage: "exclamationmark.bubble",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (complaint: Complaint) in
             ComplaintCardView(
                 card: model.card(for: complaint),

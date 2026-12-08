@@ -40,6 +40,11 @@ private struct PayrollPenaltyListContent: View {
     @Environment(Localizer.self) private var localizer
     @State private var searchText: String = ""
 
+    /// An empty tab says when the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
+    }
+
     var body: some View {
         if model.canUse {
             VStack(spacing: 0) {
@@ -97,15 +102,15 @@ private struct PayrollPenaltyListContent: View {
     private var tabContent: some View {
         switch model.tab {
         case .penalties:
-            PayrollPenaltiesTab(tab: model.penalties)
+            PayrollPenaltiesTab(tab: model.penalties, filtering: listFiltering)
         case .selfie:
-            PayrollPenaltiesTab(tab: model.selfie)
+            PayrollPenaltiesTab(tab: model.selfie, filtering: listFiltering)
         case .tasks:
-            PayrollTaskPenaltiesTab(tab: model.tasks)
+            PayrollTaskPenaltiesTab(tab: model.tasks, filtering: listFiltering)
         case .approvals:
-            PayrollApprovalsTab(tab: model.approvals)
+            PayrollApprovalsTab(tab: model.approvals, filtering: listFiltering)
         case .manualEntries:
-            PayrollManualEntriesTab(tab: model.manualEntries)
+            PayrollManualEntriesTab(tab: model.manualEntries, filtering: listFiltering)
         }
     }
 }
@@ -113,6 +118,7 @@ private struct PayrollPenaltyListContent: View {
 /// The penalties or the selfie penalties, with the approve, reject and revoke sheets.
 private struct PayrollPenaltiesTab: View {
     let tab: PayrollPenaltyTabModel
+    let filtering: ListFiltering
 
     @Environment(Localizer.self) private var localizer
     @State private var decision: PenaltyDecisionRequest?
@@ -122,7 +128,8 @@ private struct PayrollPenaltiesTab: View {
             PaginatedListView(
                 tab.list,
                 emptyTitle: localizer(.noPenaltiesFound),
-                emptySystemImage: "banknote"
+                emptySystemImage: "banknote",
+                filtering: filtering
             ) { (penalty: Penalty) in
                 PenaltyCardView(
                     card: tab.card(for: penalty, languageCode: localizer.language.code),
@@ -170,6 +177,7 @@ private struct PayrollPenaltiesTab: View {
 /// The applied task penalties, with the revoke sheet.
 private struct PayrollTaskPenaltiesTab: View {
     let tab: PayrollTaskPenaltyTabModel
+    let filtering: ListFiltering
 
     @Environment(Localizer.self) private var localizer
     @State private var revoke: TaskPenaltyRevokeRequest?
@@ -179,7 +187,8 @@ private struct PayrollTaskPenaltiesTab: View {
             PaginatedListView(
                 tab.list,
                 emptyTitle: localizer(.noTaskPenaltiesFound),
-                emptySystemImage: "exclamationmark.triangle"
+                emptySystemImage: "exclamationmark.triangle",
+                filtering: filtering
             ) { (entry: TaskPenaltyEntry) in
                 TaskPenaltyCardView(
                     card: tab.card(for: entry),
@@ -214,6 +223,7 @@ private struct PayrollTaskPenaltiesTab: View {
 /// The late check-in and early check-out requests, with the answer and revoke sheets.
 private struct PayrollApprovalsTab: View {
     let tab: PayrollApprovalTabModel
+    let filtering: ListFiltering
 
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
@@ -226,7 +236,8 @@ private struct PayrollApprovalsTab: View {
                 tab.list,
                 emptyTitle: localizer(.noAttendanceApprovals),
                 emptyMessage: localizer(.noAttendanceApprovalsDesc),
-                emptySystemImage: "clock.badge.exclamationmark"
+                emptySystemImage: "clock.badge.exclamationmark",
+                filtering: filtering
             ) { (approval: AttendanceApproval) in
                 let card: AttendanceApprovalCard = tab.card(for: approval, languageCode: localizer.language.code)
                 AttendanceApprovalCardView(
@@ -267,6 +278,7 @@ private struct PayrollApprovalsTab: View {
 /// The manual entry requests that act on the day, with the answer and revoke sheets.
 private struct PayrollManualEntriesTab: View {
     let tab: PayrollManualEntryTabModel
+    let filtering: ListFiltering
 
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
@@ -279,7 +291,8 @@ private struct PayrollManualEntriesTab: View {
                 tab.list,
                 emptyTitle: localizer(.attendanceApprovalManualEntry),
                 emptyMessage: localizer(.noAttendanceApprovalsDesc),
-                emptySystemImage: "calendar.badge.plus"
+                emptySystemImage: "calendar.badge.plus",
+                filtering: filtering
             ) { (request: ManualEntryRequest) in
                 let card: ManualEntryCard = tab.card(for: request, languageCode: localizer.language.code)
                 ManualEntryCardView(

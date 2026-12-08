@@ -56,6 +56,15 @@ private struct EmployeeAttendanceContent: View {
     @State private var map: AttendanceMapRequest?
     @State private var reminders: SelfieReminderRequest?
 
+    /// An empty list says when the filter empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, clear: {
+            Task {
+                await model.clearFilters()
+            }
+        })
+    }
+
     var body: some View {
         guarded
             .toolbar {
@@ -136,7 +145,8 @@ private struct EmployeeAttendanceContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noAttendanceListFound),
-            emptySystemImage: "calendar.badge.exclamationmark"
+            emptySystemImage: "calendar.badge.exclamationmark",
+            filtering: listFiltering
         ) { (entry: EmployeeAttendanceModel.Entry) in
             row(entry)
         }

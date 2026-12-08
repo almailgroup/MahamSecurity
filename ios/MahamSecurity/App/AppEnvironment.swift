@@ -544,14 +544,16 @@ final class AppEnvironment {
 
     // MARK: Tasks
 
-    /// The user's own task days: the Tasks/Logs tab, and a site supervisor's "Site" tab.
-    func makeAssignedTasksModel() -> AssignedTasksModel {
+    /// The user's own task days: the Tasks/Logs tab, and a site supervisor's "Site" tab,
+    /// which alone has a filter and so alone remembers it.
+    func makeAssignedTasksModel(remembersFilters: Bool = false) -> AssignedTasksModel {
         AssignedTasksModel(
             session: session,
             navigation: navigation,
             tasks: taskRepository,
             changes: taskChanges,
-            configuration: configuration
+            configuration: configuration,
+            remembersFilters: remembersFilters
         )
     }
 
