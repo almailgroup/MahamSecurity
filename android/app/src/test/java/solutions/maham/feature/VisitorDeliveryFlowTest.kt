@@ -231,9 +231,44 @@ class VisitorDeliveryFlowTest : ScreenTest() {
 
         compose.waitUntil { visitors.updated.isNotEmpty() }
         assertEquals("2026-12-02T13:00:00.000", visitors.updated.single().checkOut)
+        assertEquals("123456789012", visitors.updated.single().civilId)
+        assertEquals(listOf("document/civil.jpg"), visitors.updated.single().civilIdImages?.map { it.fileUrl })
         // The chip says the visitor left, and the card's button is gone.
         compose.onNodeWithText(string(R.string.checkout).uppercase()).assertIsDisplayed()
         compose.onNode(hasText(string(R.string.attendance_check_out)) and hasClickAction() and hasAnyAncestor(hasClickAction())).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Check-out on a visitor whose civil ID has no page opens the form, which says what is missing`() {
+        val incomplete = sara.copy(civilIdImages = emptyList())
+        visitors.rows = listOf(incomplete)
+        visitors.history = { VisitorHistory(incomplete, emptyList()) }
+        open(AccountType.GUARD)
+
+        tap("to visitors")
+        compose.onNodeWithText("Sara Ali").assertIsDisplayed()
+        tapInList(string(R.string.attendance_check_out))
+
+        compose.onNodeWithText(string(R.string.update_visitor_entry)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.civil_id_document_image_required)).performScrollTo().assertIsDisplayed()
+        assertTrue(visitors.updated.isEmpty())
+    }
+
+    @Test
+    fun `Check-out on the details of a visitor without a usable passport opens the form`() {
+        val incomplete = sara.copy(civilId = null, civilIdImages = emptyList(), passportNumber = "A12")
+        visitors.rows = listOf(incomplete)
+        visitors.history = { VisitorHistory(incomplete, emptyList()) }
+        open(AccountType.GUARD)
+
+        tap("to visitors")
+        tapInList("Sara Ali")
+        compose.onNodeWithText(string(R.string.visitor_entry_title)).assertIsDisplayed()
+        tap(string(R.string.attendance_check_out))
+
+        compose.onNodeWithText(string(R.string.update_visitor_entry)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.civil_id_or_passport_required_error)).performScrollTo().assertIsDisplayed()
+        assertTrue(visitors.updated.isEmpty())
     }
 
     @Test

@@ -12,7 +12,6 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -138,30 +137,86 @@ class VisitorDeliveryRepositoriesTest {
     }
 
     @Test
-    fun checkOut_readsTheVisitorAgain_thenPutsOnlyItsIdAndTheCheckOut() = runBlocking {
-        // A stored record that today's form would refuse: a short civil ID and a one-character vehicle number.
+    fun checkOut_readsTheVisitorAgain_thenPutsTheCheckOutWithTheStoredCivilIdAndItsPages() = runBlocking {
+        // A short legacy vehicle number, notes and vehicles stay as stored: none of them is sent.
         server.enqueue(
             ok(
-                """{"visitor":{"_id":"v-1","name":"Sara","civilId":"12345","vehicleNo":"A","notes":"x",
-                   "civilIdImages":[{"fileUrl":"document/civil.jpg"}],
+                """{"visitor":{"_id":"v-1","name":"Sara","civilId":"123456789012","vehicleNo":"A","notes":"x","purpose":2,
+                   "civilIdImages":[{"fileId":{"_id":"65a1b2c3d4e5f60718293a4b","fileUrl":"document/civil.png","fileType":"image/png","fileSize":1234,"name":"civil.png"}}],
                    "vehicles":[{"vehicleNo":"AB12","vehicleImage":"document/car.jpg","_id":"img-1"}]},"movementHistory":[]}""",
             ),
         )
         server.enqueue(ok("{}"))
-        server.enqueue(ok("""{"movementHistory":[]}"""))
 
-        val sent = visitors.checkOut("v-1", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait"))
-        val gone = visitors.checkOut("v-2", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait"))
+        val result = visitors.checkOut("v-1", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait"))
 
-        assertTrue(sent)
+        assertEquals(VisitorCheckOut.Saved, result)
         server.takeRequest().assertCall("GET", "/api/visitor/scan-history/v-1")
         server.takeRequest().run {
             assertCall("PUT", "/api/visitor/update-visitor")
-            assertBody("""{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000"}""")
+            // The page goes as the file object the edit form sends, not as the record id, which the server would delete.
+            assertBody(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+                   "civilIdImages":[{"fileUrl":"document/civil.png","fileType":"image/png","fileSize":1234,"name":"civil.png"}]}""",
+            )
         }
-        assertFalse(gone)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun checkOut_ofAPassportOnlyVisitor_putsThePassportAndItsPages() = runBlocking {
+        server.enqueue(
+            ok(
+                """{"visitor":{"_id":"v-1","name":"Sara","passportNumber":"A1234567",
+                   "passportImages":[{"fileId":{"_id":"65a1b2c3d4e5f60718293a4c","fileUrl":"document/passport.jpg","fileType":"image/jpeg","fileSize":99}}]},
+                   "movementHistory":[]}""",
+            ),
+        )
+        server.enqueue(ok("{}"))
+
+        assertEquals(VisitorCheckOut.Saved, visitors.checkOut("v-1", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait")))
+
+        server.takeRequest().assertCall("GET", "/api/visitor/scan-history/v-1")
+        server.takeRequest().run {
+            assertCall("PUT", "/api/visitor/update-visitor")
+            assertBody(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","passportNumber":"A1234567",
+                   "passportImages":[{"fileUrl":"document/passport.jpg","fileType":"image/jpeg","fileSize":99}]}""",
+            )
+        }
+    }
+
+    @Test
+    fun checkOut_ofAnOlderRecord_putsItsSingleDocumentAsTheCivilIdPage() = runBlocking {
+        server.enqueue(ok("""{"visitor":{"_id":"v-1","civilId":"123456789012","documentImage":"document/old.jpg"},"movementHistory":[]}"""))
+        server.enqueue(ok("{}"))
+
+        assertEquals(VisitorCheckOut.Saved, visitors.checkOut("v-1", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait")))
+
+        server.takeRequest()
+        server.takeRequest().assertBody(
+            """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+               "civilIdImages":[{"fileUrl":"document/old.jpg","fileType":"image/jpeg","fileSize":0}]}""",
+        )
+    }
+
+    @Test
+    fun checkOut_sendsNothing_forAGoneVisitor_orOneWithoutAUsableCivilIdOrPassport() = runBlocking {
+        server.enqueue(ok("""{"movementHistory":[]}"""))
+        server.enqueue(
+            ok("""{"visitor":{"_id":"v-2","name":"Ali","civilId":"12345","civilIdImages":[{"fileId":{"fileUrl":"document/civil.jpg"}}]},"movementHistory":[]}"""),
+        )
+
+        val gone = visitors.checkOut("v-1", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait"))
+        val incomplete = visitors.checkOut("v-2", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait"))
+
+        assertEquals(VisitorCheckOut.Gone, gone)
+        assertTrue(incomplete is VisitorCheckOut.Incomplete)
+        assertEquals("v-2", (incomplete as VisitorCheckOut.Incomplete).visitor.id)
+        assertEquals("12345", incomplete.visitor.civilId)
+        server.takeRequest().assertCall("GET", "/api/visitor/scan-history/v-1")
         server.takeRequest().assertCall("GET", "/api/visitor/scan-history/v-2")
-        assertEquals(3, server.requestCount)
+        assertEquals(2, server.requestCount)
     }
 
     @Test

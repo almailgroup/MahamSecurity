@@ -64,7 +64,7 @@ import solutions.maham.designsystem.theme.Spacing
 /** What the visitor log leads to. */
 internal class VisitorListLinks(
     val onOpenDetails: (visitorId: String) -> Unit,
-    val onOpenForm: (siteId: String?, visitorId: String?) -> Unit,
+    val onOpenForm: (siteId: String?, visitorId: String?, checkOutNow: Boolean) -> Unit,
     val onOpenScanner: () -> Unit,
 )
 
@@ -83,7 +83,7 @@ internal fun VisitorListScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is VisitorListEvent.OpenDetails -> links.onOpenDetails(event.visitorId)
-                is VisitorListEvent.OpenForm -> links.onOpenForm(event.siteId, event.visitorId)
+                is VisitorListEvent.OpenForm -> links.onOpenForm(event.siteId, event.visitorId, event.checkOutNow)
                 VisitorListEvent.OpenScanner -> links.onOpenScanner()
             }
         }

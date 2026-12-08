@@ -199,6 +199,17 @@ data class VisitorDraft(
     private val reasonValid: Boolean
         get() = purpose != VisitorPurpose.OTHER || reason.trim().length in REASON_MIN..REASON_MAX
 
+    /**
+     * The stored civil ID as the server takes it on every change (`visitorUpdateValidator`):
+     * twelve digits, with one or two stored pages.
+     */
+    private val storedCivilIdAccepted: Boolean
+        get() = CIVIL_ID_PATTERN.matches(civilId.trim()) && civilIdFiles.size in 1..MAX_FILES_PER_DOCUMENT
+
+    /** The stored passport likewise: 7 to 10 letters or digits, with one or two stored pages. */
+    private val storedPassportAccepted: Boolean
+        get() = PASSPORT_PATTERN.matches(passportNumber.trim()) && passportFiles.size in 1..MAX_FILES_PER_DOCUMENT
+
     // Documents
 
     /** The civil ID asks for its pages once a number is typed; the passport likewise. */
@@ -260,6 +271,12 @@ data class VisitorDraft(
 
     /** A new check-out day asks for its time again. */
     fun withCheckOutDate(date: LocalDate): VisitorDraft = copy(checkOutDate = date, checkOutTime = null)
+
+    /** The check-out at [now] on the company's clock [zone], to the minute, as the pickers set it. */
+    fun withCheckOutAt(now: Instant, zone: ZoneId): VisitorDraft {
+        val left = now.at(zone)
+        return copy(checkOutDate = left.toLocalDate(), checkOutTime = left.toLocalTime().withSecond(0).withNano(0))
+    }
 
     fun withVehicleNo(key: Int, vehicleNo: String): VisitorDraft = editVehicle(key) { it.copy(vehicleNo = vehicleNo) }
 
@@ -354,14 +371,35 @@ data class VisitorDraft(
 
     companion object {
         /**
-         * "Check-out" on the log and the details: only [visitorId] and the check-out at [now],
-         * on the company's clock [zone] to the minute, as the form writes it. The server keeps
-         * every field the body leaves out, so a stored record that today's rules would refuse
-         * still checks out, and its pages and vehicles are not sent again.
+         * "Check-out" on the log and the details, for [stored] as read again from the server: its
+         * id, the check-out at [now] on the company's clock [zone] to the minute, and the one
+         * identity the server asks for on every change. That is the civil ID with its pages when
+         * it is twelve digits with one or two pages, else the passport with its pages when it is
+         * 7 to 10 letters or digits with one or two pages. The pages are those the edit form loads
+         * ([edit], older records' single document included), sent as the form sends them: whole
+         * file objects, never record ids, which the server would delete. Nothing else is sent, so
+         * the server keeps the rest of the visitor as it is.
+         *
+         * Null when neither identity is usable; the edit form must complete it first.
          */
-        fun checkOutRequest(visitorId: String, now: Instant, zone: ZoneId): VisitorRequest {
-            val left = now.at(zone)
-            return VisitorRequest(visitorId = visitorId, checkOut = wallClock(left.toLocalDate(), left.toLocalTime()))
+        fun checkOutRequest(stored: Visitor, now: Instant, zone: ZoneId): VisitorRequest? {
+            val draft = edit(stored, zone).withCheckOutAt(now, zone)
+            val checkOut = wallClock(draft.checkOutDate, draft.checkOutTime)
+            return when {
+                draft.storedCivilIdAccepted -> VisitorRequest(
+                    visitorId = draft.visitorId,
+                    checkOut = checkOut,
+                    civilId = draft.civilId.trim(),
+                    civilIdImages = draft.civilIdFiles,
+                )
+                draft.storedPassportAccepted -> VisitorRequest(
+                    visitorId = draft.visitorId,
+                    checkOut = checkOut,
+                    passportNumber = draft.passportNumber.trim(),
+                    passportImages = draft.passportFiles,
+                )
+                else -> null
+            }
         }
 
         const val CIVIL_ID_LENGTH = 12
@@ -377,6 +415,10 @@ data class VisitorDraft(
         const val DAYS_AHEAD = 60L
 
         private val WALL_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.ROOT)
+
+        // The server's patterns, after it trims the text (`visitorValidator.ts`).
+        private val CIVIL_ID_PATTERN = Regex("[0-9]{$CIVIL_ID_LENGTH}")
+        private val PASSPORT_PATTERN = Regex("[A-Za-z0-9]{$PASSPORT_MIN,$PASSPORT_MAX}")
 
         private fun wallClock(date: LocalDate?, time: LocalTime?): String? =
             if (date == null || time == null) null else LocalDateTime.of(date, time.withSecond(0).withNano(0)).format(WALL_CLOCK)

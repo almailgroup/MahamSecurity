@@ -30,6 +30,7 @@ import solutions.maham.R
 import solutions.maham.core.country.Country
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.Visitor
 import solutions.maham.core.model.VisitorFile
 import solutions.maham.core.repository.UploadRepository
 import solutions.maham.core.repository.VisitorRepository
@@ -141,6 +142,9 @@ class VisitorFormViewModel @AssistedInject constructor(
     private val visitorId = route.visitorId?.takeIf { it.isNotEmpty() }
     private val mode = if (visitorId != null) VisitorFormMode.EDIT else VisitorFormMode.ADD
 
+    // A one-tap check-out the server would refuse: the guard completes the visitor here.
+    private val checkOutNow = route.checkOutNow && visitorId != null
+
     val name = TextFieldState()
     val mobile = TextFieldState()
     val email = TextFieldState()
@@ -152,7 +156,11 @@ class VisitorFormViewModel @AssistedInject constructor(
     val reason = TextFieldState()
 
     private val form = MutableStateFlow(
-        Local(draft = if (mode == VisitorFormMode.ADD) VisitorDraft.add(route.siteId.orEmpty()) else VisitorDraft(mode = mode)),
+        Local(
+            draft = if (mode == VisitorFormMode.ADD) VisitorDraft.add(route.siteId.orEmpty()) else VisitorDraft(mode = mode),
+            // Every field says at once what it needs, so the guard sees what keeps the check-out back.
+            showsAllErrors = checkOutNow,
+        ),
     )
 
     private val texts = snapshotFlow {
@@ -178,7 +186,7 @@ class VisitorFormViewModel @AssistedInject constructor(
         when {
             mode == VisitorFormMode.ADD -> trackTouches()
             known != null -> {
-                fill(VisitorDraft.edit(known, zone))
+                fill(opening(known))
                 loadStored(fillWhenRead = false)
             }
             else -> {
@@ -248,6 +256,12 @@ class VisitorFormViewModel @AssistedInject constructor(
         viewModelScope.launch { snapshotFlow { notes.text.toString() }.drop(1).collect { edit { it.copy(notesTouched = true) } } }
     }
 
+    /** The stored [visitor] in the form; opened to check it out, with the check-out at now unless one is stored. */
+    private fun opening(visitor: Visitor): VisitorDraft {
+        val draft = VisitorDraft.edit(visitor, zone)
+        return if (checkOutNow && draft.checkOutDate == null) draft.withCheckOutAt(time.now(), zone) else draft
+    }
+
     // The visitor with its pages and vehicle photos, which the log does not send.
     private fun loadStored(fillWhenRead: Boolean) {
         val id = visitorId ?: return
@@ -257,7 +271,7 @@ class VisitorFormViewModel @AssistedInject constructor(
                 when {
                     visitor == null && fillWhenRead -> form.update { it.copy(missing = true) }
                     visitor == null -> Unit
-                    fillWhenRead -> fill(VisitorDraft.edit(visitor, zone))
+                    fillWhenRead -> fill(opening(visitor))
                     else -> edit { VisitorDraft.withStoredFiles(it, visitor) }
                 }
             } catch (cancelled: CancellationException) {

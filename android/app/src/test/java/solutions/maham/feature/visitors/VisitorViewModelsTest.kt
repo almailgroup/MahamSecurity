@@ -1,5 +1,7 @@
 package solutions.maham.feature.visitors
 
+import java.time.LocalDate
+import java.time.LocalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -7,6 +9,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -194,11 +198,13 @@ class VisitorListViewModelTest {
     }
 
     @Test
-    fun `a guard checks a visitor out in one tap, sending only the visitor and the check-out`() = runTest {
+    fun `a guard checks a visitor out in one tap, sending the check-out with the stored civil ID and its pages`() = runTest {
         val shown = record(messenger)
-        val page = VisitorFile(fileUrl = "document/civil.jpg")
-        // A stored record that today's form would refuse still checks out: nothing but the time is sent.
-        server.rows = listOf(Visitor(id = "v-1", name = "Sara", civilId = "12345", vehicleNo = "A", checkIn = Instant.parse("2026-12-02T06:00:00Z")))
+        val page = VisitorFile(fileUrl = "document/civil.jpg", fileType = "image/png", fileSize = 1234, name = "civil.png")
+        // The row of the log has no pages; the visitor read again has them.
+        server.rows = listOf(
+            Visitor(id = "v-1", name = "Sara", civilId = "123456789012", vehicleNo = "A", notes = "At gate", purpose = 2, checkIn = Instant.parse("2026-12-02T06:00:00Z")),
+        )
         server.history = {
             VisitorHistory(
                 visitor = server.rows.single().copy(civilIdImages = listOf(page), vehicles = listOf(VisitorVehicle("AB12", "document/car.jpg", "img-1"))),
@@ -210,12 +216,59 @@ class VisitorListViewModelTest {
 
         viewModel.checkOut(viewModel.state.value.list.items.single())
 
+        val body = ApiJson.encodeToJsonElement(VisitorRequest.serializer(), server.updated.single())
         assertEquals(
-            Json.parseToJsonElement("""{"visitorId":"v-1","checkOut":"2026-12-02T13:00:00.000"}"""),
-            ApiJson.encodeToJsonElement(VisitorRequest.serializer(), server.updated.single()),
+            Json.parseToJsonElement(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T13:00:00.000","civilId":"123456789012",
+                   "civilIdImages":[{"fileUrl":"document/civil.jpg","fileType":"image/png","fileSize":1234,"name":"civil.png"}]}""",
+            ),
+            body,
         )
+        assertTrue(body.jsonObject["civilIdImages"]!!.jsonArray.all { it is JsonObject && "fileUrl" in it.jsonObject })
+        assertEquals(listOf("history(v-1)", "update"), server.calls.filterNot { it.startsWith("visitors") })
         assertEquals(uiText(R.string.visitor_updated_successfully), shown.single().text)
         assertEquals(loads + 1, server.queries.size)
+        assertNull(viewModel.state.value.checkingOut)
+    }
+
+    @Test
+    fun `a passport-only visitor checks out with the passport and its pages`() = runTest {
+        val page = VisitorFile(fileUrl = "document/passport.jpg")
+        val inside = Visitor(id = "v-1", name = "Sara", email = "sara@example.com", passportNumber = "A1234567", checkIn = Instant.parse("2026-12-02T06:00:00Z"))
+        server.rows = listOf(inside)
+        server.history = { VisitorHistory(visitor = inside.copy(passportImages = listOf(page)), scans = emptyList()) }
+        val viewModel = viewModel(AccountType.GUARD)
+
+        viewModel.checkOut(inside)
+
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T13:00:00.000","passportNumber":"A1234567",
+                   "passportImages":[{"fileUrl":"document/passport.jpg","fileType":"image/jpeg","fileSize":0}]}""",
+            ),
+            ApiJson.encodeToJsonElement(VisitorRequest.serializer(), server.updated.single()),
+        )
+    }
+
+    @Test
+    fun `without a civil ID or passport the server takes, nothing is sent and the form opens to check out`() = runTest {
+        val shown = record(messenger)
+        val row = Visitor(id = "v-1", name = "Sara", civilId = "12345", checkIn = Instant.parse("2026-12-02T06:00:00Z"))
+        val stored = row.copy(civilIdImages = listOf(VisitorFile(fileUrl = "document/civil.jpg")), notes = "At gate")
+        server.rows = listOf(row)
+        server.history = { VisitorHistory(visitor = stored, scans = emptyList()) }
+        val viewModel = viewModel(AccountType.GUARD)
+        val loads = server.queries.size
+
+        viewModel.checkOut(row)
+
+        assertTrue(server.updated.isEmpty())
+        assertTrue("update" !in server.calls)
+        assertEquals(VisitorListEvent.OpenForm(visitorId = "v-1", checkOutNow = true), viewModel.events.first())
+        // The form fills in from the visitor as read again, with its pages.
+        assertEquals(stored, records.visitor("v-1"))
+        assertTrue(shown.isEmpty())
+        assertEquals(loads, server.queries.size)
         assertNull(viewModel.state.value.checkingOut)
     }
 
@@ -300,9 +353,17 @@ class VisitorDetailsViewModelTest {
     }
 
     @Test
-    fun `Check-out sends only the visitor and the check-out now, and reads it again`() = runTest {
+    fun `Check-out sends the check-out now with the stored civil ID and its pages, and reads it again`() = runTest {
         val shown = record(messenger)
-        val inside = Visitor(id = "v-1", name = "Sara", checkIn = Instant.parse("2026-12-02T06:00:00Z"), notes = "At gate")
+        val inside = Visitor(
+            id = "v-1",
+            name = "Sara",
+            checkIn = Instant.parse("2026-12-02T06:00:00Z"),
+            notes = "At gate",
+            civilId = "123456789012",
+            civilIdImages = listOf(VisitorFile(fileUrl = "document/civil.jpg")),
+            vehicles = listOf(VisitorVehicle("AB12", "document/car.jpg", "img-1")),
+        )
         var stored = inside
         server.history = { VisitorHistory(visitor = stored, scans = emptyList()) }
         val viewModel = details("v-1", AccountType.GUARD)
@@ -313,7 +374,10 @@ class VisitorDetailsViewModelTest {
         viewModel.checkOut()
 
         assertEquals(
-            Json.parseToJsonElement("""{"visitorId":"v-1","checkOut":"2026-12-02T13:00:00.000"}"""),
+            Json.parseToJsonElement(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T13:00:00.000","civilId":"123456789012",
+                   "civilIdImages":[{"fileUrl":"document/civil.jpg","fileType":"image/jpeg","fileSize":0}]}""",
+            ),
             ApiJson.encodeToJsonElement(VisitorRequest.serializer(), server.updated.single()),
         )
         assertEquals(listOf("history(v-1)", "history(v-1)", "update", "history(v-1)"), server.calls)
@@ -329,13 +393,53 @@ class VisitorDetailsViewModelTest {
         server.history = { VisitorHistory(visitor = Visitor(id = "v-1", checkOut = NOW), scans = emptyList()) }
         assertFalse(details("v-1", AccountType.GUARD).state.value.canCheckOut)
 
-        server.history = { VisitorHistory(visitor = Visitor(id = "v-2", name = "Ali"), scans = emptyList()) }
+        // A visitor the check-out can be sent for, with a passport and its page.
+        val ali = Visitor(id = "v-2", name = "Ali", passportNumber = "A1234567", passportImages = listOf(VisitorFile(fileUrl = "document/p.jpg")))
+        server.history = { VisitorHistory(visitor = ali, scans = emptyList()) }
         server.changeFailure = httpFailure(422, "Check in first")
         val viewModel = details("v-2", AccountType.GUARD)
         viewModel.checkOut()
 
+        assertTrue("update" in server.calls)
         assertEquals(MessageKind.ERROR, shown.single().kind)
         assertTrue(viewModel.state.value.canCheckOut)
+    }
+
+    @Test
+    fun `without a civil ID or passport the server takes, Check-out sends nothing and opens the form to check out`() = runTest {
+        val shown = record(messenger)
+        val stored = Visitor(id = "v-1", name = "Sara", checkIn = Instant.parse("2026-12-02T06:00:00Z"), passportNumber = "A1234567")
+        server.history = { VisitorHistory(visitor = stored, scans = emptyList()) }
+        val viewModel = details("v-1", AccountType.GUARD)
+        val versions = records.version.value
+
+        viewModel.checkOut()
+
+        assertTrue(server.updated.isEmpty())
+        assertEquals(listOf("history(v-1)", "history(v-1)"), server.calls)
+        assertEquals(VisitorDetailsEvent.OpenFormToCheckOut("v-1"), viewModel.events.first())
+        assertEquals(stored, records.visitor("v-1"))
+        assertTrue(shown.isEmpty())
+        assertEquals(versions, records.version.value)
+        assertFalse(viewModel.state.value.isCheckingOut)
+        assertTrue(viewModel.state.value.canCheckOut)
+    }
+
+    @Test
+    fun `a visitor gone from the server is not checked out`() = runTest {
+        val shown = record(messenger)
+        var stored: Visitor? = Visitor(id = "v-1", name = "Sara", civilId = "123456789012", civilIdImages = listOf(VisitorFile(fileUrl = "document/civil.jpg")))
+        server.history = { VisitorHistory(visitor = stored, scans = emptyList()) }
+        val viewModel = details("v-1", AccountType.GUARD)
+        assertTrue(viewModel.state.value.canCheckOut)
+
+        stored = null
+        viewModel.checkOut()
+
+        assertTrue(server.updated.isEmpty())
+        assertTrue("update" !in server.calls)
+        assertEquals(uiText(R.string.no_data_found), shown.single().text)
+        assertEquals(MessageKind.ERROR, shown.single().kind)
     }
 }
 
@@ -556,6 +660,62 @@ class VisitorFormViewModelTest {
         assertEquals("v-1", body["visitorId"]?.jsonPrimitive?.content)
         assertFalse(body.containsKey("vehicleNo"))
         assertEquals(VisitorFormEvent.Saved, viewModel.events.first())
+    }
+
+    @Test
+    fun `opened to check out, the check-out is now and the form says what is missing until it is complete`() = runTest {
+        // A civil ID without its pages: the one-tap check-out could not send it.
+        records.remember(
+            Visitor(
+                id = "v-1",
+                name = "Sara",
+                mobile = "+965 55512345",
+                checkIn = Instant.parse("2026-12-02T06:00:00Z"),
+                purpose = 2,
+                civilId = "123456789012",
+            ),
+        )
+        val viewModel = viewModel(VisitorFormRoute(visitorId = "v-1", checkOutNow = true))
+
+        val state = viewModel.state.value
+        assertEquals(LocalDate.of(2026, 12, 2), state.draft.checkOutDate)
+        assertEquals(LocalTime.of(13, 0), state.draft.checkOutTime)
+        assertTrue(state.showsAllErrors)
+        assertFalse(state.canSave)
+
+        viewModel.addFile(VisitorFileTarget.CivilId)
+        viewModel.closeFileSource()
+        viewModel.onFilesPicked(listOf(photo))
+        assertTrue(viewModel.state.value.canSave)
+        viewModel.save()
+
+        val request = server.updated.single()
+        assertEquals("v-1", request.visitorId)
+        assertEquals("2026-12-02T13:00:00.000", request.checkOut)
+        assertEquals(listOf("document/stored.jpg"), request.civilIdImages?.map { it.fileUrl })
+        assertEquals(VisitorFormEvent.Saved, viewModel.events.first())
+    }
+
+    @Test
+    fun `opened to check out a visitor read from the server, the check-out is now too, and a plain change leaves it empty`() = runTest {
+        server.history = {
+            VisitorHistory(
+                Visitor(id = "v-1", name = "Sara", email = "sara@example.com", checkIn = Instant.parse("2026-12-02T06:00:00Z"), purpose = 1, passportNumber = "A12"),
+                emptyList(),
+            )
+        }
+
+        val checkingOut = viewModel(VisitorFormRoute(visitorId = "v-1", checkOutNow = true)).state.value
+        assertEquals(LocalDate.of(2026, 12, 2), checkingOut.draft.checkOutDate)
+        assertEquals(LocalTime.of(13, 0), checkingOut.draft.checkOutTime)
+        // The short passport says why, at once.
+        assertEquals(VisitorTextError.PASSPORT_TOO_SHORT, checkingOut.draft.passportError)
+        assertTrue(checkingOut.showsAllErrors)
+
+        val changing = viewModel(VisitorFormRoute(visitorId = "v-1")).state.value
+        assertNull(changing.draft.checkOutDate)
+        assertNull(changing.draft.checkOutTime)
+        assertFalse(changing.showsAllErrors)
     }
 
     @Test

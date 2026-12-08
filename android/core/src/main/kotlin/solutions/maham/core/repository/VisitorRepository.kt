@@ -62,16 +62,33 @@ interface VisitorRepository {
     suspend fun scan(visitorId: String, location: String): VisitorHistory
 }
 
+/** What a one-tap [checkOut] came to. */
+sealed interface VisitorCheckOut {
+
+    /** The check-out was saved. */
+    data object Saved : VisitorCheckOut
+
+    /** The server no longer has the visitor; nothing was sent. */
+    data object Gone : VisitorCheckOut
+
+    /**
+     * Nothing was sent: [visitor], as read again, has neither a civil ID nor a passport, with its
+     * pages, that the server takes. The edit form completes it.
+     */
+    data class Incomplete(val visitor: Visitor) : VisitorCheckOut
+}
+
 /**
- * "Check-out" on a visitor still inside: the visitor is read again, to make sure the server still
- * has it, then the update sends only its id and the check-out at [now] on the company's clock
- * [zone] ([VisitorDraft.checkOutRequest]). False, with nothing sent, when the server no longer
- * has the visitor.
+ * "Check-out" on a visitor still inside: the visitor is read again from the endpoint the edit
+ * form loads it from, for its numbers and pages, then the update sends its id, the check-out at
+ * [now] on the company's clock [zone] and one identity with its pages
+ * ([VisitorDraft.checkOutRequest]).
  */
-suspend fun VisitorRepository.checkOut(visitorId: String, now: Instant, zone: ZoneId): Boolean {
-    val stored = history(visitorId).visitor ?: return false
-    update(VisitorDraft.checkOutRequest(stored.id, now, zone))
-    return true
+suspend fun VisitorRepository.checkOut(visitorId: String, now: Instant, zone: ZoneId): VisitorCheckOut {
+    val stored = history(visitorId).visitor ?: return VisitorCheckOut.Gone
+    val request = VisitorDraft.checkOutRequest(stored, now, zone) ?: return VisitorCheckOut.Incomplete(stored)
+    update(request)
+    return VisitorCheckOut.Saved
 }
 
 internal interface VisitorService {

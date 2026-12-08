@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,25 +72,36 @@ import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
-/** "Visitor Entry": one visitor with the pass and the scans; a guard can change it. */
+/**
+ * "Visitor Entry": one visitor with the pass and the scans; a guard can change it. [onEdit] opens
+ * the form, with the check-out set to now when `checkOutNow`.
+ */
 @Composable
 internal fun VisitorDetailsScreen(
     viewModel: VisitorDetailsViewModel,
     messenger: AppMessenger,
     onBack: () -> Unit,
-    onEdit: (visitorId: String) -> Unit,
+    onEdit: (visitorId: String, checkOutNow: Boolean) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val formats = rememberVisitorFormats(state.zone)
     var shownFile by remember { mutableStateOf<AttachmentItem?>(null) }
     val visitor = state.visitor
 
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is VisitorDetailsEvent.OpenFormToCheckOut -> onEdit(event.visitorId, true)
+            }
+        }
+    }
+
     MahamScreen(
         title = stringResource(R.string.visitor_entry_title),
         onBack = onBack,
         actions = {
             if (state.canEdit && visitor != null) {
-                TopBarAction(icon = painterResource(R.drawable.ic_edit), label = stringResource(R.string.edit), onClick = { onEdit(visitor.id) })
+                TopBarAction(icon = painterResource(R.drawable.ic_edit), label = stringResource(R.string.edit), onClick = { onEdit(visitor.id, false) })
             }
         },
         bottomBar = {

@@ -25,9 +25,11 @@ data class VisitorDetailsRoute(val visitorId: String)
  *
  * @property siteId for a new visitor, the site of the guard's running schedule.
  * @property visitorId the visitor being changed; null to add one.
+ * @property checkOutNow the visitor is being checked out, but the server needs its civil ID or
+ *   passport completed first: the form opens with the check-out set to now and says what is missing.
  */
 @Serializable
-data class VisitorFormRoute(val siteId: String? = null, val visitorId: String? = null)
+data class VisitorFormRoute(val siteId: String? = null, val visitorId: String? = null, val checkOutNow: Boolean = false)
 
 /** `visitor-log/visitor-qr-scan`: the guard scans a visitor's pass and says where. */
 @Serializable
@@ -60,7 +62,9 @@ class VisitorsFeature @Inject constructor(
                     viewModel = viewModels.list(route),
                     links = VisitorListLinks(
                         onOpenDetails = { navigator.open(VisitorDetailsRoute(it)) },
-                        onOpenForm = { siteId, visitorId -> navigator.open(VisitorFormRoute(siteId = siteId, visitorId = visitorId)) },
+                        onOpenForm = { siteId, visitorId, checkOutNow ->
+                            navigator.open(VisitorFormRoute(siteId = siteId, visitorId = visitorId, checkOutNow = checkOutNow))
+                        },
                         onOpenScanner = { navigator.open(VisitorScanRoute) },
                     ),
                     onBack = { navigator.back() },
@@ -73,7 +77,7 @@ class VisitorsFeature @Inject constructor(
                     viewModel = viewModels.details(route),
                     messenger = messenger,
                     onBack = { navigator.back() },
-                    onEdit = { navigator.open(VisitorFormRoute(visitorId = it)) },
+                    onEdit = { visitorId, checkOutNow -> navigator.open(VisitorFormRoute(visitorId = visitorId, checkOutNow = checkOutNow)) },
                 )
             }
             screen<VisitorFormRoute> { route ->

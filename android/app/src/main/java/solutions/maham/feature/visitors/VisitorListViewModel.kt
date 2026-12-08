@@ -34,6 +34,7 @@ import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.Pager
 import solutions.maham.core.repository.HomeRepository
 import solutions.maham.core.repository.LookupRepository
+import solutions.maham.core.repository.VisitorCheckOut
 import solutions.maham.core.repository.VisitorRepository
 import solutions.maham.core.repository.checkOut
 import solutions.maham.core.session.Access
@@ -94,8 +95,11 @@ data class VisitorListUiState(
 sealed interface VisitorListEvent {
     data class OpenDetails(val visitorId: String) : VisitorListEvent
 
-    /** The entry form: [siteId] for a new visitor, [visitorId] for a change. */
-    data class OpenForm(val siteId: String? = null, val visitorId: String? = null) : VisitorListEvent
+    /**
+     * The entry form: [siteId] for a new visitor, [visitorId] for a change, with the check-out set
+     * to now when [checkOutNow] (a check-out that needs the civil ID or passport completed first).
+     */
+    data class OpenForm(val siteId: String? = null, val visitorId: String? = null, val checkOutNow: Boolean = false) : VisitorListEvent
 
     data object OpenScanner : VisitorListEvent
 }
@@ -244,19 +248,26 @@ class VisitorListViewModel @AssistedInject constructor(
     }
 
     /**
-     * "Check-out" on a visitor still inside: saved at once, with no question. Only the check-out
-     * time is sent; the server keeps the rest of the visitor as stored.
+     * "Check-out" on a visitor still inside: saved at once, with no question. The check-out goes
+     * with the visitor's stored civil ID or passport and its pages, which the server asks for on
+     * every change; the rest stays as stored. Without a usable one nothing is sent, and the edit
+     * form opens with the check-out set to now, to complete the visitor there.
      */
     fun checkOut(visitor: Visitor) {
         if (!state.value.rights.canEdit || !visitor.isCheckedIn || local.value.checkingOut != null) return
         local.update { it.copy(checkingOut = visitor.id) }
         viewModelScope.launch {
             try {
-                if (repository.checkOut(visitor.id, time.now(), state.value.zone)) {
-                    messenger.showSuccess(uiText(R.string.visitor_updated_successfully))
-                    records.markChanged()
-                } else {
-                    messenger.show(uiText(R.string.no_data_found), MessageKind.ERROR)
+                when (val result = repository.checkOut(visitor.id, time.now(), state.value.zone)) {
+                    VisitorCheckOut.Saved -> {
+                        messenger.showSuccess(uiText(R.string.visitor_updated_successfully))
+                        records.markChanged()
+                    }
+                    VisitorCheckOut.Gone -> messenger.show(uiText(R.string.no_data_found), MessageKind.ERROR)
+                    is VisitorCheckOut.Incomplete -> {
+                        records.remember(result.visitor)
+                        eventChannel.trySend(VisitorListEvent.OpenForm(visitorId = result.visitor.id, checkOutNow = true))
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

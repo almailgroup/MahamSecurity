@@ -5,6 +5,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.time.Instant
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -262,19 +264,122 @@ class VisitorFormTest {
         assertEquals("AB-12", VisitorInput.codeCharacters("ab-1 2!"))
     }
 
-    @Test
-    fun checkOut_sendsOnlyTheVisitorAndTheCheckOutNow_onTheCompanyClockToTheMinute() {
-        val request = json(VisitorDraft.checkOutRequest("v-1", Instant.parse("2026-12-02T09:40:31.250Z"), kuwait))
+    /** A visitor inside, with everything the check-out must leave alone. */
+    private val inside = Visitor(
+        id = "v-1",
+        name = "Sara",
+        mobile = "+965 55512345",
+        email = "sara@example.com",
+        checkIn = Instant.parse("2026-12-02T06:15:00Z"),
+        purpose = 6,
+        reason = "Audit",
+        notes = "At gate",
+        vehicleNo = "A",
+        vehicles = listOf(VisitorVehicle(vehicleNo = "AB12", imagePath = "document/car.jpg", imageId = "img-1")),
+    )
 
-        assertEquals(Json.parseToJsonElement("""{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000"}"""), request)
-        assertEquals(setOf("visitorId", "checkOut"), request.keys)
+    private val passportPage = VisitorFile(fileUrl = "document/passport.png", fileType = "image/png", fileSize = 2048, name = "passport.png")
+
+    private fun checkOut(stored: Visitor, now: String = "2026-12-02T09:40:31.250Z"): JsonObject? =
+        VisitorDraft.checkOutRequest(stored, Instant.parse(now), kuwait)?.let(::json)
+
+    /** Every page is a whole file object, as the edit form sends it, never a bare record id. */
+    private fun assertFileObjects(pages: JsonElement?) {
+        val items = pages as JsonArray
+        assertTrue(items.isNotEmpty())
+        items.forEach { assertTrue(it is JsonObject && it["fileUrl"] != null) }
+    }
+
+    @Test
+    fun checkOut_sendsTheStoredCivilIdWithItsPages_andTheCheckOutNowOnTheCompanyClockToTheMinute() {
+        // The passport is fine too; the civil ID comes first, and only one identity is sent.
+        val stored = inside.copy(civilId = "123456789012", civilIdImages = listOf(page), passportNumber = "A1234567", passportImages = listOf(passportPage))
+
+        val request = checkOut(stored)!!
+
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+                   "civilIdImages":[{"fileUrl":"document/civil.jpg","fileType":"image/jpeg","fileSize":10}]}""",
+            ),
+            request,
+        )
+        assertFileObjects(request["civilIdImages"])
+    }
+
+    @Test
+    fun checkOut_sendsTheStoredPassportWithItsPages_whenThereIsNoCivilId() {
+        val request = checkOut(inside.copy(passportNumber = " A1234567 ", passportImages = listOf(passportPage, page)))!!
+
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","passportNumber":"A1234567",
+                   "passportImages":[{"fileUrl":"document/passport.png","fileType":"image/png","fileSize":2048,"name":"passport.png"},
+                                     {"fileUrl":"document/civil.jpg","fileType":"image/jpeg","fileSize":10}]}""",
+            ),
+            request,
+        )
+        assertFileObjects(request["passportImages"])
+    }
+
+    @Test
+    fun checkOut_fallsBackToThePassport_whenTheCivilIdIsNotUsable() {
+        val passport = inside.copy(passportNumber = "A1234567", passportImages = listOf(passportPage))
+        val expected = setOf("visitorId", "checkOut", "passportNumber", "passportImages")
+
+        // Too short, not only digits, or without a page.
+        assertEquals(expected, checkOut(passport.copy(civilId = "12345", civilIdImages = listOf(page)))?.keys)
+        assertEquals(expected, checkOut(passport.copy(civilId = "12345678901A", civilIdImages = listOf(page)))?.keys)
+        assertEquals(expected, checkOut(passport.copy(civilId = "123456789012"))?.keys)
+    }
+
+    @Test
+    fun checkOut_takesTheSingleDocumentOfAnOlderRecord_asTheEditFormLoadsIt() {
+        val older = inside.copy(civilId = "123456789012", legacyDocuments = listOf("document/old.jpg"))
+
+        val request = checkOut(older)!!
+
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+                   "civilIdImages":[{"fileUrl":"document/old.jpg","fileType":"image/jpeg","fileSize":0}]}""",
+            ),
+            request,
+        )
+        assertEquals(VisitorDraft.edit(older, kuwait).civilIdFiles, VisitorDraft.checkOutRequest(older, Instant.parse("2026-12-02T09:40:31Z"), kuwait)?.civilIdImages)
+    }
+
+    @Test
+    fun checkOut_isNull_withoutACivilIdOrPassportTheServerTakes() {
+        assertNull(checkOut(inside))
+        // A civil ID the server refuses, and no passport.
+        assertNull(checkOut(inside.copy(civilId = "12345", civilIdImages = listOf(page))))
+        // Numbers without pages.
+        assertNull(checkOut(inside.copy(civilId = "123456789012", passportNumber = "A1234567")))
+        // A passport too short, too long or with a sign the server refuses.
+        assertNull(checkOut(inside.copy(passportNumber = "A12345", passportImages = listOf(passportPage))))
+        assertNull(checkOut(inside.copy(passportNumber = "A1234567890", passportImages = listOf(passportPage))))
+        assertNull(checkOut(inside.copy(passportNumber = "AB-12345", passportImages = listOf(passportPage))))
+        // More pages than the server keeps.
+        assertNull(checkOut(inside.copy(civilId = "123456789012", civilIdImages = listOf(page, page, page))))
+        // Record ids of the list are not files: an older record with only those has no page.
+        assertNull(checkOut(inside.copy(civilId = "123456789012", legacyDocuments = listOf("65a1b2c3d4e5f60718293a4b"))))
     }
 
     @Test
     fun checkOut_crossesMidnightOnTheCompanyClock() {
-        val request = json(VisitorDraft.checkOutRequest("v-1", Instant.parse("2026-12-02T21:05:59Z"), kuwait))
+        val request = checkOut(inside.copy(civilId = "123456789012", civilIdImages = listOf(page)), now = "2026-12-02T21:05:59Z")!!
 
-        assertEquals(Json.parseToJsonElement("""{"visitorId":"v-1","checkOut":"2026-12-03T00:05:00.000"}"""), request)
+        assertEquals("\"2026-12-03T00:05:00.000\"", request["checkOut"].toString())
+    }
+
+    @Test
+    fun aCheckOutAtNow_isSetOnTheCompanyClockToTheMinute() {
+        val draft = VisitorDraft.edit(inside, kuwait).withCheckOutAt(Instant.parse("2026-12-02T21:05:59Z"), kuwait)
+
+        assertEquals(LocalDate.of(2026, 12, 3), draft.checkOutDate)
+        assertEquals(LocalTime.of(0, 5), draft.checkOutTime)
+        assertTrue(draft.checkOutConsistent)
     }
 
     @Test

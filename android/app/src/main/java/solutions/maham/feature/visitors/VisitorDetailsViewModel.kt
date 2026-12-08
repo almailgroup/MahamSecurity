@@ -8,10 +8,13 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -21,6 +24,7 @@ import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Visitor
 import solutions.maham.core.model.VisitorScan
 import solutions.maham.core.network.ApiConfig
+import solutions.maham.core.repository.VisitorCheckOut
 import solutions.maham.core.repository.VisitorRepository
 import solutions.maham.core.repository.checkOut
 import solutions.maham.core.session.SessionManager
@@ -54,6 +58,14 @@ data class VisitorDetailsUiState(
     val zone: ZoneId = ZoneId.systemDefault(),
 )
 
+sealed interface VisitorDetailsEvent {
+    /**
+     * The edit form of [visitorId] with the check-out set to now: the check-out needs the
+     * visitor's civil ID or passport completed first.
+     */
+    data class OpenFormToCheckOut(val visitorId: String) : VisitorDetailsEvent
+}
+
 /**
  * One visitor ("Visitor Entry"): the facts, who registered them where, the civil ID and passport
  * pages, the vehicles, the pass QR code and the scans of the pass. The row the log handed over
@@ -77,6 +89,10 @@ class VisitorDetailsViewModel @AssistedInject constructor(
     }
 
     private val local = MutableStateFlow(Local(visitor = records.visitor(visitorId)))
+
+    private val eventChannel = Channel<VisitorDetailsEvent>(Channel.BUFFERED)
+
+    val events: Flow<VisitorDetailsEvent> = eventChannel.receiveAsFlow()
 
     val state: StateFlow<VisitorDetailsUiState> = combine(local, sessionManager.state, ::describe)
         .stateIn(viewModelScope, SharingStarted.Eagerly, describe(local.value, sessionManager.state.value))
@@ -102,18 +118,27 @@ class VisitorDetailsViewModel @AssistedInject constructor(
 
     fun retry() = load()
 
-    /** "Check-out": saved at once, with no question. Only the check-out time is sent. */
+    /**
+     * "Check-out": saved at once, with no question, with the visitor's stored civil ID or passport
+     * and its pages, which the server asks for on every change. Without a usable one nothing is
+     * sent, and the edit form opens with the check-out set to now, to complete the visitor there.
+     */
     fun checkOut() {
         if (!state.value.canCheckOut || local.value.isCheckingOut) return
         local.update { it.copy(isCheckingOut = true) }
         viewModelScope.launch {
             try {
-                if (repository.checkOut(visitorId, time.now(), state.value.zone)) {
-                    messenger.showSuccess(uiText(R.string.visitor_updated_successfully))
-                    records.markChanged()
-                    load()
-                } else {
-                    messenger.show(uiText(R.string.no_data_found), MessageKind.ERROR)
+                when (val result = repository.checkOut(visitorId, time.now(), state.value.zone)) {
+                    VisitorCheckOut.Saved -> {
+                        messenger.showSuccess(uiText(R.string.visitor_updated_successfully))
+                        records.markChanged()
+                        load()
+                    }
+                    VisitorCheckOut.Gone -> messenger.show(uiText(R.string.no_data_found), MessageKind.ERROR)
+                    is VisitorCheckOut.Incomplete -> {
+                        records.remember(result.visitor)
+                        eventChannel.trySend(VisitorDetailsEvent.OpenFormToCheckOut(result.visitor.id))
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
