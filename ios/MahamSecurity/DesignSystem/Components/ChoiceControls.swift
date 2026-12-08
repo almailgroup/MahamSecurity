@@ -3,7 +3,9 @@ import SwiftUI
 
 /// One selectable choice in a capsule, at least 48 points tall: a filter tab, a status
 /// chip that can be tapped. The selected chip is filled with the brand colour and carries a
-/// tick, so the state does not rest on colour alone.
+/// tick, so the state does not rest on colour alone. Its words are 17 point semibold and
+/// follow the label rule of `MahamControlLabel`: a capital first letter, one line when
+/// they fit, never split inside a word.
 ///
 /// ```swift
 /// MahamChip(localizer(.pending), badge: "3", isSelected: tab == .pending) { tab = .pending }
@@ -14,6 +16,8 @@ struct MahamChip: View {
     private let isSelected: Bool
     private let fillsWidth: Bool
     private let action: () -> Void
+
+    @Environment(\.locale) private var locale
 
     init(
         _ title: String,
@@ -32,19 +36,11 @@ struct MahamChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: MahamSpacing.small) {
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                MahamControlLabel(title, systemImage: isSelected ? "checkmark" : nil, text: .compact)
                 if let badge {
                     CountBadge(badge)
                 }
             }
-            .font(MahamFont.button)
-            .dynamicTypeSize(DynamicTypeSize.large...)
             .foregroundStyle(isSelected ? MahamColor.onBrand : MahamColor.textPrimary)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
@@ -57,6 +53,8 @@ struct MahamChip: View {
             .contentShape(Capsule())
         }
         .buttonStyle(MahamPressedOpacityButtonStyle())
+        .accessibilityLabel(ControlLabel.sentenceCase(title, locale: locale))
+        .accessibilityValue(badge ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -90,8 +88,9 @@ struct MahamChipBar<Tab: Hashable>: View {
 
 /// A choice of one value out of a few, in place of the system's segmented control, whose
 /// segments are only 32 points tall. Each choice is a chip at least 48 points tall; they
-/// sit side by side while their words fit on one line and stack otherwise, so nothing is
-/// ever cut at the large text sizes or in a long translation.
+/// sit side by side while the words of every one fit on one line and stack full width
+/// otherwise (`MahamButtonRow`), so nothing is ever cut or split at the large text sizes
+/// or in a long translation.
 ///
 /// ```swift
 /// MahamSegmentedPicker(localizer(.status), selection: $status, options: ActiveStatusFilter.allCases) { (option: ActiveStatusFilter) in
@@ -117,13 +116,8 @@ struct MahamSegmentedPicker<Value: Hashable>: View {
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.betweenButtons) {
-                chips
-            }
-            VStack(spacing: MahamSpacing.betweenButtons) {
-                chips
-            }
+        MahamButtonRow {
+            chips
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -188,9 +182,7 @@ struct MahamCheckboxToggleStyle: ToggleStyle {
             configuration.isOn.toggle()
         } label: {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
-                    .font(MahamFont.heading)
-                    .foregroundStyle(configuration.isOn ? MahamColor.brandText : MahamColor.textSecondary)
+                CheckboxSymbol(isChecked: configuration.isOn)
                 configuration.label
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)
@@ -218,10 +210,7 @@ struct CheckboxRowLabel: View {
 
     var body: some View {
         HStack(spacing: MahamSpacing.medium) {
-            Image(systemName: isChecked ? "checkmark.square.fill" : "square")
-                .font(MahamFont.heading)
-                .foregroundStyle(isChecked ? MahamColor.brandText : MahamColor.textSecondary)
-                .accessibilityHidden(true)
+            CheckboxSymbol(isChecked: isChecked)
             Text(title)
                 .font(MahamFont.body)
                 .foregroundStyle(MahamColor.textPrimary)
@@ -230,6 +219,32 @@ struct CheckboxRowLabel: View {
         }
         .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
+    }
+}
+
+/// The box of a tick box row: the size of a row's leading symbol, growing with the text
+/// size up to one and a half times.
+struct CheckboxSymbol: View {
+    let isChecked: Bool
+
+    var body: some View {
+        MahamRowSymbol(
+            isChecked ? "checkmark.square.fill" : "square",
+            tint: isChecked ? MahamColor.brandText : MahamColor.textSecondary
+        )
+    }
+}
+
+/// The mark of one choice of a list where one is chosen: a filled circle for the chosen
+/// one, an empty circle for the others.
+struct RadioSymbol: View {
+    let isSelected: Bool
+
+    var body: some View {
+        MahamRowSymbol(
+            isSelected ? "largecircle.fill.circle" : "circle",
+            tint: isSelected ? MahamColor.brandText : MahamColor.textSecondary
+        )
     }
 }
 

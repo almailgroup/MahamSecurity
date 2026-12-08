@@ -210,10 +210,7 @@ private struct BulletinRolesSheet: View {
             model.toggle(option)
         } label: {
             MahamListRow(option.isAll ? localizer(.all) : (option.name ?? ""), showsChevron: false) {
-                Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(isSelected ? "checkmark.square.fill" : "square", tint: isSelected ? MahamColor.brand : MahamColor.textSecondary)
             }
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)

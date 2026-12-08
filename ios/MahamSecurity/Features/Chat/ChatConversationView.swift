@@ -198,7 +198,7 @@ private struct ChatComposeBanner: View {
                     .lineLimit(1)
             }
             Spacer(minLength: MahamSpacing.small)
-            MahamIconButton(localizer(.cancel), systemImage: "xmark", action: onCancel)
+            MahamIconButton(localizer(.cancel), systemImage: "xmark", size: .compact, action: onCancel)
         }
         .frame(minHeight: MahamSize.minimumTapTarget)
         .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))

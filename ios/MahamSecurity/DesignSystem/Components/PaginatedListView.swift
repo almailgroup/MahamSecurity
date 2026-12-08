@@ -104,7 +104,7 @@ struct PaginatedListView<Item: Identifiable & Sendable, Row: View>: View where I
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.textSecondary)
                     .multilineTextAlignment(.center)
-                MahamButton(localizer(.retry), systemImage: "arrow.clockwise", kind: .secondary) {
+                MahamButton(localizer(.retry), systemImage: "arrow.clockwise", kind: .secondary, size: .compact) {
                     Task { await list.loadMore() }
                 }
             }

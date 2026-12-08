@@ -158,13 +158,8 @@ private struct ChatNewActions: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.betweenButtons) {
-                buttons
-            }
-            VStack(spacing: MahamSpacing.betweenButtons) {
-                buttons
-            }
+        MahamButtonRow {
+            buttons
         }
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)

@@ -320,10 +320,7 @@ struct ChatContactRow: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityHidden(true)
         case .check(let isSelected):
-            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                .font(MahamFont.heading)
-                .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                .accessibilityHidden(true)
+            MahamRowSymbol(isSelected ? "checkmark.circle.fill" : "circle", tint: isSelected ? MahamColor.brand : MahamColor.textSecondary)
         }
     }
 }

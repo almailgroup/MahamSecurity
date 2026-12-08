@@ -101,12 +101,7 @@ private struct VisitorInfoCard: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "person.fill")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: 48, height: 48)
-                .background(MahamColor.brand.opacity(0.12), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("person.fill", size: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(details.name)
                     .font(MahamFont.heading)
@@ -197,12 +192,7 @@ private struct VisitorDutyPersonRow: View {
     @ViewBuilder
     private var avatar: some View {
         if person.isSite {
-            Image(systemName: "building.2")
-                .font(MahamFont.bodyStrong)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: 40, height: 40)
-                .background(MahamColor.brand.opacity(0.1), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("building.2", fill: MahamColor.brand.opacity(0.1), size: 40)
         } else {
             AvatarView(name: person.name, imageURL: person.imageURL, size: 40)
                 .accessibilityHidden(true)
@@ -320,12 +310,7 @@ private struct VisitorPassCard: View {
 
     private var header: some View {
         HStack(spacing: MahamSpacing.medium) {
-            Image(systemName: "qrcode")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: 40, height: 40)
-                .background(MahamColor.brand.opacity(0.1), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("qrcode", fill: MahamColor.brand.opacity(0.1), size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(localizer(.visitorPassQrTitle))
                     .font(MahamFont.bodyStrong)

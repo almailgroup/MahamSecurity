@@ -163,12 +163,7 @@ private struct InstructionCardView: View {
 
     private var summary: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "doc.text.fill")
-                .font(MahamFont.bodyStrong)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: MahamSize.avatar, height: MahamSize.avatar)
-                .background(MahamColor.brand.opacity(0.12), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("doc.text.fill")
             VStack(alignment: .leading, spacing: MahamSpacing.small) {
                 Text(card.title)
                     .font(MahamFont.bodyStrong)

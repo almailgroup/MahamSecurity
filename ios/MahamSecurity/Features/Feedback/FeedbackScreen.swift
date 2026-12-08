@@ -106,7 +106,7 @@ private struct FeedbackRatingField: View {
             Text(localizer(.rating) + " *")
                 .font(MahamFont.label)
                 .foregroundStyle(MahamColor.textSecondary)
-            // One full-width row a face, 64 points tall, so its word can be button-sized;
+            // One full-width row a face, 64 points tall, so its word can be a row title;
             // five faces side by side left each about 60 points and a 11 point word.
             VStack(spacing: MahamSpacing.betweenButtons) {
                 ForEach(model.ratings) { (rating: FeedbackRating) in
@@ -126,17 +126,13 @@ private struct FeedbackRatingField: View {
                     .font(.title2)
                     .accessibilityHidden(true)
                 Text(localizer(rating.title))
-                    .font(MahamFont.button)
-                    .dynamicTypeSize(DynamicTypeSize.large...)
+                    .font(MahamFont.bodyStrong)
                     .foregroundStyle(MahamColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(MahamFont.heading)
-                        .foregroundStyle(MahamColor.brandText)
-                        .accessibilityHidden(true)
+                    MahamRowSymbol("checkmark.circle.fill")
                 }
             }
             .padding(.horizontal, MahamSpacing.normal)

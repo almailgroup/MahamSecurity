@@ -134,16 +134,12 @@ struct LanguageMenuButton: View {
         Button {
             showsPickers = true
         } label: {
-            HStack(spacing: MahamSpacing.small) {
-                Image(systemName: "globe")
-                Text(localizer.language.nativeName)
-            }
-            .font(MahamFont.button)
-            .dynamicTypeSize(DynamicTypeSize.large...)
-            .foregroundStyle(MahamColor.textPrimary)
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(minHeight: MahamSize.minimumTapTarget)
-            .mahamGlass(interactive: true)
+            MahamControlLabel(localizer.language.nativeName, systemImage: "globe", text: .compact)
+                .foregroundStyle(MahamColor.textPrimary)
+                .padding(.horizontal, MahamSpacing.normal)
+                .padding(.vertical, MahamSpacing.xSmall)
+                .frame(minHeight: MahamSize.compactControl)
+                .mahamGlass(interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(localizer(.changeLanguage))

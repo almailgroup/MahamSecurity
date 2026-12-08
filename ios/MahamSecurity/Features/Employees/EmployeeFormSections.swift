@@ -734,8 +734,7 @@ struct EmployeeWeekOffField: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             } icon: {
-                Image(systemName: isOn ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(isOn ? MahamColor.brand : MahamColor.textSecondary)
+                MahamRowSymbol(isOn ? "checkmark.square.fill" : "square", tint: isOn ? MahamColor.brand : MahamColor.textSecondary)
             }
             .frame(maxWidth: .infinity, minHeight: MahamSize.listRow, alignment: .leading)
             .contentShape(Rectangle())

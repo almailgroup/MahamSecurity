@@ -148,12 +148,7 @@ private struct PenaltyOptionCardView: View {
 
     private var summary: some View {
         HStack(spacing: MahamSpacing.medium) {
-            Image(systemName: "banknote")
-                .font(MahamFont.bodyStrong)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: 40, height: 40)
-                .background(MahamColor.brand.opacity(0.1), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("banknote", fill: MahamColor.brand.opacity(0.1), size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title)
                     .font(MahamFont.heading)

@@ -10,6 +10,11 @@ import SwiftUI
 /// destination keeps its stack while another one is selected, and tapping the selected
 /// destination again returns it to its first screen.
 ///
+/// The bar stays as it is while a screen scrolls: it never shrinks out of the way, so a
+/// guard always finds it in the same place. Switching to another destination with the bar
+/// gives a light selection tap; tapping the selected item again, or the app changing the
+/// destination by itself (a notification opening a screen), does not.
+///
 /// The worked time is shown only on Home's attendance card: a floating copy above the bar
 /// covered the tiles and was one more thing for a guard to read.
 struct MainTabView: View {
@@ -26,13 +31,14 @@ struct MainTabView: View {
                     .tag(destination)
             }
         }
-        .mahamTabBarMinimizesOnScroll()
+        .sensoryFeedback(SensoryFeedback.selection, trigger: navigation.barSwitchCount)
     }
 
+    /// The tab view writes the binding only when the person taps a bar item.
     private var selection: Binding<MainDestination> {
         Binding(
             get: { navigation.selection },
-            set: { (destination: MainDestination) in navigation.select(destination) }
+            set: { (destination: MainDestination) in navigation.selectFromBar(destination) }
         )
     }
 }

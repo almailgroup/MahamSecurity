@@ -228,12 +228,7 @@ private struct SelfieSiteOverrideCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.medium) {
             HStack(spacing: MahamSpacing.small) {
-                Image(systemName: "building.2")
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(MahamColor.brandText)
-                    .frame(width: MahamSize.avatarSmall, height: MahamSize.avatarSmall)
-                    .background(MahamColor.brand.opacity(0.12), in: Circle())
-                    .accessibilityHidden(true)
+                MahamSymbolTile("building.2", tint: MahamColor.brandText, fill: MahamColor.brand.opacity(0.12), size: MahamSize.avatarSmall)
                 Text(row.siteName ?? localizer(.unknownSite))
                     .font(MahamFont.bodyStrong)
                     .foregroundStyle(MahamColor.textPrimary)

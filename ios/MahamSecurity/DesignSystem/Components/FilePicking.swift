@@ -61,18 +61,8 @@ private struct FilePickerModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                localizer(.uploadDocuments),
-                isPresented: isAsking,
-                titleVisibility: .visible,
-                presenting: request
-            ) { (current: FilePickRequest) in
-                ForEach(current.sources, id: \.self) { (source: FileSource) in
-                    Button(title(of: source)) {
-                        choose(source, for: current)
-                    }
-                }
-                Button(localizer(.cancel), role: .cancel) {}
+            .mahamDialog(sourceQuestion) { (current: FilePickRequest) in
+                sourceDialog(for: current)
             }
             .fullScreenCover(isPresented: $showsCamera) {
                 CameraImagePicker(onImage: tookPhoto, onCancel: { showsCamera = false })
@@ -104,13 +94,25 @@ private struct FilePickerModifier: ViewModifier {
             )
     }
 
-    private var isAsking: Binding<Bool> {
+    /// The request while it asks where the files come from.
+    private var sourceQuestion: Binding<FilePickRequest?> {
         Binding(
-            get: { request?.asksForSource ?? false },
-            set: { (isShown: Bool) in
-                if !isShown { request = nil }
+            get: { (request?.asksForSource ?? false) ? request : nil },
+            set: { (value: FilePickRequest?) in
+                if value == nil { request = nil }
             }
         )
+    }
+
+    /// "Camera", "Gallery", "Upload file" and "Cancel" as stacked, full-width buttons. The
+    /// chosen source opens once the question has closed.
+    private func sourceDialog(for current: FilePickRequest) -> MahamDialogContent {
+        let sources: [MahamDialogAction] = current.sources.map { (source: FileSource) -> MahamDialogAction in
+            MahamDialogAction(title(of: source), kind: .secondary) {
+                choose(source, for: current)
+            }
+        }
+        return MahamDialogContent(title: localizer(.uploadDocuments), actions: sources + [MahamDialogAction.cancel()])
     }
 
     private func title(of source: FileSource) -> String {

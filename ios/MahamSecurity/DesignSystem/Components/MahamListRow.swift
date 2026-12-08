@@ -1,3 +1,4 @@
+import MahamFeatures
 import SwiftUI
 
 /// One row of a menu or a list inside a card: an optional leading symbol, a title with an
@@ -30,6 +31,8 @@ struct MahamListRow<Trailing: View>: View {
     private let showsChevron: Bool
     private let trailing: Trailing
 
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
+
     init(
         _ title: String,
         subtitle: String? = nil,
@@ -51,11 +54,7 @@ struct MahamListRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: MahamSpacing.medium) {
             if let systemImage {
-                Image(systemName: systemImage)
-                    .font(MahamFont.body)
-                    .foregroundStyle(MahamColor.brand)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
+                leadingSymbol(systemImage)
             }
             titles
             Spacer(minLength: MahamSpacing.small)
@@ -79,6 +78,17 @@ struct MahamListRow<Trailing: View>: View {
         }
         .frame(minHeight: MahamSize.listRow)
         .contentShape(Rectangle())
+    }
+
+    /// A 20 point symbol in a column of its own, so the titles of a card's rows line up.
+    /// It grows with the text size up to one and a half times, as the controls do.
+    private func leadingSymbol(_ name: String) -> some View {
+        let metrics: MahamControlMetrics = MahamControlMetrics(textScale: textScale)
+        return Image(systemName: name)
+            .font(metrics.symbolFont(MahamIconSize.listRow))
+            .foregroundStyle(MahamColor.brand)
+            .frame(width: metrics.scaled(28))
+            .accessibilityHidden(true)
     }
 
     private var titles: some View {
@@ -115,6 +125,72 @@ extension MahamListRow where Trailing == EmptyView {
             showsChevron: showsChevron,
             trailing: { EmptyView() }
         )
+    }
+}
+
+/// The leading symbol of a row: a tick box, a radio mark, a status mark. It is 20 points
+/// at the default text size and grows with the text size up to one and a half times, as
+/// the controls do, so it never outgrows the row.
+///
+/// ```swift
+/// MahamRowSymbol(isSelected ? "checkmark.circle.fill" : "circle", tint: isSelected ? MahamColor.brandText : MahamColor.textSecondary)
+/// ```
+struct MahamRowSymbol: View {
+    private let systemName: String
+    private let tint: Color
+
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
+
+    init(_ systemName: String, tint: Color = MahamColor.brandText) {
+        self.systemName = systemName
+        self.tint = tint
+    }
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.listRow))
+            .foregroundStyle(tint)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A symbol in a round tile: the leading mark of a card or a row, such as the building of
+/// a site or the calendar of a task. The symbol is at most 20 points (half the tile for a
+/// smaller tile) and the tile grows with the text size up to one and a half times, so the
+/// symbol always stays inside it.
+///
+/// ```swift
+/// MahamSymbolTile("building.2.fill")
+/// MahamSymbolTile("note.text", fill: MahamColor.surfaceMuted, size: MahamSize.avatarSmall)
+/// ```
+struct MahamSymbolTile: View {
+    private let systemName: String
+    private let tint: Color
+    private let fill: Color?
+    private let size: CGFloat
+
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
+
+    /// - Parameters:
+    ///   - tint: The symbol's colour.
+    ///   - fill: The tile's colour; a soft tint of `tint` when left out.
+    ///   - size: The tile's side at the default text size.
+    init(_ systemName: String, tint: Color = MahamColor.brand, fill: Color? = nil, size: CGFloat = MahamSize.avatar) {
+        self.systemName = systemName
+        self.tint = tint
+        self.fill = fill
+        self.size = size
+    }
+
+    var body: some View {
+        let metrics: MahamControlMetrics = MahamControlMetrics(textScale: textScale)
+        let side: CGFloat = metrics.scaled(size)
+        return Image(systemName: systemName)
+            .font(metrics.symbolFont(min(MahamIconSize.listRow, size / 2)))
+            .foregroundStyle(tint)
+            .frame(width: side, height: side)
+            .background(fill ?? tint.opacity(0.12), in: Circle())
+            .accessibilityHidden(true)
     }
 }
 

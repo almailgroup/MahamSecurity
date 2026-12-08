@@ -186,12 +186,7 @@ private struct SOSRunningControl: View {
             VStack(spacing: MahamSpacing.xSmall) {
                 Image(systemName: "xmark")
                     .font(.system(size: 44, weight: .bold))
-                Text(localizer(.cancel))
-                    .font(MahamFont.button)
-                    .dynamicTypeSize(DynamicTypeSize.large...DynamicTypeSize.xxxLarge)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .multilineTextAlignment(.center)
+                MahamControlLabel(localizer(.cancel))
                     .frame(maxWidth: 150)
             }
             .foregroundStyle(MahamColor.onError)

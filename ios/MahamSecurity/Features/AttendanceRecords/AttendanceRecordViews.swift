@@ -87,7 +87,8 @@ struct PunchSymbol: View {
     }
 }
 
-/// A tinted round icon button, 56 by 56 points, whose label VoiceOver reads.
+/// A tinted round icon button, 48 by 48 points as it sits beside content in a card or a
+/// row, whose label VoiceOver reads.
 struct AttendanceIconButton: View {
     let systemImage: String
     let label: String
@@ -95,7 +96,7 @@ struct AttendanceIconButton: View {
     let action: () -> Void
 
     var body: some View {
-        MahamIconButton(label, systemImage: systemImage, tint: tint, action: action)
+        MahamIconButton(label, systemImage: systemImage, size: .compact, tint: tint, action: action)
     }
 }
 
@@ -137,6 +138,7 @@ struct AttendanceDayCardView: View {
     let onReminders: () -> Void
 
     @Environment(Localizer.self) private var localizer
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
 
     var body: some View {
         MahamCard(padding: 0) {
@@ -214,9 +216,9 @@ struct AttendanceDayCardView: View {
         let tint: Color = Color(attendanceHex: AttendanceTint.warning)
         return Button(action: onReminders) {
             Image(systemName: "photo.on.rectangle")
-                .font(MahamFont.heading)
+                .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.iconButton))
                 .foregroundStyle(tint)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+                .frame(width: MahamSize.compactControl, height: MahamSize.compactControl)
                 .background(tint.opacity(0.14), in: Circle())
                 .overlay(alignment: .topTrailing) {
                     CountBadge(String(card.selfieReminderCount))

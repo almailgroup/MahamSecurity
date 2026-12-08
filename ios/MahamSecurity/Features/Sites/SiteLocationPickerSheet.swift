@@ -229,7 +229,7 @@ private struct SiteLocationSearchPanel: View {
                 .autocorrectionDisabled()
                 .textContentType(.fullStreetAddress)
             if !text.isEmpty {
-                MahamIconButton(localizer(.clear), systemImage: "xmark.circle.fill", style: .plain) {
+                MahamIconButton(localizer(.clear), systemImage: "xmark.circle.fill", style: .plain, size: .compact) {
                     text = ""
                 }
             }

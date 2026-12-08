@@ -275,7 +275,7 @@ private struct ChatMemberRow: View {
             if role.isAdmin {
                 StatusChip(localizer(.chatGroupAdmin))
             } else if role.canRemove {
-                MahamIconButton(localizer(.remove), systemImage: "person.badge.minus", titlePlacement: .beside, role: .destructive) {
+                MahamIconButton(localizer(.remove), systemImage: "person.badge.minus", titlePlacement: .beside, size: .compact, role: .destructive) {
                     askToRemove()
                 }
             }

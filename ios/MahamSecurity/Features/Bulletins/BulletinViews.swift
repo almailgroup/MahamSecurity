@@ -69,12 +69,7 @@ struct BulletinCardView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "bell")
-                .font(MahamFont.body)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: MahamSize.avatarSmall, height: MahamSize.avatarSmall)
-                .background(MahamColor.surfaceMuted, in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("bell", fill: MahamColor.surfaceMuted, size: MahamSize.avatarSmall)
             Text(card.title)
                 .font(MahamFont.heading)
                 .foregroundStyle(MahamColor.textPrimary)

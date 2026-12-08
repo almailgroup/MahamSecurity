@@ -170,26 +170,6 @@ private struct MahamSecondaryButtonStyleModifier: ViewModifier {
     }
 }
 
-// MARK: - Bars
-
-extension View {
-    /// Lets the tab bar shrink out of the way while the user scrolls down a list, as
-    /// iOS 26 apps do. Apply it to the `TabView`. Before iOS 26 the bar stays as it is.
-    func mahamTabBarMinimizesOnScroll() -> some View {
-        modifier(MahamTabBarMinimizeModifier())
-    }
-}
-
-private struct MahamTabBarMinimizeModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
-        }
-    }
-}
-
 // MARK: - Content surfaces
 
 /// The soft brand gradient behind scrolling content. It gives the glass of the bars and

@@ -120,6 +120,43 @@ struct NavigationTests {
         #expect(navigation.path(for: .setting).isEmpty)
     }
 
+    @Test("a switch with the bottom bar is counted for the haptic; tapping the selected item again is not")
+    func barSwitches() {
+        let navigation = NavigationState()
+        navigation.start(for: .guard)
+        #expect(navigation.barSwitchCount == 0)
+
+        navigation.selectFromBar(.tasks)
+        #expect(navigation.selection == .tasks)
+        #expect(navigation.barSwitchCount == 1)
+
+        navigation.push(.notifications)
+        navigation.selectFromBar(.tasks)
+        #expect(navigation.selection == .tasks)
+        #expect(navigation.path(for: .tasks).isEmpty)
+        #expect(navigation.barSwitchCount == 1)
+
+        navigation.selectFromBar(.shifting)
+        #expect(navigation.selection == .tasks)
+        #expect(navigation.barSwitchCount == 1)
+
+        navigation.selectFromBar(.home)
+        #expect(navigation.barSwitchCount == 2)
+    }
+
+    @Test("a destination the app selects by itself is not counted for the haptic")
+    func appSwitchesAreNotCounted() {
+        let navigation = NavigationState()
+        navigation.start(for: .company)
+
+        navigation.select(.setting)
+        navigation.open(.notifications, in: .home)
+        navigation.start(for: .guard)
+
+        #expect(navigation.selection == .home)
+        #expect(navigation.barSwitchCount == 0)
+    }
+
     @Test("a stack bound to a path writes it back")
     func setPath() {
         let navigation = NavigationState()

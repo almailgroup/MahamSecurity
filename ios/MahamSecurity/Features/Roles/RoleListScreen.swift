@@ -155,12 +155,7 @@ private struct RoleCardView: View {
 
     private var summary: some View {
         HStack(alignment: .center, spacing: MahamSpacing.medium) {
-            Image(systemName: "person.badge.key")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.brandText)
-                .frame(width: 48, height: 48)
-                .background(MahamColor.brand.opacity(0.14), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("person.badge.key", tint: MahamColor.brandText, fill: MahamColor.brand.opacity(0.14), size: 48)
             VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                 Text(role.roleName ?? "")
                     .font(MahamFont.bodyStrong)

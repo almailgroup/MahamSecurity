@@ -369,9 +369,7 @@ private struct SelfieRejectFields: View {
             }
         } label: {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(isSelected ? "largecircle.fill.circle" : "circle", tint: isSelected ? MahamColor.brand : MahamColor.textSecondary)
                 Text(localizer(action.title))
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)

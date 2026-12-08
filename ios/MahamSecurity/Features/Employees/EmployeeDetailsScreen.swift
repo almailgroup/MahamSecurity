@@ -174,8 +174,10 @@ struct EmployeeHeaderCard: View {
                 spokenTitle: localizer(.copy) + " " + localizer(header.numberLabel),
                 systemImage: "doc.on.doc",
                 titlePlacement: .beside,
+                size: .compact,
                 action: onCopyNumber
             )
+            .layoutPriority(1)
         }
     }
 

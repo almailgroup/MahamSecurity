@@ -36,12 +36,14 @@ private struct HomeCountCard: View {
     let today: Int
     let systemImage: String
 
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
+
     var body: some View {
         MahamCard {
             VStack(alignment: .leading, spacing: MahamSpacing.medium) {
                 HStack(spacing: MahamSpacing.medium) {
                     Image(systemName: systemImage)
-                        .font(MahamFont.heading)
+                        .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.listRow))
                         .foregroundStyle(MahamColor.textSecondary)
                         .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
                         .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))
@@ -142,24 +144,23 @@ struct HomeShortcutGrid: View {
     }
 }
 
+/// A tile: its symbol above its words, which are never split inside a word.
 private struct HomeShortcutTile: View {
     let title: String
     let systemImage: String
     let action: () -> Void
 
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: MahamSpacing.small) {
                 Image(systemName: systemImage)
-                    .font(MahamFont.title)
+                    .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.iconButton))
                     .foregroundStyle(MahamColor.brandText)
                     .accessibilityHidden(true)
-                Text(title)
-                    .font(MahamFont.button)
-                    .dynamicTypeSize(DynamicTypeSize.large...)
+                MahamControlLabel(title, text: .compact)
                     .foregroundStyle(MahamColor.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(MahamSpacing.medium)
             .frame(maxWidth: .infinity, minHeight: 112)
@@ -171,6 +172,7 @@ private struct HomeShortcutTile: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 }
 
@@ -249,7 +251,7 @@ private struct EmployeeAvailabilityList: View {
                         EmployeeAvailabilityRow(model: model, person: visible[index])
                     }
                     if people.count > EmployeeAvailabilityOverview.visibleLimit {
-                        MahamButton(localizer(.viewMore), systemImage: "arrow.forward", kind: .secondary) {
+                        MahamButton(localizer(.viewMore), systemImage: "arrow.forward", kind: .secondary, size: .compact) {
                             model.openAvailabilityList()
                         }
                     }
@@ -288,7 +290,7 @@ private struct EmployeeAvailabilityRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             StatusChip(statusText(status), tone: status.isFree ? .success : .pending)
             if let warning = EmployeeAvailabilityOverview.gapWarning(for: person) {
-                MahamIconButton(localizer(warning), systemImage: "exclamationmark.triangle", tint: MahamColor.inProgress) {
+                MahamIconButton(localizer(warning), systemImage: "exclamationmark.triangle", size: .compact, tint: MahamColor.inProgress) {
                     model.showGapWarning(for: person)
                 }
             }

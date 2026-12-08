@@ -271,11 +271,8 @@ private struct SelfieCameraView: View {
                         Circle()
                             .strokeBorder(Color.white, lineWidth: 3)
                     }
-                Text(localizer(.captureSelfie))
-                    .font(MahamFont.button)
-                    .dynamicTypeSize(DynamicTypeSize.large...)
+                MahamControlLabel(localizer(.captureSelfie))
                     .foregroundStyle(Color.white)
-                    .multilineTextAlignment(.center)
             }
             .contentShape(Rectangle())
         }

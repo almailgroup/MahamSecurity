@@ -81,6 +81,21 @@ struct DemoScenarioTests {
         #expect(shuffled == DemoScenario(account: .company, start: .signedIn(tab: .home, screen: .notifications)))
     }
 
+    @Test("the system's text-size argument is left to UIKit and changes nothing in the demo")
+    func textSize() throws {
+        let larger = try scenario(
+            "-MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen notifications "
+                + "-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL"
+        )
+        let plain = try scenario("-MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen notifications")
+        #expect(larger == plain)
+        let first = try scenario(
+            "-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL -MahamDemo YES -MahamDemoAttendanceQuestion"
+        )
+        #expect(first == DemoScenario(opensAttendanceQuestion: true))
+        #expect(try scenario("-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL") == nil)
+    }
+
     @Test("a mistake is refused with the argument's name, and still counts as demo mode", arguments: [
         ("-MahamDemo YES -MahamDemoAccount admin", "-MahamDemoAccount \"admin\""),
         ("-MahamDemo YES -MahamDemoLanguage fr", "-MahamDemoLanguage \"fr\""),
@@ -203,7 +218,23 @@ struct DemoScreenshotScenarioTests {
         "28-guard-profile-menu-ar-light": guardScreen(.profileMenu, .arabic, .light),
         "29-guard-settings-en-dark": guardSettings(.english, .dark),
         "30-guard-settings-ar-light": guardSettings(.arabic, .light),
+        "31-guard-notifications-xxl": guardScreen(.notifications),
+        "32-guard-home-checked-in-xxl": guardHome,
+        "33-guard-profile-menu-xxl": guardScreen(.profileMenu),
+        "34-company-owner-home-xxl": DemoScenario(account: .company),
+        "35-company-employee-attendance-day-xxl": DemoScenario(
+            account: .company, start: .signedIn(tab: .home, screen: .attendanceDay)
+        ),
+        "36-guard-notifications-ar-xxl": guardScreen(.notifications, .arabic, .light),
     ]
+
+    /// The system's argument for the owner's text size, "XXL".
+    static let largerTextArguments = "-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL"
+
+    /// The lines whose name ends in "-xxl" show the app at the owner's larger text size.
+    static func isLargerText(_ name: String) -> Bool {
+        name.hasSuffix("-xxl")
+    }
 
     @Test("every line maps to the scenario its name promises")
     func everyLineMaps() throws {
@@ -214,6 +245,27 @@ struct DemoScreenshotScenarioTests {
             let parsed = try DemoScenario(launchArguments: launch(line.arguments))
             #expect(parsed == expected, "\(line.name)")
         }
+    }
+
+    @Test("the larger text lines pass the text size to UIKit, and only they do")
+    func largerText() throws {
+        let lines = try Self.lines()
+        let larger = lines.filter { Self.isLargerText($0.name) }
+        #expect(larger.count == 6)
+        for line in lines {
+            let words = line.arguments.split(separator: " ").map(String.init)
+            let index = words.firstIndex(of: "-UIPreferredContentSizeCategoryName")
+            if Self.isLargerText(line.name) {
+                let found = try #require(index, "\(line.name) has no text size.")
+                #expect(words.indices.contains(found + 1) && words[found + 1] == "UICTContentSizeCategoryXXL", "\(line.name)")
+                #expect(line.arguments.hasSuffix(Self.largerTextArguments), "\(line.name)")
+            } else {
+                #expect(index == nil, "\(line.name)")
+            }
+        }
+        let arabic = try larger.map { try #require(try DemoScenario(launchArguments: launch($0.arguments))) }
+            .filter { $0.language == .arabic }
+        #expect(arabic.map(\.start) == [.signedIn(tab: .home, screen: .notifications)])
     }
 
     @Test("the names are unique, numbered in order and safe as file names")

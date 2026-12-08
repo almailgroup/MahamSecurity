@@ -94,10 +94,7 @@ struct RadioChoiceRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .font(MahamFont.heading)
-                    .foregroundStyle(isSelected ? MahamColor.brandText : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(isSelected ? "largecircle.fill.circle" : "circle", tint: isSelected ? MahamColor.brandText : MahamColor.textSecondary)
                 Text(title)
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)

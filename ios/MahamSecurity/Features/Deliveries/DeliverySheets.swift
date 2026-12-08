@@ -89,27 +89,21 @@ private struct DeliveryProofForm: View {
     }
 
     private var sourceButtons: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.small) {
-                photoButton
-                fileButton
-            }
-            VStack(spacing: MahamSpacing.small) {
-                photoButton
-                fileButton
-            }
+        MahamButtonRow {
+            photoButton
+            fileButton
         }
     }
 
     private var photoButton: some View {
-        MahamButton(localizer(.deliveryTakePhoto), systemImage: "camera", kind: .secondary) {
+        MahamButton(localizer(.deliveryTakePhoto), systemImage: "camera", kind: .secondary, size: .compact) {
             guard model.mayAddFiles() else { return }
             pickRequest = FilePickRequest(sources: [.camera], allowsPDF: false, selectionLimit: 1)
         }
     }
 
     private var fileButton: some View {
-        MahamButton(localizer(.deliveryUploadFile), systemImage: "paperclip", kind: .secondary) {
+        MahamButton(localizer(.deliveryUploadFile), systemImage: "paperclip", kind: .secondary, size: .compact) {
             guard model.mayAddFiles() else { return }
             pickRequest = FilePickRequest(
                 sources: [.files],

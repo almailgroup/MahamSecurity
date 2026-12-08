@@ -283,12 +283,7 @@ private struct AssetCardSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.small) {
             HStack(alignment: .top, spacing: MahamSpacing.medium) {
-                Image(systemName: "shippingbox")
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(MahamColor.brand)
-                    .frame(width: 40, height: 40)
-                    .background(MahamColor.brand.opacity(0.1), in: Circle())
-                    .accessibilityHidden(true)
+                MahamSymbolTile("shippingbox", fill: MahamColor.brand.opacity(0.1), size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(card.name)
                         .font(MahamFont.bodyStrong)

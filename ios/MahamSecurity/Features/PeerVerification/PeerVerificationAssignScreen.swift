@@ -209,10 +209,7 @@ private struct PeerColleagueChoices: View {
             model.toggle(colleague)
         } label: {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(MahamFont.heading)
-                    .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(isSelected ? "checkmark.circle.fill" : "circle", tint: isSelected ? MahamColor.brand : MahamColor.textSecondary)
                 Text(colleague.name ?? "\u{2014}")
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)

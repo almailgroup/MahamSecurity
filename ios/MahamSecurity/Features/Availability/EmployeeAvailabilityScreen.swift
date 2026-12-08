@@ -157,12 +157,7 @@ private struct AvailabilityCardView: View {
         MahamCard {
             VStack(alignment: .leading, spacing: MahamSpacing.small) {
                 HStack(alignment: .top, spacing: MahamSpacing.medium) {
-                    Image(systemName: "person.fill")
-                        .font(MahamFont.bodyStrong)
-                        .foregroundStyle(MahamColor.brand)
-                        .frame(width: MahamSize.avatar, height: MahamSize.avatar)
-                        .background(MahamColor.brand.opacity(0.12), in: Circle())
-                        .accessibilityHidden(true)
+                    MahamSymbolTile("person.fill")
                     VStack(alignment: .leading, spacing: MahamSpacing.small) {
                         Text(card.name)
                             .font(MahamFont.bodyStrong)

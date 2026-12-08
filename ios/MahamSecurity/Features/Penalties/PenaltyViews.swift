@@ -342,7 +342,7 @@ struct PenaltyPickerField: View {
                     }
                     .buttonStyle(.plain)
                     if value != nil, let onClear {
-                        MahamIconButton(localizer(.clear), systemImage: "xmark.circle.fill", style: .plain, action: onClear)
+                        MahamIconButton(localizer(.clear), systemImage: "xmark.circle.fill", style: .plain, size: .compact, action: onClear)
                     }
                 }
                 if let error {

@@ -95,12 +95,7 @@ private struct ManagePayslipsContent: View {
                 } label: {
                     MahamCard {
                         HStack(spacing: MahamSpacing.medium) {
-                            Image(systemName: icon(of: tile))
-                                .font(MahamFont.bodyStrong)
-                                .foregroundStyle(MahamColor.brandText)
-                                .frame(width: MahamSize.avatar, height: MahamSize.avatar)
-                                .background(MahamColor.brand.opacity(0.12), in: Circle())
-                                .accessibilityHidden(true)
+                            MahamSymbolTile(icon(of: tile), tint: MahamColor.brandText, fill: MahamColor.brand.opacity(0.12))
                             Text(singleLine(localizer(tile.title)))
                                 .font(MahamFont.bodyStrong)
                                 .foregroundStyle(MahamColor.textPrimary)

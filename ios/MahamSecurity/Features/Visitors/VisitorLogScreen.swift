@@ -224,12 +224,7 @@ private struct VisitorCardSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.small) {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: "person")
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(MahamColor.brand)
-                    .frame(width: 36, height: 36)
-                    .background(MahamColor.brand.opacity(0.1), in: Circle())
-                    .accessibilityHidden(true)
+                MahamSymbolTile("person", fill: MahamColor.brand.opacity(0.1), size: 36)
                 Text(card.name)
                     .font(MahamFont.bodyStrong)
                     .foregroundStyle(MahamColor.textPrimary)

@@ -242,10 +242,7 @@ struct BroadcastPickerSheet: View {
     private func row(title: String, isChecked: Bool, isHeading: Bool, toggle: @escaping () -> Void) -> some View {
         Button(action: toggle) {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: isChecked ? "checkmark.square.fill" : "square")
-                    .font(MahamFont.heading)
-                    .foregroundStyle(isChecked ? MahamColor.brand : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(isChecked ? "checkmark.square.fill" : "square", tint: isChecked ? MahamColor.brand : MahamColor.textSecondary)
                 Text(title)
                     .font(isHeading ? MahamFont.bodyStrong : MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)

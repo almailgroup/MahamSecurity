@@ -83,6 +83,7 @@ private struct HomeHeaderActions: View {
     let model: HomeModel
 
     @Environment(Localizer.self) private var localizer
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
 
     var body: some View {
         HStack(spacing: MahamSpacing.betweenButtons) {
@@ -90,7 +91,7 @@ private struct HomeHeaderActions: View {
                 model.openNotifications()
             } label: {
                 Image(systemName: "bell")
-                    .font(MahamFont.heading)
+                    .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.toolbar))
                     .foregroundStyle(MahamColor.brandText)
                     .overlay(alignment: .topTrailing) {
                         if let badge = model.unreadBadge {
@@ -99,7 +100,7 @@ private struct HomeHeaderActions: View {
                                 .offset(x: 12, y: -10)
                         }
                     }
-                    .frame(minWidth: MahamSize.minimumTapTarget, minHeight: 44)
+                    .frame(minWidth: MahamSize.iconButton, minHeight: 44)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(localizer(.notificationScreenTitle))

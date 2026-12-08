@@ -133,13 +133,8 @@ struct LeaveTabBar<Tab: Hashable>: View {
     @Binding var selection: Tab
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.betweenButtons) {
-                chips
-            }
-            VStack(spacing: MahamSpacing.betweenButtons) {
-                chips
-            }
+        MahamButtonRow {
+            chips
         }
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)

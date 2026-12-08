@@ -60,8 +60,9 @@ private struct MessageBannerView: View {
     var body: some View {
         Button(action: onDismiss) {
             HStack(alignment: .top, spacing: MahamSpacing.medium) {
+                // A status symbol inside text takes the text's size.
                 Image(systemName: symbolName)
-                    .font(MahamFont.bodyStrong)
+                    .font(MahamFont.label.weight(.semibold))
                     .foregroundStyle(tone.color)
                     .accessibilityHidden(true)
                 Text(text)

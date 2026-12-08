@@ -145,8 +145,9 @@ private struct TwoFactorStepButtons: View {
 
     @Environment(Localizer.self) private var localizer
 
+    /// Side by side while both labels fit on one line, stacked otherwise.
     var body: some View {
-        HStack(spacing: MahamSpacing.normal) {
+        MahamButtonRow {
             if model.canGoBack {
                 MahamButton(localizer(.previous), kind: .secondary) {
                     model.previous()
@@ -295,9 +296,10 @@ private struct SecretKeyTile: View {
                     // The key is Latin letters and digits in every language.
                     .environment(\.layoutDirection, .leftToRight)
             }
-            MahamIconButton(localizer(.copy), systemImage: "doc.on.doc", titlePlacement: .beside) {
+            MahamIconButton(localizer(.copy), systemImage: "doc.on.doc", titlePlacement: .beside, size: .compact) {
                 model.copySecret()
             }
+            .layoutPriority(1)
             .disabled(!model.hasSecret)
         }
         .padding(.leading, MahamSpacing.normal)

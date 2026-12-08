@@ -233,13 +233,8 @@ private struct PeriodShiftSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
             LabeledField(planningRequired(localizer(.shifting))) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: MahamSpacing.medium) {
-                        modeTiles
-                    }
-                    VStack(spacing: MahamSpacing.medium) {
-                        modeTiles
-                    }
+                MahamButtonRow {
+                    modeTiles
                 }
             }
             switch model.shiftMode {
@@ -263,10 +258,7 @@ private struct PeriodShiftSection: View {
             model.selectShiftMode(mode)
         } label: {
             HStack(spacing: MahamSpacing.small) {
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(isSelected ? "largecircle.fill.circle" : "circle", tint: isSelected ? MahamColor.brand : MahamColor.textSecondary)
                 Text(localizer(mode.title))
                     .font(MahamFont.label)
                     .foregroundStyle(MahamColor.textPrimary)

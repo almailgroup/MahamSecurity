@@ -145,10 +145,7 @@ private struct PermissionGroupCard: View {
                 model.toggleModule(group)
             } label: {
                 HStack(spacing: MahamSpacing.medium) {
-                    Image(systemName: isChecked ? "checkmark.square.fill" : "square")
-                        .font(MahamFont.heading)
-                        .foregroundStyle(isChecked ? MahamColor.brandText : MahamColor.textSecondary)
-                        .accessibilityHidden(true)
+                    MahamRowSymbol(isChecked ? "checkmark.square.fill" : "square", tint: isChecked ? MahamColor.brandText : MahamColor.textSecondary)
                     Text(group.name)
                         .font(MahamFont.heading)
                         .foregroundStyle(MahamColor.textPrimary)

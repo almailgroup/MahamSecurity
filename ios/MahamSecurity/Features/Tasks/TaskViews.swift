@@ -67,12 +67,7 @@ struct TaskHeading: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "calendar")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: 44, height: 44)
-                .background(MahamColor.brand.opacity(0.1), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("calendar", fill: MahamColor.brand.opacity(0.1), size: 44)
             VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                 if let title {
                     Text(title)
@@ -521,11 +516,11 @@ struct TaskExportMenu: View {
     }
 }
 
-/// The actions under a card: their words in tinted capsules, at least 56 points tall and
+/// The actions under a card: their words in tinted capsules, compact (48 points tall) and
 /// 12 points apart. The safe ones come first; the destructive ones (the error tint: delete,
 /// reject, cancel, revoke) sit apart below a hairline. In each group up to three sit side by
-/// side while their words fit on one line; more, or longer words, stack. A key action
-/// (approve, reject) is 64 points tall and takes the full width.
+/// side while their words fit on one line (`MahamButtonRow`); more, or longer words, stack.
+/// A key action (approve, reject) is 64 points tall and takes the full width.
 struct TaskActionBar: View {
     let actions: [TaskActionItem]
 
@@ -550,11 +545,8 @@ struct TaskActionBar: View {
         if items.count > 3 || items.contains(where: { (item: TaskActionItem) in item.isKey }) {
             column(items)
         } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MahamSpacing.betweenButtons) {
-                    buttons(items)
-                }
-                column(items)
+            MahamButtonRow {
+                buttons(items)
             }
         }
     }
@@ -579,15 +571,11 @@ private struct TaskActionButton: View {
 
     var body: some View {
         Button(action: action.perform) {
-            Text(action.title)
-                .font(MahamFont.button)
-                .dynamicTypeSize(DynamicTypeSize.large...)
+            MahamControlLabel(action.title, text: action.isKey ? .regular : .compact)
                 .foregroundStyle(textColor)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MahamSpacing.normal)
-                .padding(.vertical, MahamSpacing.small)
-                .frame(maxWidth: .infinity, minHeight: action.isKey ? MahamSize.keyAction : MahamSize.control)
+                .padding(.vertical, MahamSpacing.xSmall)
+                .frame(maxWidth: .infinity, minHeight: action.isKey ? MahamSize.keyAction : MahamSize.compactControl)
                 .background(action.tint.color.opacity(0.14), in: Capsule())
                 .overlay {
                     Capsule()
@@ -596,6 +584,7 @@ private struct TaskActionButton: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(MahamPressedOpacityButtonStyle())
+        .accessibilityLabel(action.title)
     }
 
     private var textColor: Color {

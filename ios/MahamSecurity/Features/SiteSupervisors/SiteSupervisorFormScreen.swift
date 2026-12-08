@@ -432,9 +432,7 @@ private struct SiteSupervisorSitesScreen: View {
             model.toggleSite(id: site.id)
         } label: {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: isPicked ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(isPicked ? tint : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(isPicked ? "checkmark.square.fill" : "square", tint: isPicked ? tint : MahamColor.textSecondary)
                 Text(site.name ?? "")
                     .font(MahamFont.body)
                     .foregroundStyle(isInactive ? MahamColor.textSecondary : MahamColor.textPrimary)

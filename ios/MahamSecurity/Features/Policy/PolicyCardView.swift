@@ -64,12 +64,7 @@ struct PolicyCardView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "doc.text")
-                .font(MahamFont.body)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: MahamSize.avatarSmall, height: MahamSize.avatarSmall)
-                .background(MahamColor.surfaceMuted, in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("doc.text", fill: MahamColor.surfaceMuted, size: MahamSize.avatarSmall)
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title)
                     .font(MahamFont.heading)

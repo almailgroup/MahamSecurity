@@ -488,10 +488,7 @@ private struct AssetPicksScreen: View {
     private func row(_ pick: AssetPick) -> some View {
         let isSelected: Bool = model.isSelected(assetID: pick.id)
         return HStack(spacing: MahamSpacing.medium) {
-            Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                .font(MahamFont.bodyStrong)
-                .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                .accessibilityHidden(true)
+            MahamRowSymbol(isSelected ? "checkmark.square.fill" : "square", tint: isSelected ? MahamColor.brand : MahamColor.textSecondary)
             Text(pick.label)
                 .font(MahamFont.body)
                 .foregroundStyle(MahamColor.textPrimary)

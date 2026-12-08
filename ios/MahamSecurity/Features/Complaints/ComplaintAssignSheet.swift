@@ -302,10 +302,7 @@ struct MemberChecklist: View {
     private func row(_ member: RoleMember) -> some View {
         let isSelected: Bool = selectedIDs.contains(member.id)
         return HStack(spacing: MahamSpacing.medium) {
-            Image(systemName: isSelected ? "checkmark.square.fill" : "square")
-                .font(MahamFont.body)
-                .foregroundStyle(isSelected ? MahamColor.brand : MahamColor.textSecondary)
-                .accessibilityHidden(true)
+            MahamRowSymbol(isSelected ? "checkmark.square.fill" : "square", tint: isSelected ? MahamColor.brand : MahamColor.textSecondary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(member.name ?? "")
                     .font(MahamFont.body)

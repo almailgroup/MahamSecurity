@@ -1,44 +1,59 @@
 import MahamFeatures
 import SwiftUI
 
-/// The app's button, in three weights and two sizes.
+/// The app's button, in three weights and three sizes.
 ///
 /// ```swift
 /// MahamButton(localizer(.login), isLoading: model.isSubmitting) { model.submit() }
 /// MahamButton(localizer(.cancel), kind: .secondary) { dismiss() }
+/// MahamButton(localizer(.edit), systemImage: "pencil", kind: .secondary, size: .compact) { model.edit() }
 /// MahamButton(localizer(.retry), kind: .text) { model.reload() }
 /// MahamButton(localizer(.checkIn), systemImage: "clock", size: .key) { start() }
 /// ```
 ///
-/// Every button is at least 56 points tall, a key guard action 64 (`Size.key`). Primary and
-/// secondary buttons fill the width they are given; their label is 20 point semibold, wraps
-/// to more lines instead of being cut, and keeps its symbol next to the words. A screen has
-/// one primary button. While `isLoading` is true the title gives way to a spinner, the
-/// button keeps its size, and taps are ignored. Disable it with the standard
-/// `.disabled(_:)`: the label turns grey but stays readable.
+/// The main action of a screen is 56 points tall (`Size.regular`), a key guard action 64
+/// (`Size.key`), and a secondary action inside a card, a row or next to content 48
+/// (`Size.compact`, the size a `.text` button has unless told otherwise). Primary and
+/// secondary buttons fill the width they are given. The label (`MahamControlLabel`) is 18
+/// point semibold, 17 on a compact button, starts with a capital letter, stays on one line
+/// when it fits and otherwise wraps between words, never inside one; its symbol is a
+/// little smaller than its words. A screen has one primary button. While `isLoading` is
+/// true the title gives way to a spinner, the button keeps its size, and taps are ignored.
+/// Disable it with the standard `.disabled(_:)`: the label turns grey but stays readable.
+///
+/// Two or more buttons in a row go in a `MahamButtonRow`, which stacks them when their
+/// words do not fit side by side.
 struct MahamButton: View {
     enum Kind {
         /// The one main action of a screen.
         case primary
         /// Any other action that deserves a button shape.
         case secondary
-        /// A rare low-key action inside content, such as "Resend code": a soft tinted
-        /// capsule that hugs its words.
+        /// A low-key action inside content, such as "Resend code" or "See all": a soft
+        /// tinted capsule that hugs its words.
         case text
     }
 
     enum Size {
-        /// 56 points: every button.
+        /// 48 points: a secondary action inside a card, a row or next to content (Read
+        /// more, Delete, Edit, View, Call, Copy, Retry, Clear, Assign).
+        case compact
+        /// 56 points: the main action of a screen.
         case regular
-        /// 64 points: the key guard actions (check in and out, SOS, start, finish and log a
-        /// task, apply for leave, add and submit a report, approve and reject, send).
+        /// 64 points: the key guard actions (check in and out, SOS, start and finish a
+        /// task, submit a form, approve and reject).
         case key
 
         var height: CGFloat {
             switch self {
+            case .compact: return MahamSize.compactControl
             case .regular: return MahamSize.control
             case .key: return MahamSize.keyAction
             }
+        }
+
+        var labelText: MahamControlText {
+            self == .compact ? .compact : .regular
         }
     }
 
@@ -51,13 +66,16 @@ struct MahamButton: View {
     private let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.locale) private var locale
     @Environment(Localizer.self) private var localizer
 
+    /// - Parameter size: Leave it out for a regular button, or a compact one of the
+    ///   `.text` kind.
     init(
         _ title: String,
         systemImage: String? = nil,
         kind: Kind = .primary,
-        size: Size = .regular,
+        size: Size? = nil,
         role: ButtonRole? = nil,
         isLoading: Bool = false,
         action: @escaping () -> Void
@@ -65,7 +83,7 @@ struct MahamButton: View {
         self.title = title
         self.systemImage = systemImage
         self.kind = kind
-        self.size = size
+        self.size = size ?? (kind == .text ? .compact : .regular)
         self.role = role
         self.isLoading = isLoading
         self.action = action
@@ -74,7 +92,7 @@ struct MahamButton: View {
     var body: some View {
         styledButton
             .allowsHitTesting(!isLoading)
-            .accessibilityLabel(title)
+            .accessibilityLabel(ControlLabel.sentenceCase(title, locale: locale))
             .accessibilityValue(isLoading ? localizer(.loading) : "")
     }
 
@@ -82,9 +100,17 @@ struct MahamButton: View {
     private var styledButton: some View {
         switch kind {
         case .primary:
-            button.mahamPrimaryButtonStyle(tint: isDestructive ? MahamColor.error : MahamColor.brand)
+            if size == .compact {
+                button.buttonStyle(MahamFilledButtonStyle(fill: isEnabled ? primaryTint : MahamColor.surfaceMuted))
+            } else {
+                button.mahamPrimaryButtonStyle(tint: primaryTint)
+            }
         case .secondary:
-            button.mahamSecondaryButtonStyle()
+            if size == .compact {
+                button.buttonStyle(MahamTintedButtonStyle(tint: isEnabled ? textTint : MahamColor.textSecondary))
+            } else {
+                button.mahamSecondaryButtonStyle()
+            }
         case .text:
             button.buttonStyle(MahamTintedButtonStyle(tint: isEnabled ? textTint : MahamColor.textSecondary))
         }
@@ -100,10 +126,18 @@ struct MahamButton: View {
     private var sizedLabel: some View {
         if kind == .text {
             // The tinted style draws nothing around the label, so the label itself is the
-            // whole shape: padded sideways and as tall as the button must be.
+            // whole shape: padded and as tall as the button must be.
             label
                 .padding(.horizontal, MahamSpacing.normal)
+                .padding(.vertical, MahamSpacing.xSmall)
                 .frame(minHeight: size.height)
+        } else if size == .compact {
+            // Compact buttons draw their own capsule, which is exactly 48 points tall on
+            // every iOS version, and fill the width they are given.
+            label
+                .padding(.horizontal, MahamSpacing.normal)
+                .padding(.vertical, MahamSpacing.xSmall)
+                .frame(maxWidth: .infinity, minHeight: size.height)
         } else {
             // The primary and secondary buttons fill the width they are given, which keeps a
             // column of actions aligned.
@@ -114,30 +148,23 @@ struct MahamButton: View {
     }
 
     private var label: some View {
-        HStack(spacing: MahamSpacing.small) {
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .accessibilityHidden(true)
+        MahamControlLabel(title, systemImage: systemImage, text: size.labelText)
+            .foregroundStyle(foreground)
+            .opacity(isLoading ? 0 : 1)
+            .overlay {
+                if isLoading {
+                    ProgressView()
+                        .tint(foreground)
+                }
             }
-            Text(title)
-                .multilineTextAlignment(.center)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(MahamFont.button)
-        .dynamicTypeSize(DynamicTypeSize.large...)
-        .foregroundStyle(foreground)
-        .opacity(isLoading ? 0 : 1)
-        .overlay {
-            if isLoading {
-                ProgressView()
-                    .tint(foreground)
-            }
-        }
     }
 
     private var isDestructive: Bool {
         role == .destructive
+    }
+
+    private var primaryTint: Color {
+        isDestructive ? MahamColor.error : MahamColor.brand
     }
 
     private var textTint: Color {
@@ -154,6 +181,22 @@ struct MahamButton: View {
         case .secondary, .text:
             return textTint
         }
+    }
+}
+
+/// A filled capsule, for a compact primary button: the brand (or error) colour, dimmed
+/// while pressed. Give it `MahamColor.surfaceMuted` while the button is disabled.
+struct MahamFilledButtonStyle: ButtonStyle {
+    let fill: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(fill.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(MahamColor.outlineStrong.opacity(0.25), lineWidth: 1)
+            }
+            .contentShape(Capsule())
     }
 }
 
@@ -212,9 +255,10 @@ struct MahamActionItem: Identifiable {
     let perform: () -> Void
 }
 
-/// The actions of a card as buttons with words: the safe ones first, the destructive ones
-/// apart below them, after a hairline, in the error colour. Buttons sit side by side, 12
-/// points apart, while their words fit on one line, and stack otherwise.
+/// The actions of a card as compact buttons with words: the safe ones first, the
+/// destructive ones apart below them, after a hairline, in the error colour. The buttons
+/// of each group sit side by side, 12 points apart, while their words fit on one line,
+/// and stack full width otherwise (`MahamButtonRow`).
 ///
 /// ```swift
 /// MahamCardActions(items: [
@@ -242,25 +286,17 @@ struct MahamCardActions: View {
     }
 
     private func row(_ items: [MahamActionItem]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.medium) {
-                buttons(items)
+        MahamButtonRow {
+            ForEach(items) { (item: MahamActionItem) in
+                MahamButton(
+                    item.title,
+                    systemImage: item.systemImage,
+                    kind: .secondary,
+                    size: .compact,
+                    role: item.isDestructive ? .destructive : nil,
+                    action: item.perform
+                )
             }
-            VStack(spacing: MahamSpacing.medium) {
-                buttons(items)
-            }
-        }
-    }
-
-    private func buttons(_ items: [MahamActionItem]) -> some View {
-        ForEach(items) { (item: MahamActionItem) in
-            MahamButton(
-                item.title,
-                systemImage: item.systemImage,
-                kind: .secondary,
-                role: item.isDestructive ? .destructive : nil,
-                action: item.perform
-            )
         }
     }
 }

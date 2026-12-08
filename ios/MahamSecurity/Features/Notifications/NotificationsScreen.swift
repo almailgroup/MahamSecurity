@@ -282,16 +282,8 @@ private struct NotificationRow: View {
                 summary
             }
             .buttonStyle(.plain)
-            // "Read more" beside the message, and "Delete" apart at the far end in the error
-            // colour; swiping the row also offers delete. Both ask before deleting.
-            HStack(spacing: MahamSpacing.betweenButtons) {
-                if NotificationsModel.isLong(message) {
-                    MahamButton(toggleTitle, systemImage: isExpanded ? "chevron.up" : "chevron.down", kind: .text, action: toggle)
-                }
-                Spacer(minLength: MahamSpacing.betweenButtons)
-                MahamIconButton(localizer(.delete), systemImage: "trash", titlePlacement: .beside, role: .destructive, action: onDelete)
-            }
-            .padding(.leading, MahamSize.avatar + MahamSpacing.medium)
+            actions
+                .padding(.leading, MahamSize.avatar + MahamSpacing.medium)
         }
         .padding(MahamSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -344,6 +336,35 @@ private struct NotificationRow: View {
         } else {
             AvatarView(name: name, imageURL: imageURL)
         }
+    }
+
+    /// "Read more" at the leading edge and "Delete" apart at the trailing edge in the error
+    /// colour, as compact buttons: side by side while both words fit on one line, stacked
+    /// full width otherwise. Swiping the row also offers delete; both ask before deleting.
+    @ViewBuilder
+    private var actions: some View {
+        if NotificationsModel.isLong(message) {
+            MahamButtonRow(arrangement: .apart) {
+                MahamButton(
+                    toggleTitle,
+                    systemImage: isExpanded ? "chevron.up" : "chevron.down",
+                    kind: .secondary,
+                    size: .compact,
+                    action: toggle
+                )
+                deleteButton
+            }
+        } else {
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                deleteButton
+                    .fixedSize()
+            }
+        }
+    }
+
+    private var deleteButton: some View {
+        MahamButton(localizer(.delete), systemImage: "trash", kind: .secondary, size: .compact, role: .destructive, action: onDelete)
     }
 
     private var toggleTitle: String {

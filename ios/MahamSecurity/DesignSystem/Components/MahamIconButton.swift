@@ -2,17 +2,20 @@ import MahamFeatures
 import SwiftUI
 
 /// A button drawn around a symbol, for an action that sits beside content: close, attach,
-/// remove, show the password, open a detail. Its hit area is at least 56 by 56 points and it
-/// always has a visible shape.
+/// remove, show the password, open a detail. It always has a visible shape and a hit area
+/// of 56 by 56 points (`Size.regular`, a stand-alone button in a header or a toolbar) or
+/// 48 by 48 (`Size.compact`, beside content in a card or a row). Its symbol is 20 points
+/// at the default text size; beside or below a word it is a little smaller than the word.
 ///
 /// The title is required: it is what VoiceOver reads, and with `titlePlacement` it is also
 /// shown under or beside the symbol. A guard should never have to guess what a symbol
-/// means, so actions a guard needs show their word.
+/// means, so actions a guard needs show their word; only universal symbols (close, back,
+/// clear a field, show the password) stand alone.
 ///
 /// ```swift
 /// MahamIconButton(localizer(.close), systemImage: "xmark") { dismiss() }
 /// MahamIconButton(localizer(.attachments), systemImage: "paperclip", titlePlacement: .below) { pick() }
-/// MahamIconButton(localizer(.delete), systemImage: "trash", titlePlacement: .beside, role: .destructive) { remove() }
+/// MahamIconButton(localizer(.delete), systemImage: "trash", titlePlacement: .beside, size: .compact, role: .destructive) { remove() }
 /// ```
 struct MahamIconButton: View {
     enum TitlePlacement {
@@ -30,8 +33,22 @@ struct MahamIconButton: View {
         /// A dark veil with white content, over a photo, a video or the camera.
         case onMedia
         /// No fill, for a symbol inside another control such as a text field. The hit area
-        /// is still 56 by 56.
+        /// is still the button's size.
         case plain
+    }
+
+    enum Size {
+        /// 48 by 48 points: beside content, in a card or a row.
+        case compact
+        /// 56 by 56 points: a stand-alone button in a header or a toolbar.
+        case regular
+
+        var side: CGFloat {
+            switch self {
+            case .compact: return MahamSize.minimumTapTarget
+            case .regular: return MahamSize.iconButton
+            }
+        }
     }
 
     private let title: String
@@ -39,13 +56,16 @@ struct MahamIconButton: View {
     private let systemImage: String
     private let titlePlacement: TitlePlacement
     private let style: Style
+    private let size: Size
     private let customTint: Color?
     private let role: ButtonRole?
     private let isLoading: Bool
     private let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.locale) private var locale
     @Environment(Localizer.self) private var localizer
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
 
     /// - Parameter spokenTitle: What VoiceOver reads in place of the title, when the shown
     ///   word needs the context around it, such as "Delete vehicle 2" for "Delete".
@@ -57,6 +77,7 @@ struct MahamIconButton: View {
         systemImage: String,
         titlePlacement: TitlePlacement = .hidden,
         style: Style = .tinted,
+        size: Size = .regular,
         tint: Color? = nil,
         role: ButtonRole? = nil,
         isLoading: Bool = false,
@@ -67,6 +88,7 @@ struct MahamIconButton: View {
         self.systemImage = systemImage
         self.titlePlacement = titlePlacement
         self.style = style
+        self.size = size
         self.customTint = tint
         self.role = role
         self.isLoading = isLoading
@@ -83,13 +105,13 @@ struct MahamIconButton: View {
                             .tint(foreground)
                     }
                 }
-                .frame(minWidth: MahamSize.minimumTapTarget, minHeight: MahamSize.minimumTapTarget)
+                .frame(minWidth: size.side, minHeight: size.side)
                 .background { backdrop }
                 .contentShape(Rectangle())
         }
         .buttonStyle(MahamPressedOpacityButtonStyle())
         .allowsHitTesting(!isLoading)
-        .accessibilityLabel(spokenTitle ?? title)
+        .accessibilityLabel(spokenTitle ?? ControlLabel.sentenceCase(title, locale: locale))
         .accessibilityValue(isLoading ? localizer(.loading) : "")
     }
 
@@ -101,33 +123,24 @@ struct MahamIconButton: View {
         case .below:
             VStack(spacing: MahamSpacing.xSmall) {
                 symbol
-                word
+                MahamControlLabel(title, text: .compact)
+                    .foregroundStyle(foreground)
             }
             .padding(.horizontal, MahamSpacing.small)
             .padding(.vertical, MahamSpacing.small)
         case .beside:
-            HStack(spacing: MahamSpacing.small) {
-                symbol
-                word
-            }
-            .padding(.horizontal, MahamSpacing.normal)
+            MahamControlLabel(title, systemImage: systemImage, text: .compact)
+                .foregroundStyle(foreground)
+                .padding(.horizontal, MahamSpacing.normal)
+                .padding(.vertical, MahamSpacing.xSmall)
         }
     }
 
     private var symbol: some View {
         Image(systemName: systemImage)
-            .font(MahamFont.heading)
+            .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.iconButton))
             .foregroundStyle(foreground)
             .accessibilityHidden(true)
-    }
-
-    private var word: some View {
-        Text(title)
-            .font(MahamFont.button)
-            .dynamicTypeSize(DynamicTypeSize.large...)
-            .foregroundStyle(foreground)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -207,6 +220,8 @@ struct MahamToolbarButton: View {
     private let role: ButtonRole?
     private let action: () -> Void
 
+    @Environment(\.locale) private var locale
+
     init(
         _ title: String,
         systemImage: String,
@@ -225,12 +240,15 @@ struct MahamToolbarButton: View {
         Button(role: role, action: action) {
             MahamToolbarLabel(title: title, systemImage: systemImage, isDestructive: role == .destructive)
         }
-        .accessibilityLabel(title)
+        .accessibilityLabel(ControlLabel.sentenceCase(title, locale: locale))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-/// The look of `MahamToolbarButton`, also for the label of a toolbar `Menu`.
+/// The look of `MahamToolbarButton`, also for the label of a toolbar `Menu`: a 20 point
+/// symbol and a 17 point semibold word on one line, which grow with the text size up to
+/// one and a half times. The word is never cut; at the accessibility text sizes it is left
+/// out.
 struct MahamToolbarLabel: View {
     let title: String
     let systemImage: String
@@ -238,21 +256,24 @@ struct MahamToolbarLabel: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.locale) private var locale
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
 
     var body: some View {
-        HStack(spacing: MahamSpacing.small) {
+        let metrics: MahamControlMetrics = MahamControlMetrics(textScale: textScale)
+        return HStack(spacing: MahamSpacing.small) {
             Image(systemName: systemImage)
+                .font(metrics.symbolFont(MahamIconSize.toolbar))
                 .accessibilityHidden(true)
             if !dynamicTypeSize.isAccessibilitySize {
-                Text(title)
+                Text(ControlLabel.sentenceCase(title, locale: locale))
+                    .font(metrics.labelFont(.compact))
                     .lineLimit(1)
                     .fixedSize()
             }
         }
-        .font(MahamFont.button)
-        .dynamicTypeSize(DynamicTypeSize.large...DynamicTypeSize.xxxLarge)
         .foregroundStyle(foreground)
-        .frame(minWidth: MahamSize.minimumTapTarget, minHeight: 44)
+        .frame(minWidth: MahamSize.iconButton, minHeight: 44)
         .contentShape(Rectangle())
     }
 
@@ -275,21 +296,18 @@ struct MahamIconMenuLabel: View {
     let systemImage: String
 
     @Environment(\.isEnabled) private var isEnabled
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
 
     var body: some View {
         VStack(spacing: MahamSpacing.xSmall) {
             Image(systemName: systemImage)
-                .font(MahamFont.heading)
+                .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.iconButton))
                 .accessibilityHidden(true)
-            Text(title)
-                .font(MahamFont.button)
-                .dynamicTypeSize(DynamicTypeSize.large...)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            MahamControlLabel(title, text: .compact)
         }
         .foregroundStyle(tint)
         .padding(MahamSpacing.small)
-        .frame(minWidth: MahamSize.minimumTapTarget, minHeight: MahamSize.minimumTapTarget)
+        .frame(minWidth: MahamSize.iconButton, minHeight: MahamSize.iconButton)
         .background(tint.opacity(0.12), in: RoundedRectangle.mahamRounded(MahamRadius.medium))
         .overlay {
             RoundedRectangle.mahamRounded(MahamRadius.medium)

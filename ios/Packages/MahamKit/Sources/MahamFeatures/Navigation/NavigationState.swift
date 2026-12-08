@@ -20,6 +20,12 @@ public final class NavigationState {
     /// shows its root screen.
     public var paths: [MainDestination: [Route]] = [:]
 
+    /// How many times the person has switched to another destination with the bottom bar.
+    /// The tab view plays its selection haptic when this changes, so the tap is felt only
+    /// for the person's own switch: not when the selected item is tapped again, and not
+    /// when the app changes the destination itself, as a notification does.
+    public private(set) var barSwitchCount: Int = 0
+
     /// Hands a conversation to the chat screen that is open; true when it took it.
     @ObservationIgnored private var conversationTaker: (@MainActor (ChatOpenArguments) -> Bool)?
 
@@ -63,6 +69,16 @@ public final class NavigationState {
             popToRoot(destination)
         } else {
             selection = destination
+        }
+    }
+
+    /// Selects a destination because the person tapped it in the bottom bar. It behaves as
+    /// `select(_:)` and also counts a switch to another destination (`barSwitchCount`).
+    public func selectFromBar(_ destination: MainDestination) {
+        let previous: MainDestination = selection
+        select(destination)
+        if selection != previous {
+            barSwitchCount += 1
         }
     }
 

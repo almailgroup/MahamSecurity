@@ -118,12 +118,7 @@ private struct ShiftCardView: View {
 
     private var details: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "calendar.badge.clock")
-                .font(MahamFont.body)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: MahamSize.avatarSmall, height: MahamSize.avatarSmall)
-                .background(MahamColor.surfaceMuted, in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("calendar.badge.clock", fill: MahamColor.surfaceMuted, size: MahamSize.avatarSmall)
             VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                 Text(card.shiftName.isEmpty ? localizer(.shift) : card.shiftName + " " + localizer(.shift))
                     .font(MahamFont.bodyStrong)

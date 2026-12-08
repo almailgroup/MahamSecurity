@@ -201,12 +201,7 @@ private struct NoteCardView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "note.text")
-                .font(MahamFont.body)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: MahamSize.avatarSmall, height: MahamSize.avatarSmall)
-                .background(MahamColor.surfaceMuted, in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("note.text", fill: MahamColor.surfaceMuted, size: MahamSize.avatarSmall)
             VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                 Text(card.title)
                     .font(MahamFont.heading)

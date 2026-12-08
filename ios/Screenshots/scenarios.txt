@@ -9,7 +9,8 @@
 #
 # The arguments are documented on DemoScenario
 # (ios/Packages/MahamKit/Sources/MahamFeatures/Demo/DemoScenario.swift). Values contain no
-# spaces; lines starting with # and empty lines are skipped.
+# spaces; lines starting with # and empty lines are skipped. A line may also carry system
+# arguments, such as the text size; the demo ignores them and UIKit applies them.
 
 # English, light appearance
 01-intro | -MahamDemo YES -MahamDemoSignedOut intro
@@ -44,3 +45,13 @@
 28-guard-profile-menu-ar-light | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen profileMenu -MahamDemoLanguage ar -MahamDemoAppearance light
 29-guard-settings-en-dark | -MahamDemo YES -MahamDemoAccount guard -MahamDemoTab setting -MahamDemoLanguage en -MahamDemoAppearance dark
 30-guard-settings-ar-light | -MahamDemo YES -MahamDemoAccount guard -MahamDemoTab setting -MahamDemoLanguage ar -MahamDemoAppearance light
+
+# Larger text size: the owner's phone uses a text size above the default. UIKit reads
+# -UIPreferredContentSizeCategoryName itself; the demo leaves arguments that are not its own
+# to the system. UICTContentSizeCategoryXXL is "XXL", two steps above the default size.
+31-guard-notifications-xxl | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen notifications -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL
+32-guard-home-checked-in-xxl | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance checkedIn -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL
+33-guard-profile-menu-xxl | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen profileMenu -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL
+34-company-owner-home-xxl | -MahamDemo YES -MahamDemoAccount company -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL
+35-company-employee-attendance-day-xxl | -MahamDemo YES -MahamDemoAccount company -MahamDemoScreen attendanceDay -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL
+36-guard-notifications-ar-xxl | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen notifications -MahamDemoLanguage ar -MahamDemoAppearance light -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL

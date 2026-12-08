@@ -28,6 +28,11 @@ import MahamCore
 ///     -MahamDemoLanguage ar -MahamDemoAppearance dark
 /// ```
 ///
+/// Arguments that are not `-MahamDemo…` arguments are left to the system, which reads
+/// them as it always does: `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL`
+/// shows the demo at a larger text size, as the screenshot scenarios of the owner's text
+/// size do.
+///
 /// A value that is not in the table, an unknown `-MahamDemo…` argument, or a combination
 /// that cannot be shown is refused with a `DemoArgumentError` that names the argument, so
 /// a typo in a screenshot run shows on the screenshot instead of a different screen.

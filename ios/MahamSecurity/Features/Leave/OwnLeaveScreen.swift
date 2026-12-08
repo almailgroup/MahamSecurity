@@ -129,12 +129,7 @@ private struct OwnLeaveCardView: View {
         MahamCard {
             VStack(alignment: .leading, spacing: MahamSpacing.medium) {
                 HStack(alignment: .top, spacing: MahamSpacing.medium) {
-                    Image(systemName: statusSymbol)
-                        .font(MahamFont.heading)
-                        .foregroundStyle(card.status.tint.color)
-                        .frame(width: 44, height: 44)
-                        .background(card.status.tint.color.opacity(0.1), in: Circle())
-                        .accessibilityHidden(true)
+                    MahamSymbolTile(statusSymbol, tint: card.status.tint.color, fill: card.status.tint.color.opacity(0.1), size: 44)
                     details
                 }
                 actions

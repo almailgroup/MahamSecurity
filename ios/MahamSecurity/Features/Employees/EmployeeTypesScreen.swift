@@ -169,12 +169,7 @@ private struct EmployeeTypeCardView: View {
         MahamCard {
             VStack(alignment: .leading, spacing: MahamSpacing.medium) {
                 HStack(spacing: MahamSpacing.medium) {
-                    Image(systemName: "person.text.rectangle")
-                        .font(MahamFont.bodyStrong)
-                        .foregroundStyle(MahamColor.brand)
-                        .frame(width: 40, height: 40)
-                        .background(MahamColor.brand.opacity(0.1), in: Circle())
-                        .accessibilityHidden(true)
+                    MahamSymbolTile("person.text.rectangle", fill: MahamColor.brand.opacity(0.1), size: 40)
                     Text(card.title)
                         .font(MahamFont.heading)
                         .foregroundStyle(MahamColor.textPrimary)

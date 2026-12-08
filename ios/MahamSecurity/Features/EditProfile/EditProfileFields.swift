@@ -53,12 +53,14 @@ struct AccountProfileFields: View {
                     actionTitle,
                     spokenTitle: actionTitle + " " + label,
                     systemImage: "pencil",
-                    titlePlacement: .beside
+                    titlePlacement: .beside,
+                    size: .compact
                 ) {
                     Task {
                         await model.startCredentialChange(kind)
                     }
                 }
+                .layoutPriority(1)
             }
             .padding(.leading, MahamSpacing.normal)
             .padding(.trailing, MahamSpacing.xSmall)

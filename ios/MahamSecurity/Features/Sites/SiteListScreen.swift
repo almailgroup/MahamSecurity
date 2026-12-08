@@ -213,12 +213,7 @@ struct SiteBadge: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Image(systemName: "building.2.fill")
-            .font(MahamFont.bodyStrong)
-            .foregroundStyle(MahamColor.brand)
-            .frame(width: size, height: size)
-            .background(MahamColor.brand.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
+        MahamSymbolTile("building.2.fill", size: size)
     }
 }
 

@@ -240,12 +240,7 @@ private struct ScheduleCardView: View {
 
     private var person: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
-            Image(systemName: "person.badge.clock.fill")
-                .font(MahamFont.bodyStrong)
-                .foregroundStyle(MahamColor.brand)
-                .frame(width: MahamSize.avatar, height: MahamSize.avatar)
-                .background(MahamColor.brand.opacity(0.12), in: Circle())
-                .accessibilityHidden(true)
+            MahamSymbolTile("person.badge.clock.fill")
             VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                 Text(card.personName)
                     .font(MahamFont.bodyStrong)

@@ -178,22 +178,16 @@ private struct SiteQRCodeCard: View {
         }
     }
 
-    /// Side by side where they fit, else one above the other.
+    /// Side by side while both labels fit on one line, else one above the other.
     private var buttons: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: MahamSpacing.small) {
-                downloadButton
-                regenerateButton
-            }
-            VStack(spacing: MahamSpacing.small) {
-                downloadButton
-                regenerateButton
-            }
+        MahamButtonRow {
+            downloadButton
+            regenerateButton
         }
     }
 
     private var downloadButton: some View {
-        MahamButton(localizer(.downloadQrCode), systemImage: "arrow.down.circle", kind: .secondary) {
+        MahamButton(localizer(.downloadQrCode), systemImage: "arrow.down.circle", kind: .secondary, size: .compact) {
             guard let key = model.qrKey, let png: Data = QRCodeRenderer.png(key) else { return }
             model.saveQRCode(png: png)
         }
@@ -205,6 +199,7 @@ private struct SiteQRCodeCard: View {
             localizer(.regenerateQr),
             systemImage: "arrow.clockwise",
             kind: .secondary,
+            size: .compact,
             isLoading: model.isRegenerating,
             action: onRegenerate
         )
@@ -282,18 +277,9 @@ private struct SiteModuleGrid: View {
                     onOpen(module)
                 } label: {
                     VStack(spacing: MahamSpacing.small) {
-                        Image(systemName: Self.symbol(module))
-                            .font(MahamFont.heading)
-                            .foregroundStyle(MahamColor.brandText)
-                            .frame(width: 44, height: 44)
-                            .background(MahamColor.brand.opacity(0.12), in: Circle())
-                            .accessibilityHidden(true)
-                        Text(localizer(module.title))
-                            .font(MahamFont.button)
-                            .dynamicTypeSize(DynamicTypeSize.large...)
+                        MahamSymbolTile(Self.symbol(module), tint: MahamColor.brandText, fill: MahamColor.brand.opacity(0.12), size: 44)
+                        MahamControlLabel(localizer(module.title), text: .compact)
                             .foregroundStyle(MahamColor.textPrimary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(MahamSpacing.medium)
                     .frame(maxWidth: .infinity, minHeight: 110)
@@ -305,6 +291,7 @@ private struct SiteModuleGrid: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(localizer(module.title))
             }
         }
     }

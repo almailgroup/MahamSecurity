@@ -689,10 +689,12 @@ private struct VisitorVehicleRowView: View {
                     spokenTitle: localizer(.delete) + " " + localizer(.vehiclesLabel) + " " + String(number),
                     systemImage: "trash",
                     titlePlacement: .beside,
+                    size: .compact,
                     role: .destructive
                 ) {
                     model.removeVehicle(id: vehicle.id)
                 }
+                .layoutPriority(1)
             }
         }
     }
