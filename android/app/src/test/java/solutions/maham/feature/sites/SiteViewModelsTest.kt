@@ -563,6 +563,57 @@ class SiteLocationPickerViewModelTest {
     }
 
     @Test
+    fun `a tap on the map moves the point and names it, and leaves the map where the user put it`() = runTest {
+        val viewModel = viewModel(SitePlace(29.33, 48.08, "Gate 3"))
+        assertEquals("the map opens on the site's point", MapFocus(salmiya, 0), viewModel.state.value.mapFocus)
+
+        val tower = DevicePosition(29.37, 47.98)
+        viewModel.placeAt(tower)
+        assertEquals(tower, viewModel.state.value.position)
+        assertEquals("Salmiya, Kuwait", viewModel.state.value.address)
+        assertEquals(listOf(tower), namer.asked)
+        assertEquals(MapFocus(salmiya, 0), viewModel.state.value.mapFocus)
+        assertTrue(viewModel.state.value.canSave)
+
+        namer.address = null
+        val sea = DevicePosition(29.4, 48.1)
+        viewModel.placeAt(sea)
+        assertEquals("a point the phone cannot name shows its coordinates", "29.40000, 48.10000", viewModel.state.value.address)
+    }
+
+    @Test
+    fun `the map follows a search result and the phone's position, each time it is asked`() = runTest {
+        val tower = DevicePosition(29.37, 47.98)
+        finder.places = { query -> listOf(found(query, tower)) }
+        locator.position = salmiya
+        val viewModel = viewModel(SitePlace(29.30, 48.00, "Gate 3"))
+
+        viewModel.search.type("Tower")
+        advanceTimeBy(SEARCH_DELAY)
+        runCurrent()
+        viewModel.choose(viewModel.state.value.results.single())
+        assertEquals(MapFocus(tower, 1), viewModel.state.value.mapFocus)
+
+        viewModel.useMyLocation()
+        assertEquals(MapFocus(salmiya, 2), viewModel.state.value.mapFocus)
+        viewModel.placeAt(tower)
+        viewModel.useMyLocation()
+        assertEquals("the same place again still moves the map", MapFocus(salmiya, 3), viewModel.state.value.mapFocus)
+    }
+
+    @Test
+    fun `the map shows the phone only once the app may read its position`() = runTest {
+        locator.permission = false
+        val viewModel = viewModel(SitePlace(29.33, 48.08, "Gate 3"))
+        assertFalse(viewModel.state.value.showsPhone)
+
+        locator.permission = true
+        viewModel.onLocationPermission(true)
+        assertTrue(viewModel.state.value.showsPhone)
+        assertTrue(viewModel(SitePlace(29.33, 48.08, "Gate 3")).state.value.showsPhone)
+    }
+
+    @Test
     fun `saving hands back the point with the details before its address`() = runTest {
         val viewModel = viewModel(SitePlace(29.33, 48.08, "Salmiya, Kuwait"))
 

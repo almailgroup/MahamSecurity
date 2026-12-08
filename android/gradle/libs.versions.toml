@@ -20,6 +20,8 @@ desugar = "2.1.5"
 googleServices = "4.6.0"
 firebaseBom = "35.2.0"
 playServicesLocation = "21.4.0"
+playServicesMaps = "20.1.0"
+mapsCompose = "9.0.1"
 socketIo = "2.1.2"
 camerax = "1.7.0"
 mlkitBarcodeScanning = "17.3.0"
@@ -62,6 +64,8 @@ retrofit-kotlinx-serialization = { module = "com.squareup.retrofit2:converter-ko
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
+play-services-maps = { module = "com.google.android.gms:play-services-maps", version.ref = "playServicesMaps" }
+maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "mapsCompose" }
 socket-io-client = { module = "io.socket:socket.io-client", version.ref = "socketIo" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }

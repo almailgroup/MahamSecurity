@@ -55,6 +55,12 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="security-saas-notifications" />
 
+        <!-- The Google Maps key of the site location picker, filled in at build time from
+             MAPS_API_KEY (see app/build.gradle.kts); empty when none is set. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${mapsApiKey}" />
+
         <!-- Lets the app that opens an exported list read it, on Android 9 and older where the
              file stays in the app's own folder; and lets the camera write a photo picked for a
              task, and a viewer open a picked file. -->

@@ -9,6 +9,19 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+// The Google Maps key is never committed. It comes from MAPS_API_KEY in local.properties, else
+// from the Gradle property or the environment variable of that name (a CI secret). Without it
+// the site location picker keeps its map-free screen, because the Maps SDK fails at the start
+// of a map that has no key.
+val mapsApiKey: String = run {
+    val local = Properties()
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { local.load(it) }
+    local.getProperty("MAPS_API_KEY")
+        ?: providers.gradleProperty("MAPS_API_KEY").orNull
+        ?: providers.environmentVariable("MAPS_API_KEY").orNull
+        ?: ""
+}.trim()
+
 android {
     namespace = "solutions.maham"
     compileSdk {
@@ -21,6 +34,9 @@ android {
         targetSdk = 36
         versionCode = 100
         versionName = "2.0.0"
+
+        manifestPlaceholders["mapsApiKey"] = mapsApiKey
+        buildConfigField("boolean", "HAS_MAPS_KEY", mapsApiKey.isNotEmpty().toString())
     }
 
     // Server settings per flavour come from android/config/<flavour>.properties, which
@@ -115,6 +131,8 @@ dependencies {
     implementation(libs.firebase.messaging)
 
     implementation(libs.play.services.location)
+    implementation(libs.play.services.maps)
+    implementation(libs.maps.compose)
 
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)

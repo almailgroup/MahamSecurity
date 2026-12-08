@@ -44,15 +44,25 @@ sealed interface SiteLocationEvent {
 }
 
 /**
+ * Where the map is to be moved, once per move: the same point asked for twice moves it twice,
+ * after the user panned away in between.
+ */
+data class MapFocus(val position: DevicePosition, val move: Int)
+
+/**
  * @property position the chosen point; null until one is chosen.
  * @property address the point's address as the phone names it, else its coordinates.
  * @property isFinding the point's address is being looked up.
  * @property isLocating the phone's position is being read.
  * @property results what the last search found, at most [SiteLocationRules.SEARCH_RESULTS].
  * @property searchedNothing the last search found nothing.
+ * @property mapFocus where the map moves to: the site's point, the phone's position or a search
+ *   result. A tap on the map moves the point and leaves the map where the user put it.
+ * @property showsPhone the app may read the phone's position, so the map can show it.
  */
 data class SiteLocationUiState(
     val position: DevicePosition? = null,
+    val mapFocus: MapFocus? = null,
     val address: String = "",
     val isFinding: Boolean = false,
     val isLocating: Boolean = false,
@@ -60,14 +70,16 @@ data class SiteLocationUiState(
     val results: List<FoundPlace> = emptyList(),
     val searchedNothing: Boolean = false,
     val locationDenied: Boolean = false,
+    val showsPhone: Boolean = false,
     val canSave: Boolean = false,
 )
 
 /**
  * "Select Location" (Flutter `LocationProviderView`): the point a site's check-ins are measured
  * from. It opens on the site's point, or else on the phone's position; a search by name or the
- * phone's position moves it, and the point's address is looked up. A line of details can be put
- * before the address. The phone's geocoder finds and names places, so no map key is needed.
+ * phone's position moves it, and so does a tap on the map when the app has a map key. The point's
+ * address is looked up, and a line of details can be put before it. The phone's geocoder finds
+ * and names places, so the search works without a map key.
  *
  * @param initial the point the site has, which the picker opens on.
  */
@@ -102,10 +114,12 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
 
     init {
         val start = initial
+        val allowed = locator.hasPermission()
+        local.update { it.copy(showsPhone = allowed) }
         if (start != null) {
-            local.update { it.copy(position = start.position, address = start.address.trim()) }
+            local.update { it.copy(position = start.position, address = start.address.trim(), mapFocus = MapFocus(start.position, 0)) }
             if (start.address.isBlank()) lookUp(start.position, fallback = null)
-        } else if (locator.hasPermission()) {
+        } else if (allowed) {
             // The Flutter picker puts the point where the phone is at once.
             locate()
         } else {
@@ -123,6 +137,8 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         results = local.results,
         searchedNothing = local.searchedNothing,
         locationDenied = local.locationDenied,
+        mapFocus = local.mapFocus,
+        showsPhone = local.showsPhone,
         canSave = SiteLocationRules.canSave(local.position, local.address, local.isFinding),
     )
 
@@ -136,7 +152,7 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
 
     fun onLocationPermission(granted: Boolean) {
         if (granted) {
-            local.update { it.copy(locationDenied = false) }
+            local.update { it.copy(locationDenied = false, showsPhone = true) }
             locate()
         } else {
             local.update { it.copy(locationDenied = true) }
@@ -155,7 +171,7 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
                 messenger.show(uiText(R.string.please_enable_location_services_or_grant_permission_in_app_settings), MessageKind.ERROR)
                 return@launch
             }
-            moveTo(position, fallback = null)
+            moveTo(position, fallback = null, focus = true)
         }
     }
 
@@ -180,13 +196,21 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         searchJob?.cancel()
         search.clearText()
         local.update { it.copy(results = emptyList(), searchedNothing = false, isSearching = false) }
-        moveTo(result.position, fallback = result.address?.fullAddress)
+        moveTo(result.position, fallback = result.address?.fullAddress, focus = true)
     }
 
     // The point
 
-    private fun moveTo(position: DevicePosition, fallback: String?) {
-        local.update { it.copy(position = position) }
+    /** A tap on the map: the point moves there, and the map stays where the user put it. */
+    fun placeAt(position: DevicePosition) {
+        moveTo(position, fallback = null, focus = false)
+    }
+
+    private fun moveTo(position: DevicePosition, fallback: String?, focus: Boolean) {
+        local.update { now ->
+            val mapFocus = if (focus) MapFocus(position, (now.mapFocus?.move ?: -1) + 1) else now.mapFocus
+            now.copy(position = position, mapFocus = mapFocus)
+        }
         lookUp(position, fallback)
     }
 
@@ -222,5 +246,7 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         val results: List<FoundPlace> = emptyList(),
         val searchedNothing: Boolean = false,
         val locationDenied: Boolean = false,
+        val mapFocus: MapFocus? = null,
+        val showsPhone: Boolean = false,
     )
 }
