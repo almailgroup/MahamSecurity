@@ -305,6 +305,7 @@ private struct TaskCardView: View {
     let onOpenFile: (TaskAttachment) -> Void
 
     @Environment(Localizer.self) private var localizer
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
 
     var body: some View {
         MahamCard {
@@ -354,9 +355,9 @@ private struct TaskCardView: View {
     private var daysButton: some View {
         Button(action: onOpenDays) {
             Image(systemName: "info.circle")
-                .font(MahamFont.heading)
+                .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.iconButton))
                 .foregroundStyle(MahamColor.brand)
-                .frame(width: MahamSize.minimumTapTarget, height: MahamSize.minimumTapTarget)
+                .frame(width: MahamSize.compactControl, height: MahamSize.compactControl)
                 .overlay(alignment: .topTrailing) {
                     if let badge = card.pendingApprovalBadge {
                         CountBadge(badge)

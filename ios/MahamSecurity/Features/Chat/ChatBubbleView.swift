@@ -198,7 +198,7 @@ private struct ChatMediaTileView: View {
             }
             if showsPlay {
                 Image(systemName: "play.circle.fill")
-                    .font(.system(size: 40))
+                    .font(.system(size: MahamIconSize.illustration))
                     .foregroundStyle(Color.white, Color.black.opacity(0.5))
             }
         }
@@ -208,9 +208,7 @@ private struct ChatMediaTileView: View {
 
     private var document: some View {
         HStack(spacing: MahamSpacing.small) {
-            Image(systemName: symbol)
-                .font(MahamFont.heading)
-                .foregroundStyle(isMine ? MahamColor.onBrand : MahamColor.brand)
+            MahamRowSymbol(symbol, tint: isMine ? MahamColor.onBrand : MahamColor.brand)
             VStack(alignment: .leading, spacing: 2) {
                 Text(localizer(tile.title))
                     .font(MahamFont.caption.weight(.semibold))

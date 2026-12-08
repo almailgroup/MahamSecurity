@@ -224,7 +224,7 @@ private struct NoteBadges: View {
                 Label(badge.text, systemImage: symbol(of: badge.kind))
                     .font(MahamFont.caption.weight(.semibold))
                     .foregroundStyle(MahamColor.textSecondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, MahamSpacing.small)
                     .padding(.vertical, 2)
                     .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.small))

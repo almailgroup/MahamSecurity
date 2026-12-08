@@ -497,7 +497,7 @@ struct TaskExportMenu: View {
     var body: some View {
         if isExporting {
             ProgressView()
-                .frame(minWidth: MahamSize.minimumTapTarget, minHeight: 44)
+                .frame(minWidth: MahamSize.iconButton, minHeight: 44)
                 .accessibilityLabel(localizer(.loading))
         } else {
             Menu {

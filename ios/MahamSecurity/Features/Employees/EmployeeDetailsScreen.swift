@@ -290,7 +290,7 @@ struct EmployeeSectionCard: View {
     }
 
     private func balanceButton(_ action: @escaping () -> Void) -> some View {
-        MahamButton(localizer(.viewLeaveBalance), systemImage: "chart.bar", kind: .secondary, action: action)
+        MahamButton(localizer(.viewLeaveBalance), systemImage: "chart.bar", kind: .secondary, size: .compact, action: action)
     }
 }
 

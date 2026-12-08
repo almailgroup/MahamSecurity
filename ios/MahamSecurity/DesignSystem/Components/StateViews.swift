@@ -8,7 +8,7 @@ struct StateSymbol: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 30, weight: .semibold))
+            .font(.system(size: MahamIconSize.illustration, weight: .semibold))
             .foregroundStyle(tone.color)
             .frame(width: 72, height: 72)
             .background(tone.color.opacity(0.14), in: Circle())

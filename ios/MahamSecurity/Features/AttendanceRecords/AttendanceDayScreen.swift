@@ -211,7 +211,7 @@ private struct PendingManualEntryCard: View {
                         .font(MahamFont.caption)
                         .foregroundStyle(MahamColor.textSecondary)
                 }
-                MahamButton(localizer(.reviewRequest), systemImage: "eye", kind: .secondary, action: onReview)
+                MahamButton(localizer(.reviewRequest), systemImage: "eye", kind: .secondary, size: .compact, action: onReview)
                     .padding(.top, MahamSpacing.xSmall)
             }
         }

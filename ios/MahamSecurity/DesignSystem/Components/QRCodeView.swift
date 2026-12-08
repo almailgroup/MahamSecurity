@@ -52,7 +52,7 @@ struct QRCodeView: View {
                 .background(Color.white, in: RoundedRectangle.mahamRounded(MahamRadius.small))
         } else {
             Image(systemName: "qrcode")
-                .font(.system(size: 80))
+                .font(.system(size: MahamIconSize.illustration))
                 .foregroundStyle(MahamColor.textSecondary)
         }
     }

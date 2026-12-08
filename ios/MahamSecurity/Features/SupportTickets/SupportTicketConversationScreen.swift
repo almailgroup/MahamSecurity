@@ -261,8 +261,7 @@ private struct SupportFileBubble: View {
                 .clipShape(RoundedRectangle.mahamRounded(MahamRadius.normal))
             } else {
                 HStack(spacing: MahamSpacing.small) {
-                    Image(systemName: file.kind == .video ? "play.rectangle.fill" : "doc.richtext")
-                        .font(MahamFont.heading)
+                    MahamRowSymbol(file.kind == .video ? "play.rectangle.fill" : "doc.richtext", tint: MahamColor.onBrand)
                     Text(file.name)
                         .font(MahamFont.caption)
                         .lineLimit(3)

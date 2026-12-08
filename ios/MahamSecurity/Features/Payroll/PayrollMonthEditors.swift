@@ -303,11 +303,11 @@ private struct PayrollBonusIssuesBanner: View {
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: MahamSpacing.betweenButtons) {
                 ForEach(model.issues) { (issue: PayrollBonusIssue) in
-                    MahamButton(issue.name, systemImage: "person.crop.circle.badge.exclamationmark", kind: .secondary) {
+                    MahamButton(issue.name, systemImage: "person.crop.circle.badge.exclamationmark", kind: .secondary, size: .compact) {
                         model.focus(issue)
                     }
                 }
-                MahamButton(localizer(.bonusNoteIssuesDismiss), kind: .secondary) {
+                MahamButton(localizer(.bonusNoteIssuesDismiss), kind: .secondary, size: .compact) {
                     model.dismissIssues()
                 }
             }

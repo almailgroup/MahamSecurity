@@ -359,7 +359,7 @@ private struct NoticeRuleInputCard: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             if model.canRemoveRules {
-                MahamButton(localizer(.removeRule), systemImage: "trash", kind: .secondary, role: .destructive, action: onRemove)
+                MahamButton(localizer(.removeRule), systemImage: "trash", kind: .secondary, size: .compact, role: .destructive, action: onRemove)
             }
         }
         .padding(MahamSpacing.medium)

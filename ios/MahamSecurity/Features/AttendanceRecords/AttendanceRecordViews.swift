@@ -322,7 +322,7 @@ struct AttendancePhotoSheet: View {
                 .accessibilityLabel(localizer(.attendancePhoto))
         } else if phase.error != nil {
             Image(systemName: "photo")
-                .font(.system(size: 44))
+                .font(.system(size: MahamIconSize.illustration))
                 .foregroundStyle(Color.white.opacity(0.7))
                 .accessibilityLabel(localizer(.noDataFound))
         } else {

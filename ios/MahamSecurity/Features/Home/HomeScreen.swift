@@ -65,7 +65,7 @@ private struct HomeProfileButton: View {
                     .foregroundStyle(MahamColor.textPrimary)
                     .lineLimit(1)
             }
-            .frame(minWidth: MahamSize.minimumTapTarget, minHeight: 44)
+            .frame(minWidth: MahamSize.iconButton, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

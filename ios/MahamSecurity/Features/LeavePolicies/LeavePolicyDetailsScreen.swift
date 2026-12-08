@@ -215,7 +215,7 @@ private struct LeaveTypeManageBar: View {
             .disabled(isSwitching)
             .accessibilityLabel(localizer(.status))
             .accessibilityValue(localizer(card.isActive ? .active : .inactive))
-            MahamButton(localizer(.edit), systemImage: "pencil", kind: .secondary, action: onEdit)
+            MahamButton(localizer(.edit), systemImage: "pencil", kind: .secondary, size: .compact, action: onEdit)
         }
     }
 }

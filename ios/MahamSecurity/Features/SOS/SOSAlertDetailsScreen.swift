@@ -112,7 +112,7 @@ private struct SOSAlertSummaryCard: View {
                 if let position = details.position {
                     SOSAlertMap(position: position, title: localizer(.sos))
                     if let url = position.mapsURL {
-                        MahamButton(localizer(.sosAlertDetailsOpenInMaps), systemImage: "map", kind: .secondary) {
+                        MahamButton(localizer(.sosAlertDetailsOpenInMaps), systemImage: "map", kind: .secondary, size: .compact) {
                             openURL(url)
                         }
                     }

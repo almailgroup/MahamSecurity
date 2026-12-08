@@ -171,7 +171,7 @@ struct SelfiePhotoArea: View {
         } else {
             VStack(spacing: MahamSpacing.small) {
                 Image(systemName: "camera")
-                    .font(MahamFont.display)
+                    .font(.system(size: MahamIconSize.illustration))
                     .accessibilityHidden(true)
                 Text(localizer(.tapToCaptureSelfie))
                     .font(MahamFont.body)

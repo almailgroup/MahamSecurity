@@ -131,7 +131,7 @@ private struct PeerVerificationDetailsContent: View {
                             .scaledToFill()
                     } else {
                         Image(systemName: "photo")
-                            .font(MahamFont.title)
+                            .font(.system(size: MahamIconSize.illustration))
                             .foregroundStyle(MahamColor.textSecondary)
                     }
                 }

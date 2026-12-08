@@ -213,7 +213,7 @@ private struct ChatGroupDescriptionCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                 if model.isGroupAdmin {
-                    MahamButton(localizer(.chatGroupEdit), systemImage: "pencil", kind: .secondary) {
+                    MahamButton(localizer(.chatGroupEdit), systemImage: "pencil", kind: .secondary, size: .compact) {
                         model.openEditGroup()
                     }
                 }

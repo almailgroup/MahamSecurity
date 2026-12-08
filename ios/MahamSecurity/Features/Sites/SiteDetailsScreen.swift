@@ -172,7 +172,7 @@ private struct SiteQRCodeCard: View {
             ProgressView()
         } else {
             Image(systemName: "qrcode")
-                .font(.system(size: 48))
+                .font(.system(size: MahamIconSize.illustration))
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityHidden(true)
         }

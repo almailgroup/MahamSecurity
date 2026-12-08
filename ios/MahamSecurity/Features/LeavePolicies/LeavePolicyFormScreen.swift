@@ -109,7 +109,7 @@ private struct LeavePolicyFormContent: View {
             } else {
                 ForEach(model.leaveTypes) { (leaveType: CompanyLeaveType) in
                     LeaveTypeCardView(card: model.card(for: leaveType), showsStatus: true) {
-                        MahamButton(localizer(.delete), systemImage: "trash", kind: .secondary, role: .destructive) {
+                        MahamButton(localizer(.delete), systemImage: "trash", kind: .secondary, size: .compact, role: .destructive) {
                             askToRemove(leaveType)
                         }
                     }

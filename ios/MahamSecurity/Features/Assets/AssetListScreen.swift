@@ -196,19 +196,11 @@ private struct AssetListButtons: View {
     let onOpen: (AssetSheetRequest) -> Void
 
     @Environment(Localizer.self) private var localizer
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Side by side while both labels fit on one line, stacked otherwise.
     var body: some View {
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: MahamSpacing.betweenButtons) {
-                    buttons
-                }
-            } else {
-                HStack(spacing: MahamSpacing.betweenButtons) {
-                    buttons
-                }
-            }
+        MahamButtonRow {
+            buttons
         }
         .padding(.horizontal, MahamSpacing.normal)
         .padding(.vertical, MahamSpacing.small)

@@ -85,7 +85,7 @@ private struct ZoomablePhotoView: View {
                 .accessibilityLabel(label)
         } else if phase.error != nil {
             Image(systemName: "photo")
-                .font(.system(size: 44))
+                .font(.system(size: MahamIconSize.illustration))
                 .foregroundStyle(Color.white.opacity(0.7))
                 .accessibilityLabel(localizer(.noDataFound))
         } else {
@@ -300,7 +300,7 @@ struct PickedFileTile: View {
         } else {
             VStack(spacing: MahamSpacing.xSmall) {
                 Image(systemName: "doc.text")
-                    .font(MahamFont.heading)
+                    .font(.system(size: MahamIconSize.listRow))
                     .foregroundStyle(MahamColor.brand)
                 Text(name)
                     .font(.caption2)

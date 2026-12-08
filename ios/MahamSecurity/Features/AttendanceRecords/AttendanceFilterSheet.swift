@@ -202,7 +202,7 @@ private struct AttendanceOptionList: View {
     var body: some View {
         List {
             if selectedID != nil {
-                MahamButton(localizer(.clear), systemImage: "xmark.circle", kind: .secondary) {
+                MahamButton(localizer(.clear), systemImage: "xmark.circle", kind: .secondary, size: .compact) {
                     choose(nil)
                 }
                 .listRowSeparator(.hidden)

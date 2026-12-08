@@ -197,10 +197,7 @@ private struct SelfieSiteOverridesCard: View {
 
     private var emptyState: some View {
         VStack(spacing: MahamSpacing.small) {
-            Image(systemName: "building.2")
-                .font(MahamFont.heading)
-                .foregroundStyle(MahamColor.textSecondary)
-                .accessibilityHidden(true)
+            MahamRowSymbol("building.2", tint: MahamColor.textSecondary)
             Text(localizer(.noSiteOverridesConfigured))
                 .font(MahamFont.bodyStrong)
                 .foregroundStyle(MahamColor.textPrimary)
@@ -237,7 +234,7 @@ private struct SelfieSiteOverrideCard: View {
                     .accessibilityAddTraits(.isHeader)
             }
             if model.canUpdate {
-                MahamButton(localizer(.remove), systemImage: "trash", kind: .secondary, role: .destructive) {
+                MahamButton(localizer(.remove), systemImage: "trash", kind: .secondary, size: .compact, role: .destructive) {
                     onRemove(row.siteID)
                 }
             }

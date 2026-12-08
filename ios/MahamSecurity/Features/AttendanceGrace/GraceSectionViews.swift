@@ -188,10 +188,7 @@ private struct GraceMetricTile: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "clock")
-                    .font(MahamFont.heading)
-                    .foregroundStyle(MahamColor.brandText)
-                    .accessibilityHidden(true)
+                MahamRowSymbol("clock")
             }
         }
         .accessibilityElement(children: .combine)
@@ -326,7 +323,7 @@ struct GracePagedSection<Item: Identifiable & Sendable, Row: View>: View where I
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.textSecondary)
                     .multilineTextAlignment(.center)
-                MahamButton(localizer(.retry), systemImage: "arrow.clockwise", kind: .secondary) {
+                MahamButton(localizer(.retry), systemImage: "arrow.clockwise", kind: .secondary, size: .compact) {
                     Task { await list.loadMore() }
                 }
             }

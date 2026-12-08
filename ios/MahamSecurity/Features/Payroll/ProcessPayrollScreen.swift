@@ -370,7 +370,8 @@ private struct MissingNetWageSheet: View {
                     MahamButton(
                         localizer(showsNames ? .hideEmployees : .viewEmployees),
                         systemImage: showsNames ? "chevron.up" : "chevron.down",
-                        kind: .secondary
+                        kind: .secondary,
+                        size: .compact
                     ) {
                         showsNames.toggle()
                     }

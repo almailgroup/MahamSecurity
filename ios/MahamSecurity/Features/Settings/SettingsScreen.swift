@@ -141,7 +141,7 @@ private struct AccentSwatch: View {
                     if isSelected {
                         // A fixed size: the swatch does not grow with the text size.
                         Image(systemName: "checkmark")
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.system(size: MahamIconSize.iconButton, weight: .semibold))
                             .foregroundStyle(MahamColor.onSwatch(of: accent))
                     }
                 }

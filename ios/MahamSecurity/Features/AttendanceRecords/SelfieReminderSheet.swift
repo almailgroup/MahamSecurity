@@ -112,7 +112,7 @@ private struct SelfieReminderDetail: View {
                     .accessibilityLabel(localizer(.attendancePhoto))
             } else if phase.error != nil {
                 Image(systemName: "photo")
-                    .font(.system(size: 44))
+                    .font(.system(size: MahamIconSize.illustration))
                     .foregroundStyle(MahamColor.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 200)
                     .accessibilityLabel(localizer(.noDataFound))

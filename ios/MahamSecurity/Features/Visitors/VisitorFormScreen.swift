@@ -765,7 +765,7 @@ private struct VisitorVehiclePhoto: View {
             Button(action: onPick) {
                 VStack(spacing: MahamSpacing.xSmall) {
                     Image(systemName: "camera")
-                        .font(MahamFont.heading)
+                        .font(.system(size: MahamIconSize.listRow))
                     Text(localizer(.uploadFileText))
                         .font(.caption2.weight(.bold))
                         .multilineTextAlignment(.center)

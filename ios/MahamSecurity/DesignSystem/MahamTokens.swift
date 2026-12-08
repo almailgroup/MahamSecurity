@@ -111,6 +111,10 @@ enum MahamIconSize {
     static let toolbar: CGFloat = 20
     /// The leading symbol of a list or menu row, and a tick box.
     static let listRow: CGFloat = 20
+    /// A picture that stands in for missing content: the symbol of an empty state, or of
+    /// a photo or a code that is not there. It is drawn, not tapped or read, so it keeps
+    /// its size at every text size.
+    static let illustration: CGFloat = 30
 }
 
 /// The sizes of a control's words and symbols at the person's text size. Build it from a

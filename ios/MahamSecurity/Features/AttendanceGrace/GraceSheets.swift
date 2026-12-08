@@ -261,7 +261,7 @@ private struct GraceMembersSheet: View {
                 .frame(maxWidth: .infinity, minHeight: MahamSize.control)
                 .accessibilityLabel(localizer(.loading))
         } else if form.canLoadMore {
-            MahamButton(localizer(.graceLoadMore), systemImage: "arrow.down.circle", kind: .secondary) {
+            MahamButton(localizer(.graceLoadMore), systemImage: "arrow.down.circle", kind: .secondary, size: .compact) {
                 Task { await form.loadMore() }
             }
         }
@@ -315,10 +315,7 @@ private struct GraceMemberRowView: View {
     var body: some View {
         Button(action: onToggle) {
             HStack(spacing: MahamSpacing.medium) {
-                Image(systemName: symbol)
-                    .font(MahamFont.heading)
-                    .foregroundStyle(row.isSelected ? MahamColor.brandText : MahamColor.textSecondary)
-                    .accessibilityHidden(true)
+                MahamRowSymbol(symbol, tint: row.isSelected ? MahamColor.brandText : MahamColor.textSecondary)
                 VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                     Text(row.name)
                         .font(MahamFont.body)

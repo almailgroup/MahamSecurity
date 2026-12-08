@@ -142,12 +142,13 @@ Rules:
 - One tinted glass control per screen at most: brand tint for the main action, red for SOS,
   green for "checked in".
 - Content scrolls under the bars. Do not add opaque headers that block it.
-- On iOS 26 the tab bar minimises on scroll. Nothing floats above it: the worked time is shown
-  only on Home's attendance card.
+- The tab bar always stays in place: it does not minimise on scroll, on any iOS version. Switching
+  tabs from the bar gives a light selection haptic (`NavigationState.selectFromBar`). Nothing
+  floats above it: the worked time is shown only on Home's attendance card.
 - Use `leading` and `trailing`, never `left` and `right`. Use SF Symbols that mirror
   (`chevron.forward`, `arrow.backward`).
-- Support Dynamic Type and dark mode on every screen. Minimum tap target 56 by 56 points:
-  see "Large, clear controls".
+- Support Dynamic Type and dark mode on every screen. Minimum tap target 48 by 48 points
+  (56 for stand-alone toolbar and header buttons): see "Large, clear controls".
 
 ## Large, clear controls
 
@@ -160,20 +161,28 @@ components below and never set their own control sizes.
 | --- | --- | --- |
 | `MahamSize.control` | 56 | Every button, text field and picker field |
 | `MahamSize.keyAction` | 64 | Key guard actions: check in and out, SOS, start, finish and log a task, apply for leave, add and submit a report, approve and reject, send |
-| `MahamSize.minimumTapTarget` | 56 | The least hit area of anything tappable, both ways |
+| `MahamSize.minimumTapTarget` | 48 | The least hit area of anything tappable, both ways |
+| `MahamSize.iconButton` | 56 | A stand-alone icon button in a toolbar or header |
+| `MahamSize.compactControl` | 48 | A compact button: secondary actions inside a card or row (Read more, Delete, Edit, Call) |
 | `MahamSize.listRow` | 64 | The least height of a list, menu or choice row; the whole row is tappable |
 | `MahamSize.chip` | 48 | A chip, a filter tab, one choice of a segmented choice |
 | `MahamSpacing.betweenButtons` | 12 | The least space between two neighbouring controls |
 
-Labels are `MahamFont.button` (20 point semibold), never smaller than the default text size,
-and wrap to more lines instead of being cut. Main actions carry a symbol beside their words;
-a guard action is never a symbol alone.
+Labels use `MahamControlText` through `MahamControlLabel`: 18 point semibold on regular and key
+buttons, 17 on compact buttons and chips, growing with the text size up to 1.5 times the default.
+A label stays on one line when it fits, otherwise wraps between words (two lines at most) or
+shrinks to 80%; a word is never split and a label is never cut. Labels start with a capital
+letter. Symbols are smaller than their words (`MahamIconSize`: about 85% of the label beside
+them, 20 in icon buttons, toolbars and list rows). Buttons that share a row go in
+`MahamButtonRow`, which puts them side by side only while every label fits on one line and
+stacks them full width otherwise. Main actions carry a symbol beside their words; a guard action
+is never a symbol alone.
 
 | Component | Use |
 | --- | --- |
 | `MahamButton(title, systemImage:, kind:, size:, role:, isLoading:)` | Every button. `kind`: `.primary` (one a screen), `.secondary`, `.text` (rare, such as "Resend code"). `size: .key` for the key actions above, full width. `role: .destructive` draws it in the error colour |
 | `BottomActionButton` | The main action of a list ("Add visitor", "Apply Leave"), full width at the bottom in `.safeAreaInset(edge: .bottom)`. It replaces floating and corner add buttons; the empty state then says `addWithBottomButton` |
-| `MahamIconButton(title, spokenTitle:, systemImage:, titlePlacement:, style:)` | An action beside content: clear, copy, remove, attach. 56 by 56 at least. `titlePlacement: .below` or `.beside` shows the word; `.hidden` only for a symbol everyone knows inside a field (clear, show password) |
+| `MahamIconButton(title, spokenTitle:, systemImage:, titlePlacement:, style:)` | An action beside content: clear, copy, remove, attach. 48 by 48 at least (compact), 56 in a toolbar or header. `titlePlacement: .below` or `.beside` shows the word; `.hidden` only for a symbol everyone knows inside a field (clear, show password) |
 | `MahamIconMenuLabel` | The label of a `Menu` that looks like an icon button with its word |
 | `MahamToolbarButton`, `MahamToolbarLabel`, `ListFilterButton` | Toolbar actions with symbol and word ("Filter", "Edit", "Download", "More"); the word is dropped only at the accessibility text sizes |
 | `MahamChip`, `MahamChipBar`, `MahamSegmentedPicker` | Tabs and one-of-a-few choices; replace the 32 point system segmented control |

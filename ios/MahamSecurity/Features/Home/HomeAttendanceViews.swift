@@ -166,7 +166,7 @@ private struct SchedulePlaceholder: View {
     var body: some View {
         VStack(spacing: MahamSpacing.small) {
             Image(systemName: systemImage)
-                .font(MahamFont.display)
+                .font(.system(size: MahamIconSize.illustration))
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityHidden(true)
             Text(title)

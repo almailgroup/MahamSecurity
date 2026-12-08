@@ -141,26 +141,22 @@ private struct LeaveDetailsContent: View {
     }
 }
 
-/// The person's own "Cancel leave", or the company's Cancel beside Reject and Approve.
+/// The person's own "Cancel leave", or the company's Cancel beside Reject and Approve:
+/// side by side while every label fits on one line, stacked otherwise.
 private struct LeaveDetailsActions: View {
     let model: LeaveDetailsModel
     let onCancel: () -> Void
     let onReject: () -> Void
     let onApprove: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         Group {
             if model.showsOwnerCancel {
                 MahamButton(localizer(.cancelLeave), systemImage: "xmark", role: .destructive, action: onCancel)
-            } else if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: MahamSpacing.betweenButtons) {
-                    buttons
-                }
             } else {
-                HStack(spacing: MahamSpacing.betweenButtons) {
+                MahamButtonRow {
                     buttons
                 }
             }
@@ -175,7 +171,7 @@ private struct LeaveDetailsActions: View {
             MahamButton(localizer(.cancelLeave), kind: .secondary, role: .destructive, action: onCancel)
         }
         if model.showsDecision {
-            MahamButton(localizer(.reject), kind: .secondary, role: .destructive, action: onReject)
+            MahamButton(localizer(.reject), kind: .secondary, size: .key, role: .destructive, action: onReject)
             MahamButton(localizer(.approve), systemImage: "checkmark", size: .key, action: onApprove)
         }
     }

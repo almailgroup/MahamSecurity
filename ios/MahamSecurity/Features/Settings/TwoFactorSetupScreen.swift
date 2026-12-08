@@ -247,7 +247,7 @@ private struct ScanCodeStep: View {
                     .accessibilityLabel(localizer(.scanQrCode))
             } else {
                 Image(systemName: "qrcode")
-                    .font(.system(size: 64))
+                    .font(.system(size: MahamIconSize.illustration))
                     .foregroundStyle(Color.gray)
                     .accessibilityHidden(true)
             }
