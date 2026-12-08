@@ -86,6 +86,8 @@ private struct SupportTicketForm: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
                     .accessibilityLabel(localizer(.loading))
+            } else if model.isRoleFixed {
+                FixedFieldValue(text: model.selectedRole?.roleName ?? "")
             } else {
                 Menu {
                     ForEach(model.roles) { (role: AssignableRole) in

@@ -252,7 +252,7 @@ private struct ComplaintSitePicker: View {
                 .font(MahamFont.caption)
                 .foregroundStyle(MahamColor.textSecondary)
         } else if model.siteChoices.count == 1 {
-            FieldValueLabel(text: model.siteChoices[0].name ?? "-", placeholder: "-", isEnabled: false)
+            FixedFieldValue(text: model.siteChoices[0].name ?? "-")
         } else {
             Menu {
                 ForEach(model.siteChoices, id: \.self) { (choice: ComplaintAssignee) in

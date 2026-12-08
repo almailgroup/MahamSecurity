@@ -25,6 +25,8 @@ struct ChoiceField: View {
     var blockedMessage: LKey? = nil
     var error: String? = nil
     var hint: String? = nil
+    /// One option, chosen already: the value reads as fixed text with nothing to open.
+    var isFixed: Bool = false
     let onSelect: (String) -> Void
 
     @Environment(MessageCenter.self) private var messages
@@ -45,7 +47,11 @@ struct ChoiceField: View {
 
     @ViewBuilder
     private var field: some View {
-        if !isEnabled {
+        if isFixed, let value {
+            FixedFieldValue(text: value)
+                .accessibilityLabel(label)
+                .accessibilityValue(value)
+        } else if !isEnabled {
             FieldValueLabel(text: value, placeholder: placeholder, isEnabled: false)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(label)

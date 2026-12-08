@@ -221,6 +221,10 @@ public final class ScheduleFormModel {
             shifts = loadedShifts.filter(\.isActiveShift)
             instructions = loadedInstructions
             hasLoadedShifts = true
+            // A change keeps its own shift; a newly chosen site with one shift takes it.
+            if shiftID == nil {
+                shiftID = OnlyChoice.pick(shifts, current: nil)?.id
+            }
         } catch {
             guard id == siteID else { return }
             hasLoadedShifts = true
@@ -251,6 +255,11 @@ public final class ScheduleFormModel {
 
     public var shiftEmptyText: LKey {
         siteID == nil ? .pleaseSelectSite : .noShiftAvailableForThisSite
+    }
+
+    /// The site's one shift, chosen: the field reads as fixed text.
+    public var isShiftFixed: Bool {
+        OnlyChoice.isFixed(shifts.map(\.id), chosen: shiftID)
     }
 
     public func selectShift(id: String) {

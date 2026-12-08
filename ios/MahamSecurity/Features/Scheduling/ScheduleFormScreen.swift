@@ -171,7 +171,8 @@ private struct ScheduleForm: View {
             selectedID: model.shiftID,
             emptyTitle: localizer(model.shiftEmptyText),
             isEnabled: model.canChooseShift,
-            hint: siteFirstHint
+            hint: siteFirstHint,
+            isFixed: model.isShiftFixed
         ) { (id: String) in
             model.selectShift(id: id)
         }

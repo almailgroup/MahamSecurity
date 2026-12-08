@@ -304,7 +304,8 @@ struct SupportTicketFormTests {
     @Test("a guard needs a title, a message and a role; the files go to the support folder")
     func create() async {
         let harness = await SupportHarness(.guard)
-        harness.tickets.roleList.set([AssignableRole(id: "r-1", roleName: "Ops")])
+        // Two roles, so that one must be chosen; a single role is chosen by itself.
+        harness.tickets.roleList.set([AssignableRole(id: "r-1", roleName: "Ops"), AssignableRole(id: "r-2", roleName: "HR")])
         harness.uploads.outcome.set(.success(UploadedFile(key: "support/a.jpg")))
         harness.menu.navigation.push(.supportTicketForm)
         let model = harness.form()

@@ -118,3 +118,24 @@ struct FieldValueLabel: View {
         .contentShape(Rectangle())
     }
 }
+
+/// The value of a field that has a single option: it is chosen already, so it reads as
+/// plain text in the field's shape, with no arrow and nothing to open. Not greyed out:
+/// nothing is wrong, there is simply nothing to choose.
+struct FixedFieldValue: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(MahamFont.body)
+            .foregroundStyle(MahamColor.textPrimary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MahamSpacing.normal)
+            .padding(.vertical, MahamSpacing.small)
+            .frame(minHeight: MahamSize.control)
+            .background(MahamColor.surfaceMuted, in: RoundedRectangle.mahamRounded(MahamRadius.medium))
+            .accessibilityElement(children: .combine)
+    }
+}

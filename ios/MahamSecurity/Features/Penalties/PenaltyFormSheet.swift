@@ -176,17 +176,27 @@ private struct PenaltyFormPeople: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-            PenaltyPickerField(
-                title: localizer(.select) + " " + localizer(.sitesManagement) + " *",
-                value: model.site?.shortLabel,
-                kind: .site,
-                selectedID: model.site?.id,
-                onSelect: { (choice: PenaltyPickerChoice) in model.selectSite(choice) },
-                onClear: nil,
-                error: localizer.text(model.siteError)
-            )
+            if model.isSiteFixed, let site = model.site {
+                LabeledField(siteTitle) {
+                    FixedFieldValue(text: site.shortLabel)
+                }
+            } else {
+                PenaltyPickerField(
+                    title: siteTitle,
+                    value: model.site?.shortLabel,
+                    kind: .site,
+                    selectedID: model.site?.id,
+                    onSelect: { (choice: PenaltyPickerChoice) in model.selectSite(choice) },
+                    onClear: nil,
+                    error: localizer.text(model.siteError)
+                )
+            }
             personField
         }
+    }
+
+    private var siteTitle: String {
+        localizer(.select) + " " + localizer(.sitesManagement) + " *"
     }
 
     private var personTitle: String {

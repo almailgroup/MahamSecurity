@@ -76,6 +76,12 @@ public final class ComplaintFormModel {
         if let complaint, selectedRole == nil {
             selectedRole = Self.role(of: complaint, in: roles)
         }
+        selectedRole = OnlyChoice.pick(roles, current: selectedRole)
+    }
+
+    /// One role on offer: it is chosen, and the field reads as fixed text.
+    public var isRoleFixed: Bool {
+        OnlyChoice.isFixed(roles.map(\.id), chosen: selectedRole?.id)
     }
 
     /// The complaint's role by name, else by id. A role that is no longer on offer is not

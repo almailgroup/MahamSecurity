@@ -89,9 +89,15 @@ public final class SupportTicketFormModel {
         defer { isLoadingRoles = false }
         do {
             roles = try await tickets.roles().filter { !($0.roleName ?? "").isEmpty }
+            selectedRole = OnlyChoice.pick(roles, current: selectedRole)
         } catch {
             TaskErrors.report(error, to: messages)
         }
+    }
+
+    /// One role on offer: it is chosen, and the field reads as fixed text.
+    public var isRoleFixed: Bool {
+        OnlyChoice.isFixed(roles.map(\.id), chosen: selectedRole?.id)
     }
 
     public func setTitle(_ text: String) {

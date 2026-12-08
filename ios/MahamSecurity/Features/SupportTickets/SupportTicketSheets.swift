@@ -252,7 +252,7 @@ private struct SupportSitePicker: View {
         if options.isEmpty {
             FieldErrorText(text: localizer(empty))
         } else if options.count == 1 {
-            FieldValueLabel(text: options[0].name ?? "-", placeholder: "-", isEnabled: false)
+            FixedFieldValue(text: options[0].name ?? "-")
         } else {
             Menu {
                 ForEach(options, id: \.self) { (option: ComplaintAssignee) in

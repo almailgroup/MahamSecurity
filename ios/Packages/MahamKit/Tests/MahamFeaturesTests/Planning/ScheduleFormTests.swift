@@ -31,9 +31,11 @@ struct ScheduleFormTests {
         #expect(model.siteID == "s-1")
         #expect(model.shiftChoices == [ScheduleChoice(id: "sh-1", label: "Morning (08:00 AM - 04:00 PM)")])
         #expect(model.instructionChoices.map(\.id) == ["in-1", "in-2"])
+        // The site's only active shift is chosen by itself; the inactive one cannot be.
+        #expect(model.shiftID == "sh-1")
+        #expect(model.isShiftFixed)
         model.selectShift(id: "sh-2")
-        #expect(model.shiftID == nil)
-        model.selectShift(id: "sh-1")
+        #expect(model.shiftID == "sh-1")
         model.setInstructions(["in-2", "other", "in-1"])
         #expect(model.instructionsTitle == "Visitors, Keys")
         #expect(!model.canSave)

@@ -25,6 +25,8 @@ public final class PenaltyFormModel {
     public private(set) var location: PenaltyLocationState
     public private(set) var site: SiteOption?
     public private(set) var person: PenaltyPickerChoice?
+    /// A site supervisor with one site: it is chosen, and the field reads as fixed text.
+    public private(set) var isSiteFixed = false
     public private(set) var date: Date
     public private(set) var options: [PenaltyOption] = []
     public private(set) var isLoadingOptions = false
@@ -85,8 +87,20 @@ public final class PenaltyFormModel {
         guard !hasStarted else { return }
         hasStarted = true
         async let located: Void = locate()
+        async let onlySite: Void = chooseOnlySite()
         await loadOptions()
+        await onlySite
         await located
+    }
+
+    /// A site supervisor penalises at their own sites; with one site there is nothing to
+    /// choose. A failed read leaves the picker, which reads the sites again.
+    private func chooseOnlySite() async {
+        guard session.accountType == .siteSupervisor else { return }
+        let sites = (try? await penalties.activeSites(search: nil)) ?? []
+        guard site == nil, let only = OnlyChoice.pick(sites, current: nil) else { return }
+        site = only
+        isSiteFixed = true
     }
 
     private func loadOptions() async {

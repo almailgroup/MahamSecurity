@@ -130,6 +130,8 @@ private struct ComplaintRoleField: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
                     .accessibilityLabel(localizer(.loading))
+            } else if model.isRoleFixed {
+                FixedFieldValue(text: model.selectedRole?.roleName ?? "")
             } else {
                 NavigationLink {
                     OptionListScreen(

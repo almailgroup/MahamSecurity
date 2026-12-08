@@ -341,22 +341,26 @@ private struct LeaveTypeField: View {
     var body: some View {
         LabeledField(localizer(.leaveTypeTitle)) {
             VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
-                Button(action: onOpen) {
-                    FieldValueLabel(
-                        text: localizer.text(model.leaveTypeLabel),
-                        placeholder: localizer(model.leaveTypePlaceholder),
-                        systemImage: "chevron.up.chevron.down",
-                        isEnabled: model.canChooseLeaveType
-                    )
-                    .overlay(alignment: .trailing) {
-                        if model.isLoadingLeaveTypes {
-                            ProgressView()
-                                .padding(.trailing, MahamSpacing.normal)
+                if model.isLeaveTypeFixed {
+                    FixedFieldValue(text: localizer.text(model.leaveTypeLabel) ?? "")
+                } else {
+                    Button(action: onOpen) {
+                        FieldValueLabel(
+                            text: localizer.text(model.leaveTypeLabel),
+                            placeholder: localizer(model.leaveTypePlaceholder),
+                            systemImage: "chevron.up.chevron.down",
+                            isEnabled: model.canChooseLeaveType
+                        )
+                        .overlay(alignment: .trailing) {
+                            if model.isLoadingLeaveTypes {
+                                ProgressView()
+                                    .padding(.trailing, MahamSpacing.normal)
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(!model.canChooseLeaveType)
                 }
-                .buttonStyle(.plain)
-                .disabled(!model.canChooseLeaveType)
                 if let hint = hintText {
                     Label {
                         Text(hint)

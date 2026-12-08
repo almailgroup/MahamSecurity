@@ -253,9 +253,38 @@ public final class EmployeeFormModel {
             sites = try await employees.sites()
             leavePolicies = try await employees.leavePolicies()
             hasLoadedOptions = true
+            chooseOnlyOptions()
         } catch {
             TaskErrors.report(error, to: messages)
         }
+    }
+
+    /// A new employee takes the type, the site and the leave policy when each has one
+    /// option. A change keeps the employee's own values.
+    private func chooseOnlyOptions() {
+        guard !isEditing else { return }
+        if employeeTypeID == nil, let only = OnlyChoice.pick(typeChoices, current: nil) {
+            selectEmployeeType(id: only.id)
+        }
+        if showsSiteField, siteID == nil, let only = OnlyChoice.pick(activeSites, current: nil) {
+            siteID = only.id
+        }
+        if leavePolicyID == nil, let only = OnlyChoice.pick(leavePolicies, current: nil) {
+            leavePolicyID = only.id
+        }
+    }
+
+    /// Fields with one option, chosen, read as fixed text.
+    public var isEmployeeTypeFixed: Bool {
+        OnlyChoice.isFixed(typeChoices.map(\.id), chosen: employeeTypeID)
+    }
+
+    public var isSiteFixed: Bool {
+        OnlyChoice.isFixed(activeSites.map(\.id), chosen: siteID)
+    }
+
+    public var isLeavePolicyFixed: Bool {
+        OnlyChoice.isFixed(leavePolicies.map(\.id), chosen: leavePolicyID)
     }
 
     /// Fills the form from the employee being changed (Flutter `setData`).

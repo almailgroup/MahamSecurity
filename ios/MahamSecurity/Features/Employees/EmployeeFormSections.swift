@@ -150,23 +150,27 @@ private struct EmployeeTypeField: View {
 
     var body: some View {
         LabeledField(requiredLabel(localizer(.employeeType))) {
-            NavigationLink {
-                OptionListScreen(
-                    title: localizer(.employeeTypeList),
-                    options: model.typeChoices.map { (type: EmployeeType) in
-                        OptionChoice(id: type.id, label: type.displayTitle)
-                    },
-                    selectedID: model.employeeTypeID,
-                    emptyTitle: localizer(.noDataFound)
-                ) { (id: String?) in
-                    if let id {
-                        model.selectEmployeeType(id: id)
+            if model.isEmployeeTypeFixed {
+                FixedFieldValue(text: model.employeeTypeTitle ?? "")
+            } else {
+                NavigationLink {
+                    OptionListScreen(
+                        title: localizer(.employeeTypeList),
+                        options: model.typeChoices.map { (type: EmployeeType) in
+                            OptionChoice(id: type.id, label: type.displayTitle)
+                        },
+                        selectedID: model.employeeTypeID,
+                        emptyTitle: localizer(.noDataFound)
+                    ) { (id: String?) in
+                        if let id {
+                            model.selectEmployeeType(id: id)
+                        }
                     }
+                } label: {
+                    FieldValueLabel(text: model.employeeTypeTitle, placeholder: localizer(.selectEmployeeType))
                 }
-            } label: {
-                FieldValueLabel(text: model.employeeTypeTitle, placeholder: localizer(.selectEmployeeType))
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -502,7 +506,9 @@ struct EmployeeWorkSection: View {
     @ViewBuilder
     private var siteField: some View {
         LabeledField(requiredLabel(localizer(.site))) {
-            if model.showsSiteField {
+            if model.showsSiteField, model.isSiteFixed {
+                FixedFieldValue(text: model.siteTitle ?? "")
+            } else if model.showsSiteField {
                 NavigationLink {
                     OptionListScreen(
                         title: localizer(.selectSite),
@@ -529,25 +535,29 @@ struct EmployeeWorkSection: View {
 
     private var policyField: some View {
         LabeledField(requiredLabel(localizer(.leavePolicy))) {
-            NavigationLink {
-                OptionListScreen(
-                    title: localizer(.leavePolicy),
-                    options: model.leavePolicies.map { (policy: LeavePolicyOption) in
-                        OptionChoice(id: policy.id, label: policy.policyName ?? "")
-                    },
-                    selectedID: model.leavePolicyID,
-                    emptyTitle: localizer(.noDataFound)
-                ) { (id: String?) in
-                    guard let id else { return }
-                    Task {
-                        await model.selectLeavePolicy(id: id)
+            if model.isLeavePolicyFixed {
+                FixedFieldValue(text: model.leavePolicyTitle ?? "")
+            } else {
+                NavigationLink {
+                    OptionListScreen(
+                        title: localizer(.leavePolicy),
+                        options: model.leavePolicies.map { (policy: LeavePolicyOption) in
+                            OptionChoice(id: policy.id, label: policy.policyName ?? "")
+                        },
+                        selectedID: model.leavePolicyID,
+                        emptyTitle: localizer(.noDataFound)
+                    ) { (id: String?) in
+                        guard let id else { return }
+                        Task {
+                            await model.selectLeavePolicy(id: id)
+                        }
                     }
+                } label: {
+                    FieldValueLabel(text: model.leavePolicyTitle, placeholder: localizer(.select))
                 }
-            } label: {
-                FieldValueLabel(text: model.leavePolicyTitle, placeholder: localizer(.select))
+                .buttonStyle(.plain)
+                .disabled(model.isCheckingPolicy)
             }
-            .buttonStyle(.plain)
-            .disabled(model.isCheckingPolicy)
         }
     }
 }

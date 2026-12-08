@@ -347,6 +347,7 @@ public final class LeaveFormModel {
                 leaveTypes = types
             }
             matchEditedLeaveType()
+            chooseOnlyLeaveType()
         } catch {
             guard generation == subjectGeneration else { return }
             LeaveErrors.report(error, to: messages)
@@ -378,6 +379,12 @@ public final class LeaveFormModel {
         if let match {
             leaveTypeID = match.id
         }
+    }
+
+    /// A new leave whose person has one leave type takes it; a change keeps its own type.
+    private func chooseOnlyLeaveType() {
+        guard !isEditing, leaveTypeID == nil, let only = OnlyChoice.pick(leaveTypes, current: nil) else { return }
+        leaveTypeID = only.id
     }
 
     static func matchingType(for record: LeaveRecord, in types: [LeaveTypeOption]) -> LeaveTypeOption? {
@@ -504,6 +511,12 @@ public final class LeaveFormModel {
                 quota: LeaveText.days(quota)
             )
         }
+    }
+
+    /// One leave type on offer, chosen: the field reads as fixed text, with the balance
+    /// still under it.
+    public var isLeaveTypeFixed: Bool {
+        OnlyChoice.isFixed(leaveTypes.map(\.id), chosen: leaveTypeID)
     }
 
     public func selectLeaveType(id: String) {
