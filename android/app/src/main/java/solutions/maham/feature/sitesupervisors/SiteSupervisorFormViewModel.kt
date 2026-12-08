@@ -87,7 +87,8 @@ sealed interface SiteSupervisorFormEvent {
 /**
  * @property values what the form holds, the typed fields included.
  * @property errors the messages under the fields the user has changed.
- * @property sites the company's sites; only the active ones can be chosen.
+ * @property sites the company's sites, switched-off ones included.
+ * @property assignedSiteIds the sites the supervisor had as the change opened; empty for a new one.
  * @property policies the site leave policies, the supervisor's own one included.
  * @property optionsLoaded the sites and policies have been read; the banner waits for them.
  * @property policyChange the change of leave policy waiting for its confirmation.
@@ -104,6 +105,7 @@ data class SiteSupervisorFormUiState(
     override val countries: List<Nationality> = emptyList(),
     override val nationalityNames: List<String> = emptyList(),
     val sites: List<EmployeeSite> = emptyList(),
+    val assignedSiteIds: Set<String> = emptySet(),
     val policies: List<LeavePolicyOption> = emptyList(),
     val optionsLoaded: Boolean = false,
     val prerequisites: List<EmployeePrerequisite> = emptyList(),
@@ -131,13 +133,16 @@ data class SiteSupervisorFormUiState(
     override val isBusy: Boolean
         get() = isSaving || isCheckingPolicy
 
-    /** Only an active site can be given to a supervisor; the server refuses the others. */
-    val activeSites: List<EmployeeSite>
-        get() = sites.filter { it.isActiveSite && it.id.filled() != null }
+    /** The checklist: the active sites, and the switched-off ones the supervisor already has. */
+    val offeredSites: List<EmployeeSite>
+        get() = SiteSupervisorFormRules.offeredSites(sites, assignedSiteIds)
 
     /** "North Gate, Harbour": the chosen sites, in the list's order. */
     val sitesTitle: String?
-        get() = activeSites.filter { it.id in values.siteIds }.mapNotNull { it.name.filled() }.joinToString(", ").ifEmpty { null }
+        get() = offeredSites.filter { it.id in values.siteIds }.mapNotNull { it.name.filled() }.joinToString(", ").ifEmpty { null }
+
+    /** Whether the site's row answers a tap; a switched-off site that was let go cannot be ticked again. */
+    fun canToggle(site: EmployeeSite): Boolean = SiteSupervisorFormRules.canToggleSite(site, site.id in values.siteIds, assignedSiteIds)
 
     val policyTitle: String?
         get() = person.leavePolicyId?.let { id -> policies.firstOrNull { it.id == id }?.policyName.filled() }
@@ -159,8 +164,9 @@ data class SiteSupervisorFormUiState(
 /**
  * "Add Site Supervisor" and "Edit Site Supervisor" (Flutter `AddSiteSupervisorView`), laid out as
  * the employee form. The form reads the countries, the company's sites and the site leave
- * policies, and for a change the supervisor again. A supervisor looks after one or more active
- * sites. Unlike the employee form, nothing is locked on a change and the form is always sent.
+ * policies, and for a change the supervisor again. A supervisor looks after one or more sites:
+ * a new one active sites, a changed one also the switched-off sites they already had. Unlike the
+ * employee form, nothing is locked on a change and the form is always sent.
  * Field rules are the server's; a field shows its message once the user changed it, and
  * "Create" or "Update" stays off until every rule passes.
  */
@@ -253,6 +259,7 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
             countries = local.countries,
             nationalityNames = local.countries.pickerNames(),
             sites = local.sites,
+            assignedSiteIds = local.assignedSiteIds,
             policies = local.policies,
             optionsLoaded = local.optionsLoaded,
             prerequisites = prerequisites,
@@ -267,11 +274,12 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
             datePicker = local.datePicker,
             today = time.now().dayAt(zone(session)),
             canSave = canUse && local.isLoaded && !busy && local.optionsLoaded && prerequisites.isEmpty() &&
-                values.isValid(isEditing, activeSiteIds(local.sites)),
+                values.isValid(isEditing, offeredSiteIds(local)),
         )
     }
 
-    private fun activeSiteIds(sites: List<EmployeeSite>): Set<String> = sites.filter { it.isActiveSite }.mapNotNull { it.id.filled() }.toSet()
+    private fun offeredSiteIds(local: Local): Set<String> =
+        SiteSupervisorFormRules.offeredSites(local.sites, local.assignedSiteIds).mapNotNull { it.id.filled() }.toSet()
 
     // Loading
 
@@ -365,6 +373,7 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
                 storedDocuments = record.documents,
                 photoPath = record.photoPath,
                 assignedPolicy = record.leavePolicy,
+                assignedSiteIds = record.assignedSiteIds,
             )
         }
     }
@@ -389,10 +398,15 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
         choose { it.copy(nationalityId = id) }
     }
 
-    /** Ticks or clears a site on the checklist, which stays open; only an active site can be ticked. */
+    /**
+     * Ticks or clears a site on the checklist, which stays open. A switched-off site the
+     * supervisor has can only be cleared.
+     */
     fun toggleSite(site: EmployeeSite) {
         val id = site.id.filled() ?: return
-        if (!site.isActiveSite || id !in activeSiteIds(local.value.sites)) return
+        val now = local.value
+        val listed = now.sites.firstOrNull { it.id.filled() == id } ?: return
+        if (!SiteSupervisorFormRules.canToggleSite(listed, id in now.choices.siteIds, now.assignedSiteIds)) return
         local.update { current ->
             val ids = current.choices.siteIds
             current.copy(choices = current.choices.copy(siteIds = if (id in ids) ids - id else ids + id))
@@ -587,7 +601,7 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
                 }
                 val draft = values.draft(
                     isEditing = isEditing,
-                    activeSiteIds = activeSiteIds(now.sites),
+                    offeredSiteIds = offeredSiteIds(now),
                     countries = now.countries,
                     documents = stored.first,
                     photoPath = stored.second,
@@ -641,6 +655,7 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
     /**
      * @property choices what is chosen rather than typed; its typed members are read from the fields.
      * @property assignedPolicy the supervisor's policy as the change opened, kept among the choices.
+     * @property assignedSiteIds the supervisor's sites as the change opened; switched-off ones stay choosable.
      */
     private data class Local(
         val loading: Boolean = false,
@@ -653,6 +668,7 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
         val sites: List<EmployeeSite> = emptyList(),
         val policies: List<LeavePolicyOption> = emptyList(),
         val assignedPolicy: LeavePolicyOption? = null,
+        val assignedSiteIds: Set<String> = emptySet(),
         val optionsLoaded: Boolean = false,
         val storedDocuments: List<AttachedFile> = emptyList(),
         val removedDocumentIds: List<String> = emptyList(),

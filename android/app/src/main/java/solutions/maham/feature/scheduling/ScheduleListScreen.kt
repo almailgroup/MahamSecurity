@@ -61,6 +61,7 @@ import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.employees.IconLine

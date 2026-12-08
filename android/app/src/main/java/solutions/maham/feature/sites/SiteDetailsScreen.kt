@@ -52,6 +52,7 @@ import solutions.maham.designsystem.component.QrCodes
 import solutions.maham.designsystem.component.RefreshBox
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.employees.ActiveStatusChip
@@ -126,7 +127,7 @@ private fun SiteHeaderCard(site: Site) {
         }
         val radius = site.allowedRadius?.let { "${stringResource(R.string.allowed_radius_label)}: ${SiteRules.radiusText(it)}" }
         val lines = listOfNotNull(
-            site.mobile.filled()?.let { R.drawable.ic_support to it },
+            site.mobile.filled()?.let { R.drawable.ic_support to it.leftToRight() },
             site.email.filled()?.let { R.drawable.ic_email to it },
             site.addressText?.let { R.drawable.ic_location to it },
             radius?.let { R.drawable.ic_qr_scan to it },

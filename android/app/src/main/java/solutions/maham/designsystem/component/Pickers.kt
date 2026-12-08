@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -143,6 +144,7 @@ fun ChoiceRow(
  * @param subtitle a second line under the label.
  * @param leading something in front of the label, such as an [Avatar].
  * @param contentPadding the room around the row's content; no side room inside a form that has its own.
+ * @param muted greys the row out while it still answers a tap, for a choice that can only be cleared.
  */
 @Composable
 fun CheckboxRow(
@@ -154,10 +156,17 @@ fun CheckboxRow(
     subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues = ToggleRowPadding,
+    muted: Boolean = false,
 ) {
-    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Checkbox, modifier, enabled, leading, contentPadding) {
+    ToggleRow(label, subtitle, checked, onCheckedChange, Role.Checkbox, modifier, enabled, leading, contentPadding, muted) {
+        val colors = MaterialTheme.colorScheme
         // The row is the control; the box only draws the state.
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = if (muted) CheckboxDefaults.colors(checkedColor = colors.onSurfaceVariant) else CheckboxDefaults.colors(),
+        )
     }
 }
 
@@ -198,6 +207,7 @@ private fun ToggleRow(
     enabled: Boolean,
     leading: (@Composable () -> Unit)?,
     contentPadding: PaddingValues,
+    muted: Boolean = false,
     control: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -217,7 +227,7 @@ private fun ToggleRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+                color = if (enabled && !muted) colors.onSurface else colors.onSurfaceVariant,
             )
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

@@ -13,7 +13,8 @@ import solutions.maham.core.location.PlaceAddress
  * @property reportedPosition sent next to [position] as `latitude` and `longitude`; the
  *   position read at the moment of sending.
  * @property qrKey the text of the site's QR code, exactly as scanned.
- * @property selfieKey the storage key of the uploaded selfie. A guard's punch needs one.
+ * @property selfieKey the storage key of the uploaded selfie. The server needs one from a guard
+ *   and keeps one from a site supervisor without comparing it with a profile picture.
  */
 data class Punch(
     val deviceInfo: String,

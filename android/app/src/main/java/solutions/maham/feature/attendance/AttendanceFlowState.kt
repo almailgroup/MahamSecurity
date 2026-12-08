@@ -1,7 +1,6 @@
 package solutions.maham.feature.attendance
 
 import java.io.File
-import solutions.maham.designsystem.text.UiText
 
 /**
  * A check-in or a check-out in progress.
@@ -27,25 +26,18 @@ sealed interface AttendanceStep {
      */
     data class Question(val isReady: Boolean = false) : AttendanceStep
 
-    /**
-     * The site's QR code is being scanned.
-     *
-     * @property isSubmitting a site supervisor's scan is on its way to the server.
-     * @property error why a site supervisor's scan was refused; shown in place of the camera.
-     */
+    /** The site's QR code is being scanned. */
     data class Scan(
         val camera: CameraAccess = CameraAccess.ASKING,
         val torchOn: Boolean = false,
-        val isSubmitting: Boolean = false,
-        val error: UiText? = null,
     ) : AttendanceStep {
         /** The camera is looking for a code. */
         val isScanning: Boolean
-            get() = camera == CameraAccess.GRANTED && !isSubmitting && error == null
+            get() = camera == CameraAccess.GRANTED
     }
 
     /**
-     * A guard's selfie.
+     * The selfie of a guard or a site supervisor.
      *
      * @property photo the picture taken, until it is sent or removed.
      * @property isCapturing the front camera is open.

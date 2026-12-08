@@ -312,6 +312,15 @@ public enum Route: Sendable, Hashable {
     case chat
     /// `/home/profile/role-permission`
     case rolePermission
+    /// The company's roles (`.../role-permission/role-list`).
+    case roleList
+    /// Adding a role, or changing one from the list's row (`.../role-list/add-role`).
+    case roleForm(RoleFormArguments)
+    /// The company's staff accounts (`.../role-permission/supervisor-list`).
+    case staffList
+    /// Adding a staff account, or changing one from the list's row
+    /// (`.../supervisor-list/add-supervisor`).
+    case staffForm(StaffFormArguments)
 
     // MARK: Settings menu
 
@@ -697,6 +706,10 @@ public extension Route {
         case .bulletinForm(let arguments): return arguments.kind.formTitle(isEditing: arguments.isEditing)
         case .chat: return .chat
         case .rolePermission: return .rolePermission
+        case .roleList: return .roleList
+        case .roleForm(let arguments): return arguments.isEditing ? .editRole : .addRole
+        case .staffList: return .supervisorsList
+        case .staffForm(let arguments): return arguments.isEditing ? .editSupervisor : .addSupervisor
         case .twoFactorStatus: return .twoFactorAuthentication
         case .commonSetting: return .commonSetting
         case .attendanceGraceSettings: return .attendanceGraceSettings

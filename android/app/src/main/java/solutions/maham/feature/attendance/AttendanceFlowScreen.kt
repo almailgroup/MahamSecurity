@@ -86,7 +86,6 @@ fun AttendanceFlowScreen(
             onCancel = viewModel::cancel,
             onCodeScanned = viewModel::onCodeScanned,
             onToggleTorch = viewModel::toggleTorch,
-            onRetryScan = viewModel::retryScan,
             onOpenCamera = viewModel::openCamera,
             onSelfieTaken = viewModel::onSelfieTaken,
             onCaptureFailed = viewModel::onCaptureFailed,
@@ -109,7 +108,6 @@ data class AttendanceFlowActions(
     val onCancel: () -> Unit = {},
     val onCodeScanned: (String) -> Unit = {},
     val onToggleTorch: () -> Unit = {},
-    val onRetryScan: () -> Unit = {},
     val onOpenCamera: () -> Unit = {},
     val onSelfieTaken: (File) -> Unit = {},
     val onCaptureFailed: () -> Unit = {},
@@ -144,7 +142,6 @@ fun AttendanceFlowContent(
             onBack = actions.onBack,
             onCode = actions.onCodeScanned,
             onToggleTorch = actions.onToggleTorch,
-            onRetry = actions.onRetryScan,
             onOpenSettings = actions.onOpenSettings,
             modifier = modifier,
         )

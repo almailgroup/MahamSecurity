@@ -16,6 +16,7 @@ import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormField
 import solutions.maham.core.employee.EmployeeFormValues
 import solutions.maham.core.employee.EmployeePrerequisite
+import solutions.maham.core.employee.EmployeeSite
 import solutions.maham.core.employee.EmployeeRules
 import solutions.maham.core.employee.LeavePolicyOption
 import solutions.maham.core.model.AttachedFile
@@ -38,16 +39,22 @@ data class SiteSupervisorFormValues(val person: EmployeeFormValues = EmployeeFor
         else -> person.failure(field, isEditing)
     }
 
-    /** The sites that can be sent: those of [siteIds] among [activeSiteIds]. */
-    fun chosenSites(activeSiteIds: Set<String>): List<String> = siteIds.filter { it in activeSiteIds }.sorted()
+    /**
+     * The sites that are sent: those of [siteIds] the checklist offers
+     * ([SiteSupervisorFormRules.offeredSites]), switched-off sites the supervisor keeps included.
+     */
+    fun chosenSites(offeredSiteIds: Set<String>): List<String> = siteIds.filter { it in offeredSiteIds }.sorted()
 
-    /** Every rule passes and every required choice is made, at least one active site among them. */
-    fun isValid(isEditing: Boolean, activeSiteIds: Set<String>): Boolean =
+    /**
+     * Every rule passes and every required choice is made, at least one offered site among
+     * them. A new supervisor is offered active sites only, so needs one of those.
+     */
+    fun isValid(isEditing: Boolean, offeredSiteIds: Set<String>): Boolean =
         EmployeeFormField.entries.all { failure(it, isEditing) == null } &&
             !person.needsMobileOrEmail && !person.needsCivilIdOrPassport &&
             person.gender != null && person.dateOfBirth != null && person.joinDate != null &&
             person.permanent.isComplete && person.nationalityId != null && person.leavePolicyId != null &&
-            chosenSites(activeSiteIds).isNotEmpty()
+            chosenSites(offeredSiteIds).isNotEmpty()
 
     /**
      * The request, with the files and the picture already stored. A country picked by name
@@ -57,7 +64,7 @@ data class SiteSupervisorFormValues(val person: EmployeeFormValues = EmployeeFor
      */
     fun draft(
         isEditing: Boolean,
-        activeSiteIds: Set<String>,
+        offeredSiteIds: Set<String>,
         countries: List<Nationality>,
         documents: List<FileBody>,
         photoPath: String?,
@@ -105,7 +112,7 @@ data class SiteSupervisorFormValues(val person: EmployeeFormValues = EmployeeFor
             sameAsPermanent = values.sameAsPermanent,
             qualification = values.qualification.trim(),
             experience = values.experience.trim().toIntOrNull(),
-            siteIds = chosenSites(activeSiteIds),
+            siteIds = chosenSites(offeredSiteIds),
             leavePolicyId = values.leavePolicyId.orEmpty(),
             weekOffDays = values.weekOffDays.sorted(),
             newDocuments = documents,
@@ -120,9 +127,15 @@ data class SiteSupervisorFormValues(val person: EmployeeFormValues = EmployeeFor
     }
 }
 
-/** The form of a supervisor being changed, as it opens. */
+/**
+ * The form of a supervisor being changed, as it opens.
+ *
+ * @property assignedSiteIds the sites the supervisor has, switched-off ones included; all of
+ *   them start ticked.
+ */
 data class SiteSupervisorFormRecord(
     val values: SiteSupervisorFormValues,
+    val assignedSiteIds: Set<String>,
     val documents: List<AttachedFile>,
     val photoPath: String?,
     val leavePolicy: LeavePolicyOption?,
@@ -131,8 +144,8 @@ data class SiteSupervisorFormRecord(
 object SiteSupervisorFormRules {
 
     /**
-     * The form of [supervisor]. A site that has been switched off is left out: the server takes
-     * active sites only, so it could not be saved again.
+     * The form of [supervisor]. A site switched off after it was given to the supervisor stays
+     * ticked: the server takes it back on a change (`areAssignableCompanySites`).
      */
     fun record(supervisor: SiteSupervisor, zone: ZoneId): SiteSupervisorFormRecord {
         val profile = supervisor.profile
@@ -181,15 +194,32 @@ object SiteSupervisorFormRules {
             weekOffDays = EmployeeDetailsRules.weekOffDays(profile?.weekOffDays.orEmpty()).toSet(),
             notes = profile?.notes.orEmpty(),
         )
+        val assigned = supervisor.sites.mapNotNull { it.id.filled() }.toSet()
         return SiteSupervisorFormRecord(
-            values = SiteSupervisorFormValues(
-                person = person,
-                siteIds = supervisor.sites.filter { it.isActiveSite }.mapNotNull { it.id.filled() }.toSet(),
-            ),
+            values = SiteSupervisorFormValues(person = person, siteIds = assigned),
+            assignedSiteIds = assigned,
             documents = supervisor.documents,
             photoPath = supervisor.profileImage.filled(),
             leavePolicy = supervisor.leavePolicy?.takeIf { it.id.filled() != null },
         )
+    }
+
+    /**
+     * The site checklist: every active site of [sites], and the switched-off ones the
+     * supervisor already has ([assignedSiteIds]). The server never takes a switched-off site as
+     * a new one, so a new supervisor is offered active sites only. [sites] holds every site the
+     * company has not deleted, so an assigned site missing from it is not offered.
+     */
+    fun offeredSites(sites: List<EmployeeSite>, assignedSiteIds: Set<String>): List<EmployeeSite> =
+        sites.filter { site -> site.id.filled()?.let { id -> site.isActiveSite || id in assignedSiteIds } == true }
+
+    /**
+     * Whether a tap may tick or clear [site]. A switched-off site can only be let go: once
+     * cleared, the server would take it as a new site, so it cannot be ticked again while off.
+     */
+    fun canToggleSite(site: EmployeeSite, isChosen: Boolean, assignedSiteIds: Set<String>): Boolean {
+        val id = site.id.filled() ?: return false
+        return site.isActiveSite || (isChosen && id in assignedSiteIds)
     }
 
     /** The site leave policies, with the supervisor's own one added when the list lacks it. */

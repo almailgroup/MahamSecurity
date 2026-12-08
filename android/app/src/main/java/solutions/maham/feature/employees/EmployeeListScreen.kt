@@ -53,6 +53,7 @@ import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SwitchRow
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.FormSubmitBar
@@ -220,7 +221,7 @@ private fun EmployeeCard(
 private fun CardLine(line: EmployeeCardLine) {
     when (line) {
         is EmployeeCardLine.Email -> IconLine(R.drawable.ic_email, line.text, maxLines = 1)
-        is EmployeeCardLine.Phone -> IconLine(R.drawable.ic_support, line.text, maxLines = 1)
+        is EmployeeCardLine.Phone -> IconLine(R.drawable.ic_support, line.text.leftToRight(), maxLines = 1)
         is EmployeeCardLine.Notes -> IconLine(R.drawable.ic_note, line.text, maxLines = 3)
         is EmployeeCardLine.Day -> IconLine(R.drawable.ic_calendar, line.date.toString())
         is EmployeeCardLine.Nationality -> IconLine(R.drawable.ic_language, line.text)

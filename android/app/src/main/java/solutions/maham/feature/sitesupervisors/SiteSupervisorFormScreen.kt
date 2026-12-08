@@ -238,11 +238,15 @@ private fun FormSheet(sheet: EmployeeFormSheet, state: SiteSupervisorFormUiState
     }
 }
 
-/** "Select sites": the active sites, any number ticked; each tick is kept at once. */
+/**
+ * "Select sites": the active sites, any number ticked; each tick is kept at once. A switched-off
+ * site the supervisor has is greyed out and marked "Inactive"; it can be cleared, not ticked again.
+ */
 @Composable
 private fun SiteChecklistSheet(state: SiteSupervisorFormUiState, viewModel: SiteSupervisorFormViewModel) {
     val search = rememberTextFieldState()
-    val sites = state.activeSites
+    val sites = state.offeredSites
+    val inactive = stringResource(R.string.inactive)
     val matches by remember(sites) {
         derivedStateOf {
             val wanted = search.text.toString().trim().lowercase(Locale.ROOT)
@@ -268,6 +272,9 @@ private fun SiteChecklistSheet(state: SiteSupervisorFormUiState, viewModel: Site
                             label = site.label,
                             checked = site.id in state.values.siteIds,
                             onCheckedChange = { viewModel.toggleSite(site) },
+                            enabled = state.canToggle(site),
+                            subtitle = if (site.isActiveSite) null else inactive,
+                            muted = !site.isActiveSite,
                         )
                     }
                 }

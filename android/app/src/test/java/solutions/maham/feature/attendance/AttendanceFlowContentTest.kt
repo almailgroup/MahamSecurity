@@ -21,11 +21,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import java.io.File
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
-import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.testing.FakeAttendanceCameras
 import solutions.maham.testing.ScreenTest
@@ -41,7 +39,6 @@ class AttendanceFlowContentTest : ScreenTest() {
         onCancel = { done += "cancel" },
         onCodeScanned = { done += "code($it)" },
         onToggleTorch = { done += "torch" },
-        onRetryScan = { done += "retry" },
         onOpenCamera = { done += "openCamera" },
         onSelfieTaken = { done += "selfie(${it.name.substringAfterLast('.')})" },
         onCaptureFailed = { done += "captureFailed" },
@@ -123,26 +120,6 @@ class AttendanceFlowContentTest : ScreenTest() {
 
         compose.onNodeWithContentDescription(string(R.string.attendance_flashlight_off)).assertIsDisplayed()
         compose.runOnIdle { assertTrue(cameras.torchOn) }
-    }
-
-    @Test
-    fun `while a site supervisor's scan is sent, the scanner waits and reads nothing`() {
-        show(scan(AttendanceStep.Scan(camera = CameraAccess.GRANTED, isSubmitting = true)))
-
-        compose.onNodeWithText(string(R.string.checking_in)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(string(R.string.attendance_flashlight_on)).assertDoesNotExist()
-        compose.runOnIdle { assertFalse(cameras.isScanning) }
-    }
-
-    @Test
-    fun `a refused scan shows the reason in place of the camera, with Try Again`() {
-        show(scan(AttendanceStep.Scan(camera = CameraAccess.GRANTED, error = uiText("You are not within the site location."))))
-
-        compose.onNodeWithText("You are not within the site location.").assertIsDisplayed()
-        compose.onNodeWithTag(FakeAttendanceCameras.QR_SCANNER).assertDoesNotExist()
-        button(string(R.string.try_again_button_label)).performClick()
-
-        assertEquals(listOf("retry"), done)
     }
 
     @Test
@@ -255,9 +232,6 @@ class AttendanceFlowContentTest : ScreenTest() {
 
         state = scan()
         compose.onNodeWithText(string(R.string.qr_scan_hint)).assertIsDisplayed()
-
-        state = scan(AttendanceStep.Scan(camera = CameraAccess.GRANTED, error = uiText("You are not within the site location.")))
-        button(string(R.string.try_again_button_label)).performScrollTo().assertIsDisplayed()
 
         state = scan(AttendanceStep.Scan(camera = CameraAccess.DENIED))
         button(string(R.string.open_settings_button_label)).performScrollTo().assertIsDisplayed()

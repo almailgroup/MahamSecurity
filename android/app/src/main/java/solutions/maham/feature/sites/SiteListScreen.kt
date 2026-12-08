@@ -43,6 +43,7 @@ import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.employees.ActiveStatusChip
@@ -170,7 +171,7 @@ private fun SiteCard(
                 }
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
-            site.mobile.filled()?.let { IconLine(R.drawable.ic_support, it) }
+            site.mobile.filled()?.let { IconLine(R.drawable.ic_support, it.leftToRight()) }
             site.email.filled()?.let { IconLine(R.drawable.ic_email, it) }
             SiteRules.addedOn(site, state.zone)?.let { IconLine(R.drawable.ic_calendar, it.toString()) }
             site.addressText?.let { IconLine(R.drawable.ic_location, it, maxLines = 3) }

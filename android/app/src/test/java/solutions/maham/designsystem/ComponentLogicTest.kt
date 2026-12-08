@@ -8,6 +8,7 @@ import solutions.maham.core.settings.ThemeMode
 import solutions.maham.designsystem.component.badgeText
 import solutions.maham.designsystem.component.initialsOf
 import solutions.maham.designsystem.component.labelRes
+import solutions.maham.designsystem.text.leftToRight
 
 class ComponentLogicTest {
 
@@ -47,6 +48,11 @@ class ComponentLogicTest {
     @Test
     fun `a hindi initial keeps its vowel sign`() {
         assertEquals("कि", initialsOf("किरण"))
+    }
+
+    @Test
+    fun `a phone number is isolated so that right-to-left text keeps its order`() {
+        assertEquals("\u2066+965 55512345\u2069", "+965 55512345".leftToRight())
     }
 
     @Test

@@ -18,7 +18,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
@@ -201,10 +200,10 @@ class AttendanceFlowTest : ScreenTest() {
     }
 
     @Test
-    fun `a site supervisor checks out with the scan alone`() {
+    fun `a site supervisor without a profile picture checks out with a scan and a selfie, as a guard does`() {
         home.attendanceAnswer = { openPunch() }
         attendance.checkOutAnswer = { home.attendanceAnswer = { emptyList() } }
-        open(testUser(AccountType.SITE_SUPERVISOR))
+        open(testUser(AccountType.SITE_SUPERVISOR).copy(profileImage = null))
 
         tap(string(R.string.checkout))
         compose.onNodeWithText(string(R.string.are_you_sure_want_to_checkout)).assertIsDisplayed()
@@ -212,33 +211,44 @@ class AttendanceFlowTest : ScreenTest() {
 
         scan("site-code")
 
-        button(string(R.string.checkin)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.attendance_recorded)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.selfie_description)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performClick()
+        compose.onNode(hasClickAction() and hasContentDescription(string(R.string.capture_selfie))).performClick()
+        button(string(R.string.submit_verification)).performClick()
 
+        button(string(R.string.checkin)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.selfie_verification_submitted_successfully)).assertIsDisplayed()
+
+        assertEquals(listOf("attendance-selfie"), uploads.uploads.map { it.folder })
         val sent = attendance.checkOuts.single()
         assertEquals("punch-1", sent.attendanceId)
         assertEquals("site-code", sent.punch.qrKey)
-        assertNull(sent.punch.selfieKey)
-        assertTrue(uploads.uploads.isEmpty())
+        assertEquals("attendance-selfie/stored.jpg", sent.punch.selfieKey)
     }
 
     @Test
-    fun `a site supervisor reads the server's refusal on the scanner and can scan again`() {
+    fun `a site supervisor's refused check-in keeps the selfie, to send again`() {
         attendance.checkInAnswer = { throw httpFailure(400, "You are not within the site location.") }
         open(testUser(AccountType.SITE_SUPERVISOR))
 
         tap(string(R.string.checkin))
         button(string(R.string.checkin)).performClick()
         scan("site-code")
+        compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performClick()
+        compose.onNode(hasClickAction() and hasContentDescription(string(R.string.capture_selfie))).performClick()
+        button(string(R.string.submit_verification)).performClick()
 
         compose.onNodeWithText("You are not within the site location.").assertIsDisplayed()
+        // The message lies over the button until it goes.
+        compose.mainClock.advanceTimeBy(MESSAGE_SHOWN_MS)
+        compose.onNodeWithText("You are not within the site location.").assertDoesNotExist()
 
         attendance.checkInAnswer = { home.attendanceAnswer = { openPunch() } }
-        button(string(R.string.try_again_button_label)).performClick()
-        scan("site-code")
+        button(string(R.string.submit_verification)).performClick()
 
-        button(string(R.string.checkout)).performScrollTo().assertIsDisplayed()
         assertEquals(2, attendance.checkIns.size)
+        button(string(R.string.checkout)).performScrollTo().assertIsDisplayed()
+        assertEquals("attendance-selfie/stored.jpg", attendance.checkIns.last().punch.selfieKey)
     }
 
     @Test
@@ -267,5 +277,10 @@ class AttendanceFlowTest : ScreenTest() {
 
         compose.onNodeWithText(string(R.string.total_hours)).performScrollTo().assertIsDisplayed()
         assertTrue(attendance.checkIns.isEmpty())
+    }
+
+    private companion object {
+        /** Longer than an error message stays. */
+        const val MESSAGE_SHOWN_MS = 11_000L
     }
 }

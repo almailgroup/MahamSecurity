@@ -78,7 +78,6 @@ import solutions.maham.core.repository.Workforce
 import solutions.maham.core.session.Access
 import solutions.maham.core.settings.AppLanguage
 import solutions.maham.designsystem.text.LocalTimeSource
-import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.feature.attendance.AttendanceFlowActions
 import solutions.maham.feature.attendance.AttendanceFlowContent
@@ -912,18 +911,6 @@ class ScreenshotCatalogTest : ScreenTest() {
     @Test
     fun checkInCameraDenied() = shoot("21-check-in-camera-denied") {
         Flow(AttendanceFlowState(step = AttendanceStep.Scan(camera = CameraAccess.DENIED)))
-    }
-
-    @Test
-    fun checkInScanRefused() = shoot("22-check-in-scan-refused") {
-        Flow(
-            AttendanceFlowState(
-                step = AttendanceStep.Scan(
-                    camera = CameraAccess.GRANTED,
-                    error = uiText(R.string.you_already_checked_in_recently_please_wait_before_scanning_again),
-                ),
-            ),
-        )
     }
 
     @Test

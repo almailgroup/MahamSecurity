@@ -773,6 +773,27 @@ class AttendanceRecordsScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `a site supervisor's check-in and check-out pictures show as a guard's do`() {
+        val supervisorDay = workedDay.copy(guard = PersonSummary(id = "supervisor-1", name = "sara ali", userType = 8))
+        showDay(
+            AttendanceDayUiState(
+                day = supervisorDay,
+                records = listOf(
+                    record(
+                        punch.copy(
+                            selfieVerifications = SelfieVerification("attendance-selfie/in.jpg"),
+                            checkOutSelfieVerifications = SelfieVerification("attendance-selfie/out.jpg"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        compose.onAllNodesWithContentDescription(string(R.string.attendance_view_check_in_photo)).assertCountEquals(1)
+        compose.onAllNodesWithContentDescription(string(R.string.attendance_view_check_out_photo)).assertCountEquals(1)
+    }
+
+    @Test
     fun `a day without check-ins says so`() {
         showDay(AttendanceDayUiState(day = workedDay.copy(attendances = emptyList())))
 

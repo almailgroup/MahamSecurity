@@ -15,6 +15,7 @@ import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormField
 import solutions.maham.core.employee.EmployeeFormValues
 import solutions.maham.core.employee.EmployeePrerequisite
+import solutions.maham.core.employee.EmployeeSite
 import solutions.maham.core.employee.LeavePolicyOption
 import solutions.maham.core.employee.PlaceOption
 import solutions.maham.core.model.Address
@@ -59,15 +60,54 @@ class SiteSupervisorFormTest {
     private val active = setOf("s-1", "s-2")
     private val valid = SiteSupervisorFormValues(person, siteIds = setOf("s-2", "s-1"))
 
+    private val gate = EmployeeSite(id = "s-1", name = "Gate", isActive = 1)
+    private val harbour = EmployeeSite(id = "s-2", name = "Harbour", isActive = 1)
+    private val port = EmployeeSite(id = "s-3", name = "Port", isActive = 2)
+    private val dock = EmployeeSite(id = "s-4", name = "Dock", isActive = 2)
+
     // Rules
 
     @Test
-    fun aValidForm_needsAtLeastOneActiveSite() {
-        assertTrue(valid.isValid(isEditing = false, activeSiteIds = active))
-        assertFalse(valid.copy(siteIds = emptySet()).isValid(isEditing = false, activeSiteIds = active))
-        assertFalse("a site switched off cannot be sent", valid.copy(siteIds = setOf("s-9")).isValid(isEditing = false, activeSiteIds = active))
-        assertFalse("nothing is chosen before the sites are read", valid.isValid(isEditing = false, activeSiteIds = emptySet()))
+    fun aValidForm_needsAtLeastOneOfTheOfferedSites() {
+        assertTrue(valid.isValid(isEditing = false, offeredSiteIds = active))
+        assertFalse(valid.copy(siteIds = emptySet()).isValid(isEditing = false, offeredSiteIds = active))
+        assertFalse("a site the checklist does not offer cannot be sent", valid.copy(siteIds = setOf("s-9")).isValid(isEditing = false, offeredSiteIds = active))
+        assertFalse("nothing is chosen before the sites are read", valid.isValid(isEditing = false, offeredSiteIds = emptySet()))
         assertEquals(listOf("s-1"), valid.copy(siteIds = setOf("s-9", "s-1")).chosenSites(active))
+    }
+
+    @Test
+    fun aNewSupervisor_isOfferedActiveSitesOnly() {
+        val offered = SiteSupervisorFormRules.offeredSites(listOf(gate, port, harbour, EmployeeSite(id = " ", isActive = 1)), emptySet())
+
+        assertEquals(listOf(gate, harbour), offered)
+        assertFalse(SiteSupervisorFormRules.canToggleSite(port, isChosen = false, assignedSiteIds = emptySet()))
+    }
+
+    @Test
+    fun aSupervisorKeepsTheSwitchedOffSitesTheyHave_andTheyAreSent() {
+        val assigned = setOf("s-1", "s-3")
+        val offered = SiteSupervisorFormRules.offeredSites(listOf(gate, harbour, port, dock), assigned)
+        val offeredIds = offered.mapNotNull { it.id }.toSet()
+        val kept = valid.copy(siteIds = assigned)
+
+        assertEquals("a switched-off site the supervisor does not have is not offered", listOf(gate, harbour, port), offered)
+        assertEquals(listOf("s-1", "s-3"), kept.chosenSites(offeredIds))
+        assertTrue(
+            "a supervisor left with switched-off sites only can still be saved",
+            kept.copy(siteIds = setOf("s-3")).isValid(isEditing = true, offeredSiteIds = offeredIds),
+        )
+    }
+
+    @Test
+    fun aSwitchedOffSite_canBeLetGo_butNotTickedAgain() {
+        val assigned = setOf("s-3")
+
+        assertTrue(SiteSupervisorFormRules.canToggleSite(port, isChosen = true, assignedSiteIds = assigned))
+        assertFalse(SiteSupervisorFormRules.canToggleSite(port, isChosen = false, assignedSiteIds = assigned))
+        assertTrue(SiteSupervisorFormRules.canToggleSite(gate, isChosen = false, assignedSiteIds = assigned))
+        assertTrue(SiteSupervisorFormRules.canToggleSite(gate, isChosen = true, assignedSiteIds = assigned))
+        assertFalse(SiteSupervisorFormRules.canToggleSite(EmployeeSite(id = " ", isActive = 1), isChosen = false, assignedSiteIds = assigned))
     }
 
     @Test
@@ -75,12 +115,12 @@ class SiteSupervisorFormTest {
         assertNull(valid.failure(EmployeeFormField.EMPLOYEE_NUMBER, isEditing = true))
         val bad = valid.copy(person = person.copy(employeeNumber = "SV 1"))
         assertEquals(EmployeeFieldError.EmployeeNumberFormat, bad.failure(EmployeeFormField.EMPLOYEE_NUMBER, isEditing = false))
-        assertFalse(bad.isValid(isEditing = false, activeSiteIds = active))
+        assertFalse(bad.isValid(isEditing = false, offeredSiteIds = active))
     }
 
     @Test
     fun theRequiredChoices_mustBeMade() {
-        fun without(change: (EmployeeFormValues) -> EmployeeFormValues) = valid.copy(person = change(person)).isValid(isEditing = true, activeSiteIds = active)
+        fun without(change: (EmployeeFormValues) -> EmployeeFormValues) = valid.copy(person = change(person)).isValid(isEditing = true, offeredSiteIds = active)
         assertFalse(without { it.copy(gender = null) })
         assertFalse(without { it.copy(dateOfBirth = null) })
         assertFalse(without { it.copy(joinDate = null) })
@@ -90,7 +130,7 @@ class SiteSupervisorFormTest {
         assertFalse(without { it.copy(email = "", mobile = it.mobile.copy(number = "")) })
         assertFalse(without { it.copy(civilId = "", passportNumber = "") })
         assertTrue("no password on a change", without { it.copy(password = "") })
-        assertFalse(valid.copy(person = person.copy(password = "")).isValid(isEditing = false, activeSiteIds = active))
+        assertFalse(valid.copy(person = person.copy(password = "")).isValid(isEditing = false, offeredSiteIds = active))
     }
 
     // The request
@@ -99,7 +139,7 @@ class SiteSupervisorFormTest {
     fun aNewSupervisor_sendsThePasswordAndTheActiveSites_andLeavesOutWhatIsEmpty() {
         val documents = listOf(FileBody.uploaded("document/a.pdf", "a.pdf", 2048, "document"))
         val body = valid.copy(siteIds = setOf("s-2", "s-9", "s-1"))
-            .draft(isEditing = false, activeSiteIds = active, countries = emptyList(), documents = documents, photoPath = "profile/new.jpg", removedDocumentIds = emptyList())
+            .draft(isEditing = false, offeredSiteIds = active, countries = emptyList(), documents = documents, photoPath = "profile/new.jpg", removedDocumentIds = emptyList())
             .body(supervisorId = null)
 
         assertEquals("\"Secret#12\"", body["password"].toString())
@@ -128,7 +168,7 @@ class SiteSupervisorFormTest {
     fun aChange_sendsItsIdAndRemovedFiles_keepsTheStoredPicture_andNoPassword() {
         val values = valid.copy(person = person.copy(employeeNumber = " SV-7 ", height = "170", notes = "Night"))
         val body = values
-            .draft(isEditing = true, activeSiteIds = active, countries = emptyList(), documents = emptyList(), photoPath = null, removedDocumentIds = listOf("d-1"))
+            .draft(isEditing = true, offeredSiteIds = active, countries = emptyList(), documents = emptyList(), photoPath = null, removedDocumentIds = listOf("d-1"))
             .body(supervisorId = "sv-1")
 
         assertEquals("\"sv-1\"", body["siteSupervisorId"].toString())
@@ -145,7 +185,7 @@ class SiteSupervisorFormTest {
         val named = valid.copy(person = person.copy(permanent = EmployeeAddress(line = "Main road", countryName = "Monaco", states = emptyList())))
         val draft = named.draft(
             isEditing = true,
-            activeSiteIds = active,
+            offeredSiteIds = active,
             countries = listOf(Nationality(id = "c-9", name = "monaco ")),
             documents = emptyList(),
             photoPath = null,
@@ -159,7 +199,7 @@ class SiteSupervisorFormTest {
     // A change as it opens
 
     @Test
-    fun aChange_opensWithTheRecord_andDropsSitesThatAreOff() {
+    fun aChange_opensWithTheRecord_andKeepsSitesThatAreOff() {
         val supervisor = SiteSupervisor(
             id = "sv-1",
             name = "Sara Ali",
@@ -191,7 +231,8 @@ class SiteSupervisorFormTest {
 
         val record = SiteSupervisorFormRules.record(supervisor, ZoneId.of("Asia/Kuwait"))
         val values = record.values.person
-        assertEquals(setOf("s-1", "s-3"), record.values.siteIds)
+        assertEquals(setOf("s-1", "s-2", "s-3"), record.values.siteIds)
+        assertEquals(setOf("s-1", "s-2", "s-3"), record.assignedSiteIds)
         assertEquals(LocalDate.of(1990, 5, 1), values.dateOfBirth)
         assertEquals(LocalDate.of(2026, 1, 4), values.joinDate)
         assertEquals("SV-7", values.employeeNumber)

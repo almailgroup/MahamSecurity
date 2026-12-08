@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,10 +55,8 @@ import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.TopBarAction
-import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -67,10 +64,7 @@ import solutions.maham.designsystem.theme.Spacing
 private val OnCamera = Color.White
 private val CameraScrim = Color.Black.copy(alpha = 0.55f)
 
-/**
- * The scan of the site's QR code. A guard leaves it with the first code read; a site
- * supervisor waits here for the server and reads a refusal here.
- */
+/** The scan of the site's QR code, left with the first code read. */
 @Composable
 internal fun ScanScreen(
     step: AttendanceStep.Scan,
@@ -78,19 +72,18 @@ internal fun ScanScreen(
     onBack: () -> Unit,
     onCode: (String) -> Unit,
     onToggleTorch: () -> Unit,
-    onRetry: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var cameraFailed by remember { mutableStateOf(false) }
-    val showsCamera = step.camera == CameraAccess.GRANTED && step.error == null && !cameraFailed
+    val showsCamera = step.camera == CameraAccess.GRANTED && !cameraFailed
 
     MahamScreen(
         title = stringResource(R.string.qr_scan_title),
         onBack = onBack,
         modifier = modifier,
         actions = {
-            if (showsCamera && !step.isSubmitting) {
+            if (showsCamera) {
                 TopBarAction(
                     icon = painterResource(if (step.torchOn) R.drawable.ic_flashlight_off else R.drawable.ic_flashlight_on),
                     label = stringResource(if (step.torchOn) R.string.attendance_flashlight_off else R.string.attendance_flashlight_on),
@@ -101,19 +94,6 @@ internal fun ScanScreen(
     ) { padding ->
         val body = Modifier.padding(padding).fillMaxSize()
         when {
-            step.error != null -> ScanNotice(
-                icon = painterResource(R.drawable.ic_info),
-                message = step.error.asString(),
-                isError = true,
-                modifier = body,
-            ) {
-                PrimaryButton(
-                    text = stringResource(R.string.try_again_button_label),
-                    onClick = onRetry,
-                    modifier = Modifier.fillMaxWidth(),
-                    leadingIcon = painterResource(R.drawable.ic_qr_scan),
-                )
-            }
             step.camera == CameraAccess.DENIED -> ScanNotice(
                 icon = painterResource(R.drawable.ic_camera),
                 message = stringResource(R.string.camera_permission_required),
@@ -140,7 +120,7 @@ internal fun ScanScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
                 ScanFrame(Modifier.fillMaxSize())
-                ScanHint(isSubmitting = step.isSubmitting, modifier = Modifier.align(Alignment.BottomCenter))
+                ScanHint(Modifier.align(Alignment.BottomCenter))
             }
         }
     }
@@ -161,29 +141,22 @@ internal fun ScanFrame(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ScanHint(isSubmitting: Boolean, modifier: Modifier = Modifier) {
-    Column(
+private fun ScanHint(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.qr_scan_hint),
         modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(Spacing.xLarge),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
-    ) {
-        if (isSubmitting) CircularProgressIndicator(color = OnCamera)
-        Text(
-            text = stringResource(if (isSubmitting) R.string.checking_in else R.string.qr_scan_hint),
-            color = OnCamera,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
-    }
+        color = OnCamera,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
 }
 
-/** What the scan screen shows in place of the camera: a refusal, or why there is no camera. */
+/** What the scan screen shows in place of the camera: why there is no camera. */
 @Composable
 internal fun ScanNotice(
     icon: Painter,
     message: String,
     modifier: Modifier = Modifier,
-    isError: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -193,14 +166,14 @@ internal fun ScanNotice(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier.size(88.dp).background(if (isError) colors.errorContainer else colors.secondaryContainer, CircleShape),
+            modifier = Modifier.size(88.dp).background(colors.secondaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = icon,
                 contentDescription = null,
                 modifier = Modifier.size(44.dp),
-                tint = if (isError) colors.error else colors.onSecondaryContainer,
+                tint = colors.onSecondaryContainer,
             )
         }
         Spacer(Modifier.height(Spacing.xLarge))
@@ -218,7 +191,7 @@ internal fun ScanNotice(
     }
 }
 
-/** The guard's selfie step: take the picture, look at it, send it. */
+/** The selfie step: take the picture, look at it, send it. */
 @Composable
 internal fun SelfieScreen(
     step: AttendanceStep.Selfie,

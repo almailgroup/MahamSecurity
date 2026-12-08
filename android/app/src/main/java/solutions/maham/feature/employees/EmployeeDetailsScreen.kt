@@ -71,6 +71,7 @@ import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -200,7 +201,7 @@ internal fun PersonHeaderCard(
         }
         val lines = listOfNotNull(
             header.email?.let { R.drawable.ic_email to it },
-            header.mobile?.let { R.drawable.ic_support to it },
+            header.mobile?.let { R.drawable.ic_support to it.leftToRight() },
             header.location?.let { R.drawable.ic_location to it },
         )
         if (lines.isNotEmpty()) {
@@ -248,7 +249,11 @@ internal fun PersonSectionCard(
     DetailCard(title = stringResource(section.kind.titleRes), iconRes = section.kind.iconRes) {
         section.rows.forEach { row ->
             val label = if (row.field == EmployeeDetailField.EMPLOYEE_NUMBER) numberLabel else row.field.labelRes
-            DetailRow(label = stringResource(label), value = valueText(row.value, dayFormat))
+            val value = valueText(row.value, dayFormat)
+            DetailRow(
+                label = stringResource(label),
+                value = if (row.field == EmployeeDetailField.PHONE && row.value != null) value.leftToRight() else value,
+            )
             if (row.field == EmployeeDetailField.LEAVE_POLICY && onViewBalances != null) {
                 SecondaryButton(
                     text = stringResource(R.string.view_leave_balance),

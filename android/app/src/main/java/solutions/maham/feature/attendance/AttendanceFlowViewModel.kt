@@ -52,8 +52,8 @@ import solutions.maham.designsystem.text.uiText
  *
  * The steps are the Flutter app's: the checks (a guard's profile picture before a check-in, a
  * running schedule, location switched on and allowed), the question, the scan of the site's
- * QR code and then, for a guard, a selfie that is uploaded before the punch is sent. A site
- * supervisor's punch is sent straight from the scanner and carries no picture.
+ * QR code and then a selfie that is uploaded before the punch is sent. A site supervisor takes
+ * the same steps; only the profile picture is not asked of them.
  *
  * Whether this is a check-in or a check-out follows the attendance as the server has it when
  * the flow starts, not what the button said.
@@ -161,26 +161,13 @@ class AttendanceFlowViewModel @Inject constructor(
         val code = raw.trim()
         if (!step.isScanning || code.isEmpty()) return
         val subject = subject ?: return
-        val type = user?.accountType
-        val tooSoon = PunchRules.scannedTooSoon(type, subject.status, time.now())
-
-        if (PunchRules.takesSelfie(type)) {
-            if (tooSoon) return refuse(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)
-            qrKey = code
-            openSelfieWindow()
-            mutableState.update { it.copy(step = AttendanceStep.Selfie()) }
-        } else if (tooSoon) {
-            updateScan {
-                it.copy(error = uiText(R.string.you_already_checked_in_recently_please_wait_before_scanning_again))
-            }
-        } else {
-            updateScan { it.copy(isSubmitting = true, torchOn = false) }
-            viewModelScope.launch { submitScan(subject, code) }
+        if (PunchRules.scannedTooSoon(subject.status, time.now())) {
+            return refuse(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)
         }
+        qrKey = code
+        openSelfieWindow()
+        mutableState.update { it.copy(step = AttendanceStep.Selfie()) }
     }
-
-    /** "Try again" after a refused scan: back to the camera. */
-    fun retryScan() = updateScan { it.copy(error = null) }
 
     /** The box that takes the selfie was tapped. */
     fun openCamera() {
@@ -256,7 +243,6 @@ class AttendanceFlowViewModel @Inject constructor(
                 step.isSubmitting -> Unit
                 else -> close()
             }
-            is AttendanceStep.Scan -> if (!step.isSubmitting) close()
             else -> close()
         }
     }
@@ -323,39 +309,6 @@ class AttendanceFlowViewModel @Inject constructor(
             }
         }
     }
-
-    private suspend fun submitScan(subject: Subject, code: String) {
-        val known = place
-        val fresh = locator.currentPlace()
-        val here = when {
-            fresh == null -> known
-            fresh.address == null -> fresh.copy(address = known?.address)
-            else -> fresh
-        }
-        if (here == null) {
-            return scanRefused(uiText(R.string.please_enable_location_services_or_grant_permission_in_app_settings))
-        }
-        place = here
-
-        val punch = Punch(
-            deviceInfo = device.describe(),
-            position = here.position,
-            address = here.address,
-            reportedPosition = here.position,
-            qrKey = code,
-            selfieKey = null,
-        )
-        val failure = attempt { send(subject, punch) }
-        if (failure != null) {
-            // No text means the session has ended and the app is on its way to sign-in.
-            val message = failure.toMessage() ?: return close()
-            return scanRefused(message)
-        }
-        messenger.showSuccess(uiText(if (subject.status.isCheckedIn) R.string.attendance_recorded else R.string.qr_scan_success))
-        close()
-    }
-
-    private fun scanRefused(message: UiText) = updateScan { it.copy(isSubmitting = false, error = message) }
 
     private suspend fun submitSelfie(subject: Subject, photo: File): Outcome {
         val known = place ?: return Outcome.Failed(LOCATION_NEEDED)

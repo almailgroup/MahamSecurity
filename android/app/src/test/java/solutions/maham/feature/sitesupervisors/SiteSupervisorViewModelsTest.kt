@@ -331,7 +331,8 @@ class SiteSupervisorFormViewModelTest {
         assertTrue(opened.canUse && opened.isLoaded && opened.optionsLoaded)
         assertEquals(listOf("leavePolicies"), server.calls)
         assertTrue("sites" in employees.calls)
-        assertEquals(listOf(gate, harbour), opened.activeSites)
+        assertEquals("a switched-off site is not offered to a new supervisor", listOf(gate, harbour), opened.offeredSites)
+        assertFalse(opened.canToggle(closed))
         assertTrue(opened.prerequisites.isEmpty())
         assertFalse(opened.canSave)
 
@@ -432,7 +433,7 @@ class SiteSupervisorFormViewModelTest {
     }
 
     @Test
-    fun `a change opens with the record, drops switched-off sites, locks nothing and is always sent`() = runTest {
+    fun `a change opens with the record, keeps switched-off sites, locks nothing and is always sent`() = runTest {
         val viewModel = viewModel("sv-1")
         val shown = record(messenger)
 
@@ -441,8 +442,8 @@ class SiteSupervisorFormViewModelTest {
         assertEquals("Sara Ali", viewModel.input(EmployeeFormField.NAME).text.toString())
         assertEquals("SV-7", viewModel.input(EmployeeFormField.EMPLOYEE_NUMBER).text.toString())
         assertEquals("4", viewModel.input(EmployeeFormField.EXPERIENCE).text.toString())
-        assertEquals(setOf("s-1"), state.values.siteIds)
-        assertEquals("Gate", state.sitesTitle)
+        assertEquals(setOf("s-1", "s-3"), state.values.siteIds)
+        assertEquals("Gate, Closed", state.sitesTitle)
         assertEquals("the supervisor's own policy stays choosable", listOf("lp-9", "lp-1", "lp-2"), state.policies.map { it.id })
         assertEquals("Old", state.policyTitle)
         assertEquals("Kuwaiti", state.nationalityTitle)
@@ -462,7 +463,7 @@ class SiteSupervisorFormViewModelTest {
         assertEquals("sv-1", id)
         assertNull(draft.password)
         assertEquals("SV-7", draft.supervisorNumber)
-        assertEquals(listOf("s-1"), draft.siteIds)
+        assertEquals("the switched-off site the supervisor has is sent too", listOf("s-1", "s-3"), draft.siteIds)
         assertEquals(listOf("d-1"), draft.removedDocumentIds)
         assertNull("the stored picture is kept", draft.profileImage)
         assertEquals(listOf(AppMessage(uiText(R.string.site_supervisor_updated_successfully), MessageKind.SUCCESS)), shown)
@@ -470,6 +471,44 @@ class SiteSupervisorFormViewModelTest {
         server.updated.clear()
         viewModel.save()
         assertEquals("an unchanged form is sent too", 1, server.updated.size)
+    }
+
+    @Test
+    fun `a switched-off site the supervisor has can be let go, and not ticked again while off`() = runTest {
+        employees.sites = { listOf(gate, harbour, closed, EmployeeSite(id = "s-4", name = "Shut", isActive = 2)) }
+        val viewModel = viewModel("sv-1")
+
+        val opened = viewModel.state.value
+        assertEquals("a switched-off site the supervisor lacks is not offered", listOf(gate, harbour, closed), opened.offeredSites)
+        assertTrue(opened.canToggle(closed))
+
+        viewModel.toggleSite(closed)
+        assertEquals(setOf("s-1"), viewModel.state.value.values.siteIds)
+        assertEquals("still listed, to show it was let go", listOf(gate, harbour, closed), viewModel.state.value.offeredSites)
+        assertFalse(viewModel.state.value.canToggle(closed))
+
+        viewModel.toggleSite(closed)
+        assertEquals(setOf("s-1"), viewModel.state.value.values.siteIds)
+
+        viewModel.toggleSite(gate)
+        assertTrue(viewModel.state.value.values.siteIds.isEmpty())
+        assertFalse("a supervisor looks after at least one site", viewModel.state.value.canSave)
+        viewModel.toggleSite(harbour)
+        viewModel.save()
+
+        assertEquals(listOf("s-2"), server.updated.single().second.siteIds)
+    }
+
+    @Test
+    fun `a supervisor left with switched-off sites only can still be saved`() = runTest {
+        val viewModel = viewModel("sv-1")
+
+        viewModel.toggleSite(gate)
+        assertEquals(setOf("s-3"), viewModel.state.value.values.siteIds)
+        assertTrue(viewModel.state.value.canSave)
+        viewModel.save()
+
+        assertEquals(listOf("s-3"), server.updated.single().second.siteIds)
     }
 
     @Test

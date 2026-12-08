@@ -711,124 +711,123 @@ class AttendanceFlowViewModelTest {
 
     // A site supervisor
 
-    @Test
-    fun `a site supervisor's scan is the check-in, with the place of that moment and no selfie`() = runTest {
-        val shown = record(messenger)
-        val flow = flowOf(supervisor)
-        val events = eventsOf(flow)
+    /** A site supervisor who has said yes, scanned the code and taken a selfie. */
+    private suspend fun supervisorWithSelfie(user: User = supervisor): AttendanceFlowViewModel {
+        val flow = flowOf(user)
         flow.confirm()
-        val later = DevicePlace(latitude = 29.3761, longitude = 47.9776, address = address.copy(street = "Block 3"))
-        locator.place = later
+        flow.onCodeScanned("site-code")
+        flow.openCamera()
+        flow.onSelfieTaken(photo())
+        return flow
+    }
+
+    @Test
+    fun `a site supervisor's scan leads to the same selfie step and sends nothing yet`() = runTest {
+        val flow = flowOf(supervisor)
+        flow.confirm()
 
         flow.onCodeScanned("site-code")
 
+        assertEquals(AttendanceStep.Selfie(), flow.step)
+        assertTrue(attendance.checkIns.isEmpty())
+        assertTrue(uploads.uploads.isEmpty())
+    }
+
+    @Test
+    fun `a site supervisor's check-in uploads the selfie as a guard's is, then sends it with the punch`() = runTest {
+        val shown = record(messenger)
+        uploads.answer = { "attendance-selfie/2_def.jpg" }
+        val flow = flowOf(supervisor)
+        val events = eventsOf(flow)
+        flow.confirm()
+        flow.onCodeScanned("site-code")
+        flow.openCamera()
+        val picture = photo()
+        flow.onSelfieTaken(picture)
+
+        flow.submitSelfie()
+
+        assertEquals(listOf(ScriptedUploadRepository.Upload(picture.name, "image/jpeg", "attendance-selfie")), uploads.uploads)
         val sent = attendance.checkIns.single()
         assertEquals("schedule-1", sent.schedulingId)
-        assertEquals("samsungSM-A546E", sent.punch.deviceInfo)
-        assertEquals(later.position, sent.punch.position)
-        assertEquals(later.position, sent.punch.reportedPosition)
-        assertEquals("Block 3", sent.punch.address?.street)
         assertEquals("site-code", sent.punch.qrKey)
-        assertNull(sent.punch.selfieKey)
-        assertTrue(uploads.uploads.isEmpty())
-
-        assertEquals(listOf(success(R.string.qr_scan_success)), shown)
+        assertEquals("attendance-selfie/2_def.jpg", sent.punch.selfieKey)
+        assertEquals(atSite.position, sent.punch.position)
+        assertEquals(address, sent.punch.address)
+        assertEquals(listOf(success(R.string.selfie_verification_submitted_successfully)), shown)
         assertEquals(listOf(AttendanceFlowEvent.Close), events)
     }
 
     @Test
-    fun `a site supervisor needs no profile picture`() = runTest {
-        val flow = flowOf(supervisor.copy(profileImage = null))
+    fun `a site supervisor's check-out sends the selfie with the open check-in`() = runTest {
+        checkedInSince(time.now - 3.hours)
+        val flow = supervisorWithSelfie()
 
-        assertEquals(AttendanceStep.Question(isReady = true), flow.step)
+        flow.submitSelfie()
+
+        val sent = attendance.checkOuts.single()
+        assertEquals("punch-1", sent.attendanceId)
+        assertEquals("attendance-selfie/stored.jpg", sent.punch.selfieKey)
+        assertTrue(attendance.checkIns.isEmpty())
     }
 
     @Test
-    fun `a site supervisor's check-out closes the open check-in and says attendance recorded`() = runTest {
+    fun `a site supervisor needs no profile picture, for the server does not compare the selfie with one`() = runTest {
+        val flow = supervisorWithSelfie(supervisor.copy(profileImage = null))
+
+        flow.submitSelfie()
+
+        assertEquals("attendance-selfie/stored.jpg", attendance.checkIns.single().punch.selfieKey)
+    }
+
+    @Test
+    fun `a site supervisor has the same fifteen minutes for the selfie`() = runTest {
+        val shown = record(messenger)
+        val flow = supervisorWithSelfie()
+        val events = eventsOf(flow)
+
+        advanceTimeBy(15.minutes)
+        runCurrent()
+
+        assertEquals(
+            listOf(error(R.string.selfie_verification_not_submitted_within15_minutes_marked_as_noncompliance)),
+            shown,
+        )
+        assertEquals(listOf(AttendanceFlowEvent.Close), events)
+        assertTrue(attendance.checkIns.isEmpty())
+    }
+
+    @Test
+    fun `a site supervisor's selfie taken outside the site's radius is not sent`() = runTest {
+        val shown = record(messenger)
+        val flow = supervisorWithSelfie()
+        locator.position = DevicePosition(latitude = 29.40, longitude = 47.9774)
+
+        flow.submitSelfie()
+
+        assertEquals(listOf(error(R.string.you_are_outside_the_allowed_site_location_radius_for_selfie)), shown)
+        assertTrue(uploads.uploads.isEmpty())
+        assertTrue(attendance.checkIns.isEmpty())
+    }
+
+    @Test
+    fun `a site supervisor waits two minutes after a check-in before any scan`() = runTest {
         val shown = record(messenger)
         checkedInSince(time.now - 30.seconds)
         val flow = flowOf(supervisor)
-        flow.confirm()
-
-        flow.onCodeScanned("site-code")
-
-        assertEquals("punch-1", attendance.checkOuts.single().attendanceId)
-        assertEquals(listOf(success(R.string.attendance_recorded)), shown)
-    }
-
-    @Test
-    fun `when the place cannot be read again the one from the question is sent`() = runTest {
-        val flow = flowOf(supervisor)
-        flow.confirm()
-        locator.place = null
-
-        flow.onCodeScanned("site-code")
-
-        val sent = attendance.checkIns.single()
-        assertEquals(atSite.position, sent.punch.position)
-        assertEquals(address, sent.punch.address)
-    }
-
-    @Test
-    fun `a place without a name keeps the address from the question`() = runTest {
-        val flow = flowOf(supervisor)
-        flow.confirm()
-        locator.place = DevicePlace(latitude = 29.3762, longitude = 47.9777, address = null)
-
-        flow.onCodeScanned("site-code")
-
-        val sent = attendance.checkIns.single()
-        assertEquals(DevicePosition(29.3762, 47.9777), sent.punch.position)
-        assertEquals(address, sent.punch.address)
-    }
-
-    @Test
-    fun `a refused scan shows the server's reason on the scanner, and Try Again scans anew`() = runTest {
-        val shown = record(messenger)
-        attendance.checkInAnswer = { throw httpFailure(400, "You are not within the site location.") }
-        val flow = flowOf(supervisor)
         val events = eventsOf(flow)
         flow.confirm()
 
         flow.onCodeScanned("site-code")
 
-        assertEquals(uiText("You are not within the site location."), flow.scan.error)
-        assertFalse(flow.scan.isSubmitting)
-        assertFalse(flow.scan.isScanning)
-        assertTrue("the reason is on the screen, not in a passing message", shown.isEmpty())
-        assertTrue(events.isEmpty())
-
-        flow.onCodeScanned("site-code")
-        assertEquals("nothing is read while the reason is shown", 1, attendance.checkIns.size)
-
-        attendance.checkInAnswer = {}
-        flow.retryScan()
-        assertTrue(flow.scan.isScanning)
-        flow.onCodeScanned("site-code")
-
-        assertEquals(2, attendance.checkIns.size)
+        assertEquals(listOf(error(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)), shown)
         assertEquals(listOf(AttendanceFlowEvent.Close), events)
+        assertTrue(attendance.checkOuts.isEmpty())
     }
 
     @Test
-    fun `validation refusals are shown one per line`() = runTest {
-        attendance.checkInAnswer = {
-            throw ApiException.Http(
-                status = 422,
-                serverMessage = null,
-                fieldErrors = mapOf("street" to "Street is too long", "zipcode" to "Zip code is too short"),
-            )
-        }
-        val flow = flowOf(supervisor)
-        flow.confirm()
-
-        flow.onCodeScanned("site-code")
-
-        assertEquals(uiText("• Street is too long\n• Zip code is too short"), flow.scan.error)
-    }
-
-    @Test
-    fun `a site supervisor who checks in again within two minutes is told to wait, on the scanner`() = runTest {
+    fun `a site supervisor who checks in again within two minutes is told to wait`() = runTest {
+        val shown = record(messenger)
         home.attendanceAnswer = {
             listOf(
                 DailyAttendance(
@@ -843,21 +842,7 @@ class AttendanceFlowViewModelTest {
 
         flow.onCodeScanned("site-code")
 
-        assertEquals(uiText(R.string.you_already_checked_in_recently_please_wait_before_scanning_again), flow.scan.error)
+        assertEquals(listOf(error(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)), shown)
         assertTrue(attendance.checkIns.isEmpty())
-    }
-
-    @Test
-    fun `when the session ends during the scan the flow closes without a word`() = runTest {
-        val shown = record(messenger)
-        attendance.checkInAnswer = { throw ApiException.SessionEnded() }
-        val flow = flowOf(supervisor)
-        val events = eventsOf(flow)
-        flow.confirm()
-
-        flow.onCodeScanned("site-code")
-
-        assertTrue(shown.isEmpty())
-        assertEquals(listOf(AttendanceFlowEvent.Close), events)
     }
 }

@@ -42,6 +42,7 @@ import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.employees.ActiveStatusChip
@@ -179,7 +180,7 @@ private fun SupervisorCard(
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
             supervisor.number.filled()?.let { IconLine(R.drawable.ic_profile, "${stringResource(R.string.site_supervisor_id)}: $it") }
-            supervisor.mobile.filled()?.let { IconLine(R.drawable.ic_support, it) }
+            supervisor.mobile.filled()?.let { IconLine(R.drawable.ic_support, it.leftToRight()) }
             supervisor.email.filled()?.let { IconLine(R.drawable.ic_email, it) }
             supervisor.siteNames.joinToString(", ").filled()?.let { IconLine(R.drawable.ic_site, it) }
             if (onOpen != null || actions.isNotEmpty()) {

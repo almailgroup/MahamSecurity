@@ -91,30 +91,15 @@ class PunchRulesTest {
     }
 
     @Test
-    fun `a guard waits two minutes after a check-in before any scan`() {
+    fun `a guard or a site supervisor waits two minutes after a check-in before any scan`() {
         val checkedIn = status(punch(checkIn = now - 119.seconds))
         val checkedInLongAgo = status(punch(checkIn = now - 120.seconds))
         val backOut = status(punch(checkIn = now - 100.seconds, checkOut = now - 10.seconds))
 
-        assertTrue(PunchRules.scannedTooSoon(AccountType.GUARD, checkedIn, now))
-        assertFalse(PunchRules.scannedTooSoon(AccountType.GUARD, checkedInLongAgo, now))
-        assertTrue(PunchRules.scannedTooSoon(AccountType.GUARD, backOut, now))
-        assertFalse(PunchRules.scannedTooSoon(AccountType.GUARD, AttendanceStatus(), now))
-    }
-
-    @Test
-    fun `a site supervisor waits only before checking in again`() {
-        val checkedIn = status(punch(checkIn = now - 30.seconds))
-        val backOut = status(punch(checkIn = now - 100.seconds, checkOut = now - 10.seconds))
-
-        assertFalse(PunchRules.scannedTooSoon(AccountType.SITE_SUPERVISOR, checkedIn, now))
-        assertTrue(PunchRules.scannedTooSoon(AccountType.SITE_SUPERVISOR, backOut, now))
-    }
-
-    @Test
-    fun `only a site supervisor punches without a selfie`() {
-        assertTrue(PunchRules.takesSelfie(AccountType.GUARD))
-        assertFalse(PunchRules.takesSelfie(AccountType.SITE_SUPERVISOR))
+        assertTrue(PunchRules.scannedTooSoon(checkedIn, now))
+        assertFalse(PunchRules.scannedTooSoon(checkedInLongAgo, now))
+        assertTrue(PunchRules.scannedTooSoon(backOut, now))
+        assertFalse(PunchRules.scannedTooSoon(AttendanceStatus(), now))
     }
 
     @Test

@@ -35,18 +35,16 @@ object PunchRules {
     /** After a check-in, the next scan has to wait this long. */
     val RESCAN_WAIT = 120.seconds
 
-    /** A guard has this long after the scan to send the selfie. */
+    /** A guard or a site supervisor has this long after the scan to send the selfie. */
     val SELFIE_WINDOW = 15.minutes
 
     /** The storage folder of the selfies. */
     const val SELFIE_FOLDER = "attendance-selfie"
 
-    /** A guard proves presence with a selfie; a site supervisor's scan is the whole punch. */
-    fun takesSelfie(type: AccountType?): Boolean = type != AccountType.SITE_SUPERVISOR
-
     /** The first thing that stands in the way, in the order the user is told about them. */
     fun blocker(user: User?, isCheckOut: Boolean, running: RunningSchedule?, locationOn: Boolean): PunchBlocker? {
-        val needsPicture = !isCheckOut && takesSelfie(user?.accountType)
+        // The server stores a site supervisor's selfie without comparing it with a profile picture.
+        val needsPicture = !isCheckOut && user?.accountType != AccountType.SITE_SUPERVISOR
         val picture = user?.profileImage ?: user?.guardDetails?.profileImage
         return when {
             needsPicture && picture.isNullOrEmpty() -> PunchBlocker.PROFILE_IMAGE_MISSING
@@ -57,12 +55,11 @@ object PunchRules {
     }
 
     /**
-     * True when a scan comes too soon after the last check-in. A guard waits before any scan,
-     * so also before checking out; a site supervisor only before checking in again.
+     * True when a scan comes too soon after the last check-in, whether the next punch is a
+     * check-out or another check-in.
      */
-    fun scannedTooSoon(type: AccountType?, status: AttendanceStatus, now: Instant): Boolean {
+    fun scannedTooSoon(status: AttendanceStatus, now: Instant): Boolean {
         val last = status.latestCheckInAt ?: return false
-        if (!takesSelfie(type) && status.isCheckedIn) return false
         return now - last < RESCAN_WAIT
     }
 
