@@ -283,6 +283,46 @@ struct VisitorFormTests {
         #expect(harness.pushed == [.visitorLog])
     }
 
+    @Test("Save on an empty form shows every message, marks the vehicles and points at the name")
+    func saveShowsWhatIsMissing() async {
+        let harness = await VisitorHarness(.guard)
+        let model = harness.form(.add(siteID: "s-1"))
+        model.setHasVehicle(true)
+        #expect(model.isSaveAvailable)
+        #expect(model.nameError == nil)
+        #expect(model.purposeError == nil)
+
+        await model.save()
+
+        #expect(harness.visitors.added.get().isEmpty)
+        #expect(model.nameError != nil)
+        #expect(model.purposeError == .key(.pleaseSelectPurposeOfVisit))
+        #expect(model.notesError == .key(.pleaseEnterNotes))
+        #expect(model.showsVehicleErrors)
+        #expect(model.check.firstInvalidField == .name)
+
+        filled(model)
+        await model.save()
+        #expect(model.check.firstInvalidField == .vehicles)
+        #expect(model.purposeError == nil)
+        #expect(harness.visitors.added.get().isEmpty)
+    }
+
+    @Test("a changed visitor's check-out without its time is named under the field")
+    func checkOutTimeMissing() async throws {
+        let harness = await VisitorHarness(.guard)
+        let model = harness.form(.edit(VisitorSample.visitor(checkOut: "2023-11-14T09:00:00Z"), fromDetails: false))
+        let checkInDay = try #require(model.checkInDay)
+        model.setCheckOutDay(checkInDay.addingTimeInterval(86_400))
+        #expect(model.checkOutError == nil)
+
+        await model.save()
+
+        #expect(model.checkOutError == .key(.pleaseSelectTime))
+        #expect(model.check.firstInvalidField == .checkOut)
+        #expect(harness.visitors.updated.get().isEmpty)
+    }
+
     @Test("a failed upload stops the save and is shown")
     func uploadFailure() async {
         let harness = await VisitorHarness(.guard)

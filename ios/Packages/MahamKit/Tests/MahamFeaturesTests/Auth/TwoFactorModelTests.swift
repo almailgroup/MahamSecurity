@@ -62,6 +62,18 @@ struct TwoFactorModelTests {
         #expect(harness.auth.calls.get().authenticatorCodes.isEmpty)
     }
 
+    @Test("Verify before typing shows the code's message")
+    func verifyShowsWhatIsMissing() async throws {
+        let harness = await pending(twoFactor: .failure(.noConnection))
+        let model = try #require(harness.flow.twoFactor)
+
+        #expect(await model.submit() == nil)
+
+        #expect(model.codeError == .key(.pleaseEnterVerificationCode))
+        #expect(model.check.firstInvalidField == .code)
+        #expect(harness.auth.calls.get().authenticatorCodes.isEmpty)
+    }
+
     @Test("the right code signs in with the full profile")
     func verifies() async throws {
         let user = Sample.user(.guard)

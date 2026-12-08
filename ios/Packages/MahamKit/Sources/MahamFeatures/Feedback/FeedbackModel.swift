@@ -2,8 +2,14 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The feedback form's fields, top to bottom.
+public enum FeedbackField: Hashable, Sendable {
+    case topic, rating, description
+}
+
 /// "Give Feedback" under Settings, for every account type: a topic, a rating and a
-/// description of at most 300 characters. All three are needed before it can be sent.
+/// description of at most 300 characters. All three are needed before it is sent; a tap
+/// on "Submit" before that says which is missing.
 @MainActor
 @Observable
 public final class FeedbackModel {
@@ -14,6 +20,8 @@ public final class FeedbackModel {
     public private(set) var rating: FeedbackRating?
     public private(set) var description = ""
     public private(set) var isSending = false
+    /// Shows every missing field once "Submit" is tapped.
+    public private(set) var check = FormCheck<FeedbackField>()
 
     @ObservationIgnored private let navigation: NavigationState
     @ObservationIgnored private let messages: MessageCenter
@@ -56,17 +64,35 @@ public final class FeedbackModel {
         description = limited
     }
 
+    public var topicError: DisplayText? {
+        check.shows(topic == nil ? .key(.errorExtraInputRequired) : nil)
+    }
+
+    public var ratingError: DisplayText? {
+        check.shows(rating == nil ? .key(.errorExtraInputRequired) : nil)
+    }
+
+    public var descriptionError: DisplayText? {
+        check.shows(isDescriptionValid ? nil : .key(.errorExtraInputRequired))
+    }
+
+    private var isDescriptionValid: Bool {
+        !InputValidator.dartTrimmed(description).isEmpty && description.count <= Self.descriptionLimit
+    }
+
+    var invalidFields: [FeedbackField] {
+        FormCheck.failing((.topic, topic == nil), (.rating, rating == nil), (.description, !isDescriptionValid))
+    }
+
     /// A topic and a rating are chosen and the description has text.
     public var canSubmit: Bool {
-        !isSending && topic != nil && rating != nil
-            && !InputValidator.dartTrimmed(description).isEmpty
-            && description.count <= Self.descriptionLimit
+        !isSending && invalidFields.isEmpty
     }
 
     /// Sends the feedback. On success the screen closes with a thank-you; a failure keeps
-    /// what was written.
+    /// what was written. An unfinished form shows what is missing.
     public func submit() async {
-        guard canSubmit, let topic, let rating else { return }
+        guard !isSending, check.attempt(invalidFields), let topic, let rating else { return }
         isSending = true
         defer { isSending = false }
         let draft = FeedbackDraft(

@@ -42,6 +42,32 @@ struct FeedbackTests {
         #expect(model.canSubmit)
     }
 
+    @Test("Submit on an unfinished form says what is missing, points at the first and sends nothing")
+    func submitShowsWhatIsMissing() async {
+        let menu = await MenuHarness.signedIn(as: .guard)
+        let repository = StubFeedbackRepository()
+        let model = makeModel(menu, repository)
+        #expect(model.topicError == nil)
+
+        await model.submit()
+
+        #expect(repository.sent.get().isEmpty)
+        #expect(model.check.firstInvalidField == .topic)
+        #expect(model.topicError == .key(.errorExtraInputRequired))
+        #expect(model.ratingError == .key(.errorExtraInputRequired))
+        #expect(model.descriptionError == .key(.errorExtraInputRequired))
+
+        model.select(.suggestion)
+        model.select(.veryHappy)
+        await model.submit()
+        #expect(model.check.firstInvalidField == .description)
+        #expect(model.topicError == nil && model.ratingError == nil)
+
+        model.setDescription("Great app")
+        await model.submit()
+        #expect(repository.sent.get().count == 1)
+    }
+
     @Test("the description stops at 300 characters")
     func limit() async {
         let menu = await MenuHarness.signedIn(as: .company)

@@ -311,6 +311,25 @@ struct RoleFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("Create on an empty form names the role and the permissions, and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await RoleHarness(.company)
+        let model = harness.roleForm()
+        await model.start()
+        #expect(model.isSaveAvailable)
+        #expect(model.permissionsError == nil)
+
+        await model.save()
+
+        #expect(model.nameError == .key(.errorExtraInputRequired))
+        #expect(model.permissionsError == .key(.roleSelectAtLeastOnePermission))
+        #expect(model.check.firstInvalidField == .name)
+        model.setRoleName("Dispatch")
+        await model.save()
+        #expect(model.check.firstInvalidField == .permissions)
+        #expect(harness.roles.roleWrites.get().isEmpty)
+    }
+
     @Test("module ticks and select all follow the ticks below them")
     func ticks() async {
         let harness = await RoleHarness(.company)
@@ -477,6 +496,24 @@ struct StaffFormTests {
         ])
         #expect(harness.menu.successText == .key(.supervisorCreatedSuccessfully))
         #expect(harness.changes.revision == 1)
+    }
+
+    @Test("Create on an empty form shows every field's message, the role's too")
+    func createShowsWhatIsMissing() async {
+        let harness = await RoleHarness(.company)
+        harness.roles.rolePages.set([0: .success(CompanyRolePage(roles: [RoleSample.role()]))])
+        let model = harness.staffForm()
+        await model.start()
+        #expect(model.isSaveAvailable)
+        #expect(model.error(for: .role) == nil)
+
+        await model.save()
+
+        #expect(model.error(for: .name) == .key(.errorExtraInputRequired))
+        #expect(model.error(for: .password) == .key(.errorPasswordRequired))
+        #expect(model.error(for: .role) == .key(.roleIsRequired))
+        #expect(model.check.firstInvalidField == .name)
+        #expect(harness.roles.created.get().isEmpty)
     }
 
     @Test("a change starts from the row, sends no password, and is not sent when nothing changed")

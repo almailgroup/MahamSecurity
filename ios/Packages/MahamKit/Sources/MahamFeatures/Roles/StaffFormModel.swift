@@ -8,11 +8,13 @@ import MahamCore
 @MainActor
 @Observable
 public final class StaffFormModel {
+    /// The fields, in screen order.
     public enum Field: Sendable, Hashable {
         case name
         case email
         case mobile
         case password
+        case role
     }
 
     public let arguments: StaffFormArguments
@@ -23,6 +25,8 @@ public final class StaffFormModel {
     public private(set) var mobileCountry: Country = .kuwait
     public private(set) var roleID: String?
     public private(set) var edited: Set<Field> = []
+    /// Set by a tap on "Create" or "Save" while a field is missing or wrong.
+    public private(set) var check = FormCheck<Field>()
 
     private var storedName: String
     private var storedEmail: String
@@ -172,6 +176,7 @@ public final class StaffFormModel {
         case .email: return InputValidator.email(storedEmail)?.displayText
         case .mobile: return InputValidator.mobile(storedMobile, phoneRule: mobileCountry.phoneRule)?.displayText
         case .password: return isEditing ? nil : InputValidator.newPassword(storedPassword)?.displayText
+        case .role: return isValid(.role) ? nil : .key(.roleIsRequired)
         }
     }
 
@@ -181,21 +186,30 @@ public final class StaffFormModel {
         case .email: return InputValidator.email(storedEmail) == nil
         case .mobile: return InputValidator.mobile(storedMobile, phoneRule: mobileCountry.phoneRule) == nil
         case .password: return isEditing || InputValidator.newPassword(storedPassword) == nil
+        case .role: return roleID.map { (id: String) in !id.isEmpty } ?? false
         }
     }
 
-    /// The message under a field, once the user has changed it.
+    /// The message under a field, once the user has changed it or tapped the button.
     public func error(for field: Field) -> DisplayText? {
-        guard edited.contains(field) else { return nil }
-        return failure(for: field)
+        check.shows(failure(for: field), early: edited.contains(field))
     }
 
     // MARK: Saving
 
+    /// The form is complete and may be sent now.
     public var canSave: Bool {
-        guard canUse, !isSaving, phase == .loaded else { return false }
-        guard let roleID, !roleID.isEmpty else { return false }
-        return [Field.name, .email, .mobile, .password].allSatisfy(isValid)
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable: the roles are read and nothing is being sent. An unfinished
+    /// form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUse && !isSaving && phase == .loaded
+    }
+
+    private var invalidFields: [Field] {
+        [Field.name, .email, .mobile, .password, .role].filter { (field: Field) in !isValid(field) }
     }
 
     private var fullMobile: String {
@@ -225,7 +239,7 @@ public final class StaffFormModel {
     /// Sends the account. A change that changes nothing is not sent, and the form closes as
     /// if it had been.
     public func save() async {
-        guard canSave, let draft else { return }
+        guard isSaveAvailable, check.attempt(invalidFields), let draft else { return }
         isSaving = true
         defer { isSaving = false }
         do {

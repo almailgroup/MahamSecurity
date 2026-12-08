@@ -452,6 +452,31 @@ struct LeavePolicyFormTests {
         #expect(!model.canSave)
     }
 
+    @Test("the button on an empty form names every missing part and checks nothing with the server")
+    func saveShowsWhatIsMissing() async {
+        let harness = await LeavePolicyHarness()
+        let model = harness.form()
+        #expect(model.isSaveAvailable)
+        #expect(model.audienceError == nil && model.leaveTypesError == nil)
+
+        await model.save()
+
+        #expect(model.policyNameError == .key(.errorExtraInputRequired))
+        #expect(model.audienceError == .key(.selectAppliesTo))
+        #expect(model.yearTypeError == .key(.selectYearType))
+        #expect(model.startDateError == nil)
+        #expect(model.leaveTypesError == .key(.noLeaveTypesAddedYet))
+        #expect(model.check.firstInvalidField == .name)
+        #expect(harness.policies.checks.get().isEmpty)
+
+        model.policyName = "Staff"
+        model.audience = .employee
+        model.selectYearType(.financial)
+        await model.save()
+        #expect(model.startDateError == .key(.pleaseSelectDate))
+        #expect(model.check.firstInvalidField == .startDate)
+    }
+
     @Test("a name of spaces only cannot be saved")
     func blankName() async {
         let model = await LeavePolicyHarness().form()

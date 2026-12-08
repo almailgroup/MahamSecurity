@@ -134,6 +134,7 @@ struct LegalDocumentEditorTests {
 
         #expect(harness.legal.saves.get().isEmpty)
         #expect(model.language == .arabic)
+        #expect(model.check.firstInvalidField == .arabic)
         #expect(model.error(for: .arabic) == .key(.errorExtraInputRequired))
         #expect(model.hasError(in: .arabic))
         #expect(model.hasError(in: .english) == false)

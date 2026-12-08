@@ -50,6 +50,7 @@ private struct HolidayFormContent: View {
                 ) { (day: Date?) in
                     model.setDay(day)
                 }
+                .formField(HolidayFormField.day)
                 MahamTextField(
                     localizer(.holidayTitle),
                     text: $model.title,
@@ -58,8 +59,10 @@ private struct HolidayFormContent: View {
                     maxLength: HolidayRules.titleLimit
                 )
                 .textInputAutocapitalization(.words)
+                .formField(HolidayFormField.title)
             }
             .scrollDismissesKeyboard(.interactively)
+            .formCheckFeedback(model.check)
             .safeAreaInset(edge: .bottom) {
                 MahamButton(localizer(.continueLabel), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                     KeyboardControl.dismiss()
@@ -67,7 +70,7 @@ private struct HolidayFormContent: View {
                         await model.save()
                     }
                 }
-                .disabled(!model.canSave)
+                .disabled(!model.isSaveAvailable)
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.vertical, MahamSpacing.small)
                 .frame(maxWidth: MahamSize.readableWidth)

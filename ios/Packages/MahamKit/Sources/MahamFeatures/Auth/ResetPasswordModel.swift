@@ -2,11 +2,19 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The fields of the reset-password form, in screen order.
+public enum ResetPasswordField: Sendable, Hashable {
+    case password
+    case confirmation
+}
+
 /// The reset-password screen: the new password, twice.
 @MainActor
 @Observable
 public final class ResetPasswordModel {
     public private(set) var isSubmitting = false
+    /// Set by a tap on "Continue" while a field is missing or wrong.
+    public private(set) var check = FormCheck<ResetPasswordField>()
     /// Set when the server stored the new password. Nothing more can be sent from this
     /// screen.
     public private(set) var isCompleted = false
@@ -48,19 +56,27 @@ public final class ResetPasswordModel {
     }
 
     public var passwordError: DisplayText? {
-        isPasswordEdited ? InputValidator.newPassword(storedPassword)?.displayText : nil
+        check.shows(InputValidator.newPassword(storedPassword)?.displayText, early: isPasswordEdited)
     }
 
     /// "Required" for an empty field, otherwise "does not match" until both are the same.
     /// It follows the password field as well, so correcting either one clears it.
     public var confirmationError: DisplayText? {
-        guard isConfirmationEdited else { return nil }
-        return InputValidator.confirmPassword(storedConfirmation, matching: storedPassword)?.displayText
+        check.shows(
+            InputValidator.confirmPassword(storedConfirmation, matching: storedPassword)?.displayText,
+            early: isConfirmationEdited
+        )
     }
 
-    public var canSubmit: Bool {
-        InputValidator.newPassword(storedPassword) == nil
-            && InputValidator.confirmPassword(storedConfirmation, matching: storedPassword) == nil
+    /// Both fields are acceptable. "Continue" stays tappable either way: a tap before then
+    /// shows what is missing.
+    public var canSubmit: Bool { invalidFields.isEmpty }
+
+    private var invalidFields: [ResetPasswordField] {
+        FormCheck<ResetPasswordField>.failing(
+            (.password, InputValidator.newPassword(storedPassword) != nil),
+            (.confirmation, InputValidator.confirmPassword(storedConfirmation, matching: storedPassword) != nil)
+        )
     }
 
     /// Closes the success message. `AuthFlow.finishPasswordReset()` calls it.
@@ -71,7 +87,7 @@ public final class ResetPasswordModel {
     /// Stores the new password. A refusal, such as reusing the old password, is shown as a
     /// message.
     public func submit() async {
-        guard canSubmit, !isSubmitting, !isCompleted else { return }
+        guard !isSubmitting, !isCompleted, check.attempt(invalidFields) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
 

@@ -96,6 +96,27 @@ struct SignInModelTests {
         #expect(harness.messages.current == nil)
     }
 
+    @Test("Continue on an empty form shows both messages and points at the first field")
+    func continueShowsWhatIsMissing() async {
+        let harness = await AuthHarness()
+        let model = harness.flow.signIn
+        #expect(model.identifierError == nil)
+        #expect(model.check.firstInvalidField == nil)
+
+        #expect(await model.submit() == nil)
+
+        #expect(model.identifierError == .key(.errorEmailMobileRequired))
+        #expect(model.passwordError == .key(.errorPasswordRequired))
+        #expect(model.check.firstInvalidField == .identifier)
+        #expect(harness.auth.calls.get().signIns == 0)
+
+        model.identifier.text = "guard@example.com"
+        #expect(model.identifierError == nil)
+        #expect(await model.submit() == nil)
+        #expect(model.check.firstInvalidField == .password)
+        #expect(model.check.incompleteTap?.number == 2)
+    }
+
     @Test("an email address is sent trimmed, with the password as typed")
     func sendsEmail() async {
         let user = Sample.user(.guard)

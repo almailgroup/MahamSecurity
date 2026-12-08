@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The group form's fields that can be wrong, top to bottom.
+public enum GraceGroupField: Hashable, Sendable {
+    case name, details
+}
+
 /// Creating or renaming a group (Flutter `_GroupFormSheet`): a name, which is required, and
 /// a description, both sent trimmed and within the server's limits.
 @MainActor
@@ -19,7 +24,8 @@ public final class GraceGroupFormModel {
 
     private var nameText: String
     private var hasEditedName = false
-    private var hasTriedSaving = false
+    /// Shows the name's message once "Save" is tapped.
+    public private(set) var check = FormCheck<GraceGroupField>()
 
     @ObservationIgnored private let owner: AttendanceGraceSettingsModel
 
@@ -50,7 +56,10 @@ public final class GraceGroupFormModel {
 
     /// A name of spaces alone counts as none.
     public var nameError: DisplayText? {
-        guard hasEditedName || hasTriedSaving else { return nil }
+        check.shows(nameFailure, early: hasEditedName)
+    }
+
+    private var nameFailure: DisplayText? {
         if trimmedName.isEmpty { return .key(.graceNameRequired) }
         return Self.lengthError(trimmedName, limit: Self.nameMaxLength)
     }
@@ -74,9 +83,8 @@ public final class GraceGroupFormModel {
     /// True when the form may close.
     public func save() async -> Bool {
         guard canSave else { return false }
-        hasTriedSaving = true
         let name = trimmedName
-        guard nameError == nil, detailsError == nil else { return false }
+        guard check.attempt(FormCheck.failing((.name, nameFailure != nil), (.details, detailsError != nil))) else { return false }
         isSaving = true
         defer { isSaving = false }
         return await owner.saveGroup(id: group?.id, name: name, description: trimmedDetails)

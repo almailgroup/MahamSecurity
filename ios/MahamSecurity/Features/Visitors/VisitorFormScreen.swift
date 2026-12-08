@@ -74,13 +74,18 @@ private struct VisitorForm: View {
     var body: some View {
         MahamScreen {
             VisitorNameField(model: model)
+                .formField(VisitorFormField.name)
             VisitorContactFields(model: model)
+                .formField(VisitorFormField.contact)
             if model.isEditing {
                 VisitorTimesFields(model: model)
             }
             VisitorPurposeField(model: model)
+                .formField(VisitorFormField.purpose)
             VisitorDocumentFields(model: model, kind: .civilID, onAdd: { addPhoto(to: .civilID) }, onOpen: open)
+                .formField(VisitorFormField.civilID)
             VisitorDocumentFields(model: model, kind: .passport, onAdd: { addPhoto(to: .passport) }, onOpen: open)
+                .formField(VisitorFormField.passport)
             if model.showsDocumentWarning {
                 VisitorWarningText(text: localizer(.civilIdOrPassportRequiredError))
             }
@@ -92,18 +97,21 @@ private struct VisitorForm: View {
                 maxLength: VisitorFormModel.notesLimit,
                 isRequired: model.notesAreRequired
             )
+            .formField(VisitorFormField.notes)
             VisitorVehicleToggle(model: model)
+                .formField(VisitorFormField.vehicles)
             if model.hasVehicle {
                 VisitorVehiclesFields(model: model, onPickImage: pickVehicleImage, onOpen: open)
             }
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
             .frame(maxWidth: MahamSize.readableWidth)
@@ -267,7 +275,7 @@ private struct VisitorTimesFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-            LabeledField(localizer(.checkIn)) {
+            LabeledField(localizer(.checkIn), error: localizer.text(model.checkInError)) {
                 VStack(alignment: .leading, spacing: MahamSpacing.small) {
                     VisitorDayControl(
                         title: localizer(.checkIn),
@@ -286,7 +294,8 @@ private struct VisitorTimesFields: View {
                     )
                 }
             }
-            LabeledField(localizer(.checkOut)) {
+            .formField(VisitorFormField.checkIn)
+            LabeledField(localizer(.checkOut), error: localizer.text(model.checkOutError)) {
                 VStack(alignment: .leading, spacing: MahamSpacing.small) {
                     checkOutDay
                     VisitorTimeControl(
@@ -298,6 +307,7 @@ private struct VisitorTimesFields: View {
                     )
                 }
             }
+            .formField(VisitorFormField.checkOut)
         }
     }
 
@@ -379,7 +389,7 @@ private struct VisitorPurposeField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-            LabeledField(localizer(.purposeOfVisit)) {
+            LabeledField(localizer(.purposeOfVisit), error: localizer.text(model.purposeError)) {
                 Menu {
                     ForEach(VisitPurpose.formOrder, id: \.self) { (purpose: VisitPurpose) in
                         Button(localizer(purpose.title)) {

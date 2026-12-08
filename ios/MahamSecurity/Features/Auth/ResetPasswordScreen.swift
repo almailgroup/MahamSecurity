@@ -22,8 +22,8 @@ struct ResetPasswordScreen: View {
             MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 submit()
             }
-            .disabled(!model.canSubmit)
         }
+        .formCheckFeedback(model.check)
         .navigationBarTitleDisplayMode(.inline)
         .mahamDialog(
             localizer(.resetPasswordSuccessTitle),
@@ -47,6 +47,7 @@ struct ResetPasswordScreen: View {
                 isSecure: true,
                 maxLength: InputLimits.passwordMaxLength
             )
+            .formField(ResetPasswordField.password)
             MahamTextField(
                 localizer(.confirmPasswordFieldLabel),
                 text: $model.confirmation,
@@ -56,6 +57,7 @@ struct ResetPasswordScreen: View {
                 maxLength: InputLimits.passwordMaxLength
             )
             .submitLabel(.done)
+            .formField(ResetPasswordField.confirmation)
         }
     }
 

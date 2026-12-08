@@ -19,11 +19,18 @@ public struct OneTimeCodeDelivery: Sendable, Equatable {
 
 /// The forgot-password screen: the email address or mobile number of the account. An
 /// accepted request sends a one-time code there.
+/// The one field of the forgot-password form.
+public enum ForgotPasswordField: Sendable, Hashable {
+    case identifier
+}
+
 @MainActor
 @Observable
 public final class ForgotPasswordModel {
     public let identifier: IdentifierField
     public private(set) var isSubmitting = false
+    /// Set by a tap on "Continue" while the field is missing or wrong.
+    public private(set) var check = FormCheck<ForgotPasswordField>()
 
     @ObservationIgnored private let auth: any AuthRepository
     @ObservationIgnored private let messages: MessageCenter
@@ -34,12 +41,20 @@ public final class ForgotPasswordModel {
         self.identifier = IdentifierField()
     }
 
+    /// The field is acceptable. "Continue" stays tappable either way: a tap before then
+    /// shows what is wrong.
     public var canSubmit: Bool { identifier.isValid }
 
+    /// The message under the field: from its first edit, or once "Continue" was tapped.
+    public var identifierError: DisplayText? {
+        identifier.error ?? check.shows(identifier.failure?.displayText)
+    }
+
     /// Asks the server to send the code. Returns what the code screen needs, or nil when
-    /// the request was not made or failed; a failure has been shown as a message by then.
+    /// the request was not made or failed; a failure has been shown, under the field or as
+    /// a message, by then.
     public func submit() async -> OneTimeCodeDelivery? {
-        guard canSubmit, !isSubmitting else { return nil }
+        guard !isSubmitting, check.attempt(canSubmit ? [] : [.identifier]) else { return nil }
         isSubmitting = true
         defer { isSubmitting = false }
 

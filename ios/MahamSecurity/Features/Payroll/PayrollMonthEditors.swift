@@ -115,6 +115,9 @@ private struct PayrollBankDetailsContent: View {
                     model.focusHandled()
                 }
             }
+            // The row is brought into view above; this adds the warning tap of an
+            // unfinished save, as on every form.
+            .formCheckFeedback(model.check)
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(localizer(.search)))
             .autocorrectionDisabled()
             .task(id: searchText) {

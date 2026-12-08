@@ -9,6 +9,9 @@ import SwiftUI
 /// country opens the country picker.
 struct IdentifierFieldView: View {
     @Bindable var field: IdentifierField
+    /// The message under the field, from the form's model: the field's own after an edit,
+    /// or after a tap on the form's button.
+    let error: DisplayText?
 
     @State private var showsCountries: Bool = false
 
@@ -19,7 +22,7 @@ struct IdentifierFieldView: View {
             localizer(.emailMobileTitle),
             text: $field.text,
             prompt: localizer(.emailPhoneNumberHint),
-            error: localizer.text(field.error),
+            error: localizer.text(error),
             systemImage: field.kind == .email ? "envelope" : nil
         ) {
             if field.kind == .mobile {

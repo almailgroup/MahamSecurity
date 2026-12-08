@@ -87,8 +87,8 @@ private struct ChangePasswordForm: View {
             MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key, isLoading: model.isSubmitting) {
                 submit()
             }
-            .disabled(!model.canSubmit)
         }
+        .formCheckFeedback(model.check)
         .mahamDialog(
             localizer(.changePasswordSuccessTitle),
             isPresented: showsCompleted,
@@ -112,6 +112,7 @@ private struct ChangePasswordForm: View {
                 maxLength: InputLimits.passwordMaxLength
             )
             .textContentType(.password)
+            .formField(ChangePasswordField.current)
             MahamTextField(
                 localizer(.newPasswordFieldLabel),
                 text: $model.newPassword,
@@ -121,6 +122,7 @@ private struct ChangePasswordForm: View {
                 maxLength: InputLimits.passwordMaxLength
             )
             .textContentType(.newPassword)
+            .formField(ChangePasswordField.new)
             MahamTextField(
                 localizer(.confirmPasswordFieldLabel),
                 text: $model.confirmation,
@@ -131,6 +133,7 @@ private struct ChangePasswordForm: View {
             )
             .textContentType(.newPassword)
             .submitLabel(.done)
+            .formField(ChangePasswordField.confirmation)
         }
     }
 

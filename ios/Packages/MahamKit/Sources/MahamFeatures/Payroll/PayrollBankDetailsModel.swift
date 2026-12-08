@@ -164,6 +164,8 @@ public final class PayrollBankDetailsModel {
     public private(set) var isSaving = false
     /// The row the screen should bring into view, such as the first one with a mistake.
     public private(set) var focusedID: String?
+    /// Counts the taps on "Save" that found a mistake, by row, so that each one is felt.
+    public private(set) var check = FormCheck<String>()
     private var drafts: [String: [PayrollBankField: String]] = [:]
     private var checkedIDs: Set<String> = []
 
@@ -316,7 +318,7 @@ public final class PayrollBankDetailsModel {
         let ordered = list.items.map(\.id).filter(selectedIDs.contains)
             + selectedIDs.subtracting(list.items.map(\.id)).sorted()
         let invalid = ordered.filter(hasError)
-        guard invalid.isEmpty else {
+        guard check.attempt(invalid) else {
             checkedIDs = Set(invalid)
             focusedID = invalid.first
             return

@@ -58,8 +58,10 @@ private struct PayrollSettingFormContent: View {
                     FieldValueLabel(text: model.personName, placeholder: localizer(model.personTitle), isEnabled: false)
                 }
                 effectiveMonthField
+                    .formField(PayrollSettingFormPart.effectiveMonth)
                 ForEach(PayrollSettingField.allCases) { (field: PayrollSettingField) in
                     textField(field)
+                        .formField(PayrollSettingFormPart.field(field))
                 }
             }
             .padding(MahamSpacing.normal)
@@ -67,12 +69,13 @@ private struct PayrollSettingFormContent: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             BottomActionButton(
                 title: localizer(.update),
                 systemImage: "checkmark",
                 isLoading: model.isSaving,
-                isEnabled: model.canSave
+                isEnabled: model.isSaveAvailable
             ) {
                 Task {
                     await model.save()
@@ -92,7 +95,7 @@ private struct PayrollSettingFormContent: View {
     }
 
     private var effectiveMonthField: some View {
-        LabeledField(localizer(.effectiveDate)) {
+        LabeledField(localizer(.effectiveDate), error: localizer.text(model.effectiveMonthError)) {
             Button {
                 monthPicker = PayrollMonthPickerRequest()
             } label: {

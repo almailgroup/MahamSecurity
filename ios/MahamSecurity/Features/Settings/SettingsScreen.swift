@@ -183,11 +183,13 @@ private struct DisableTwoFactorSheet: View {
                 )
                 .keyboardType(.asciiCapableNumberPad)
                 .textContentType(.oneTimeCode)
+                .formField(DisableTwoFactorField.code)
                 MahamButton(localizer(.disable), systemImage: "xmark", size: .key, role: .destructive, isLoading: model.isSubmitting) {
                     submit()
                 }
-                .disabled(!model.canSubmit)
+                .disabled(!model.isSubmitAvailable)
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled()
         // The root view's banner is behind the sheet.

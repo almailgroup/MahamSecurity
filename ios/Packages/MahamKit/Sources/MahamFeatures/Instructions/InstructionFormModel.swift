@@ -2,9 +2,17 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The fields of the instruction form, in screen order.
+public enum InstructionFormField: Sendable, Hashable {
+    case site
+    case title
+    case details
+}
+
 /// "Add Instruction" and "Edit Instruction" (Flutter `AddInstructionView`): the site, a
 /// title and the instruction as rich text. A change keeps the site. "Create" stays
-/// disabled until the site is chosen and both fields pass their rules.
+/// tappable: until the site is chosen and both fields pass their rules, a tap shows what is
+/// missing.
 @MainActor
 @Observable
 public final class InstructionFormModel {
@@ -18,6 +26,8 @@ public final class InstructionFormModel {
     /// The fields the user has changed; their errors show from then on.
     public private(set) var hasEditedTitle = false
     public private(set) var hasEditedDetails = false
+    /// Set by a tap on "Create" or "Save" while a field is missing or wrong.
+    public private(set) var check = FormCheck<InstructionFormField>()
 
     /// The HTML the instruction was loaded with. It is sent back unchanged while the text
     /// is untouched, so that formatting the app cannot show is not lost.
@@ -146,14 +156,18 @@ public final class InstructionFormModel {
     }
 
     public var titleError: DisplayText? {
-        guard hasEditedTitle, let titleFailure else { return nil }
-        return InstructionRules.titleRule.message(for: titleFailure)
+        check.shows(titleFailure.map(InstructionRules.titleRule.message(for:)), early: hasEditedTitle)
     }
 
     public var detailsError: DisplayText? {
-        guard hasEditedDetails, let detailsFailure else { return nil }
-        return InstructionRules.descriptionRule.message(for: detailsFailure)
+        check.shows(detailsFailure.map(InstructionRules.descriptionRule.message(for:)), early: hasEditedDetails)
     }
+
+    public var siteError: DisplayText? {
+        hasSite ? nil : check.shows(.key(.pleaseSelectSite))
+    }
+
+    private var hasSite: Bool { siteID.map { (id: String) in !id.isEmpty } ?? false }
 
     // MARK: Prerequisites
 
@@ -179,16 +193,29 @@ public final class InstructionFormModel {
 
     // MARK: Saving
 
+    /// The form is complete and may be sent now.
     public var canSave: Bool {
-        guard canUse, !isSaving, phase == .loaded, missingPrerequisites.isEmpty else { return false }
-        guard let siteID, !siteID.isEmpty else { return false }
-        return titleFailure == nil && detailsFailure == nil
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable: the sites are read, what the instruction needs exists, and
+    /// nothing is being sent. An unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUse && !isSaving && phase == .loaded && missingPrerequisites.isEmpty
+    }
+
+    private var invalidFields: [InstructionFormField] {
+        FormCheck<InstructionFormField>.failing(
+            (.site, !hasSite),
+            (.title, titleFailure != nil),
+            (.details, detailsFailure != nil)
+        )
     }
 
     /// Sends the instruction. On success the screen goes back to the list, which loads
     /// again.
     public func save() async {
-        guard canSave, let draft else { return }
+        guard isSaveAvailable, check.attempt(invalidFields), let draft else { return }
         isSaving = true
         defer { isSaving = false }
         do {

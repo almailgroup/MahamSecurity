@@ -2,11 +2,20 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The fields of the change-password form, in screen order.
+public enum ChangePasswordField: Sendable, Hashable {
+    case current
+    case new
+    case confirmation
+}
+
 /// Change password: the current password, and the new one twice.
 @MainActor
 @Observable
 public final class ChangePasswordModel {
     public private(set) var isSubmitting = false
+    /// Set by a tap on "Continue" while a field is missing or wrong.
+    public private(set) var check = FormCheck<ChangePasswordField>()
     /// True from the moment the server stored the new password until the user has
     /// confirmed the success message; the screen then closes.
     public private(set) var showsCompleted = false
@@ -58,31 +67,39 @@ public final class ChangePasswordModel {
     /// Only emptiness is checked, so an account with an old, weaker password can still
     /// change it.
     public var currentPasswordError: DisplayText? {
-        isCurrentEdited ? InputValidator.existingPassword(storedCurrent)?.displayText : nil
+        check.shows(InputValidator.existingPassword(storedCurrent)?.displayText, early: isCurrentEdited)
     }
 
     /// The password rule first; then, once both fields have text, "must differ from the
     /// current password".
     public var newPasswordError: DisplayText? {
-        isNewEdited ? InputValidator.newPassword(storedNew, current: storedCurrent)?.displayText : nil
+        check.shows(InputValidator.newPassword(storedNew, current: storedCurrent)?.displayText, early: isNewEdited)
     }
 
     /// It follows the new-password field as well, so correcting either one clears it.
     public var confirmationError: DisplayText? {
-        guard isConfirmationEdited else { return nil }
-        return InputValidator.confirmPassword(storedConfirmation, matching: storedNew)?.displayText
+        check.shows(
+            InputValidator.confirmPassword(storedConfirmation, matching: storedNew)?.displayText,
+            early: isConfirmationEdited
+        )
     }
 
-    public var canSubmit: Bool {
-        InputValidator.existingPassword(storedCurrent) == nil
-            && InputValidator.newPassword(storedNew, current: storedCurrent) == nil
-            && InputValidator.confirmPassword(storedConfirmation, matching: storedNew) == nil
+    /// Every field is acceptable. "Continue" stays tappable either way: a tap before then
+    /// shows what is missing.
+    public var canSubmit: Bool { invalidFields.isEmpty }
+
+    private var invalidFields: [ChangePasswordField] {
+        FormCheck<ChangePasswordField>.failing(
+            (.current, InputValidator.existingPassword(storedCurrent) != nil),
+            (.new, InputValidator.newPassword(storedNew, current: storedCurrent) != nil),
+            (.confirmation, InputValidator.confirmPassword(storedConfirmation, matching: storedNew) != nil)
+        )
     }
 
     /// Stores the new password. A refusal, such as a wrong current password, is shown as a
     /// message and the form stays as typed.
     public func submit() async {
-        guard canSubmit, !isSubmitting, !showsCompleted else { return }
+        guard !isSubmitting, !showsCompleted, check.attempt(invalidFields) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         do {

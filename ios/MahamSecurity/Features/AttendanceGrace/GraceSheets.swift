@@ -19,7 +19,9 @@ struct GraceSheetView: View {
 }
 
 /// The frame of the grace forms: the fields scroll, "Save" stays at the bottom, "Close" at
-/// the top. Messages show inside the sheet, which covers the screen's banner.
+/// the top. Messages show inside the sheet, which covers the screen's banner. "Save" is
+/// disabled only without the update permission or while saving: an unfinished form shows
+/// what is missing when it is tapped.
 private struct GraceSheetFrame<Content: View>: View {
     private let title: String
     private let isSaving: Bool
@@ -89,25 +91,31 @@ private struct GraceMinutesSheet: View {
 
     var body: some View {
         GraceSheetFrame(title: localizer(form.title), isSaving: form.isSaving, canSave: form.canSave, onSave: save) {
-            if form.asksTarget {
-                GraceTargetField(form: form)
+            VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+                if form.asksTarget {
+                    GraceTargetField(form: form)
+                        .formField(GraceMinutesField.target)
+                }
+                MahamTextField(
+                    localizer(.graceLateField),
+                    text: Binding(get: { form.late }, set: { (text: String) in form.late = text }),
+                    helper: localizer(.graceLateFieldHelp),
+                    error: localizer.text(form.lateError),
+                    systemImage: "clock"
+                )
+                .keyboardType(.numberPad)
+                .formField(GraceMinutesField.late)
+                MahamTextField(
+                    localizer(.graceEarlyField),
+                    text: Binding(get: { form.early }, set: { (text: String) in form.early = text }),
+                    helper: localizer(.graceEarlyFieldHelp),
+                    error: localizer.text(form.earlyError),
+                    systemImage: "clock"
+                )
+                .keyboardType(.numberPad)
+                .formField(GraceMinutesField.early)
             }
-            MahamTextField(
-                localizer(.graceLateField),
-                text: Binding(get: { form.late }, set: { (text: String) in form.late = text }),
-                helper: localizer(.graceLateFieldHelp),
-                error: localizer.text(form.lateError),
-                systemImage: "clock"
-            )
-            .keyboardType(.numberPad)
-            MahamTextField(
-                localizer(.graceEarlyField),
-                text: Binding(get: { form.early }, set: { (text: String) in form.early = text }),
-                helper: localizer(.graceEarlyFieldHelp),
-                error: localizer.text(form.earlyError),
-                systemImage: "clock"
-            )
-            .keyboardType(.numberPad)
+            .formCheckFeedback(form.check)
         }
         .task {
             await form.start()
@@ -131,7 +139,7 @@ private struct GraceTargetField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer.composed(form.targetFieldTitle) + " *") {
+        LabeledField(localizer.composed(form.targetFieldTitle) + " *", error: localizer.text(form.targetError)) {
             switch form.targetsPhase {
             case .idle, .loading:
                 ProgressView()
@@ -175,22 +183,27 @@ private struct GraceGroupSheet: View {
 
     var body: some View {
         GraceSheetFrame(title: localizer(form.title), isSaving: form.isSaving, canSave: form.canSave, onSave: save) {
-            MahamTextField(
-                localizer(.graceGroupName) + " *",
-                text: Binding(get: { form.name }, set: { (text: String) in form.name = text }),
-                prompt: localizer(.graceGroupNameHint),
-                error: localizer.text(form.nameError),
-                maxLength: GraceGroupFormModel.nameMaxLength
-            )
-            .textInputAutocapitalization(.words)
-            MahamTextArea(
-                localizer(.graceDescriptionOptional),
-                text: Binding(get: { form.details }, set: { (text: String) in form.details = text }),
-                prompt: localizer(.graceGroupDescriptionHint),
-                error: localizer.text(form.detailsError),
-                maxLength: GraceGroupFormModel.descriptionMaxLength
-            )
-            .textInputAutocapitalization(.sentences)
+            VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+                MahamTextField(
+                    localizer(.graceGroupName) + " *",
+                    text: Binding(get: { form.name }, set: { (text: String) in form.name = text }),
+                    prompt: localizer(.graceGroupNameHint),
+                    error: localizer.text(form.nameError),
+                    maxLength: GraceGroupFormModel.nameMaxLength
+                )
+                .textInputAutocapitalization(.words)
+                .formField(GraceGroupField.name)
+                MahamTextArea(
+                    localizer(.graceDescriptionOptional),
+                    text: Binding(get: { form.details }, set: { (text: String) in form.details = text }),
+                    prompt: localizer(.graceGroupDescriptionHint),
+                    error: localizer.text(form.detailsError),
+                    maxLength: GraceGroupFormModel.descriptionMaxLength
+                )
+                .textInputAutocapitalization(.sentences)
+                .formField(GraceGroupField.details)
+            }
+            .formCheckFeedback(form.check)
         }
     }
 

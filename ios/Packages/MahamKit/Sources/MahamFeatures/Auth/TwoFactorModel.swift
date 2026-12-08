@@ -6,10 +6,17 @@ import MahamCore
 ///
 /// The identifier and the password of the attempt wait in `SessionStore`, in memory only.
 /// Leaving the step cancels the attempt.
+/// The one field of the two-factor step.
+public enum TwoFactorField: Sendable, Hashable {
+    case code
+}
+
 @MainActor
 @Observable
 public final class TwoFactorModel {
     public private(set) var isSubmitting = false
+    /// Set by a tap on "Continue" while the code is missing or short.
+    public private(set) var check = FormCheck<TwoFactorField>()
 
     private var storedCode = ""
     private var isEdited = false
@@ -33,12 +40,13 @@ public final class TwoFactorModel {
         }
     }
 
-    /// Shown from the first edit on: "enter the code" for an empty field, "enter a valid
-    /// code" for fewer than six digits.
+    /// Shown from the first edit on, or once "Continue" was tapped too early: "enter the
+    /// code" for an empty field, "enter a valid code" for fewer than six digits.
     public var codeError: DisplayText? {
-        isEdited ? InputValidator.authenticatorCode(storedCode)?.displayText : nil
+        check.shows(InputValidator.authenticatorCode(storedCode)?.displayText, early: isEdited)
     }
 
+    /// The code is complete. "Continue" stays tappable either way.
     public var canSubmit: Bool {
         InputValidator.authenticatorCode(storedCode) == nil
     }
@@ -47,7 +55,7 @@ public final class TwoFactorModel {
     /// step stays open.
     @discardableResult
     public func submit() async -> SignInOutcome? {
-        guard canSubmit, !isSubmitting else { return nil }
+        guard !isSubmitting, check.attempt(canSubmit ? [] : [.code]) else { return nil }
         isSubmitting = true
         defer { isSubmitting = false }
 

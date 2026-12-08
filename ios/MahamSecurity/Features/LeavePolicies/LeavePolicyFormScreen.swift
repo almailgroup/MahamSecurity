@@ -43,8 +43,10 @@ private struct LeavePolicyFormContent: View {
                 warning
                 LeavePolicyDetailsFields(model: model)
                 leaveTypes
+                    .formField(LeavePolicyFormField.leaveTypes)
             }
             .scrollDismissesKeyboard(.interactively)
+            .formCheckFeedback(model.check)
             .safeAreaInset(edge: .bottom) {
                 MahamButton(localizer(.addLeavePolicy), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                     KeyboardControl.dismiss()
@@ -52,7 +54,7 @@ private struct LeavePolicyFormContent: View {
                         await model.save()
                     }
                 }
-                .disabled(!model.canSave)
+                .disabled(!model.isSaveAvailable)
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.vertical, MahamSpacing.small)
                 .frame(maxWidth: MahamSize.readableWidth)
@@ -102,7 +104,7 @@ private struct LeavePolicyFormContent: View {
             if model.leaveTypes.isEmpty {
                 Text(localizer(.noLeaveTypesAddedYet))
                     .font(MahamFont.body)
-                    .foregroundStyle(MahamColor.textSecondary)
+                    .foregroundStyle(model.leaveTypesError == nil ? MahamColor.textSecondary : MahamColor.error)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: MahamSize.listRow)
@@ -142,9 +144,11 @@ private struct LeavePolicyDetailsFields: View {
             MahamTextField(
                 localizer(.policyName) + " *",
                 text: Binding(get: { model.policyName }, set: { (text: String) in model.policyName = text }),
-                prompt: localizer(.enterPolicyName)
+                prompt: localizer(.enterPolicyName),
+                error: localizer.text(model.policyNameError)
             )
-            LabeledField(localizer(.appliesTo) + " *") {
+            .formField(LeavePolicyFormField.name)
+            LabeledField(localizer(.appliesTo) + " *", error: localizer.text(model.audienceError)) {
                 MahamSegmentedPicker(
                     localizer(.appliesTo),
                     selection: Binding(get: { model.audience }, set: { (audience: LeavePolicyAudience?) in model.audience = audience }),
@@ -153,7 +157,8 @@ private struct LeavePolicyDetailsFields: View {
                     audience.map { (chosen: LeavePolicyAudience) in localizer(chosen.title) } ?? localizer(.selectAppliesTo)
                 }
             }
-            LabeledField(localizer(.leaveYearType) + " *") {
+            .formField(LeavePolicyFormField.audience)
+            LabeledField(localizer(.leaveYearType) + " *", error: localizer.text(model.yearTypeError)) {
                 MahamSegmentedPicker(
                     localizer(.leaveYearType),
                     selection: Binding(
@@ -169,8 +174,9 @@ private struct LeavePolicyDetailsFields: View {
                     yearType.map { (chosen: LeaveYearType) in localizer(chosen.title) } ?? localizer(.selectYearType)
                 }
             }
+            .formField(LeavePolicyFormField.yearType)
             if model.asksStartDate {
-                LabeledField(localizer(.startDate) + " *") {
+                LabeledField(localizer(.startDate) + " *", error: localizer.text(model.startDateError)) {
                     OptionalDateField(
                         title: localizer(.startDate),
                         date: model.startDate,
@@ -181,6 +187,7 @@ private struct LeavePolicyDetailsFields: View {
                         model.setStartDate(date)
                     }
                 }
+                .formField(LeavePolicyFormField.startDate)
                 LabeledField(localizer(.endDateAuto)) {
                     FieldValueLabel(
                         text: model.endDateText,

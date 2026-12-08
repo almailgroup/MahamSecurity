@@ -77,6 +77,8 @@ private struct LegalDocumentEditorContent: View {
                 ) { (option: AppLanguage) in
                     model.hasError(in: option) ? option.nativeName + " !" : option.nativeName + " *"
                 }
+                // The language is also the scroll target of an unfinished "Save", which
+                // brings the first language with a mistake to the front.
                 LegalLanguageEditor(model: model, language: model.language)
                     .id(model.language)
             }
@@ -85,6 +87,7 @@ private struct LegalDocumentEditorContent: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(.save), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 save()

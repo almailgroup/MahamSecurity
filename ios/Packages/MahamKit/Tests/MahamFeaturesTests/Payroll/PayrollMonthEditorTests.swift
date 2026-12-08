@@ -85,6 +85,7 @@ struct PayrollBankDetailsTests {
         await model.save()
         #expect(harness.payroll.bankUpdates.get().isEmpty)
         #expect(model.focusedID == "p-2")
+        #expect(model.check.firstInvalidField == "p-2")
         #expect(model.error(for: .accountHolderName, of: EditorSample.bilal) == .key(.pleaseEnterAccountHolderName))
         #expect(model.error(for: .accountNumber, of: EditorSample.ali) == nil)
 

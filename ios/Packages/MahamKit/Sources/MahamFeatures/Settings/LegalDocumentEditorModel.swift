@@ -43,8 +43,9 @@ public final class LegalDocumentEditorModel {
     public var language: AppLanguage = .english
     public private(set) var phase: LoadPhase = .idle
     public private(set) var isSaving = false
-    /// Set by the first "Save": from then on every language shows what is wrong with it.
-    public private(set) var hasTriedToSave = false
+    /// Set by the first "Save": from then on every language shows what is wrong with it,
+    /// and each tap on an unfinished page is felt.
+    public private(set) var check = FormCheck<AppLanguage>()
     /// Raised when the texts are replaced by what the server holds, so that the editor
     /// shows them.
     public private(set) var revision = 0
@@ -103,7 +104,7 @@ public final class LegalDocumentEditorModel {
                 documents[language] = RichTextDocument(html: html)
             }
             edited = []
-            hasTriedToSave = false
+            check.reset()
             revision += 1
             phase = .loaded
         } catch {
@@ -146,7 +147,7 @@ public final class LegalDocumentEditorModel {
 
     /// The message under the editor, once the language was changed or saving was tried.
     public func error(for language: AppLanguage) -> DisplayText? {
-        guard edited.contains(language) || hasTriedToSave, let failure = failure(for: language) else { return nil }
+        guard edited.contains(language) || check.showsAllErrors, let failure = failure(for: language) else { return nil }
         switch failure {
         case .required: return .key(.errorExtraInputRequired)
         case .tooLong: return .key(.maximumMaxlengthCharactersOnlyAllowed, [String(Self.maxLength)])
@@ -164,9 +165,9 @@ public final class LegalDocumentEditorModel {
     /// the front. On success the screen goes back to the page, which loads again.
     public func save() async {
         guard canSave else { return }
-        hasTriedToSave = true
-        if let incomplete = Self.languages.first(where: { failure(for: $0) != nil }) {
-            language = incomplete
+        let incomplete = Self.languages.filter { (language: AppLanguage) in failure(for: language) != nil }
+        guard check.attempt(incomplete) else {
+            language = incomplete[0]
             return
         }
         isSaving = true

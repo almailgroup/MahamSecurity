@@ -171,11 +171,28 @@ struct PayrollSettingFormTests {
         #expect(harness.changes.revision == 0)
     }
 
+    @Test("Update with an emptied field shows the message of every field still wrong")
+    func updateShowsWhatIsMissing() async {
+        let harness = await PayrollHarness()
+        let model = form(harness)
+        model.setText("NBK", for: .bankName)
+        model.setText("", for: .bankName)
+        model.setText("", for: .basicWage)
+        #expect(model.isSaveAvailable)
+
+        await model.save()
+
+        #expect(model.error(for: .basicWage) == .key(.errorExtraInputRequired))
+        #expect(model.check.firstInvalidField == .field(.basicWage))
+        #expect(harness.payroll.settingUpdates.get().isEmpty)
+    }
+
     @Test("a setting without its person cannot be saved")
     func noPerson() async {
         let harness = await PayrollHarness()
         let model = form(harness, setting: PayrollSample.setting(personID: nil))
         #expect(!model.canSave)
+        #expect(!model.isSaveAvailable)
         await model.save()
         #expect(harness.payroll.settingUpdates.get().isEmpty)
     }

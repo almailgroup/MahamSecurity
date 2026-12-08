@@ -8,7 +8,7 @@ import Testing
 struct AttendanceGraceFormTests {
     // MARK: Minutes
 
-    @Test("a new site override asks for the site first, then checks the minutes, then creates the rule")
+    @Test("a new site override asks for the site under its field, checks the minutes, then creates the rule")
     func newSiteOverride() async throws {
         let harness = await GraceHarness()
         harness.showSites([GraceSample.site("s-1", "Tower A", email: "a@site.com"), GraceSample.site("s-2", "Tower B")])
@@ -23,17 +23,23 @@ struct AttendanceGraceFormTests {
         await form.start()
         #expect(form.targetOptions.map(\.label) == ["Tower A\na@site.com", "Tower B"])
 
+        #expect(form.targetError == nil)
         #expect(await form.save() == false)
-        #expect(harness.menu.errorText == .key(.graceTargetRequired))
+        // The missing site is said under its field, which the sheet scrolls to.
+        #expect(form.targetError == .key(.graceTargetRequired))
+        #expect(form.check.firstInvalidField == .target)
         #expect(form.lateError == nil)
+        #expect(harness.grace.calls.get().isEmpty)
 
         form.chooseTarget(id: "s-2")
         #expect(form.title == .key(.graceSiteOverrideNamed, ["Tower B"]))
         form.late = "2a5"
         form.early = "300"
         #expect(form.late == "25")
+        #expect(form.targetError == nil)
         #expect(form.lateError == nil && form.earlyError == .key(.graceMinutesRange))
         #expect(await form.save() == false)
+        #expect(form.check.firstInvalidField == .early)
         #expect(harness.grace.calls.get().isEmpty)
 
         form.early = "0"
@@ -134,6 +140,7 @@ struct AttendanceGraceFormTests {
         form.name = "   "
         #expect(form.nameError == .key(.graceNameRequired))
         #expect(await form.save() == false)
+        #expect(form.check.firstInvalidField == .name)
         #expect(harness.grace.calls.get().isEmpty)
 
         form.name = "  Night Team "

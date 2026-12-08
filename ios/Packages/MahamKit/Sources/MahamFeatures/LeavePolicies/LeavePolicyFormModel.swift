@@ -2,6 +2,15 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The parts of the leave policy form, in screen order.
+public enum LeavePolicyFormField: Sendable, Hashable {
+    case name
+    case audience
+    case yearType
+    case startDate
+    case leaveTypes
+}
+
 /// "Add Leave Policy" (Flutter `AddLeavePolicyView`): a policy's name, who it is for, its
 /// leave year and, for a financial year, the year's first day, and its leave types. A
 /// policy cannot be changed once created, so the screen says so above the form.
@@ -18,6 +27,8 @@ public final class LeavePolicyFormModel {
     public private(set) var startDate: Date?
     public private(set) var leaveTypes: [CompanyLeaveType] = []
     public private(set) var isSaving = false
+    /// Set by a tap on "Add Leave Policy" while something is missing.
+    public private(set) var check = FormCheck<LeavePolicyFormField>()
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -108,12 +119,45 @@ public final class LeavePolicyFormModel {
     /// server and make "Staff" and " Staff" two different policies.
     var trimmedPolicyName: String { InputValidator.dartTrimmed(policyName) }
 
+    /// The form is complete and may be sent now.
     public var canSave: Bool {
-        guard mayOpen, !isSaving, !trimmedPolicyName.isEmpty, audience != nil, let yearType else {
-            return false
-        }
-        if yearType == .financial, startDate == nil { return false }
-        return !leaveTypes.isEmpty
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable while nothing is being sent; an unfinished form does not
+    /// grey it.
+    public var isSaveAvailable: Bool { mayOpen && !isSaving }
+
+    private var invalidFields: [LeavePolicyFormField] {
+        FormCheck<LeavePolicyFormField>.failing(
+            (.name, trimmedPolicyName.isEmpty),
+            (.audience, audience == nil),
+            (.yearType, yearType == nil),
+            (.startDate, yearType == .financial && startDate == nil),
+            (.leaveTypes, leaveTypes.isEmpty)
+        )
+    }
+
+    public var policyNameError: DisplayText? {
+        trimmedPolicyName.isEmpty ? check.shows(.key(.errorExtraInputRequired)) : nil
+    }
+
+    public var audienceError: DisplayText? {
+        audience == nil ? check.shows(.key(.selectAppliesTo)) : nil
+    }
+
+    public var yearTypeError: DisplayText? {
+        yearType == nil ? check.shows(.key(.selectYearType)) : nil
+    }
+
+    public var startDateError: DisplayText? {
+        asksStartDate && startDate == nil ? check.shows(.key(.pleaseSelectDate)) : nil
+    }
+
+    /// "No leave types added yet", said as a mistake once the button was tapped without
+    /// one.
+    public var leaveTypesError: DisplayText? {
+        leaveTypes.isEmpty ? check.shows(.key(.noLeaveTypesAddedYet)) : nil
     }
 
     /// The first day as the Flutter form sends it: midnight with no zone.
@@ -126,7 +170,7 @@ public final class LeavePolicyFormModel {
     /// Checks that the company has no policy of this year for the audience yet, then adds
     /// the policy. On success the screen closes.
     public func save() async {
-        guard canSave, let yearType, let audience else { return }
+        guard isSaveAvailable, check.attempt(invalidFields), let yearType, let audience else { return }
         isSaving = true
         defer { isSaving = false }
         guard await policies.canAddPolicy(yearType: yearType, audience: audience) else {

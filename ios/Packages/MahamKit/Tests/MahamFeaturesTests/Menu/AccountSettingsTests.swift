@@ -338,6 +338,23 @@ struct ChangePasswordModelTests {
         #expect(harness.users.calls.get().passwordChanges.isEmpty)
     }
 
+    @Test("Continue on an empty form shows every message and points at the current password")
+    func continueShowsWhatIsMissing() async {
+        let (harness, model) = await opened()
+
+        await model.submit()
+
+        #expect(model.currentPasswordError == .key(.errorPasswordRequired))
+        #expect(model.newPasswordError == .key(.errorPasswordRequired))
+        #expect(model.confirmationError == .key(.errorConfirmPasswordRequired))
+        #expect(model.check.firstInvalidField == .current)
+        #expect(harness.users.calls.get().passwordChanges.isEmpty)
+
+        model.currentPassword = "old-password"
+        await model.submit()
+        #expect(model.check.firstInvalidField == .new)
+    }
+
     @Test("the three passwords are sent, and confirming the success message closes the screen")
     func submit() async {
         let (harness, model) = await opened()

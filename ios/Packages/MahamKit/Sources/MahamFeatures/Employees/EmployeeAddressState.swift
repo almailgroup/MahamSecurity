@@ -46,7 +46,17 @@ public struct EmployeeAddressState: Sendable, Hashable {
 
     /// The country is chosen, and so are a state and a city wherever the lists have any.
     var isComplete: Bool {
-        hasCountry && (!stateName.isEmpty || hasNoStates) && (!cityName.isEmpty || hasNoCities)
+        missingPlace == nil
+    }
+
+    /// The first place still to choose, as a form says it under the address after an
+    /// early tap on its button: the country, then the state, then the city, the last two
+    /// only where the lists have any.
+    public var missingPlace: DisplayText? {
+        if !hasCountry { return .key(.pleaseSelectCountry) }
+        if stateName.isEmpty && !hasNoStates { return .key(.pleaseSelectState) }
+        if cityName.isEmpty && !hasNoCities { return .key(.pleaseSelectCity) }
+        return nil
     }
 
     /// The state's id, when the state is one of the country's.

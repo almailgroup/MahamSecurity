@@ -2,12 +2,20 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The fields of the holiday form, in screen order.
+public enum HolidayFormField: Sendable, Hashable {
+    case day
+    case title
+}
+
 /// "Add Holiday": a day from tomorrow on that is not already a holiday, and its title.
 @MainActor
 @Observable
 public final class HolidayFormModel {
     public let arguments: HolidayFormArguments
     public private(set) var isSaving = false
+    /// Set by a tap on "Continue" while a field is missing or wrong.
+    public private(set) var check = FormCheck<HolidayFormField>()
     /// The chosen day, at midnight in the company's zone.
     public private(set) var day: Date?
     public private(set) var hasEditedTitle = false
@@ -74,7 +82,8 @@ public final class HolidayFormModel {
     }
 
     public var dayError: DisplayText? {
-        isDayTaken ? .key(.holidayDayTaken) : nil
+        if isDayTaken { return .key(.holidayDayTaken) }
+        return day == nil ? check.shows(.key(.pleaseSelectDate)) : nil
     }
 
     // MARK: Title
@@ -91,19 +100,29 @@ public final class HolidayFormModel {
     }
 
     public var titleError: DisplayText? {
-        guard hasEditedTitle else { return nil }
-        return HolidayRules.titleRule.error(for: storedTitle)
+        check.shows(HolidayRules.titleRule.error(for: storedTitle), early: hasEditedTitle)
     }
 
     // MARK: Saving
 
+    /// The form is complete and may be sent now.
     public var canSave: Bool {
-        guard canUse, !isSaving, day != nil, !isDayTaken else { return false }
-        return HolidayRules.titleRule.failure(for: storedTitle) == nil
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// "Continue" is tappable while nothing is being sent; an unfinished form does not grey
+    /// it.
+    public var isSaveAvailable: Bool { canUse && !isSaving }
+
+    private var invalidFields: [HolidayFormField] {
+        FormCheck<HolidayFormField>.failing(
+            (.day, day == nil || isDayTaken),
+            (.title, HolidayRules.titleRule.failure(for: storedTitle) != nil)
+        )
     }
 
     public func save() async {
-        guard canSave, let day else { return }
+        guard isSaveAvailable, check.attempt(invalidFields), let day else { return }
         isSaving = true
         defer { isSaving = false }
         do {

@@ -39,6 +39,20 @@ struct ForgotPasswordTests {
         #expect(harness.flow.path == [.forgotPassword])
     }
 
+    @Test("Continue before anything is typed shows the field's message")
+    func continueShowsWhatIsMissing() async throws {
+        let harness = await AuthHarness()
+        harness.flow.openForgotPassword()
+        let model = try #require(harness.flow.forgotPassword)
+        #expect(model.identifierError == nil)
+
+        await harness.flow.requestPasswordReset()
+
+        #expect(model.identifierError == .key(.errorEmailMobileRequired))
+        #expect(model.check.firstInvalidField == .identifier)
+        #expect(harness.auth.calls.get().resetRequests.isEmpty)
+    }
+
     @Test("an email address asks for a code by email and opens the code screen")
     func byEmail() async throws {
         let harness = await AuthHarness()
@@ -122,6 +136,23 @@ struct OneTimeCodeTests {
 
         model.code = "123"
         await model.submit()
+        #expect(harness.auth.calls.get().verifications.isEmpty)
+    }
+
+    @Test("Continue on a short code says what is missing instead of doing nothing")
+    func continueShowsWhatIsMissing() async throws {
+        let harness = await AuthHarness()
+        let model = try #require(await harness.codeScreen())
+        #expect(model.codeError == nil)
+
+        await model.submit()
+        #expect(model.codeError == .key(.pleaseEnterVerificationCode))
+        #expect(model.check.firstInvalidField == .code)
+
+        model.code = "12"
+        #expect(model.codeError == .key(.pleaseEnterValidVerificationCode))
+        model.code = "1234"
+        #expect(model.codeError == nil)
         #expect(harness.auth.calls.get().verifications.isEmpty)
     }
 
@@ -339,6 +370,19 @@ struct ResetPasswordTests {
         model.password = AuthSample.strongPassword + "2"
         #expect(model.confirmationError == .key(.errorConfirmPasswordNotMatch))
         #expect(!model.canSubmit)
+    }
+
+    @Test("Continue on an empty form shows both messages and points at the new password")
+    func continueShowsWhatIsMissing() async throws {
+        let harness = await AuthHarness()
+        let model = try #require(await harness.resetScreen())
+
+        await model.submit()
+
+        #expect(model.passwordError == .key(.errorPasswordRequired))
+        #expect(model.confirmationError == .key(.errorConfirmPasswordRequired))
+        #expect(model.check.firstInvalidField == .password)
+        #expect(!model.isCompleted)
     }
 
     @Test("nothing is sent while the passwords are not acceptable")

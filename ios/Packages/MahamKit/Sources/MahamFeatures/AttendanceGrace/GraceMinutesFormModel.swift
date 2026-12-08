@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The minutes form's fields that can be missing or wrong, top to bottom.
+public enum GraceMinutesField: Hashable, Sendable {
+    case target, late, early
+}
+
 /// The grace minutes form (Flutter `_GraceMinutesSheet`): the late check-in and early
 /// check-out minutes of the company default or of one site, group or person. A new
 /// override chooses its site, group or person on the form from every one the workforce
@@ -15,12 +20,13 @@ public final class GraceMinutesFormModel {
     public private(set) var targetOptions: [GraceOption] = []
     public private(set) var targetsPhase: LoadPhase = .idle
     public private(set) var isSaving = false
+    /// Shows every field's message once "Save" is tapped.
+    public private(set) var check = FormCheck<GraceMinutesField>()
 
     private var lateText: String
     private var earlyText: String
     private var hasEditedLate = false
     private var hasEditedEarly = false
-    private var hasTriedSaving = false
 
     @ObservationIgnored private let owner: AttendanceGraceSettingsModel
 
@@ -115,34 +121,36 @@ public final class GraceMinutesFormModel {
         }
     }
 
+    /// A new override with no site, group or person chosen yet.
+    public var targetError: DisplayText? {
+        check.shows(asksTarget && target == nil ? .key(.graceTargetRequired) : nil)
+    }
+
     /// Shown once the field was changed or "Save" was tried.
     public var lateError: DisplayText? {
-        guard hasEditedLate || hasTriedSaving else { return nil }
-        return AttendanceGraceRules.minutesError(for: lateText)
+        check.shows(AttendanceGraceRules.minutesError(for: lateText), early: hasEditedLate)
     }
 
     public var earlyError: DisplayText? {
-        guard hasEditedEarly || hasTriedSaving else { return nil }
-        return AttendanceGraceRules.minutesError(for: earlyText)
+        check.shows(AttendanceGraceRules.minutesError(for: earlyText), early: hasEditedEarly)
     }
 
     // MARK: Saving
 
     public var canSave: Bool { owner.canUpdate && !isSaving }
 
-    /// Checks the target first, then the minutes, as the Flutter form does; then creates
-    /// or changes the rule. True when the form may close.
+    /// Checks the target and the minutes, each message under its field; then creates or
+    /// changes the rule. True when the form may close.
     public func save() async -> Bool {
         guard canSave else { return false }
-        if asksTarget && target == nil {
-            owner.messages.show(.key(.graceTargetRequired), kind: .error)
-            return false
-        }
-        hasTriedSaving = true
-        guard let late = AttendanceGraceRules.minutes(in: lateText),
-              let early = AttendanceGraceRules.minutes(in: earlyText) else {
-            return false
-        }
+        let late = AttendanceGraceRules.minutes(in: lateText)
+        let early = AttendanceGraceRules.minutes(in: earlyText)
+        let invalid = FormCheck<GraceMinutesField>.failing(
+            (.target, asksTarget && target == nil),
+            (.late, late == nil),
+            (.early, early == nil)
+        )
+        guard check.attempt(invalid), let late, let early else { return false }
         isSaving = true
         defer { isSaving = false }
         return await owner.saveGrace(

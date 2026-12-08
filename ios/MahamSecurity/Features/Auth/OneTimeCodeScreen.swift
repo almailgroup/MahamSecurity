@@ -20,18 +20,13 @@ struct OneTimeCodeScreen: View {
         AuthScreen {
             AuthSymbol(systemName: "ellipsis.bubble.fill")
             heading
-            OneTimeCodeField(
-                code: $typed,
-                length: InputLimits.oneTimeCodeLength,
-                label: localizer(.otpVerificationScreenTitle)
-            )
-            .frame(maxWidth: .infinity)
+            codeField
             MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 submit()
             }
-            .disabled(!model.canSubmit)
             ResendCodeRow(model: model)
         }
+        .formCheckFeedback(model.check)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             typed = model.code
@@ -76,6 +71,22 @@ struct OneTimeCodeScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// The four boxes, and under them what is missing once "Continue" was tapped too early.
+    private var codeField: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+            OneTimeCodeField(
+                code: $typed,
+                length: InputLimits.oneTimeCodeLength,
+                label: localizer(.otpVerificationScreenTitle)
+            )
+            .frame(maxWidth: .infinity)
+            if let error = localizer.text(model.codeError) {
+                FieldErrorText(text: error)
+            }
+        }
+        .formField(OneTimeCodeFormField.code)
     }
 
     private var descriptionKey: LKey {

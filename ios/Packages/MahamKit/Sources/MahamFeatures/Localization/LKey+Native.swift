@@ -74,6 +74,9 @@ public extension LKey {
     static let taskPriorityUrgent = LKey("taskPriorityUrgent", table: nativeTable)
     /// Under "Repeat On" while no weekday is ticked.
     static let taskSelectAtLeastOneDay = LKey("taskSelectAtLeastOneDay", table: nativeTable)
+    /// Under the permissions of a role when "Create" or "Save" is tapped with none ticked.
+    /// The Flutter form only keeps its button grey.
+    static let roleSelectAtLeastOnePermission = LKey("roleSelectAtLeastOnePermission", table: nativeTable)
 
     // Visitors. The Flutter app writes the purposes of a visit in English in every
     // language; "Other" is the shared `other`.
@@ -237,5 +240,6 @@ public extension LKey {
         .contactCall,
         .siteLocationViewOnMap,
         .emptyListNoMatches,
+        .roleSelectAtLeastOnePermission,
     ]
 }

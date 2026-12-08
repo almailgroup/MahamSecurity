@@ -30,6 +30,11 @@ public struct PasswordResetGrant: Sendable, Equatable {
     }
 }
 
+/// The one field of the one-time code screen.
+public enum OneTimeCodeFormField: Sendable, Hashable {
+    case code
+}
+
 /// The one-time code screen of the forgot-password flow: a four-digit code, and a new code
 /// on request once a minute.
 ///
@@ -48,6 +53,8 @@ public final class OneTimeCodeModel {
 
     public private(set) var isSubmitting = false
     public private(set) var isResending = false
+    /// Set by a tap on "Continue" while the code is missing or short.
+    public private(set) var check = FormCheck<OneTimeCodeFormField>()
     /// Whole seconds until "Resend Code" is offered. Zero means it is offered now.
     public private(set) var remainingSeconds = Int(OneTimeCodeModel.resendInterval)
     /// Set when the server accepted the code. Nothing more can be sent from this screen.
@@ -94,9 +101,21 @@ public final class OneTimeCodeModel {
 
     public var isBusy: Bool { isSubmitting || isResending }
 
-    /// No message is shown for an incomplete code; "Continue" stays disabled.
+    /// The code is complete. "Continue" stays tappable either way.
     public var canSubmit: Bool {
         InputValidator.oneTimeCode(storedCode) == nil
+    }
+
+    /// The message under the code once "Continue" was tapped too early. The Flutter
+    /// screen has none of its own (it only greys the button), so the authenticator code's
+    /// two messages are used, which say the same thing.
+    public var codeError: DisplayText? {
+        let message: DisplayText? = switch InputValidator.oneTimeCode(storedCode) {
+        case .required: .key(.pleaseEnterVerificationCode)
+        case .invalidLength: .key(.pleaseEnterValidVerificationCode)
+        case nil: nil
+        }
+        return check.shows(message)
     }
 
     public var canResend: Bool { remainingSeconds == 0 }
@@ -109,7 +128,7 @@ public final class OneTimeCodeModel {
     /// Sends the code for checking. A refusal is shown as a message and the typed code
     /// stays in the field.
     public func submit() async {
-        guard canSubmit, !isBusy, grant == nil else { return }
+        guard !isBusy, grant == nil, check.attempt(canSubmit ? [] : [.code]) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
 

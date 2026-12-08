@@ -35,7 +35,8 @@ private struct SignInForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-            IdentifierFieldView(field: model.identifier)
+            IdentifierFieldView(field: model.identifier, error: model.identifierError)
+                .formField(SignInField.identifier)
             MahamTextField(
                 localizer(.passwordFieldLabel),
                 text: $model.password,
@@ -46,6 +47,7 @@ private struct SignInForm: View {
             )
             .textContentType(.password)
             .submitLabel(.done)
+            .formField(SignInField.password)
             HStack {
                 Spacer(minLength: 0)
                 MahamButton(localizer(.forgotPassword), kind: .text, action: onForgotPassword)
@@ -53,8 +55,8 @@ private struct SignInForm: View {
             MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 submit()
             }
-            .disabled(!model.canSubmit)
         }
+        .formCheckFeedback(model.check)
     }
 
     private func submit() {

@@ -70,6 +70,11 @@ private struct RoleFormBody: View {
                 error: localizer.text(model.nameError)
             )
             .textInputAutocapitalization(.words)
+            .formField(RoleFormField.name)
+            if let permissionsError = localizer.text(model.permissionsError) {
+                FieldErrorText(text: permissionsError)
+                    .formField(RoleFormField.permissions)
+            }
             if model.showsPermissions {
                 MahamCard(padding: MahamSpacing.medium) {
                     Button {
@@ -86,6 +91,7 @@ private struct RoleFormBody: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
@@ -93,7 +99,7 @@ private struct RoleFormBody: View {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
             .frame(maxWidth: MahamSize.readableWidth)

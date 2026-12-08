@@ -308,13 +308,14 @@ struct SettingsMenuModelTests {
 
     // MARK: Turning two-factor off
 
-    @Test("the code field keeps six digits, and the button waits for all of them")
+    @Test("the code field keeps six digits, and only six make the code complete")
     func disableCodeField() async {
         let harness = await MenuHarness(user: twoFactorUser(.enabled))
         let model = DisableTwoFactorModel(session: harness.session, users: harness.users, messages: harness.messages)
 
         #expect(model.codeError == nil)
         #expect(model.canSubmit == false)
+        #expect(model.isSubmitAvailable)
 
         model.code = "12a3 4"
         #expect(model.code == "1234")
@@ -328,6 +329,19 @@ struct SettingsMenuModelTests {
 
         model.code = ""
         #expect(model.codeError == .key(.pleaseEnterVerificationCode))
+    }
+
+    @Test("Disable before typing shows the code's message and sends nothing")
+    func disableShowsWhatIsMissing() async {
+        let harness = await MenuHarness(user: twoFactorUser(.enabled))
+        let model = DisableTwoFactorModel(session: harness.session, users: harness.users, messages: harness.messages)
+
+        await model.submit()
+
+        #expect(model.codeError == .key(.pleaseEnterVerificationCode))
+        #expect(model.check.firstInvalidField == .code)
+        #expect(model.isCompleted == false)
+        #expect(harness.users.calls.get().toggledCodes.isEmpty)
     }
 
     @Test("a correct code turns two-factor off on the profile and closes the dialog")
@@ -399,6 +413,7 @@ struct SettingsMenuModelTests {
         #expect(await eventually { await gate.hasArrival })
         #expect(model.isSubmitting)
         #expect(model.canSubmit == false)
+        #expect(model.isSubmitAvailable == false)
         await model.submit()
         await gate.open()
         await first.value

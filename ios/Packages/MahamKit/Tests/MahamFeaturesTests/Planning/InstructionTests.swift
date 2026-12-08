@@ -133,6 +133,23 @@ struct InstructionFormTests {
         #expect(harness.pushed.isEmpty)
     }
 
+    @Test("Create on an empty form names the site, the title and the text, and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await PlanningHarness(.company)
+        let model = harness.instructionForm()
+        await model.start()
+        #expect(model.isSaveAvailable)
+        #expect(model.siteError == nil)
+
+        await model.save()
+
+        #expect(model.siteError == .key(.pleaseSelectSite))
+        #expect(model.titleError == .key(.errorExtraInputRequired))
+        #expect(model.detailsError == .key(.errorExtraInputRequired))
+        #expect(model.check.firstInvalidField == .site)
+        #expect(harness.instructions.created.get().isEmpty)
+    }
+
     @Test("the title needs a letter and at most 255 characters; the text at least ten characters")
     func rules() async {
         let harness = await PlanningHarness(.company)

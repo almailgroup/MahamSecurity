@@ -79,10 +79,12 @@ private struct InstructionForm: View {
                     options: model.activeSites.map { (site: EmployeeSiteOption) in OptionChoice(id: site.id, label: site.label) },
                     selectedID: model.siteID,
                     emptyTitle: localizer(.noSiteAvailable),
-                    isEnabled: model.canChooseSite
+                    isEnabled: model.canChooseSite,
+                    error: localizer.text(model.siteError)
                 ) { (id: String) in
                     model.selectSite(id: id)
                 }
+                .formField(InstructionFormField.site)
                 MahamTextField(
                     localizer(.title),
                     text: title,
@@ -90,19 +92,22 @@ private struct InstructionForm: View {
                     error: localizer.text(model.titleError)
                 )
                 .textInputAutocapitalization(.sentences)
+                .formField(InstructionFormField.title)
                 detailsField
+                    .formField(InstructionFormField.details)
             }
             .padding(MahamSpacing.normal)
             .frame(maxWidth: MahamSize.readableWidth)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             BottomActionButton(
                 title: localizer(model.saveTitle),
                 systemImage: "checkmark",
                 isLoading: model.isSaving,
-                isEnabled: model.canSave
+                isEnabled: model.isSaveAvailable
             ) {
                 KeyboardControl.dismiss()
                 Task {

@@ -16,14 +16,15 @@ struct ForgotPasswordScreen: View {
                 title: localizer(.forgotPasswordScreenTitle),
                 subtitle: localizer(.forgotPasswordScreenDescription)
             )
-            IdentifierFieldView(field: model.identifier)
+            IdentifierFieldView(field: model.identifier, error: model.identifierError)
                 .submitLabel(.done)
+                .formField(ForgotPasswordField.identifier)
             MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key) {
                 KeyboardControl.dismiss()
                 onSubmit()
             }
-            .disabled(!model.canSubmit)
         }
+        .formCheckFeedback(model.check)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

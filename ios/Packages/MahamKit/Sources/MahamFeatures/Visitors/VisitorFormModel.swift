@@ -37,6 +37,22 @@ public enum VisitorDocumentKind: Sendable, Hashable {
     case passport
 }
 
+/// The parts of the visitor form, in screen order: where an unfinished "Save" scrolls to.
+public enum VisitorFormField: Sendable, Hashable {
+    case name
+    /// The mobile number and the email address, one of which is needed.
+    case contact
+    case checkIn
+    case checkOut
+    /// The purpose, and the reason of "Other".
+    case purpose
+    /// The civil ID with its pictures, and the "civil ID or passport" rule.
+    case civilID
+    case passport
+    case notes
+    case vehicles
+}
+
 /// A guard registers a visitor or changes one (Flutter `VisitorEntryScreen` and its cubit):
 /// the name, a mobile number or an email address, the purpose, a civil ID or a passport
 /// number with pictures of it, notes and the vehicles. A change also sets the check-in and
@@ -79,6 +95,8 @@ public final class VisitorFormModel {
     /// The vehicle whose photo is being read for its number.
     public private(set) var readingPlateVehicleID: UUID?
     public private(set) var isSaving = false
+    /// Set by a tap on "Save" while something is missing or wrong.
+    public private(set) var check = FormCheck<VisitorFormField>()
 
     private var isNameEdited = false
     private var isMobileEdited = false
@@ -241,7 +259,7 @@ public final class VisitorFormModel {
     }
 
     public var nameError: DisplayText? {
-        guard isNameEdited else { return nil }
+        guard isNameEdited || check.showsAllErrors else { return nil }
         return InputValidator.name(name)?.displayText
     }
 
@@ -259,7 +277,7 @@ public final class VisitorFormModel {
 
     /// "Required" is not shown here: the warning under the email covers it.
     public var mobileError: DisplayText? {
-        guard isMobileEdited, let failure = mobileFailure, failure != .required else { return nil }
+        guard isMobileEdited || check.showsAllErrors, let failure = mobileFailure, failure != .required else { return nil }
         return failure.displayText
     }
 
@@ -274,7 +292,7 @@ public final class VisitorFormModel {
     }
 
     public var emailError: DisplayText? {
-        guard isEmailEdited, let failure = emailFailure, failure != .required else { return nil }
+        guard isEmailEdited || check.showsAllErrors, let failure = emailFailure, failure != .required else { return nil }
         return failure.displayText
     }
 
@@ -368,6 +386,20 @@ public final class VisitorFormModel {
     /// The check-out needs both its day and its time, or neither.
     private var isCheckOutComplete: Bool { (checkOutDay == nil) == (checkOutTime == nil) }
 
+    /// A changed visitor keeps a check-in day and time.
+    private var isCheckInComplete: Bool { !isEditing || (checkInDay != nil && checkInTime != nil) }
+
+    /// Under the check-in once "Save" was tapped without its day or time.
+    public var checkInError: DisplayText? {
+        guard !isCheckInComplete else { return nil }
+        return check.shows(.key(checkInDay == nil ? .pleaseSelectDate : .pleaseSelectTime))
+    }
+
+    /// Under the check-out once "Save" was tapped with a day but no time.
+    public var checkOutError: DisplayText? {
+        isCheckOutComplete ? nil : check.shows(.key(.pleaseSelectTime))
+    }
+
     /// The company's local time of a day and a time of day, as the server reads it.
     func localTimeText(day: Date, time: Date) -> String? {
         let calendar = clock.calendar
@@ -396,6 +428,11 @@ public final class VisitorFormModel {
 
     public var showsReason: Bool { purpose == .other }
 
+    /// Under the purpose once "Save" was tapped without one.
+    public var purposeError: DisplayText? {
+        purpose == nil ? check.shows(.key(.pleaseSelectPurposeOfVisit)) : nil
+    }
+
     public func setReason(_ text: String) {
         let limited = String(text.prefix(Self.reasonRule.maxLength))
         guard limited != reason else { return }
@@ -404,7 +441,7 @@ public final class VisitorFormModel {
     }
 
     public var reasonError: DisplayText? {
-        guard showsReason, isReasonEdited else { return nil }
+        guard showsReason, isReasonEdited || check.showsAllErrors else { return nil }
         return Self.reasonRule.error(for: reason)
     }
 
@@ -434,7 +471,7 @@ public final class VisitorFormModel {
     }
 
     public var passportError: DisplayText? {
-        guard isPassportEdited else { return nil }
+        guard isPassportEdited || check.showsAllErrors else { return nil }
         return Self.passportRule.error(for: passportNumber)
     }
 
@@ -519,11 +556,6 @@ public final class VisitorFormModel {
         VisitorText.attachment(id: id, path: file.fileURL, name: file.name ?? "", configuration: configuration)
     }
 
-    private var areImagesComplete: Bool {
-        (!showsImages(of: .civilID) || imageCount(of: .civilID) > 0)
-            && (!showsImages(of: .passport) || imageCount(of: .passport) > 0)
-    }
-
     // MARK: Notes
 
     public func setNotes(_ text: String) {
@@ -537,7 +569,7 @@ public final class VisitorFormModel {
     public var notesAreRequired: Bool { !isEditing }
 
     public var notesError: DisplayText? {
-        guard isNotesEdited else { return nil }
+        guard isNotesEdited || check.showsAllErrors else { return nil }
         return Self.notesFailure(notes, isRequired: notesAreRequired).map { DisplayText.key($0) }
     }
 
@@ -658,27 +690,54 @@ public final class VisitorFormModel {
 
     // MARK: Saving
 
-    /// Every rule of the Flutter form holds; the button is disabled until then.
+    /// Every rule of the Flutter form holds, apart from the check-out pair, which
+    /// `canSave` adds.
     public var isValid: Bool {
-        guard InputValidator.name(name) == nil, purpose != nil else { return false }
-        if showsReason, Self.reasonRule.failure(for: reason) != nil { return false }
-        guard Self.notesFailure(notes, isRequired: notesAreRequired) == nil else { return false }
-        let legacyRule = ExtraInputRule(minLength: 2, maxLength: 10_000, isRequired: false)
-        guard legacyRule.failure(for: legacyVehicleNo) == nil else { return false }
-        guard isCivilIDValid, Self.passportRule.failure(for: passportNumber) == nil else { return false }
-        if isEditing, checkInDay == nil || checkInTime == nil { return false }
-        return isContactValid && isCivilIDOrPassportValid && areImagesComplete && areVehiclesValid
+        invalidFields.allSatisfy { (field: VisitorFormField) in field == .checkOut }
     }
 
-    public var canSave: Bool { canUse && !isSaving && isValid && isCheckOutComplete }
+    /// The form is complete and may be sent now.
+    public var canSave: Bool { isSaveAvailable && invalidFields.isEmpty }
+
+    /// "Save" is tappable: a guard's form that is not being sent. An unfinished form does
+    /// not grey it; a tap then shows what is missing.
+    public var isSaveAvailable: Bool { canUse && !isSaving }
+
+    /// What stops a save, in screen order.
+    private var invalidFields: [VisitorFormField] {
+        let legacyRule = ExtraInputRule(minLength: 2, maxLength: 10_000, isRequired: false)
+        let isPurposeValid = purpose != nil && (!showsReason || Self.reasonRule.failure(for: reason) == nil)
+        let isCivilIDComplete = isCivilIDValid && isCivilIDOrPassportValid
+            && (!showsImages(of: .civilID) || imageCount(of: .civilID) > 0)
+        let isPassportComplete = Self.passportRule.failure(for: passportNumber) == nil
+            && (!showsImages(of: .passport) || imageCount(of: .passport) > 0)
+        return FormCheck<VisitorFormField>.failing(
+            (.name, InputValidator.name(name) != nil),
+            (.contact, !isContactValid),
+            (.checkIn, !isCheckInComplete),
+            (.checkOut, !isCheckOutComplete),
+            (.purpose, !isPurposeValid),
+            (.civilID, !isCivilIDComplete),
+            (.passport, !isPassportComplete),
+            (.notes, Self.notesFailure(notes, isRequired: notesAreRequired) != nil),
+            (.vehicles, legacyRule.failure(for: legacyVehicleNo) != nil || !areVehiclesValid)
+        )
+    }
 
     /// `+965 55512345`, or nothing without a number.
     private var mobileText: String {
         mobile.isEmpty ? "" : "+\(country.dialCode) \(mobile)"
     }
 
+    /// Sends the form, or on an unfinished one shows every message, marks the
+    /// incomplete vehicles and points at the first part to fix.
     public func save() async {
-        guard canSave, let purpose else { return }
+        guard isSaveAvailable else { return }
+        let invalid = invalidFields
+        if invalid.contains(.vehicles) {
+            showsVehicleErrors = true
+        }
+        guard check.attempt(invalid), let purpose else { return }
         isSaving = true
         defer { isSaving = false }
         do {

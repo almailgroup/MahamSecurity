@@ -104,12 +104,19 @@ public struct AuthenticatorCodeInput: Sendable, Equatable {
     }
 }
 
+/// The one field of the dialog that turns two-factor authentication off.
+public enum DisableTwoFactorField: Sendable, Hashable {
+    case code
+}
+
 /// The dialog that turns two-factor authentication off: one code of the authenticator app.
 /// Each opening of the dialog is a new instance, which is its identity.
 @MainActor
 @Observable
 public final class DisableTwoFactorModel: Identifiable {
     public private(set) var isSubmitting = false
+    /// Set by a tap on "Disable" while the code is missing or short.
+    public private(set) var check = FormCheck<DisableTwoFactorField>()
     /// Set when the server turned two-factor off; the dialog closes.
     public private(set) var isCompleted = false
 
@@ -130,17 +137,27 @@ public final class DisableTwoFactorModel: Identifiable {
         set { input.set(newValue) }
     }
 
-    public var codeError: DisplayText? { input.error }
+    public var codeError: DisplayText? {
+        input.error ?? check.shows(InputValidator.authenticatorCode(input.text)?.displayText)
+    }
 
+    /// The code is complete and nothing is under way.
     public var canSubmit: Bool {
-        input.isValid && !isSubmitting && !isCompleted
+        input.isValid && isSubmitAvailable
+    }
+
+    /// "Disable" is tappable: nothing is being sent and two-factor is not off yet. An
+    /// incomplete code does not grey it; a tap then shows the code's message.
+    public var isSubmitAvailable: Bool {
+        !isSubmitting && !isCompleted
     }
 
     /// Sends the code. The same call turns two-factor on when it is off, so it is only
     /// sent from here while the profile says it is on. A wrong code is shown as a message
     /// and the dialog stays open.
     public func submit() async {
-        guard canSubmit, session.user?.isTwoFactorEnabled == true else { return }
+        guard isSubmitAvailable, session.user?.isTwoFactorEnabled == true else { return }
+        guard check.attempt(input.isValid ? [] : [.code]) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         do {

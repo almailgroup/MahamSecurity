@@ -43,22 +43,26 @@ private struct FeedbackForm: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             FeedbackTopicField(model: model)
+                .formField(FeedbackField.topic)
             FeedbackRatingField(model: model)
+                .formField(FeedbackField.rating)
             MahamTextArea(
                 localizer(.description),
                 text: description,
                 prompt: localizer(.writeFeedbackPlaceholder),
+                error: localizer.text(model.descriptionError),
                 maxLength: FeedbackModel.descriptionLimit
             )
+            .formField(FeedbackField.description)
             MahamButton(localizer(.submitFeedback), systemImage: "paperplane", size: .key, isLoading: model.isSending) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.submit()
                 }
             }
-            .disabled(!model.canSubmit)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
     }
 
     private var description: Binding<String> {
@@ -91,6 +95,9 @@ private struct FeedbackTopicField: View {
                     }
                 }
             }
+            if let error = localizer.text(model.topicError) {
+                FieldErrorText(text: error)
+            }
         }
     }
 }
@@ -112,6 +119,9 @@ private struct FeedbackRatingField: View {
                 ForEach(model.ratings) { (rating: FeedbackRating) in
                     face(rating)
                 }
+            }
+            if let error = localizer.text(model.ratingError) {
+                FieldErrorText(text: error)
             }
         }
     }

@@ -26,8 +26,9 @@ public enum CompanySettingsRules {
 @MainActor
 @Observable
 public final class CompanySettingsModel {
+    /// The fields, in screen order; `places` is the country, state and city.
     public enum Field: Sendable, Hashable {
-        case name, address, zipCode, timezone
+        case name, address, places, zipCode, timezone
     }
 
     /// The rule of a text field once the user typed in it (`ExtraInput.dirty`).
@@ -35,6 +36,8 @@ public final class CompanySettingsModel {
 
     public private(set) var phase: LoadPhase = .idle
     public private(set) var isSaving = false
+    /// Set by a tap on "Update" while a field is missing or wrong.
+    public private(set) var check = FormCheck<Field>()
     public private(set) var address = EmployeeAddressState()
     public private(set) var timezone = ""
     /// The stored logo, until it is taken off.
@@ -191,15 +194,19 @@ public final class CompanySettingsModel {
         case .address: return Self.fieldRule.error(for: address.line)
         case .zipCode: return Self.fieldRule.error(for: storedZipCode)
         case .timezone: return Self.fieldRule.error(for: timezone)
+        case .places: return address.missingPlace
         }
     }
 
-    /// The message under a field; none while the form is read only, as the Flutter form
-    /// ignores input then.
+    /// The message under a field once it was typed in or "Update" was tapped; none while
+    /// the form is read only, as the Flutter form ignores input then.
     public func error(for field: Field) -> DisplayText? {
-        guard canUpdate, touched.contains(field) else { return nil }
-        return failure(field)
+        guard canUpdate else { return nil }
+        return check.shows(failure(field), early: touched.contains(field))
     }
+
+    /// Under the country, state and city once "Update" was tapped before they were chosen.
+    public var placesError: DisplayText? { error(for: .places) }
 
     // MARK: Country, state and city
 
@@ -319,8 +326,17 @@ public final class CompanySettingsModel {
     /// Every field passes, and a country is chosen with a state and a city wherever the
     /// lists have any.
     public var canSave: Bool {
-        guard canUpdate, phase == .loaded, !isSaving, address.isComplete else { return false }
-        return [Field.name, .address, .zipCode, .timezone].allSatisfy { failure($0) == nil }
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// "Update" is tappable: the form is read and may be changed, and nothing is being
+    /// sent. An unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUpdate && phase == .loaded && !isSaving
+    }
+
+    private var invalidFields: [Field] {
+        [Field.name, .address, .places, .zipCode, .timezone].filter { (field: Field) in failure(field) != nil }
     }
 
     /// What "Update" sends, given the logo to keep or the one stored just now. A state or
@@ -344,7 +360,7 @@ public final class CompanySettingsModel {
 
     /// Stores a new logo, then saves. On success the screen closes.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(invalidFields) else { return }
         isSaving = true
         defer { isSaving = false }
         do {

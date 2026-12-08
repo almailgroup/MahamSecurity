@@ -1567,6 +1567,35 @@
         }
       }
     },
+    "roleSelectAtLeastOnePermission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select at least one permission"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر صلاحية واحدة على الأقل"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कम से कम एक अनुमति चुनें"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کم از کم ایک اجازت منتخب کریں"
+          }
+        }
+      }
+    },
     "selfieVerificationNotCheckedIn" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -219,6 +219,22 @@ struct HolidayFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("Continue on an empty form asks for the day and the title and sends nothing")
+    func continueShowsWhatIsMissing() async {
+        let harness = await HolidayHarness(.company)
+        let model = harness.form()
+        #expect(model.isSaveAvailable)
+        #expect(model.dayError == nil)
+        #expect(model.titleError == nil)
+
+        await model.save()
+
+        #expect(model.dayError == .key(.pleaseSelectDate))
+        #expect(model.titleError == .key(.errorExtraInputRequired))
+        #expect(model.check.firstInvalidField == .day)
+        #expect(harness.holidays.added.get().isEmpty)
+    }
+
     @Test("a refused save stays on the form; staff need both keys")
     func failureAndAccess() async {
         let harness = await HolidayHarness(.company)

@@ -3,6 +3,12 @@ import Observation
 import MahamCore
 
 /// The text fields of the wage form, in the Flutter form's order.
+/// The parts of the wages form, in screen order: where an unfinished "Update" scrolls to.
+public enum PayrollSettingFormPart: Sendable, Hashable {
+    case effectiveMonth
+    case field(PayrollSettingField)
+}
+
 public enum PayrollSettingField: String, Sendable, Hashable, CaseIterable, Identifiable {
     case basicWage
     case grossWage
@@ -80,6 +86,8 @@ public final class PayrollSettingFormModel {
     /// `yyyy-MM`.
     public private(set) var effectiveMonth: String
     public private(set) var isSaving = false
+    /// Set by a tap on "Update" while a field is missing or wrong.
+    public private(set) var check = FormCheck<PayrollSettingFormPart>()
     private var texts: [PayrollSettingField: String]
     private var touched: Set<PayrollSettingField> = []
 
@@ -185,10 +193,12 @@ public final class PayrollSettingFormModel {
         touched.contains(field) ? field.typedRule : field.untouchedRule
     }
 
-    /// The message under a field, once it was typed in.
+    /// The message under a field, once it was typed in or "Update" was tapped.
     public func error(for field: PayrollSettingField) -> DisplayText? {
-        guard touched.contains(field) else { return nil }
-        return field.typedRule.error(for: text(field))
+        if touched.contains(field) {
+            return field.typedRule.error(for: text(field))
+        }
+        return check.shows(field.untouchedRule.error(for: text(field)))
     }
 
     // MARK: Effective month
@@ -240,9 +250,28 @@ public final class PayrollSettingFormModel {
 
     // MARK: Saving
 
+    /// The form is complete and may be sent now.
     public var canSave: Bool {
-        guard canUse, !isSaving, !effectiveMonth.isEmpty, setting.personID != nil else { return false }
-        return PayrollSettingField.allCases.allSatisfy { rule(for: $0).failure(for: text($0)) == nil }
+        isSaveAvailable && invalidParts.isEmpty
+    }
+
+    /// "Update" is tappable: a setting of a known person that is not being sent. An
+    /// unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUse && !isSaving && setting.personID != nil
+    }
+
+    /// Under the effective month once "Update" was tapped without one.
+    public var effectiveMonthError: DisplayText? {
+        effectiveMonth.isEmpty ? check.shows(.key(.selectEffectiveDate)) : nil
+    }
+
+    private var invalidParts: [PayrollSettingFormPart] {
+        let fields = PayrollSettingField.allCases.filter { (field: PayrollSettingField) in
+            rule(for: field).failure(for: text(field)) != nil
+        }
+        return (effectiveMonth.isEmpty ? [PayrollSettingFormPart.effectiveMonth] : [])
+            + fields.map { (field: PayrollSettingField) in PayrollSettingFormPart.field(field) }
     }
 
     /// Whether anything differs from what the form opened with.
@@ -252,7 +281,7 @@ public final class PayrollSettingFormModel {
 
     /// Sends the settings. On success the screen goes back to the list, which loads again.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(invalidParts) else { return }
         guard hasChanges else {
             messages.showSuccess(.key(.payrollUpdatedSuccessfully))
             navigation.pop()

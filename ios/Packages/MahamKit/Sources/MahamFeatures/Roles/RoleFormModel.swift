@@ -2,9 +2,16 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The parts of the role form, in screen order.
+public enum RoleFormField: Sendable, Hashable {
+    case name
+    case permissions
+}
+
 /// "Add Role" and "Edit Role" (Flutter `AddRoleView`): the role's name and its permissions,
 /// grouped by module, with a tick for every permission, one for a module of several, and
-/// "Select all". "Create" stays disabled until the name passes and a permission is ticked.
+/// "Select all". "Create" stays tappable: until the name passes and a permission is ticked,
+/// a tap shows what is missing.
 @MainActor
 @Observable
 public final class RoleFormModel {
@@ -15,6 +22,8 @@ public final class RoleFormModel {
     public private(set) var selectedIDs: Set<String> = []
     public private(set) var roleName: String
     public private(set) var hasEditedName = false
+    /// Set by a tap on "Create" or "Save" while something is missing.
+    public private(set) var check = FormCheck<RoleFormField>()
 
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private let session: SessionStore
@@ -107,8 +116,7 @@ public final class RoleFormModel {
     }
 
     public var nameError: DisplayText? {
-        guard hasEditedName, let nameFailure else { return nil }
-        return RoleRules.roleNameRule.message(for: nameFailure)
+        check.shows(nameFailure.map(RoleRules.roleNameRule.message(for:)), early: hasEditedName)
     }
 
     // MARK: Permissions
@@ -159,10 +167,29 @@ public final class RoleFormModel {
         selectedIDs = isAllSelected ? [] : Set(allIDs)
     }
 
+    /// Above the permissions once "Create" or "Save" was tapped with none ticked.
+    public var permissionsError: DisplayText? {
+        selectedIDs.isEmpty ? check.shows(.key(.roleSelectAtLeastOnePermission)) : nil
+    }
+
     // MARK: Saving
 
+    /// The form is complete and may be sent now.
     public var canSave: Bool {
-        canUse && !isSaving && phase == .loaded && nameFailure == nil && !selectedIDs.isEmpty
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable: the permissions are read and nothing is being sent. An
+    /// unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUse && !isSaving && phase == .loaded
+    }
+
+    private var invalidFields: [RoleFormField] {
+        FormCheck<RoleFormField>.failing(
+            (.name, nameFailure != nil),
+            (.permissions, selectedIDs.isEmpty)
+        )
     }
 
     /// The ticked permissions in the order of the form.
@@ -173,7 +200,7 @@ public final class RoleFormModel {
 
     /// Sends the role. On success the screen goes back to the list, which loads again.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(invalidFields) else { return }
         isSaving = true
         defer { isSaving = false }
         let name = InputValidator.dartTrimmed(roleName)

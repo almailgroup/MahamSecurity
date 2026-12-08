@@ -143,6 +143,9 @@ public enum CommonSettingField: String, Sendable, Hashable, CaseIterable, Identi
 public final class CommonSettingsModel {
     public private(set) var phase: LoadPhase = .idle
     public private(set) var isSaving = false
+    /// Counts the taps on "Save" while a number is out of range. The messages show from
+    /// the start, so this only brings the first one into view and is felt.
+    public private(set) var check = FormCheck<CommonSettingField>()
     public private(set) var guardAssetReturnEnabled = false
     public private(set) var guardLeavePolicyVisible = false
 
@@ -229,9 +232,24 @@ public final class CommonSettingsModel {
 
     // MARK: Saving
 
+    /// Every number is in its range and the form may be sent now.
     public var canSave: Bool {
-        guard canUpdate, phase == .loaded, !isSaving else { return false }
-        return CommonSettingField.allCases.allSatisfy { $0.rule.failure(for: value(of: $0)) == nil }
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// "Save" is tappable: the form is read and may be changed, and nothing is being sent.
+    public var isSaveAvailable: Bool {
+        canUpdate && phase == .loaded && !isSaving
+    }
+
+    private var invalidFields: [CommonSettingField] {
+        CommonSettingField.allCases.filter { (field: CommonSettingField) in field.rule.failure(for: value(of: field)) != nil }
+    }
+
+    /// The first step of "Save": true when every number is in range. Otherwise the first
+    /// wrong field is brought into view, and nothing is asked or sent.
+    public func checkBeforeSaving() -> Bool {
+        isSaveAvailable && check.attempt(invalidFields)
     }
 
     /// Whether "Save" must first ask who a changed asset return switch applies to.
@@ -272,7 +290,7 @@ public final class CommonSettingsModel {
     /// Saves. `applyToAll` answers the asset return question and is false when nothing
     /// was asked. On success the screen closes.
     public func save(applyToAll: Bool = false) async {
-        guard canSave else { return }
+        guard checkBeforeSaving() else { return }
         isSaving = true
         defer { isSaving = false }
         do {

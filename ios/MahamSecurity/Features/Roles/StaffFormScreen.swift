@@ -71,6 +71,7 @@ private struct StaffFormBody: View {
                 error: localizer.text(model.error(for: .name))
             )
             .textContentType(.name)
+            .formField(StaffFormModel.Field.name)
             MahamTextField(
                 localizer(.emailAddress),
                 text: $model.email,
@@ -81,7 +82,9 @@ private struct StaffFormBody: View {
             .textContentType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .formField(StaffFormModel.Field.email)
             mobileField
+                .formField(StaffFormModel.Field.mobile)
             if model.showsPassword {
                 MahamTextField(
                     localizer(.password),
@@ -92,6 +95,7 @@ private struct StaffFormBody: View {
                     maxLength: InputLimits.passwordMaxLength
                 )
                 .textContentType(.newPassword)
+                .formField(StaffFormModel.Field.password)
             }
             ChoiceField(
                 label: localizer(.role),
@@ -102,12 +106,15 @@ private struct StaffFormBody: View {
                     OptionChoice(id: role.id, label: role.roleName ?? "")
                 },
                 selectedID: model.roleID,
-                emptyTitle: localizer(.noRoleListFound)
+                emptyTitle: localizer(.noRoleListFound),
+                error: localizer.text(model.error(for: .role))
             ) { (id: String) in
                 model.selectRole(id: id)
             }
+            .formField(StaffFormModel.Field.role)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
@@ -115,7 +122,7 @@ private struct StaffFormBody: View {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
             .frame(maxWidth: MahamSize.readableWidth)

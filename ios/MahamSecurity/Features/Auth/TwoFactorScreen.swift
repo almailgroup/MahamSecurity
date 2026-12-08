@@ -25,11 +25,12 @@ struct TwoFactorScreen: View {
             )
             .keyboardType(.asciiCapableNumberPad)
             .textContentType(.oneTimeCode)
+            .formField(TwoFactorField.code)
             MahamButton(localizer(.verify), systemImage: "checkmark.shield", size: .key) {
                 submit()
             }
-            .disabled(!model.canSubmit)
         }
+        .formCheckFeedback(model.check)
         .navigationTitle(localizer(.twoFactorAuthentication))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
