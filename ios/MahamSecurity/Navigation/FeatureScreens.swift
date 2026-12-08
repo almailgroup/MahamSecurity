@@ -272,11 +272,11 @@ struct RouteScreen: View {
         case .manageNews:
             BulletinListScreen(kind: .news, scope: .created)
         case .myNews:
-            BulletinListScreen(kind: .news, scope: .assigned)
+            BulletinReaderScreen(initial: .news)
         case .manageAnnouncements:
             BulletinListScreen(kind: .announcement, scope: .created)
         case .myAnnouncements:
-            BulletinListScreen(kind: .announcement, scope: .assigned)
+            BulletinReaderScreen(initial: .announcement)
         case .bulletinForm(let arguments):
             BulletinFormScreen(arguments: arguments)
         case .employeeNotes:

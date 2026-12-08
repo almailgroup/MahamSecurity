@@ -247,6 +247,10 @@ public final class LeaveListModel {
         await decide(entry, decision: .rejected, reason: reason)
     }
 
+    /// The last reasons this person rejected with, which the reject sheet offers as
+    /// one-tap choices.
+    public var recentReasons: [String] { session.recentReasons.all }
+
     /// Cancels an approved leave after the user confirmed.
     public func cancel(_ entry: LeaveEntry) async {
         guard card(for: entry).showsCancel else { return }
@@ -267,6 +271,9 @@ public final class LeaveListModel {
             var updated = entry
             updated.record = LeaveRules.applying(decision, to: entry.record, by: session.accountType)
             list.update(updated)
+            if decision == .rejected, let reason {
+                session.recentReasons.remember(reason)
+            }
             messages.showSuccess(.key(Self.successText(decision)))
             await counts.refresh()
         } catch {

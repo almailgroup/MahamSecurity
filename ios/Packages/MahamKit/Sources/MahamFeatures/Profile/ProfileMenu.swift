@@ -245,6 +245,7 @@ private struct Rows {
                     ),
                 ]
             ),
+            support,
             sos,
             sosAlertHistory(),
             employeeNotes(),
@@ -271,6 +272,7 @@ private struct Rows {
             penalties(),
             leave(badge: summary?.pendingLeaveRequestsCount),
             builder.row("complaint", .complaints, icon: .info, opens: .complaints),
+            support,
             builder.row(
                 "incidentReports", .incidentReports, icon: .note,
                 badge: summary?.pendingIncidentReportsMenuCount,
@@ -423,6 +425,15 @@ private struct Rows {
 
     var payslips: MenuEntry? {
         builder.row("payslips", .payslips, icon: .pay, opens: .payslips)
+    }
+
+    /// "Support" under "Complaints" for guards and site supervisors: the screen of the
+    /// settings menu's row, also found here where a person with a problem looks first.
+    var support: MenuEntry? {
+        builder.row(
+            "support", .support, icon: .support,
+            badge: summary?.pendingSupportTicketsMenuCount, opens: .supportTickets
+        )
     }
 
     var myNews: MenuEntry? {

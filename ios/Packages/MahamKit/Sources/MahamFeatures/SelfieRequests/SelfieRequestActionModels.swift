@@ -23,6 +23,7 @@ public final class SelfieReviewModel {
 
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let requests: any SelfieRequestRepository
+    @ObservationIgnored private let reasons: RecentReasons
 
     /// The sheet's fields that can fail, top to bottom: a penalty's option and amount,
     /// then the reason.
@@ -34,12 +35,14 @@ public final class SelfieReviewModel {
         request: SelfieRequest,
         decision: SelfieReviewDecision,
         messages: MessageCenter,
-        requests: any SelfieRequestRepository
+        requests: any SelfieRequestRepository,
+        reasons: RecentReasons
     ) {
         self.request = request
         self.decision = decision
         self.messages = messages
         self.requests = requests
+        self.reasons = reasons
     }
 
     public var title: LKey { decision == .accepted ? .approve : .reject }
@@ -54,6 +57,10 @@ public final class SelfieReviewModel {
         get { storedNotes }
         set { storedNotes = newValue }
     }
+
+    /// The last reasons this person rejected with, offered above the notes of a rejection
+    /// as one-tap choices.
+    public var recentReasons: [String] { decision == .rejected ? reasons.all : [] }
 
     /// Shown once "Submit" was tried: the reason needs five characters.
     public var notesError: DisplayText? {
@@ -142,6 +149,9 @@ public final class SelfieReviewModel {
         defer { isSubmitting = false }
         do {
             try await requests.review(id: request.id, draft)
+            if decision == .rejected {
+                reasons.remember(storedNotes)
+            }
             messages.showSuccess(.key(.selfieReminderReviewedSuccessfully))
             return true
         } catch {

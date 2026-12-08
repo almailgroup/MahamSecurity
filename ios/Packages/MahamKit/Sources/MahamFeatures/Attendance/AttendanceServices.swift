@@ -58,7 +58,11 @@ public struct PlaceAddress: Sendable, Hashable {
     public var locality: String
     public var administrativeArea: String
     public var postalCode: String
+    /// The country's name in the phone's language.
     public var country: String
+    /// The country's two-letter ISO code, `KW`, which does not change with the language;
+    /// empty when unknown.
+    public var countryCode: String
 
     public init(
         name: String = "",
@@ -67,7 +71,8 @@ public struct PlaceAddress: Sendable, Hashable {
         locality: String = "",
         administrativeArea: String = "",
         postalCode: String = "",
-        country: String = ""
+        country: String = "",
+        countryCode: String = ""
     ) {
         self.name = name
         self.street = street
@@ -76,6 +81,13 @@ public struct PlaceAddress: Sendable, Hashable {
         self.administrativeArea = administrativeArea
         self.postalCode = postalCode
         self.country = country
+        self.countryCode = countryCode
+    }
+
+    /// The country's English name, as the server's country list names it: found by the ISO
+    /// code, since the system names the country in the phone's language.
+    public var englishCountryName: String {
+        Country.country(isoCode: countryCode)?.englishName ?? country
     }
 
     /// The address in one line: every part that is known, in the Flutter app's order.

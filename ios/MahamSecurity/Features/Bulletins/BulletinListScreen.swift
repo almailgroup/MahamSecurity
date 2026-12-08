@@ -37,6 +37,52 @@ struct BulletinListScreen: View {
     }
 }
 
+/// The items addressed to the user, news and announcements, as one screen with a tab for
+/// each. "My News" and "My Announcements" open it on their own tab; each tab keeps its
+/// loaded list while the screen is open.
+struct BulletinReaderScreen: View {
+    let initial: BulletinKind
+
+    @Environment(AppEnvironment.self) private var app
+    @Environment(Localizer.self) private var localizer
+    @State private var selected: BulletinKind?
+    @State private var models: [BulletinKind: BulletinListModel] = [:]
+
+    var body: some View {
+        let shown: BulletinKind = selected ?? initial
+        return VStack(spacing: 0) {
+            MahamSegmentedPicker(localizer(shown.ownTitle), selection: selection, options: BulletinReader.tabs) { (kind: BulletinKind) in
+                localizer(kind.tabTitle)
+            }
+            .padding(.horizontal, MahamSpacing.normal)
+            .padding(.vertical, MahamSpacing.small)
+            .frame(maxWidth: MahamSize.readableWidth)
+            if let model = models[shown] {
+                BulletinListContent(model: model)
+                    .id(shown)
+            } else {
+                LoadingStateView()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { MahamBackground() }
+        .navigationTitle(localizer(shown.ownTitle))
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: shown) {
+            if models[shown] == nil {
+                models[shown] = app.makeBulletinListModel(kind: shown, scope: .assigned)
+            }
+        }
+    }
+
+    private var selection: Binding<BulletinKind> {
+        Binding(
+            get: { selected ?? initial },
+            set: { (kind: BulletinKind) in selected = kind }
+        )
+    }
+}
+
 /// What the filter sheet is opened with.
 private struct BulletinFilterRequest: Identifiable {
     let id = UUID()

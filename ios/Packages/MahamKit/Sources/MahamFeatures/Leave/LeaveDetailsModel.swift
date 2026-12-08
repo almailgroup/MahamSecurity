@@ -289,6 +289,10 @@ public final class LeaveDetailsModel {
         await act(.rejected, reason: reason)
     }
 
+    /// The last reasons this person rejected with, which the reject sheet offers as
+    /// one-tap choices.
+    public var recentReasons: [String] { session.recentReasons.all }
+
     public func cancel() async {
         guard showsOwnerCancel || showsCompanyCancel else { return }
         await act(.cancelled, reason: nil)
@@ -313,6 +317,9 @@ public final class LeaveDetailsModel {
                 }
             }
             self.record = updated
+            if decision == .rejected, let reason {
+                session.recentReasons.remember(reason)
+            }
             changes.recordChange()
             seenRevision = changes.revision
             messages.showSuccess(.key(LeaveListModel.successText(decision)))

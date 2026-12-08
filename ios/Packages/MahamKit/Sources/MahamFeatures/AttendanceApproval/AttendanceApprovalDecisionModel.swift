@@ -180,6 +180,10 @@ public final class AttendanceApprovalDecisionModel {
 
     public var reasonError: DisplayText? { check.shows(reasonFailure) }
 
+    /// The last reasons this person rejected with, offered above the field as one-tap
+    /// choices. None for an approval.
+    public var recentReasons: [String] { approves ? [] : session.recentReasons.all }
+
     public var optionError: DisplayText? { check.shows(optionFailure) }
 
     public var amountError: DisplayText? { check.shows(amountFailure) }
@@ -242,6 +246,9 @@ public final class AttendanceApprovalDecisionModel {
         } catch {
             TaskErrors.report(error, to: messages)
             return false
+        }
+        if let draft {
+            session.recentReasons.remember(draft.reason)
         }
         messages.showSuccess(.key(approves ? .attendanceApprovalApprovedSuccess : .attendanceApprovalRejectedSuccess))
         await changes.record()

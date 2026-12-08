@@ -80,7 +80,7 @@ private struct LeaveDetailsContent: View {
                     }
                 }
                 .sheet(item: $rejection) { (_: LeaveRejectRequest) in
-                    LeaveRejectSheet { (reason: String) in
+                    LeaveRejectSheet(recentReasons: model.recentReasons) { (reason: String) in
                         reject(reason)
                     }
                 }

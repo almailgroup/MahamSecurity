@@ -681,6 +681,17 @@ public final class VisitorFormModel {
         return false
     }
 
+    /// The older single vehicle number: none, or at least two characters.
+    private static let legacyVehicleRule = ExtraInputRule(minLength: 2, maxLength: 10_000, isRequired: false)
+
+    /// Under the vehicles, from the start: the single vehicle number an older record keeps
+    /// breaks today's rule. The form does not show that number but sends it back as
+    /// stored, so it alone would stop "Save" without a word. The number is kept as it is.
+    public var legacyVehicleNoError: DisplayText? {
+        guard Self.legacyVehicleRule.failure(for: legacyVehicleNo) != nil else { return nil }
+        return .key(.visitorLegacyVehicleNoInvalid, [legacyVehicleNo.trimmingCharacters(in: .whitespacesAndNewlines)])
+    }
+
     private var areVehiclesValid: Bool {
         guard hasVehicle else { return true }
         return !vehicles.isEmpty && !hasDuplicateVehicles && vehicles.allSatisfy {
@@ -705,7 +716,6 @@ public final class VisitorFormModel {
 
     /// What stops a save, in screen order.
     private var invalidFields: [VisitorFormField] {
-        let legacyRule = ExtraInputRule(minLength: 2, maxLength: 10_000, isRequired: false)
         let isPurposeValid = purpose != nil && (!showsReason || Self.reasonRule.failure(for: reason) == nil)
         let isCivilIDComplete = isCivilIDValid && isCivilIDOrPassportValid
             && (!showsImages(of: .civilID) || imageCount(of: .civilID) > 0)
@@ -720,7 +730,7 @@ public final class VisitorFormModel {
             (.civilID, !isCivilIDComplete),
             (.passport, !isPassportComplete),
             (.notes, Self.notesFailure(notes, isRequired: notesAreRequired) != nil),
-            (.vehicles, legacyRule.failure(for: legacyVehicleNo) != nil || !areVehiclesValid)
+            (.vehicles, legacyVehicleNoError != nil || !areVehiclesValid)
         )
     }
 

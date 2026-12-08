@@ -362,6 +362,32 @@ struct VisitorFormTests {
         #expect(model.isValid)
     }
 
+    @Test("an older single vehicle number under two characters is named under the vehicles and stops the save, unchanged")
+    func legacyVehicleNo() async throws {
+        let harness = await VisitorHarness(.guard)
+        var visitor = VisitorSample.visitor()
+        visitor.vehicleNo = " A "
+        let model = harness.form(.edit(visitor, fromDetails: false))
+
+        // Named before any tap: the form has no field showing that number.
+        #expect(model.legacyVehicleNoError == .key(.visitorLegacyVehicleNoInvalid, ["A"]))
+        #expect(!model.isValid)
+
+        await model.save()
+
+        #expect(harness.visitors.updated.get().isEmpty)
+        #expect(model.check.firstInvalidField == .vehicles)
+        #expect(model.legacyVehicleNoError == .key(.visitorLegacyVehicleNoInvalid, ["A"]))
+
+        // A number that meets the rule says nothing and is sent back as stored.
+        visitor.vehicleNo = "AB"
+        let valid = harness.form(.edit(visitor, fromDetails: false))
+        #expect(valid.legacyVehicleNoError == nil)
+        await valid.save()
+        let sent = try #require(harness.visitors.updated.get().first)
+        #expect(sent.vehicleNo == "AB")
+    }
+
     @Test("a number stored without a space reads as no number")
     func storedMobileWithoutSpace() {
         let split = VisitorFormModel.splitMobile("+96555512345")

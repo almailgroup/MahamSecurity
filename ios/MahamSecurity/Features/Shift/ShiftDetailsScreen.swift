@@ -3,7 +3,8 @@ import MahamFeatures
 import SwiftUI
 
 /// One schedule in full, as it was opened from the "Shift" list or from Home's "Today
-/// Schedule": the shift, the person, the site, and the instructions attached to it.
+/// Schedule": the shift, the site, the instructions attached to it, and last the person,
+/// whose details the guard knows already.
 struct ShiftDetailsScreen: View {
     let shift: AssignedShift
 
@@ -25,16 +26,6 @@ struct ShiftDetailsScreen: View {
                     link: .map(details.addressMapURL)
                 )
             }
-            ShiftSectionCard(title: localizer(.employeeDetails), systemImage: "person.badge.shield.checkmark") {
-                InfoRow(localizer(.name), value: details.personName, systemImage: "person")
-                InfoRow(localizer(.email), value: details.personEmail, systemImage: "envelope")
-                InfoRow(
-                    localizer(.mobile),
-                    value: DirectionalText.leftToRight(details.personMobile),
-                    systemImage: "phone",
-                    link: .call(details.personMobile)
-                )
-            }
             ShiftSectionCard(title: localizer(.siteDetails), systemImage: "building.2") {
                 InfoRow(localizer(.name), value: details.siteName, systemImage: "tag")
                 InfoRow(localizer(.email), value: details.siteEmail, systemImage: "envelope")
@@ -47,6 +38,16 @@ struct ShiftDetailsScreen: View {
             }
             if !details.instructions.isEmpty {
                 ShiftInstructionsCard(instructions: details.instructions)
+            }
+            ShiftSectionCard(title: localizer(.employeeDetails), systemImage: "person.badge.shield.checkmark") {
+                InfoRow(localizer(.name), value: details.personName, systemImage: "person")
+                InfoRow(localizer(.email), value: details.personEmail, systemImage: "envelope")
+                InfoRow(
+                    localizer(.mobile),
+                    value: DirectionalText.leftToRight(details.personMobile),
+                    systemImage: "phone",
+                    link: .call(details.personMobile)
+                )
             }
         }
         .navigationTitle(localizer(.shiftDetails))

@@ -288,6 +288,7 @@ struct SelfieReviewSheet: View {
                 if model.decision == .rejected {
                     SelfieRejectFields(model: model)
                 }
+                RecentReasonChips(reasons: model.recentReasons, text: notes)
                 MahamTextArea(
                     localizer(notesLabel),
                     text: notes,

@@ -145,6 +145,20 @@ struct LeaveListTests {
         #expect(harness.menu.successText == .key(.leaveRejectedSuccessfully))
     }
 
+    @Test("a sent rejection's reason is offered by the list and the details next time")
+    func recentReasons() async {
+        let harness = await LeaveHarness(.siteSupervisor)
+        harness.leaves.pages.update { $0[1] = LeaveSample.page([LeaveSample.record()]) }
+        let model = harness.list()
+        await model.start()
+        #expect(model.recentReasons.isEmpty)
+
+        await model.reject(model.list.items[0], reason: "No cover")
+
+        #expect(model.recentReasons == ["No cover"])
+        #expect(harness.details().recentReasons == ["No cover"])
+    }
+
     @Test("cancelling an approved leave marks it cancelled; a leave that cannot be decided is left alone")
     func cancel() async {
         let harness = await LeaveHarness(.company)
@@ -423,6 +437,7 @@ struct LeaveDetailsModelTests {
         #expect(harness.leaves.calls.get() == [.reject("l-1", reason: "No cover")])
         #expect(model.record?.rejectionReason == "No cover")
         #expect(model.record?.status == .rejected)
+        #expect(model.recentReasons == ["No cover"])
 
         let staff = await LeaveHarness(.companyRole, permissions: [.leaveView])
         staff.leaves.detailOutcome.update { $0 = .success(LeaveSample.record(site: .approved)) }

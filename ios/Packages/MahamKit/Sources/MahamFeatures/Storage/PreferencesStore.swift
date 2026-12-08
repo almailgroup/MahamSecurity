@@ -46,6 +46,9 @@ public enum PreferenceKey {
     /// String: the push token the server last accepted from this device for the signed-in
     /// user. Native only: the Flutter app sends the token at sign-in and never again.
     public static let registeredPushToken = "registered_push_token"
+    /// Data: the last reasons the user typed to reject a request, newest first, as a JSON
+    /// list. Native only; removed at sign-out with the rest of the account's keys.
+    public static let recentRejectReasons = "recent_reject_reasons"
 
     /// What belongs to the device rather than to the account. Everything else is removed at
     /// sign-out, including keys that later features add, unless they are added here.

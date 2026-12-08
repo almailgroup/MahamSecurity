@@ -34,14 +34,14 @@ struct ProfileMenuTests {
         let entries = menu(.guard)
 
         #expect(entries.ids == [
-            "attendance", "peerVerification", "penalties", "leave", "complaint", "incidentReports",
+            "attendance", "peerVerification", "penalties", "leave", "complaint", "support", "incidentReports",
             "delivery", "assets", "visitor", "sos", "sosAlertHistory", "payslips", "mark", "myNews",
             "myAnnouncements", "chat", "deActiveAccount", "logOut",
         ])
         #expect(entries.allSatisfy { $0.children.isEmpty })
         #expect(entries.map(\.title) == [
             MenuTitle(.attendance), MenuTitle(.peerVerification), MenuTitle(.penalties), MenuTitle(.leave),
-            MenuTitle(.complaints), MenuTitle(.incidentReports), MenuTitle(.deliveryTitle),
+            MenuTitle(.complaints), MenuTitle(.support), MenuTitle(.incidentReports), MenuTitle(.deliveryTitle),
             MenuTitle(.assets), MenuTitle(.visitorLog), MenuTitle(.sos), MenuTitle(.sosAlertsTitle),
             MenuTitle(.payslips), MenuTitle(.notes), MenuTitle(.myNews), MenuTitle(.myAnnouncements),
             MenuTitle(.chat), MenuTitle(.deactiveAccount), MenuTitle(.logout),
@@ -55,6 +55,7 @@ struct ProfileMenuTests {
         #expect(entries.entry("attendance")?.route == .attendance)
         #expect(entries.entry("penalties")?.route == .penalties)
         #expect(entries.entry("complaint")?.route == .complaints)
+        #expect(entries.entry("support")?.route == .supportTickets)
         #expect(entries.entry("mark")?.route == .employeeNotes)
         #expect(entries.entry("sos")?.route == .sos)
         #expect(entries.entry("payslips")?.route == .payslips)
@@ -76,10 +77,21 @@ struct ProfileMenuTests {
         #expect(menu(.siteSupervisor).ids == [
             "guard", "shifting", "assignGuard", "instruction", "leave", "attendanceModule",
             "missedSelfieActions", "penalties", "peerVerification", "assets", "delivery", "task",
-            "visitor", "incidentReports", "complaint", "sos", "sosAlertHistory", "employeeNotes",
+            "visitor", "incidentReports", "complaint", "support", "sos", "sosAlertHistory", "employeeNotes",
             "profileUpdateRequests", "accountDeleteRequests", "myNews", "myAnnouncements", "chat",
             "payslips", "deActiveAccount", "logOut",
         ])
+    }
+
+    @Test("Support sits under Complaints for guards and site supervisors, with the settings row's count",
+          arguments: [AccountType.guard, .siteSupervisor])
+    func supportUnderComplaints(accountType: AccountType) {
+        let entries = menu(accountType)
+        let ids = entries.ids
+        #expect(ids.firstIndex(of: "support") == ids.firstIndex(of: "complaint").map { $0 + 1 })
+        #expect(entries.entry("support")?.route == .supportTickets)
+        #expect(entries.entry("support")?.title == MenuTitle(.support))
+        #expect(!menu(.company).ids.contains("support"))
     }
 
     @Test("a site supervisor has their own attendance next to their employees'")

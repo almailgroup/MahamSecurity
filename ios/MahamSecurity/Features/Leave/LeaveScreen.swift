@@ -253,7 +253,7 @@ struct LeaveListTab: View {
                 LeaveFilterSheet(draft: request.draft, onApply: apply, onClear: clear)
             }
             .sheet(item: $rejection) { (request: LeaveRejectRequest) in
-                LeaveRejectSheet { (reason: String) in
+                LeaveRejectSheet(recentReasons: model.recentReasons) { (reason: String) in
                     reject(entryID: request.id, reason: reason)
                 }
             }
@@ -621,8 +621,10 @@ struct LeaveFilterSheet: View {
     }
 }
 
-/// The reason of a rejection, required.
+/// The reason of a rejection, required, with the last reasons this person rejected with as
+/// one-tap choices.
 struct LeaveRejectSheet: View {
+    let recentReasons: [String]
     let onSubmit: (String) -> Void
 
     @State private var draft: LeaveRejectDraft = LeaveRejectDraft()
@@ -637,6 +639,7 @@ struct LeaveRejectSheet: View {
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
+                RecentReasonChips(reasons: recentReasons, text: $draft.reason)
                 MahamTextArea(
                     localizer(.rejectReason),
                     text: $draft.reason,

@@ -809,7 +809,13 @@ final class AppEnvironment {
     }
 
     func makeSelfieReviewModel(request: SelfieRequest, decision: SelfieReviewDecision) -> SelfieReviewModel {
-        SelfieReviewModel(request: request, decision: decision, messages: messages, requests: selfieRequestRepository)
+        SelfieReviewModel(
+            request: request,
+            decision: decision,
+            messages: messages,
+            requests: selfieRequestRepository,
+            reasons: session.recentReasons
+        )
     }
 
     func makeSelfieRevokeModel(request: SelfieRequest) -> SelfieRevokeModel {

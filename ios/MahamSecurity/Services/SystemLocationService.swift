@@ -162,7 +162,8 @@ struct SystemAddressLookup: AddressLookup {
             locality: placemark.locality ?? "",
             administrativeArea: placemark.administrativeArea ?? "",
             postalCode: placemark.postalCode ?? "",
-            country: placemark.country ?? ""
+            country: placemark.country ?? "",
+            countryCode: placemark.isoCountryCode ?? ""
         )
     }
 }

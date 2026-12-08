@@ -65,6 +65,9 @@ private struct SiteFormBody: View {
 
     var body: some View {
         MahamScreen(spacing: MahamSpacing.normal) {
+            // The map first: the pin fills an empty address and country below.
+            locationField
+                .formField(SiteFormModel.Field.location)
             MahamTextField(
                 localizer(.siteName),
                 text: $model.name,
@@ -111,8 +114,6 @@ private struct SiteFormBody: View {
             .formField(SiteFormModel.Field.address)
             PlaceAddressFields(model: model)
                 .formField(SiteFormModel.Field.places)
-            locationField
-                .formField(SiteFormModel.Field.location)
             MahamTextField(
                 localizer(.allowedRadiusLabel),
                 text: $model.radius,
@@ -150,7 +151,9 @@ private struct SiteFormBody: View {
         }
         .fullScreenCover(isPresented: $picksLocation) {
             SiteLocationPickerSheet(initial: model.location) { (choice: SiteLocationChoice) in
-                model.setLocation(choice)
+                Task {
+                    await model.setLocation(choice)
+                }
             }
         }
     }

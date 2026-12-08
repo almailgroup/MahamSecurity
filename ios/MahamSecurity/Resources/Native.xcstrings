@@ -30,6 +30,35 @@
         }
       }
     },
+    "announcementsTab" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Announcements"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإعلانات"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "घोषणाएं"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اعلانات"
+          }
+        }
+      }
+    },
     "attendanceApprovalApproveRecordNote" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1451,6 +1480,35 @@
         }
       }
     },
+    "rejectRecentReasons" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent reasons"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأسباب الأخيرة"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल के कारण"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حالیہ وجوہات"
+          }
+        }
+      }
+    },
     "richTextBold" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2346,6 +2404,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ملاقاتی"
+          }
+        }
+      }
+    },
+    "visitorLegacyVehicleNoInvalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The vehicle number saved earlier for this visitor, “%1$@”, is shorter than 2 characters, so this visitor cannot be saved."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رقم المركبة المحفوظ سابقًا لهذا الزائر «%1$@» أقصر من حرفين، لذلك لا يمكن حفظ هذا الزائر."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस विज़िटर का पहले सहेजा गया वाहन नंबर “%1$@” 2 अक्षरों से छोटा है, इसलिए इस विज़िटर को सहेजा नहीं जा सकता।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس وزیٹر کا پہلے محفوظ کیا گیا گاڑی نمبر “%1$@” 2 حروف سے چھوٹا ہے، اس لیے اس وزیٹر کو محفوظ نہیں کیا جا سکتا۔"
           }
         }
       }

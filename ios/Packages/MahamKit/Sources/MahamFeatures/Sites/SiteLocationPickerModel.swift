@@ -69,6 +69,8 @@ public final class SiteLocationPickerModel {
     public private(set) var isLocationUnavailable = false
 
     private var storedDetails = ""
+    /// The English name of the pin's country, which the form may fill its country with.
+    private var foundCountry = ""
 
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var addressGeneration = 0
@@ -103,6 +105,7 @@ public final class SiteLocationPickerModel {
             pin = initial.position
             cameraTarget = initial.position
             address = initial.fullAddress
+            foundCountry = initial.country
             phase = .ready
             if initial.fullAddress.isEmpty {
                 await lookUpAddress(of: initial.position)
@@ -172,9 +175,11 @@ public final class SiteLocationPickerModel {
         addressGeneration += 1
         let current = addressGeneration
         isFindingAddress = true
-        let found = await addresses.address(at: position)?.fullAddress ?? ""
+        let place = await addresses.address(at: position)
+        let found = place?.fullAddress ?? ""
         guard current == addressGeneration else { return }
         isFindingAddress = false
+        foundCountry = place?.englishCountryName ?? ""
         if !found.isEmpty {
             address = found
         } else if let fallback, !fallback.isEmpty {
@@ -238,6 +243,6 @@ public final class SiteLocationPickerModel {
         guard canSave, let pin else { return nil }
         let details = storedDetails.trimmingCharacters(in: .whitespacesAndNewlines)
         let fullAddress = details.isEmpty ? address : details + ", " + address
-        return SiteLocationChoice(fullAddress: fullAddress, latitude: pin.latitude, longitude: pin.longitude)
+        return SiteLocationChoice(fullAddress: fullAddress, latitude: pin.latitude, longitude: pin.longitude, country: foundCountry)
     }
 }

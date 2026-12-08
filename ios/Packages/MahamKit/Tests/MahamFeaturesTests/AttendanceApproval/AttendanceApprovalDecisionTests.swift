@@ -93,6 +93,24 @@ struct AttendanceApprovalDecisionTests {
         #expect(harness.menu.successText == .key(.attendanceApprovalRejectedSuccess))
     }
 
+    @Test("a sent rejection's reason is offered on the next rejection; a refused one is not")
+    func recentReasons() async {
+        let harness = await ApprovalHarness(.company)
+        let first = harness.decision(ApprovalSample.siteAnswered, approves: false)
+        #expect(first.recentReasons.isEmpty)
+        first.reason = " Late again "
+        #expect(await first.submit())
+
+        let next = harness.decision(ApprovalSample.siteAnswered, approves: false)
+        #expect(next.recentReasons == ["Late again"])
+        #expect(harness.decision(ApprovalSample.siteAnswered, approves: true).recentReasons.isEmpty)
+
+        harness.approvals.outcome.set(.failure(.noConnection))
+        next.reason = "Left early"
+        #expect(await !next.submit())
+        #expect(harness.decision(ApprovalSample.siteAnswered, approves: false).recentReasons == ["Late again"])
+    }
+
     @Test("a penalty needs its option and an amount, which the option fills")
     func penalty() async {
         let harness = await ApprovalHarness(.company)

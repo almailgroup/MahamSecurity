@@ -150,6 +150,22 @@ struct BulletinListModelTests {
         #expect(guardList.title == .myNews)
     }
 
+    @Test("My News and My Announcements open one reader on their own tab; each tab reads its own list")
+    func reader() async {
+        #expect(BulletinReader.tabs == [.news, .announcement])
+        #expect(BulletinReader.tab(for: .myNews) == .news)
+        #expect(BulletinReader.tab(for: .myAnnouncements) == .announcement)
+        #expect(BulletinReader.tab(for: .manageNews) == nil)
+        #expect(BulletinKind.news.tabTitle == .newsTitle)
+        #expect(BulletinKind.announcement.tabTitle == .announcementsTab)
+
+        let harness = await BulletinHarness(.guard)
+        await harness.list(.news, .assigned).start()
+        await harness.list(.announcement, .assigned).start()
+        #expect(harness.bulletins.listRequests.get().map(\.kind) == [.news, .announcement])
+        #expect(harness.bulletins.listRequests.get().allSatisfy { $0.query.scope == .assigned })
+    }
+
     @Test("a list without permission asks for nothing")
     func deniedLoadsNothing() async {
         let harness = await BulletinHarness(.companyRole)

@@ -166,7 +166,8 @@ struct SiteFormTests {
         // Kuwait is chosen already; its state is what is missing.
         #expect(model.placesError == .key(.pleaseSelectState))
         #expect(model.error(for: .location) == .key(.pleaseSelectLocation))
-        #expect(model.check.firstInvalidField == .name)
+        // The map is first on the screen, so the position is what the form points at.
+        #expect(model.check.firstInvalidField == .location)
         #expect(harness.sites.created.get().isEmpty)
 
         await model.selectState(id: "st-1")
@@ -190,7 +191,7 @@ struct SiteFormTests {
         await model.selectState(id: "st-1")
         model.selectCity(id: "ci-1")
         #expect(!model.canSave)
-        model.setLocation(SiteLocationChoice(fullAddress: "Gate 2, Salmiya", latitude: 29.37, longitude: 47.97))
+        await model.setLocation(SiteLocationChoice(fullAddress: "Gate 2, Salmiya", latitude: 29.37, longitude: 47.97))
         #expect(model.canSave)
 
         await model.save()
@@ -227,6 +228,65 @@ struct SiteFormTests {
         #expect(model.address.states?.map(\.id) == ["st-1", "st-2"])
         // Owner question 6 is open: no default radius.
         #expect(model.radius.isEmpty)
+    }
+
+    @Test("the pin fills an empty address line and replaces the preset country; what the person gave stays")
+    func pinFillsAddress() async {
+        let harness = await SiteHarness(.company)
+        harness.profiles.countries.set([
+            NationalityOption(id: "c-kw", name: "Kuwait", nationality: "Kuwaiti"),
+            NationalityOption(id: "c-sa", name: "Saudi Arabia", nationality: "Saudi"),
+        ])
+        let model = harness.form()
+        await model.start()
+        #expect(model.address.countryID == "c-kw")
+
+        await model.setLocation(SiteLocationChoice(fullAddress: "Tower B, Khobar", latitude: 26.2, longitude: 50.2, country: "Saudi Arabia"))
+
+        #expect(model.addressLine == "Tower B, Khobar")
+        #expect(model.address.countryID == "c-sa" && model.address.countryName == "Saudi Arabia")
+
+        // The person's own line and country are kept when the pin moves.
+        model.addressLine = "Block 4"
+        await model.selectCountry(id: "c-kw")
+        await model.setLocation(SiteLocationChoice(fullAddress: "Tower C, Dammam", latitude: 26.4, longitude: 50.1, country: "Saudi Arabia"))
+        #expect(model.addressLine == "Block 4")
+        #expect(model.address.countryID == "c-kw")
+        #expect(model.location?.fullAddress == "Tower C, Dammam")
+    }
+
+    @Test("coordinates are not an address; an unknown country or a chosen state keeps the country")
+    func pinWithoutAddress() async {
+        let harness = await SiteHarness(.company)
+        let model = harness.form()
+        await model.start()
+
+        await model.setLocation(SiteLocationChoice(fullAddress: "29.50000, 48.25000", latitude: 29.5, longitude: 48.25, country: "Atlantis"))
+        #expect(model.addressLine.isEmpty)
+        #expect(model.address.countryID == "c-kw")
+
+        // A state chosen under the preset country accepts that country.
+        await model.selectState(id: "st-1")
+        await model.setLocation(SiteLocationChoice(fullAddress: "Gate 1, Delhi", latitude: 28.6, longitude: 77.2, country: "India"))
+        #expect(model.address.countryID == "c-kw" && model.address.stateID == "st-1")
+
+        let change = harness.form(.edit(SiteSample.site()))
+        await change.start()
+        await change.setLocation(SiteLocationChoice(fullAddress: "Somewhere", latitude: 29.1, longitude: 47.1, country: "India"))
+        #expect(change.addressLine == "Block 4, Street 2")
+        #expect(change.address.countryID == "c-kw")
+    }
+
+    @Test("the map hands the form the pin's country in English, found by its code")
+    func pickerCountry() async {
+        let harness = await SiteHarness(.company)
+        harness.addresses.answer.set(PlaceAddress(name: "برج", locality: "الكويت", country: "الكويت", countryCode: "KW"))
+        let model = harness.picker()
+
+        await model.start()
+
+        #expect(model.choice?.country == "Kuwait")
+        #expect(PlaceAddress(country: "Kuwait").englishCountryName == "Kuwait")
     }
 
     @Test("without Kuwait in the list the country waits to be chosen")

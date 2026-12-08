@@ -582,25 +582,32 @@ private struct VisitorVehicleToggle: View {
 
     var body: some View {
         MahamCard {
-            Toggle(isOn: hasVehicle) {
-                HStack(spacing: MahamSpacing.medium) {
-                    Image(systemName: "car.fill")
-                        .foregroundStyle(MahamColor.brand)
-                        .frame(width: 40, height: 40)
-                        .background(MahamColor.brand.opacity(0.1), in: Circle())
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(localizer(.hasVehicleLabel))
-                            .font(MahamFont.bodyStrong)
-                            .foregroundStyle(MahamColor.textPrimary)
-                        Text(localizer(.hasVehicleDesc))
-                            .font(MahamFont.caption)
-                            .foregroundStyle(MahamColor.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: MahamSpacing.small) {
+                Toggle(isOn: hasVehicle) {
+                    HStack(spacing: MahamSpacing.medium) {
+                        Image(systemName: "car.fill")
+                            .foregroundStyle(MahamColor.brand)
+                            .frame(width: 40, height: 40)
+                            .background(MahamColor.brand.opacity(0.1), in: Circle())
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(localizer(.hasVehicleLabel))
+                                .font(MahamFont.bodyStrong)
+                                .foregroundStyle(MahamColor.textPrimary)
+                            Text(localizer(.hasVehicleDesc))
+                                .font(MahamFont.caption)
+                                .foregroundStyle(MahamColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
+                .toggleStyle(MahamSwitchToggleStyle())
+                // Inside the card, so the scroll to the vehicles on an unfinished save
+                // lands on the reason; the number is not on the form to fix here.
+                if let legacy = localizer.text(model.legacyVehicleNoError) {
+                    FieldErrorText(text: legacy)
+                }
             }
-            .toggleStyle(MahamSwitchToggleStyle())
         }
     }
 

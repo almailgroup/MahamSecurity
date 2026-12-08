@@ -119,7 +119,13 @@ struct SelfieHarness {
     }
 
     func review(_ request: SelfieRequest = SelfieSample.request(), decision: SelfieReviewDecision) -> SelfieReviewModel {
-        SelfieReviewModel(request: request, decision: decision, messages: menu.messages, requests: requests)
+        SelfieReviewModel(
+            request: request,
+            decision: decision,
+            messages: menu.messages,
+            requests: requests,
+            reasons: menu.session.recentReasons
+        )
     }
 
     func revoke(_ request: SelfieRequest) -> SelfieRevokeModel {
@@ -388,6 +394,23 @@ struct SelfieRequestActionTests {
 
         #expect(done)
         #expect(harness.requests.reviews.get() == [SelfieReviewDraft(decision: .rejected, action: .absent, notes: "Not at post")])
+    }
+
+    @Test("a rejection's notes are offered again on the next rejection, not on an approval")
+    func recentReasons() async {
+        let harness = await SelfieHarness(.siteSupervisor)
+        let model = harness.review(decision: .rejected)
+        #expect(model.recentReasons.isEmpty)
+        model.notes = "Not at post"
+        #expect(await model.submit())
+
+        #expect(harness.review(decision: .rejected).recentReasons == ["Not at post"])
+        #expect(harness.review(decision: .accepted).recentReasons.isEmpty)
+
+        let approval = harness.review(decision: .accepted)
+        approval.notes = "Phone was off"
+        #expect(await approval.submit())
+        #expect(harness.review(decision: .rejected).recentReasons == ["Not at post"])
     }
 
     @Test("without an earlier final action the day can only be approved")

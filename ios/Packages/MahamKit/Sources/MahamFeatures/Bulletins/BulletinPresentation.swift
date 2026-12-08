@@ -2,8 +2,31 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The reader of the items addressed to the user: one screen with a tab for news and one
+/// for announcements. "My News" and "My Announcements" each open it on their own tab.
+public enum BulletinReader {
+    public static let tabs: [BulletinKind] = [.news, .announcement]
+
+    /// The tab a route opens the reader on; nil for a route that is not the reader.
+    public static func tab(for route: Route) -> BulletinKind? {
+        switch route {
+        case .myNews: return .news
+        case .myAnnouncements: return .announcement
+        default: return nil
+        }
+    }
+}
+
 /// The texts that differ between news and announcements.
 public extension BulletinKind {
+    /// The reader's tab: "News" or "Announcements".
+    var tabTitle: LKey {
+        switch self {
+        case .news: return .newsTitle
+        case .announcement: return .announcementsTab
+        }
+    }
+
     /// The company's list ("Create News", "Create Announcement").
     var manageTitle: LKey {
         switch self {

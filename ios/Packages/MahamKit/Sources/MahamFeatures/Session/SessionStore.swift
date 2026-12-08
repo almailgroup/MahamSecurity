@@ -55,6 +55,10 @@ public final class SessionStore {
     /// starts or ends.
     public let filterMemory = FilterMemory()
 
+    /// The last reasons the user typed to reject a request, which the reject sheets offer
+    /// again. Kept in the preferences, which sign-out empties.
+    public let recentReasons: RecentReasons
+
     private let auth: any AuthRepository
     private let users: any UserRepository
     private let tokenStore: any TokenStore
@@ -88,6 +92,7 @@ public final class SessionStore {
         self.users = users
         self.tokenStore = tokenStore
         self.cache = SessionCache(preferences: preferences)
+        self.recentReasons = RecentReasons(preferences: preferences)
         self.showsIntro = cache.showsIntro
 
         // Subscribed here, before any request can be made, so that no event is missed.

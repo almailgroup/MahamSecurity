@@ -199,6 +199,7 @@ private struct ApprovalRejectFields: View {
             if model.action == .penalty {
                 penaltyFields
             }
+            RecentReasonChips(reasons: model.recentReasons, text: reason)
             MahamTextArea(
                 localizer(.reason),
                 text: reason,

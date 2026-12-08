@@ -7,15 +7,26 @@ public struct SiteLocationChoice: Sendable, Hashable {
     public var fullAddress: String
     public var latitude: Double
     public var longitude: Double
+    /// The pin's country in English, as the server's country list names it; empty when
+    /// unknown. The form fills an empty country with it.
+    public var country: String
 
-    public init(fullAddress: String, latitude: Double, longitude: Double) {
+    public init(fullAddress: String, latitude: Double, longitude: Double, country: String = "") {
         self.fullAddress = fullAddress
         self.latitude = latitude
         self.longitude = longitude
+        self.country = country
     }
 
     public var position: DevicePosition {
         DevicePosition(latitude: latitude, longitude: longitude)
+    }
+
+    /// Whether `fullAddress` is an address, not the coordinates shown for a position whose
+    /// address is not known.
+    public var hasAddress: Bool {
+        let text = fullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !text.isEmpty && text != SiteLocationPickerModel.coordinatesText(position)
     }
 }
 
@@ -23,21 +34,22 @@ public struct SiteLocationChoice: Sendable, Hashable {
 ///
 /// The form loads the countries; a change starts from the list's row, as the Flutter form
 /// does, and finds the country, state and city again by name. The position is chosen on a
-/// map. A field shows its message once the user has changed it, and "Create" or "Update"
-/// stays disabled until every rule passes. A new site's address starts in Kuwait.
+/// map, which also fills an empty address and country. A field shows its message once the
+/// user has changed it, and "Create" or "Update" stays disabled until every rule passes. A
+/// new site's address starts in Kuwait.
 @MainActor
 @Observable
 public final class SiteFormModel {
     /// The fields that can show a message, in screen order. `places` is the country,
     /// state and city; `location` the position on the map.
     public enum Field: String, Sendable, Hashable, CaseIterable {
+        case location
         case name
         case email
         case mobile
         case password
         case address
         case places
-        case location
         case radius
     }
 
@@ -60,6 +72,9 @@ public final class SiteFormModel {
 
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var generation = 0
+    /// The country was put there by the form (Kuwait, or the pin's), not chosen by the
+    /// person, so the pin may still change it.
+    @ObservationIgnored private var isCountryFilledIn = false
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
     @ObservationIgnored private let messages: MessageCenter
@@ -140,7 +155,8 @@ public final class SiteFormModel {
     /// A new site's address starts in Kuwait; a country already chosen stays.
     private func presetHomeCountry() async {
         guard !isEditing, !address.hasCountry, let home = Prefill.homeCountry(in: countryChoices) else { return }
-        await selectCountry(id: home.id)
+        await changeCountry(id: home.id)
+        isCountryFilledIn = true
     }
 
     /// Fills the form from the list's row (Flutter `AddSiteArgs`).
@@ -242,6 +258,11 @@ public final class SiteFormModel {
     }
 
     public func selectCountry(id: String) async {
+        isCountryFilledIn = false
+        await changeCountry(id: id)
+    }
+
+    private func changeCountry(id: String) async {
         guard let country = countries.first(where: { $0.id == id }), address.countryID != id else { return }
         address.countryID = id
         address.countryName = country.name ?? ""
@@ -306,9 +327,21 @@ public final class SiteFormModel {
 
     // MARK: Position
 
-    /// The position chosen on the map.
-    public func setLocation(_ choice: SiteLocationChoice) {
+    /// The position chosen on the map. The pin also fills what the person has not given:
+    /// an empty address line with the pin's address, and the country with the pin's when
+    /// it is empty or was put there by the form and no state is chosen yet.
+    public func setLocation(_ choice: SiteLocationChoice) async {
         location = choice
+        if address.line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, choice.hasAddress {
+            addressLine = choice.fullAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let wanted = choice.country.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !wanted.isEmpty,
+              !address.hasCountry || (isCountryFilledIn && address.stateID == nil),
+              let match = countryChoices.first(where: { ($0.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == wanted })
+        else { return }
+        await changeCountry(id: match.id)
+        isCountryFilledIn = true
     }
 
     // MARK: Messages
