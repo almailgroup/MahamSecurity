@@ -142,8 +142,8 @@ Rules:
 - One tinted glass control per screen at most: brand tint for the main action, red for SOS,
   green for "checked in".
 - Content scrolls under the bars. Do not add opaque headers that block it.
-- On iOS 26 the tab bar minimises on scroll, and while the user is checked in a bottom accessory
-  above the tab bar shows the running shift timer.
+- On iOS 26 the tab bar minimises on scroll. Nothing floats above it: the worked time is shown
+  only on Home's attendance card.
 - Use `leading` and `trailing`, never `left` and `right`. Use SF Symbols that mirror
   (`chevron.forward`, `arrow.backward`).
 - Support Dynamic Type and dark mode on every screen. Minimum tap target 56 by 56 points:

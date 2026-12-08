@@ -190,37 +190,6 @@ private struct MahamTabBarMinimizeModifier: ViewModifier {
     }
 }
 
-extension View {
-    /// Places a control on glass above the tab bar while `isShown` is true: the running
-    /// shift timer. Apply it to the `TabView`. Before iOS 26 there is no such place and
-    /// nothing is shown.
-    func mahamTabAccessory<Accessory: View>(
-        isShown: Bool,
-        @ViewBuilder accessory: () -> Accessory
-    ) -> some View {
-        modifier(MahamTabAccessoryModifier(isShown: isShown, accessory: accessory()))
-    }
-}
-
-private struct MahamTabAccessoryModifier<Accessory: View>: ViewModifier {
-    let isShown: Bool
-    let accessory: Accessory
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            if isShown {
-                content.tabViewBottomAccessory {
-                    accessory
-                }
-            } else {
-                content
-            }
-        } else {
-            content
-        }
-    }
-}
-
 // MARK: - Content surfaces
 
 /// The soft brand gradient behind scrolling content. It gives the glass of the bars and

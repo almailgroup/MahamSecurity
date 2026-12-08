@@ -28,6 +28,13 @@ struct HomeScreen: View {
                     HomeHeaderActions(model: model)
                 }
             }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                // Under the bar rather than in the list, so that it is there whatever the
+                // dashboard shows, even while it loads or after it failed.
+                if model.showsSOS {
+                    HomeSOSButton(action: { model.openSOS() })
+                }
+            }
             .task {
                 await model.appear()
             }
@@ -69,9 +76,9 @@ private struct HomeProfileButton: View {
     }
 }
 
-/// The bell with the unread count and, for guards and site supervisors, "SOS" in red with
-/// its word. The bell is the one symbol everyone knows, and the bar has no room for a long
-/// word beside the user's name, so it stands alone with its spoken label.
+/// The bell with the unread count. The bell is the one symbol everyone knows, and the bar
+/// has no room for a long word beside the user's name, so it stands alone with its spoken
+/// label.
 private struct HomeHeaderActions: View {
     let model: HomeModel
 
@@ -97,13 +104,32 @@ private struct HomeHeaderActions: View {
             }
             .accessibilityLabel(localizer(.notificationScreenTitle))
             .accessibilityValue(model.unreadBadge ?? "")
-
-            if model.showsSOS {
-                MahamToolbarButton(localizer(.sos), systemImage: MenuIcon.sos.symbolName, role: .destructive) {
-                    model.openSOS()
-                }
-            }
         }
+    }
+}
+
+/// The SOS button of those who check in (guards and site supervisors): a key action across
+/// the width, in the destructive red, with its icon and its word. It opens the SOS screen,
+/// where the alert is sent. The same button as on Android.
+private struct HomeSOSButton: View {
+    let action: () -> Void
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        MahamButton(
+            localizer(.sos),
+            systemImage: MenuIcon.sos.symbolName,
+            size: .key,
+            role: .destructive,
+            action: action
+        )
+        .padding(.horizontal, MahamSpacing.normal)
+        .padding(.top, MahamSpacing.small)
+        .padding(.bottom, MahamSpacing.small)
+        .frame(maxWidth: MahamSize.readableWidth)
+        .frame(maxWidth: .infinity)
+        .background(MahamColor.backgroundTop)
     }
 }
 

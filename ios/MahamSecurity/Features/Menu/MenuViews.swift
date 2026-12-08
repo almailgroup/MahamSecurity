@@ -249,7 +249,7 @@ extension MenuIcon {
         case .calendar: return "calendar"
         case .leave: return "calendar.badge.minus"
         case .visitorLog: return "person.text.rectangle"
-        case .sos: return "sos"
+        case .sos: return "sos.circle.fill"
         case .notification: return "bell"
         case .instruction: return "doc.text"
         case .pay: return "banknote"

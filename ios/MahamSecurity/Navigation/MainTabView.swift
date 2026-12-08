@@ -10,10 +10,9 @@ import SwiftUI
 /// destination keeps its stack while another one is selected, and tapping the selected
 /// destination again returns it to its first screen.
 ///
-/// While the user is checked in, iOS 26 shows the running count of worked time above the
-/// bar.
+/// The worked time is shown only on Home's attendance card: a floating copy above the bar
+/// covered the tiles and was one more thing for a guard to read.
 struct MainTabView: View {
-    @Environment(AppEnvironment.self) private var app
     @Environment(NavigationState.self) private var navigation
     @Environment(Localizer.self) private var localizer
 
@@ -28,9 +27,6 @@ struct MainTabView: View {
             }
         }
         .mahamTabBarMinimizesOnScroll()
-        .mahamTabAccessory(isShown: app.home.isCheckedIn) {
-            ShiftTimerAccessory(model: app.home)
-        }
     }
 
     private var selection: Binding<MainDestination> {
@@ -38,35 +34,6 @@ struct MainTabView: View {
             get: { navigation.selection },
             set: { (destination: MainDestination) in navigation.select(destination) }
         )
-    }
-}
-
-/// The worked time of the visit that is open, counting up every second.
-private struct ShiftTimerAccessory: View {
-    let model: HomeModel
-
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        TimelineView(.periodic(from: Date(), by: 1)) { context in
-            HStack(spacing: MahamSpacing.small) {
-                Image(systemName: "clock.fill")
-                    .foregroundStyle(MahamColor.success)
-                    .accessibilityHidden(true)
-                Text(localizer(.totalHours))
-                    .font(MahamFont.label)
-                    .foregroundStyle(MahamColor.textSecondary)
-                    .lineLimit(1)
-                Text(model.workedText(at: context.date))
-                    .font(MahamFont.bodyStrong)
-                    .monospacedDigit()
-                    .foregroundStyle(MahamColor.textPrimary)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, MahamSpacing.normal)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
-        }
     }
 }
 

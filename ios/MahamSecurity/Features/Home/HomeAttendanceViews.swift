@@ -41,7 +41,26 @@ struct HomeAttendanceCard: View {
         .attendanceStart(flow)
     }
 
+    /// The date and, once there is a record of today, the button to its details. The button
+    /// sits beside the date while both fit on one line and moves under it otherwise, so its
+    /// word is never broken in two.
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: MahamSpacing.small) {
+                dateLabel
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                attendanceButton
+                    .fixedSize()
+            }
+            VStack(alignment: .leading, spacing: MahamSpacing.small) {
+                dateLabel
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                attendanceButton
+            }
+        }
+    }
+
+    private var dateLabel: some View {
         HStack(spacing: MahamSpacing.small) {
             Image(systemName: "calendar")
                 .foregroundStyle(MahamColor.textSecondary)
@@ -49,11 +68,15 @@ struct HomeAttendanceCard: View {
             Text(model.dateText(languageCode: localizer.language.code))
                 .font(MahamFont.bodyStrong)
                 .foregroundStyle(MahamColor.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if model.attendanceDetailsID != nil {
-                MahamButton(localizer(.attendance), systemImage: "calendar.badge.clock", kind: .text) {
-                    model.openAttendanceDetails()
-                }
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var attendanceButton: some View {
+        if model.attendanceDetailsID != nil {
+            MahamButton(localizer(.attendance), systemImage: "calendar.badge.clock", kind: .text) {
+                model.openAttendanceDetails()
             }
         }
     }
