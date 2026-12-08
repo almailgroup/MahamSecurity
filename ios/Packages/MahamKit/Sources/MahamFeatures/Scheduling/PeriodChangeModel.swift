@@ -71,6 +71,8 @@ public final class PeriodChangeModel {
     public private(set) var startTime: ShiftTime?
     public private(set) var endTime: ShiftTime?
     public private(set) var errors: [PeriodChangeField: DisplayText] = [:]
+    /// Scrolls to the first field with an error and gives a warning tap.
+    public private(set) var check = FormCheck<PeriodChangeField>()
 
     @ObservationIgnored private var directory = ScheduleDirectory()
     @ObservationIgnored private var hasStarted = false
@@ -582,13 +584,25 @@ public final class PeriodChangeModel {
         return errors
     }
 
+    /// The fields in the order the sheet shows them. The shift, the duty type and the hours
+    /// share one section, which the sheet scrolls to as a whole.
+    static let fieldOrder: [PeriodChangeField] = [.site, .people, .fromDate, .toDate, .schedule, .shift]
+
+    static func section(of field: PeriodChangeField) -> PeriodChangeField {
+        switch field {
+        case .shiftName, .startTime, .endTime: return .shift
+        default: return field
+        }
+    }
+
     /// Sends the new period. When it changed for some of the people only, the server says
     /// which; the sheet closes either way and the list loads again.
     public func submit() async {
         guard canSubmit else { return }
         let found = validationErrors()
         errors = found
-        guard found.isEmpty, let draft else { return }
+        let failing: Set<PeriodChangeField> = Set(found.keys.map(Self.section(of:)))
+        guard check.attempt(Self.fieldOrder.filter(failing.contains)), let draft else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         do {

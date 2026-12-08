@@ -59,6 +59,7 @@ private struct NotificationBroadcastForm: View {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
                 BroadcastTargetField(model: model)
                 BroadcastChoiceField(model: model)
+                    .formField(BroadcastFormField.audience)
                 BroadcastContentFields(model: model)
             }
             .padding(MahamSpacing.normal)
@@ -66,17 +67,14 @@ private struct NotificationBroadcastForm: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(.send), systemImage: "paperplane.fill", size: .key, isLoading: model.isSending) {
+            BottomActionButton(title: localizer(.send), systemImage: "paperplane.fill", size: .key, isLoading: model.isSending) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.send()
                 }
             }
-            .disabled(!model.canSend)
-            .padding(.horizontal, MahamSpacing.normal)
-            .padding(.vertical, MahamSpacing.small)
-            .frame(maxWidth: MahamSize.readableWidth)
         }
         .overlay {
             if model.isSending {
@@ -120,7 +118,7 @@ private struct BroadcastChoiceField: View {
     @State private var picker: BroadcastPickerRequest?
 
     var body: some View {
-        LabeledField(label) {
+        LabeledField(label, error: localizer.text(model.audienceError)) {
             Button {
                 picker = BroadcastPickerRequest(state: model.pickerState())
             } label: {
@@ -307,6 +305,7 @@ private struct BroadcastLanguageFields: View {
                 error: localizer.text(model.titleError(for: language))
             )
             .textInputAutocapitalization(.sentences)
+            .formField(BroadcastFormField.title)
             MahamTextArea(
                 localizer(.description),
                 text: description,
@@ -316,6 +315,7 @@ private struct BroadcastLanguageFields: View {
                 isRequired: true
             )
             .textInputAutocapitalization(.sentences)
+            .formField(BroadcastFormField.description)
         }
         .environment(\.layoutDirection, language.isRightToLeft ? .rightToLeft : .leftToRight)
     }

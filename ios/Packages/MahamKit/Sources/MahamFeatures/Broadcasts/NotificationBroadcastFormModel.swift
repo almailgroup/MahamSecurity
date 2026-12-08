@@ -2,10 +2,17 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The fields of a form with an audience and a title and a text per language, top to
+/// bottom; the title and the text are those of the language tab shown.
+public enum BroadcastFormField: Hashable, Sendable {
+    case audience, title, description
+}
+
 /// Sending a notification from Settings (Flutter `AddSendNotificationView` and
 /// `SendNotificationFormCubit`): who it goes to, the roles or people of that audience, and
-/// a title and a text in each of the four languages. "Send" stays disabled until every
-/// language passes its rules and someone is chosen.
+/// a title and a text in each of the four languages. "Send" sends once every language
+/// passes its rules and someone is chosen; before that it shows what is missing and opens
+/// the first language tab that needs something.
 @MainActor
 @Observable
 public final class NotificationBroadcastFormModel {
@@ -22,6 +29,8 @@ public final class NotificationBroadcastFormModel {
     public var language: AppLanguage = .english
     public private(set) var target: BroadcastTarget = .company
     public private(set) var isSending = false
+    /// Shows every missing field, in every language, once "Send" is tapped.
+    public private(set) var check = FormCheck<BroadcastFormField>()
 
     private var roles: [PolicyRole] = []
     private var sites: [BroadcastOption] = []
@@ -205,15 +214,28 @@ public final class NotificationBroadcastFormModel {
         return rule.failure(for: description(for: language))
     }
 
-    /// Shown once the user has typed in the title of that language.
+    /// Shown once the user has typed in the title of that language, or tapped "Send".
     public func titleError(for language: AppLanguage) -> DisplayText? {
-        guard editedTitles.contains(language), let failure = titleFailure(for: language) else { return nil }
-        return Self.message(failure, rule: Self.titleRule, minimumKey: .titleMinLengthError)
+        let message = titleFailure(for: language).map { (failure: ExtraInputFailure) in
+            Self.message(failure, rule: Self.titleRule, minimumKey: .titleMinLengthError)
+        }
+        return check.shows(message, early: editedTitles.contains(language))
     }
 
     public func descriptionError(for language: AppLanguage) -> DisplayText? {
-        guard editedDescriptions.contains(language), let failure = descriptionFailure(for: language) else { return nil }
-        return Self.message(failure, rule: Self.descriptionRule, minimumKey: .descriptionMinLengthError)
+        let message = descriptionFailure(for: language).map { (failure: ExtraInputFailure) in
+            Self.message(failure, rule: Self.descriptionRule, minimumKey: .descriptionMinLengthError)
+        }
+        return check.shows(message, early: editedDescriptions.contains(language))
+    }
+
+    /// Nobody chosen to receive it.
+    public var audienceError: DisplayText? {
+        check.shows(selectedIDs.isEmpty ? .key(.errorExtraInputRequired) : nil)
+    }
+
+    private func languageFails(_ language: AppLanguage) -> Bool {
+        titleFailure(for: language) != nil || descriptionFailure(for: language) != nil
     }
 
     /// Whether a language tab is marked as needing attention.
@@ -229,8 +251,18 @@ public final class NotificationBroadcastFormModel {
     // MARK: Sending
 
     public var canSend: Bool {
-        guard mayOpen, !isSending, !selectedIDs.isEmpty else { return false }
-        return Self.languages.allSatisfy { titleFailure(for: $0) == nil && descriptionFailure(for: $0) == nil }
+        mayOpen && !isSending && invalidFields.isEmpty
+    }
+
+    /// What still needs something: the audience, then the title or the text of the
+    /// language tab shown, else of the first language that fails.
+    var invalidFields: [BroadcastFormField] {
+        let shown = languageFails(language) ? language : Self.languages.first(where: languageFails)
+        return FormCheck.failing(
+            (.audience, selectedIDs.isEmpty),
+            (.title, shown.map { titleFailure(for: $0) != nil } ?? false),
+            (.description, shown.map { descriptionFailure(for: $0) != nil } ?? false)
+        )
     }
 
     /// What "Send" posts. Roles go by their code, else their id.
@@ -256,7 +288,12 @@ public final class NotificationBroadcastFormModel {
     /// Sends the notification. On success the screen goes back to the list, which loads
     /// again.
     public func send() async {
-        guard canSend else { return }
+        guard mayOpen, !isSending else { return }
+        if !languageFails(language), let failing = Self.languages.first(where: languageFails) {
+            // The text that is missing is in another language: its tab opens.
+            language = failing
+        }
+        guard check.attempt(invalidFields) else { return }
         isSending = true
         defer { isSending = false }
         do {

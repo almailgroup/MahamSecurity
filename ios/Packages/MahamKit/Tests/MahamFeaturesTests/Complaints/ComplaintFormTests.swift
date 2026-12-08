@@ -195,6 +195,34 @@ struct ComplaintFormTests {
         #expect(byID.selectedRole?.id == "r-1")
     }
 
+    @Test("Create on an empty form shows every missing field, points at the first one and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await ComplaintHarness(.guard)
+        let model = harness.form()
+        await model.start()
+
+        await model.save()
+
+        #expect(harness.complaints.added.get().isEmpty)
+        #expect(model.check.showsAllErrors)
+        #expect(model.check.firstInvalidField == .subject)
+        #expect(model.subjectError == .key(.errorExtraInputRequired))
+        #expect(model.descriptionError == .key(.errorExtraInputRequired))
+        #expect(model.roleError == .key(.roleIsRequired))
+
+        model.setSubject("Gate")
+        model.setDescription("Broken gate")
+        await model.save()
+        #expect(model.check.firstInvalidField == .role)
+        #expect(model.check.incompleteTap?.number == 2)
+        #expect(model.subjectError == nil)
+
+        model.selectRole(id: "r-1")
+        #expect(model.roleError == nil)
+        await model.save()
+        #expect(harness.complaints.added.get().count == 1)
+    }
+
     @Test("six files at most, pictures and PDFs only")
     func files() async {
         let harness = await ComplaintHarness(.guard)
@@ -244,6 +272,19 @@ struct ComplaintReplyTests {
         #expect(model.replyError == .key(.minimumMinlengthCharactersRequired, ["2"]))
         model.setReply("Fixed it")
         #expect(model.canSave)
+    }
+
+    @Test("Update without an answer shows the answer's message and sends nothing")
+    func updateShowsWhatIsMissing() async {
+        let harness = await ComplaintHarness(.company)
+        let model = harness.reply(ComplaintSample.complaint(status: .inProgress, review: .approved))
+        #expect(model.replyError == nil)
+
+        await model.save()
+
+        #expect(harness.complaints.replies.get().isEmpty)
+        #expect(model.replyError == .key(.errorExtraInputRequired))
+        #expect(model.check.firstInvalidField == .reply)
     }
 
     @Test("an answer that changes nothing closes without a request")
@@ -350,6 +391,11 @@ struct ComplaintAssignTests {
         await model.start()
 
         #expect(model.roleHasNoMembers && !model.canSubmit)
+
+        // The button stays tappable: a tap points at the role instead of sending.
+        await model.submit()
+        #expect(harness.complaints.approvals.get().isEmpty)
+        #expect(model.check.firstInvalidField == .assignee)
     }
 
     @Test("a guard's complaint goes to the only site supervisor of the site, and is reassigned when escalated")

@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The schedule form's fields that can be missing, top to bottom.
+public enum ScheduleFormField: Hashable, Sendable {
+    case person, site, shift, fromDate, toDate
+}
+
 /// "Add Schedule" and "Update Schedule" (Flutter `AssignGuardView`): who works, at which
 /// site, in which of its shifts, between which days, with which of the site's
 /// instructions. Choosing a person brings their site along. Once a schedule has started,
@@ -12,6 +17,8 @@ public final class ScheduleFormModel {
     public let arguments: ScheduleFormArguments
     public private(set) var phase: LoadPhase = .idle
     public private(set) var isSaving = false
+    /// Shows every missing field once "Create" or "Update" is tapped.
+    public private(set) var check = FormCheck<ScheduleFormField>()
     public private(set) var workforce: Workforce
     public private(set) var personID: String?
     public private(set) var siteID: String?
@@ -359,14 +366,51 @@ public final class ScheduleFormModel {
 
     // MARK: Saving
 
+    /// Saving waits for the lists and for what has to exist first, which the banner names.
+    /// An unfinished form does not stop the button: a tap shows what is missing.
+    public var isSaveAvailable: Bool {
+        canUse && phase == .loaded && missingPrerequisites.isEmpty
+    }
+
+    public var personError: DisplayText? {
+        check.shows(personID == nil ? .key(workforce == .siteSupervisors ? .pleaseSelectSiteSupervisor : .penaltyPleaseSelectGuard) : nil)
+    }
+
+    public var siteError: DisplayText? {
+        check.shows(siteID == nil ? .key(.pleaseSelectSite) : nil)
+    }
+
+    public var shiftError: DisplayText? {
+        check.shows(shiftID == nil ? .key(.errorExtraInputRequired) : nil)
+    }
+
+    public var fromDateError: DisplayText? {
+        check.shows(fromDay == nil ? .key(.pleaseSelectDate) : nil)
+    }
+
+    public var toDateError: DisplayText? {
+        check.shows(toDay == nil ? .key(.pleaseSelectDate) : nil)
+    }
+
+    /// The fields that still need something, top to bottom.
+    var invalidFields: [ScheduleFormField] {
+        FormCheck.failing(
+            (.person, personID == nil),
+            (.site, siteID == nil),
+            (.shift, shiftID == nil),
+            (.fromDate, fromDay == nil),
+            (.toDate, toDay == nil)
+        )
+    }
+
     public var canSave: Bool {
-        guard canUse, !isSaving, phase == .loaded, missingPrerequisites.isEmpty else { return false }
-        return draft != nil
+        isSaveAvailable && !isSaving && draft != nil
     }
 
     /// Sends the schedule. An unchanged schedule is not sent; the form closes as if it was.
+    /// An unfinished one shows what is missing.
     public func save() async {
-        guard canSave, let draft else { return }
+        guard isSaveAvailable, !isSaving, check.attempt(invalidFields), let draft else { return }
         isSaving = true
         defer { isSaving = false }
         do {

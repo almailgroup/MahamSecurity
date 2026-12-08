@@ -357,6 +357,31 @@ struct NotificationBroadcastFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("Send on an unfinished form shows what is missing in every language and opens the tab that needs it")
+    func sendShowsWhatIsMissing() async {
+        let empty = await BroadcastHarness(.company).form()
+        await empty.send()
+        #expect(empty.check.firstInvalidField == .audience)
+        #expect(empty.audienceError == .key(.errorExtraInputRequired))
+        #expect(empty.titleError(for: .hindi) == .key(.errorExtraInputRequired))
+        #expect(empty.hasError(in: .english) && empty.hasError(in: .urdu))
+
+        let harness = await BroadcastHarness(.company)
+        harness.broadcasts.roles.set(.success([PolicyRole(id: "SUPERVISOR", name: "Supervisor", code: "SUPERVISOR")]))
+        let model = harness.filledForm()
+        await model.start()
+        model.setSelection(["SUPERVISOR"])
+        model.setTitle("", for: .urdu)
+        #expect(model.language == .english)
+
+        await model.send()
+
+        #expect(harness.broadcasts.sent.get().isEmpty)
+        #expect(model.language == .urdu)
+        #expect(model.check.firstInvalidField == .title)
+        #expect(model.audienceError == nil)
+    }
+
     @Test("supervisors travel as site ids; a refused send stays; staff need both keys")
     func supervisorsAndFailure() async throws {
         let harness = await BroadcastHarness(.company)

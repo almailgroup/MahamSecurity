@@ -49,6 +49,16 @@ struct PeriodChangeTests {
         ])
         #expect(harness.schedules.periodDrafts.get().isEmpty)
         #expect(!model.isFinished)
+        // The sheet scrolls to the first field with an error.
+        #expect(model.check.firstInvalidField == .site)
+    }
+
+    @Test("the hours belong to the shift section, which the sheet scrolls to")
+    func hoursScrollToShift() {
+        #expect(PeriodChangeModel.section(of: .startTime) == .shift)
+        #expect(PeriodChangeModel.section(of: .endTime) == .shift)
+        #expect(PeriodChangeModel.section(of: .shiftName) == .shift)
+        #expect(PeriodChangeModel.section(of: .people) == .people)
     }
 
     @Test("people get one of the site's shifts for some days, and the list is told")

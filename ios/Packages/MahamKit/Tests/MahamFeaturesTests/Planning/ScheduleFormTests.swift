@@ -67,6 +67,31 @@ struct ScheduleFormTests {
         #expect(model.siteFirstHint == nil)
     }
 
+    @Test("Create on an unfinished form shows each missing field, points at the first and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await Self.harness()
+        let model = harness.scheduleForm()
+        await model.start()
+        #expect(model.isSaveAvailable)
+        #expect(model.personError == nil)
+
+        await model.save()
+
+        #expect(harness.schedules.created.get().isEmpty)
+        #expect(model.check.firstInvalidField == .person)
+        #expect(model.personError == .key(.penaltyPleaseSelectGuard))
+        #expect(model.siteError == .key(.pleaseSelectSite))
+        #expect(model.shiftError == .key(.errorExtraInputRequired))
+        #expect(model.fromDateError == nil)
+        #expect(model.toDateError == .key(.pleaseSelectDate))
+
+        await model.selectPerson(id: "emp-1")
+        await model.save()
+        #expect(model.check.firstInvalidField == .toDate)
+        #expect(model.personError == nil && model.siteError == nil && model.shiftError == nil)
+        #expect(harness.schedules.created.get().isEmpty)
+    }
+
     @Test("a site without shifts is named among what is missing")
     func siteWithoutShifts() async {
         let harness = await Self.harness()

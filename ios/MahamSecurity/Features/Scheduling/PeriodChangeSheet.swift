@@ -72,12 +72,16 @@ private struct PeriodChangeForm: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             siteField
+                .formField(PeriodChangeField.site)
             if model.canChooseWorkforce {
                 workforceField
             }
             peopleField
+                .formField(PeriodChangeField.people)
             fromDateField
+                .formField(PeriodChangeField.fromDate)
             toDateField
+                .formField(PeriodChangeField.toDate)
             if model.isLoadingSchedules {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
@@ -85,8 +89,10 @@ private struct PeriodChangeForm: View {
             }
             if model.showsSchedulePicker {
                 scheduleField
+                    .formField(PeriodChangeField.schedule)
             }
             PeriodShiftSection(model: model)
+                .formField(PeriodChangeField.shift)
             MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
                     await model.submit()
@@ -95,6 +101,7 @@ private struct PeriodChangeForm: View {
             .disabled(!model.canSubmit)
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .task(id: model.scheduleLookupKey) {
             await model.refreshOverlappingSchedules()
         }

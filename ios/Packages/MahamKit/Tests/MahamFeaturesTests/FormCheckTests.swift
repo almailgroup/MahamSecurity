@@ -48,7 +48,8 @@ struct FormCheckTests {
     @Test("a complete form may be sent; the tap is not counted as unfinished")
     func complete() {
         var check = FormCheck<Field>()
-        #expect(check.attempt([]))
+        let mayGo = check.attempt([])
+        #expect(mayGo)
         #expect(check.showsAllErrors)
         #expect(check.incompleteTap == nil)
     }

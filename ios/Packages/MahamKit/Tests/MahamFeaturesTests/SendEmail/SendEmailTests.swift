@@ -293,6 +293,28 @@ struct SendEmailFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("Send on an unfinished email shows what is missing and opens the language that needs it")
+    func sendShowsWhatIsMissing() async {
+        let empty = await SendEmailHarness(.company).form()
+        await empty.send()
+        #expect(empty.check.firstInvalidField == .audience)
+        #expect(empty.audienceError == .key(.errorExtraInputRequired))
+        #expect(empty.subjectError(for: .arabic) == .key(.errorExtraInputRequired))
+
+        let harness = await SendEmailHarness(.company)
+        harness.broadcasts.roles.set(.success([PolicyRole(id: "SUPERVISOR", name: "Supervisor", code: "SUPERVISOR")]))
+        let model = harness.filledForm()
+        await model.start()
+        model.setSelection(["SUPERVISOR"])
+        model.setSubject("", for: .hindi)
+
+        await model.send()
+
+        #expect(harness.emails.sent.get().isEmpty)
+        #expect(model.language == .hindi)
+        #expect(model.check.firstInvalidField == .title)
+    }
+
     @Test("a failed upload sends nothing and says why; supervisors travel as site ids")
     func failures() async throws {
         let harness = await SendEmailHarness(.company)

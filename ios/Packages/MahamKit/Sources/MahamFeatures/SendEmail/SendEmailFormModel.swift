@@ -4,8 +4,9 @@ import MahamCore
 
 /// Sending an email from Settings (Flutter `SendEmailFormView` and `SendEmailFormCubit`):
 /// who it goes to, the roles or people of that audience, a subject and a rich text in each
-/// of the four languages, and up to six files. "Send Email" stays disabled until every
-/// language passes its rules and someone is chosen.
+/// of the four languages, and up to six files. "Send Email" sends once every language
+/// passes its rules and someone is chosen; before that it shows what is missing and opens
+/// the first language tab that needs something.
 @MainActor
 @Observable
 public final class SendEmailFormModel {
@@ -30,6 +31,9 @@ public final class SendEmailFormModel {
     public private(set) var target: BroadcastTarget = .company
     public private(set) var isSending = false
     public private(set) var files: [PickedFile] = []
+    /// Shows every missing field, in every language, once "Send" is tapped. The subject
+    /// is the form's title field.
+    public private(set) var check = FormCheck<BroadcastFormField>()
 
     private var roles: [PolicyRole] = []
     private var sites: [BroadcastOption] = []
@@ -221,15 +225,28 @@ public final class SendEmailFormModel {
         return rule.failure(for: descriptionText(for: language))
     }
 
-    /// Shown once the user has typed in the subject of that language.
+    /// Shown once the user has typed in the subject of that language, or tapped "Send".
     public func subjectError(for language: AppLanguage) -> DisplayText? {
-        guard editedSubjects.contains(language), let failure = subjectFailure(for: language) else { return nil }
-        return NotificationBroadcastFormModel.message(failure, rule: Self.subjectRule, minimumKey: .subjectMinLengthError)
+        let message = subjectFailure(for: language).map { (failure: ExtraInputFailure) in
+            NotificationBroadcastFormModel.message(failure, rule: Self.subjectRule, minimumKey: .subjectMinLengthError)
+        }
+        return check.shows(message, early: editedSubjects.contains(language))
     }
 
     public func descriptionError(for language: AppLanguage) -> DisplayText? {
-        guard editedDescriptions.contains(language), let failure = descriptionFailure(for: language) else { return nil }
-        return NotificationBroadcastFormModel.message(failure, rule: Self.descriptionRule, minimumKey: .descriptionMinLengthError)
+        let message = descriptionFailure(for: language).map { (failure: ExtraInputFailure) in
+            NotificationBroadcastFormModel.message(failure, rule: Self.descriptionRule, minimumKey: .descriptionMinLengthError)
+        }
+        return check.shows(message, early: editedDescriptions.contains(language))
+    }
+
+    /// Nobody chosen to receive it.
+    public var audienceError: DisplayText? {
+        check.shows(selectedIDs.isEmpty ? .key(.errorExtraInputRequired) : nil)
+    }
+
+    private func languageFails(_ language: AppLanguage) -> Bool {
+        subjectFailure(for: language) != nil || descriptionFailure(for: language) != nil
     }
 
     /// Whether a language tab is marked as needing attention.
@@ -261,8 +278,18 @@ public final class SendEmailFormModel {
     // MARK: Sending
 
     public var canSend: Bool {
-        guard mayOpen, !isSending, !selectedIDs.isEmpty else { return false }
-        return Self.languages.allSatisfy { subjectFailure(for: $0) == nil && descriptionFailure(for: $0) == nil }
+        mayOpen && !isSending && invalidFields.isEmpty
+    }
+
+    /// What still needs something: the audience, then the subject or the text of the
+    /// language tab shown, else of the first language that fails.
+    var invalidFields: [BroadcastFormField] {
+        let shown = languageFails(language) ? language : Self.languages.first(where: languageFails)
+        return FormCheck.failing(
+            (.audience, selectedIDs.isEmpty),
+            (.title, shown.map { subjectFailure(for: $0) != nil } ?? false),
+            (.description, shown.map { descriptionFailure(for: $0) != nil } ?? false)
+        )
     }
 
     /// What "Send Email" posts, given the files stored just now. Roles go by their code,
@@ -290,7 +317,12 @@ public final class SendEmailFormModel {
     /// Stores the files, then sends the email. On success the screen goes back to the list,
     /// which loads again.
     public func send() async {
-        guard canSend else { return }
+        guard mayOpen, !isSending else { return }
+        if !languageFails(language), let failing = Self.languages.first(where: languageFails) {
+            // The text that is missing is in another language: its tab opens.
+            language = failing
+        }
+        guard check.attempt(invalidFields) else { return }
         isSending = true
         defer { isSending = false }
         do {

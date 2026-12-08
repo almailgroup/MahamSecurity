@@ -48,8 +48,10 @@ private struct ComplaintAssignForm: View {
                 if model.showsAssignTypes {
                     ComplaintAssignTypeField(model: model)
                 }
-                assigneeFields
-                    .formField(ComplaintAssignField.assignee)
+                VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+                    assigneeFields
+                }
+                .formField(ComplaintAssignField.assignee)
                 MahamTextArea(
                     localizer(.assignmentNotes),
                     text: notes,

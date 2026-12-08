@@ -74,22 +74,28 @@ private struct ScheduleForm: View {
                 }
                 workforceField
                 personField
+                    .formField(ScheduleFormField.person)
                 siteField
+                    .formField(ScheduleFormField.site)
                 shiftField
+                    .formField(ScheduleFormField.shift)
                 instructionsField
                 fromDateField
+                    .formField(ScheduleFormField.fromDate)
                 toDateField
+                    .formField(ScheduleFormField.toDate)
             }
             .padding(MahamSpacing.normal)
             .frame(maxWidth: MahamSize.readableWidth)
             .frame(maxWidth: .infinity)
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             BottomActionButton(
                 title: localizer(model.saveTitle),
                 systemImage: "checkmark",
                 isLoading: model.isSaving,
-                isEnabled: model.canSave
+                isEnabled: model.isSaveAvailable
             ) {
                 Task {
                     await model.save()
@@ -137,7 +143,8 @@ private struct ScheduleForm: View {
             options: model.personChoices.map { (person: SchedulePerson) in OptionChoice(id: person.id, label: person.label) },
             selectedID: model.personID,
             emptyTitle: localizer(.noDataFound),
-            isEnabled: model.canChoosePerson
+            isEnabled: model.canChoosePerson,
+            error: localizer.text(model.personError)
         ) { (id: String) in
             Task {
                 await model.selectPerson(id: id)
@@ -153,7 +160,8 @@ private struct ScheduleForm: View {
             placeholder: localizer(.selectSite),
             options: model.activeSites.map { (site: EmployeeSiteOption) in OptionChoice(id: site.id, label: site.label) },
             selectedID: model.siteID,
-            emptyTitle: localizer(.noSiteAvailable)
+            emptyTitle: localizer(.noSiteAvailable),
+            error: localizer.text(model.siteError)
         ) { (id: String) in
             Task {
                 await model.selectSite(id: id)
@@ -171,6 +179,7 @@ private struct ScheduleForm: View {
             selectedID: model.shiftID,
             emptyTitle: localizer(model.shiftEmptyText),
             isEnabled: model.canChooseShift,
+            error: localizer.text(model.shiftError),
             hint: siteFirstHint,
             isFixed: model.isShiftFixed
         ) { (id: String) in
@@ -211,7 +220,7 @@ private struct ScheduleForm: View {
                 range: model.fromRange,
                 suggested: model.fromRange.lowerBound,
                 clock: model.clock,
-                error: nil
+                error: localizer.text(model.fromDateError)
             ) { (date: Date?) in
                 model.setFromDate(date)
             }
@@ -240,7 +249,7 @@ private struct ScheduleForm: View {
                 range: model.toRange,
                 suggested: model.toRange.lowerBound,
                 clock: model.clock,
-                error: nil
+                error: localizer.text(model.toDateError)
             ) { (date: Date?) in
                 model.setToDate(date)
             }
@@ -253,7 +262,8 @@ private struct ScheduleForm: View {
                 options: [],
                 selectedID: nil,
                 emptyTitle: localizer(.noDataFound),
-                blockedMessage: .pleaseSelectFromDateFirst
+                blockedMessage: .pleaseSelectFromDateFirst,
+                error: localizer.text(model.toDateError)
             ) { (_: String) in }
         }
     }

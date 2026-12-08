@@ -61,6 +61,7 @@ private struct SendEmailForm: View {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
                 SendEmailTargetField(model: model)
                 SendEmailChoiceField(model: model)
+                    .formField(BroadcastFormField.audience)
                 SendEmailContentFields(model: model)
                 DocumentFilesField(
                     title: localizer(.attachments, String(model.files.count)),
@@ -76,17 +77,14 @@ private struct SendEmailForm: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(.send), systemImage: "paperplane.fill", size: .key, isLoading: model.isSending) {
+            BottomActionButton(title: localizer(.send), systemImage: "paperplane.fill", size: .key, isLoading: model.isSending) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.send()
                 }
             }
-            .disabled(!model.canSend)
-            .padding(.horizontal, MahamSpacing.normal)
-            .padding(.vertical, MahamSpacing.small)
-            .frame(maxWidth: MahamSize.readableWidth)
         }
         .overlay {
             if model.isSending {
@@ -145,7 +143,7 @@ private struct SendEmailChoiceField: View {
     @State private var picker: BroadcastPickerRequest?
 
     var body: some View {
-        LabeledField(localizer(model.choiceFieldTitle) + " *") {
+        LabeledField(localizer(model.choiceFieldTitle) + " *", error: localizer.text(model.audienceError)) {
             Button {
                 picker = BroadcastPickerRequest(state: model.pickerState())
             } label: {
@@ -224,7 +222,9 @@ private struct SendEmailLanguageFields: View {
             )
             .textInputAutocapitalization(.sentences)
             .environment(\.layoutDirection, direction)
+            .formField(BroadcastFormField.title)
             descriptionField
+                .formField(BroadcastFormField.description)
         }
     }
 
