@@ -25,7 +25,7 @@ specifications both apps are built from.
 
 | Topic | Decision |
 | --- | --- |
-| Controls | Every button big and clear for guards with little smartphone experience: see "Large, clear controls" in each architecture document. |
+| Controls | Every button big and clear for guards with little smartphone experience: see "Large, clear controls" in each architecture document. Revised after testing on a phone: icons smaller than the words beside them, words never split, card and row actions as compact 48-point buttons, and buttons side by side only while every label fits on one line (otherwise stacked). Labels inside controls stop growing at about 1.5 times the default text size. |
 | Site supervisor check-in and check-out | A supervisor scans the QR code posted at the site and then takes a photo, as a guard does. The server stores the photo without a face match. |
 | Site supervisor QR | Supervisors do not see their sites' QR code in the app; they scan the code at the site. |
 | Inactive sites of a supervisor | A site switched off after it was assigned stays on the supervisor, shown greyed out. It can be removed but not newly added. Backend change: `areAssignableCompanySites` in `backend/src/utils/helper/siteSupervisorHelper.ts`. |
