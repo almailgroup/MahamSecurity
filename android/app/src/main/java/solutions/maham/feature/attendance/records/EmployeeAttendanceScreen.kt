@@ -29,6 +29,7 @@ import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.SiteOption
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AppliedFilterBar
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ExportMenuButton
 import solutions.maham.designsystem.component.FilterButton
@@ -145,6 +146,13 @@ internal fun EmployeeAttendanceContent(
         Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             if (state.showsWorkforceTabs) {
                 WorkforceSwitch(selected = state.workforce, onSelect = onSelectWorkforce)
+            }
+            state.appliedStatus?.let { status ->
+                AppliedFilterBar(
+                    label = stringResource(status.labelRes),
+                    onClear = filterActions.onClear,
+                    modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                )
             }
             PaginatedList(
                 list = state.list,

@@ -92,6 +92,7 @@ data class AttendanceFilterSheet(
  *   supervisors.
  * @property employeesOnly a site supervisor sees employees only, and the title says so.
  * @property isFilterApplied marks the filter button.
+ * @property appliedStatus the status the list is narrowed to, said above it; null for every status.
  * @property isExporting an export is being downloaded; the export button waits for it.
  * @property zone the company's clock, on which days and times are shown.
  */
@@ -102,6 +103,7 @@ data class EmployeeAttendanceUiState(
     val employeesOnly: Boolean = false,
     val workforce: AttendanceWorkforce = AttendanceWorkforce.EMPLOYEES,
     val isFilterApplied: Boolean = false,
+    val appliedStatus: AttendanceStatusFilter? = null,
     val filterSheet: AttendanceFilterSheet? = null,
     val isExporting: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
@@ -138,10 +140,18 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
     // A list opened for one site stays on that site: the filter cannot change it and "clear" keeps it.
     private val fixedSite: SiteOption? = route.siteId?.takeIf { it.isNotEmpty() }?.let { SiteOption(id = it) }
 
-    // A list opened for one site starts on that site; the general list on the filter used last.
-    private val remembered = sessionManager.filterMemory.forList(EmployeeAttendanceViewModel::class, AttendanceFilter(site = fixedSite), isUsed = fixedSite == null)
+    // A list opened from a figure of Home's "Today" card starts on today and that status.
+    private val todayStatus: AttendanceStatusFilter? =
+        route.todayStatus?.let { name -> AttendanceStatusFilter.entries.firstOrNull { it.name == name } }
 
-    private val choices = MutableStateFlow(Choices(filter = remembered.initial))
+    // A list opened for one site starts on that site; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        EmployeeAttendanceViewModel::class,
+        AttendanceFilter(site = fixedSite),
+        isUsed = fixedSite == null && todayStatus == null,
+    )
+
+    private val choices = MutableStateFlow(Choices(filter = todayStatus?.let(::todayFilter) ?: remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         val now = choices.value
@@ -198,6 +208,7 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
             employeesOnly = accountType == AccountType.SITE_SUPERVISOR,
             workforce = choices.workforce,
             isFilterApplied = choices.filter.isApplied(fixedSite?.id),
+            appliedStatus = choices.filter.status.takeUnless { it == AttendanceStatusFilter.ALL },
             filterSheet = choices.draft?.let { draft ->
                 AttendanceFilterSheet(
                     draft = draft,
@@ -212,6 +223,11 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
             isExporting = isExporting,
             zone = zone,
         )
+    }
+
+    private fun todayFilter(status: AttendanceStatusFilter): AttendanceFilter {
+        val today = time.now().dayAt(CompanyTime.zoneOf(sessionManager.state.value.user))
+        return AttendanceFilter(site = fixedSite, status = status, fromDate = today, toDate = today)
     }
 
     private fun rightsOf(session: SessionState): AttendanceDayRights {

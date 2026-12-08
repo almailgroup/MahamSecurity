@@ -33,7 +33,8 @@ public final class TaskPenaltyFormModel {
     public private(set) var selectedOption: PenaltyOption?
     public private(set) var amount: String = ""
     public var comments: String = ""
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSubmitting = false
     /// Shown at the foot of the sheet: why the penalty was not saved.
     public private(set) var failure: DisplayText?
@@ -119,18 +120,27 @@ public final class TaskPenaltyFormModel {
         PenaltyAmountRule.isAmountInput(text)
     }
 
-    public var optionError: DisplayText? {
-        hasTriedToSubmit && selectedOption == nil ? .key(.penaltyPleaseSelectOption) : nil
+    /// The sheet's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case option, amount, comments
     }
 
-    public var amountError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return PenaltyAmountRule.failure(of: amount, emptyMessage: .penaltyPleaseEnterAmount)
+    public var optionError: DisplayText? { check.shows(optionFailure) }
+
+    public var amountError: DisplayText? { check.shows(amountFailure) }
+
+    public var commentsError: DisplayText? { check.shows(commentsFailure) }
+
+    private var optionFailure: DisplayText? {
+        selectedOption == nil ? .key(.penaltyPleaseSelectOption) : nil
     }
 
-    public var commentsError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return PenaltyCommentsRule.failure(of: comments)
+    private var amountFailure: DisplayText? {
+        PenaltyAmountRule.failure(of: amount, emptyMessage: .penaltyPleaseEnterAmount)
+    }
+
+    private var commentsFailure: DisplayText? {
+        PenaltyCommentsRule.failure(of: comments)
     }
 
     public func optionLabel(_ option: PenaltyOption, language: AppLanguage) -> String {
@@ -142,9 +152,13 @@ public final class TaskPenaltyFormModel {
     /// Checks the form, then stores the penalty on the day.
     public func submit() async {
         guard !isSubmitting, !isFinished else { return }
-        hasTriedToSubmit = true
         failure = nil
-        guard optionError == nil, amountError == nil, commentsError == nil, let option = selectedOption,
+        let invalid = FormCheck<Field>.failing(
+            (.option, optionFailure != nil),
+            (.amount, amountFailure != nil),
+            (.comments, commentsFailure != nil)
+        )
+        guard check.attempt(invalid), let option = selectedOption,
               let value = Double(amount.trimmingCharacters(in: .whitespacesAndNewlines))
         else { return }
         if requiresLocation && position == nil {

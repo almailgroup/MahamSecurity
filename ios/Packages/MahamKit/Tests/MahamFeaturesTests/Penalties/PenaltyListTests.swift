@@ -203,8 +203,10 @@ struct PenaltyDecisionTests {
         draft.setAmount("12.345")
         #expect(draft.amount == "5")
         draft.setAmount("")
+        #expect(draft.amountError == nil)
         #expect(draft.validate() == nil)
         #expect(draft.amountError == .key(.required))
+        #expect(draft.check.firstInvalidField == .amount)
         draft.setAmount("100000")
         #expect(draft.validate() == nil)
         #expect(draft.amountError == .key(.penaltyAmountRangeError))
@@ -218,6 +220,7 @@ struct PenaltyDecisionTests {
         var draft = PenaltyRejectionDraft()
         #expect(draft.validate() == nil)
         #expect(draft.reasonError == .key(.rejectionReasonEmptyError))
+        #expect(draft.check.firstInvalidField == .reason)
         draft.reason = "  Wrong person "
         #expect(draft.validate() == "Wrong person")
     }
@@ -232,6 +235,7 @@ struct PenaltyDecisionTests {
         var done = await model.submit()
         #expect(!done)
         #expect(model.attendanceError == .key(.attendanceActionRequired))
+        #expect(model.check.firstInvalidField == .attendance)
 
         model.choose(.keepPrevious)
         done = await model.submit()
@@ -251,6 +255,7 @@ struct PenaltyDecisionTests {
         var done = await model.submit()
         #expect(!done)
         #expect(model.reasonError == .key(.revokeReasonInvalid))
+        #expect(model.check.firstInvalidField == .reason)
         model.reason = " Wrong "
         done = await model.submit()
         #expect(done)
@@ -394,12 +399,14 @@ struct PenaltyFormTests {
         await model.start()
         #expect(model.location == .denied)
 
+        #expect(model.siteError == nil && model.commentsError == nil)
         await model.submit()
         #expect(model.siteError == .key(.pleaseSelectSite))
         #expect(model.personError == .key(.penaltyPleaseSelectGuard))
         #expect(model.optionError == .key(.penaltyPleaseSelectOption))
         #expect(model.amountError == .key(.penaltyPleaseEnterAmount))
         #expect(model.commentsError == .key(.penaltyPleaseEnterComments))
+        #expect(model.check.firstInvalidField == .site)
 
         model.selectSite(PenaltyPickerChoice(id: "s-1", label: "Tower A", name: "Tower A"))
         model.selectPerson(PenaltyPickerChoice(id: "g-1", label: "Sara", name: "Sara"))
@@ -543,6 +550,7 @@ struct PenaltyOptionTests {
 
         #expect(model.language == .arabic)
         #expect(model.titleError == .key(.penaltyOptionNameRequired, ["Arabic"]))
+        #expect(model.check.firstInvalidField == .title)
         #expect(harness.penalties.savedOptions.get().isEmpty)
         model.language = .hindi
         #expect(model.titleError == .key(.penaltyOptionNameMaxLength, ["Hindi"]))
@@ -558,8 +566,10 @@ struct PenaltyOptionTests {
             model.setTitle(title, for: language)
         }
         model.setAmount("0")
+        #expect(model.amountError == nil)
         await model.save()
         #expect(model.amountError == .key(.penaltyEnterValidPositiveAmount))
+        #expect(model.check.firstInvalidField == .amount)
 
         model.setAmount("2.5")
         await model.save()

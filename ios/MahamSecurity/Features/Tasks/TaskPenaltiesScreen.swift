@@ -277,6 +277,7 @@ struct TaskPenaltyRevokeSheet: View {
                     error: localizer.text(draft.reasonError),
                     isRequired: true
                 )
+                .formField(TaskPenaltyRevokeDraft.Field.reason)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.revoke), systemImage: "arrow.uturn.backward", size: .key, role: .destructive, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -284,6 +285,7 @@ struct TaskPenaltyRevokeSheet: View {
                     }
                 }
             }
+            .formCheckFeedback(draft.check)
         }
     }
 

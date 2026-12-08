@@ -111,21 +111,25 @@ public struct TaskPenaltyCard: Sendable, Hashable {
 /// The reason of a revoke while it is typed (Flutter `showRevokePenaltyDialog` without the
 /// attendance choice).
 public struct TaskPenaltyRevokeDraft: Sendable, Hashable {
+    /// The sheet's one field.
+    public enum Field: Hashable, Sendable {
+        case reason
+    }
+
     public var reason: String = ""
-    public private(set) var hasTriedToSubmit = false
+    /// The reason's message shows from the first tap on "Revoke".
+    public private(set) var check = FormCheck<Field>()
 
     public init() {}
 
     /// Required, with at least one Latin letter, as the server checks.
     public var reasonError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return RevokeReasonRule.failure(of: reason)
+        check.shows(RevokeReasonRule.failure(of: reason))
     }
 
     /// Marks the form as submitted; the trimmed reason when it may be sent.
     public mutating func validate() -> String? {
-        hasTriedToSubmit = true
-        guard reasonError == nil else { return nil }
+        guard check.attempt(FormCheck.failing((.reason, RevokeReasonRule.failure(of: reason) != nil))) else { return nil }
         return reason.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

@@ -60,6 +60,9 @@ private struct PenaltyOptionForm: View {
             MahamSegmentedPicker(localizer(.penaltyOption), selection: language, options: PenaltyOptionFormModel.languages) { (option: AppLanguage) in
                 option.tabLabel + " *"
             }
+            // The language tabs are the scroll target: "Submit" switches to the first
+            // language whose title is missing, and the tabs show which it is.
+            .formField(PenaltyOptionFormModel.Field.title)
             PenaltyOptionTitleField(model: model, language: model.language)
                 .id(model.language)
             MahamTextField(
@@ -70,7 +73,9 @@ private struct PenaltyOptionForm: View {
             )
             .keyboardType(.decimalPad)
             .disabled(model.isViewMode)
+            .formField(PenaltyOptionFormModel.Field.amount)
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             if !model.isViewMode {
                 MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {

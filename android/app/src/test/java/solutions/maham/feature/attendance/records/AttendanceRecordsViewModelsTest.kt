@@ -452,6 +452,22 @@ class EmployeeAttendanceViewModelTest {
     }
 
     @Test
+    fun `a list opened from a figure of Home's Today card starts on today and that status`() = runTest {
+        val today = LocalDate.of(2026, 11, 12)
+        val viewModel = viewModel(route = AttendanceRoute(todayStatus = "LATE"))
+
+        assertEquals(
+            AttendanceFilter(status = AttendanceStatusFilter.LATE, fromDate = today, toDate = today),
+            lastRequest().filter,
+        )
+        assertEquals(AttendanceStatusFilter.LATE, viewModel.state.value.appliedStatus)
+
+        viewModel.clearFilter()
+        assertEquals(AttendanceFilter(), lastRequest().filter)
+        assertNull(viewModel.state.value.appliedStatus)
+    }
+
+    @Test
     fun `the date pickers reach five years back for an account without a creation day`() = runTest {
         val session = signedInSession(testUser(AccountType.COMPANY).copy(attendanceTimezone = "Asia/Kuwait"))
         val viewModel = EmployeeAttendanceViewModel(

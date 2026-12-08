@@ -35,12 +35,18 @@ public final class PenaltyRevokeModel {
     public let submitTitle: LKey
     public private(set) var attendance: PenaltyRevokeAttendance?
     public private(set) var isSubmitting = false
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on the revoke button.
+    public private(set) var check = FormCheck<Field>()
     private var storedReason = ""
 
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let successMessage: LKey
     @ObservationIgnored private let send: Send
+
+    /// The sheet's fields, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case attendance, reason
+    }
 
     public init(
         requiresAttendance: Bool,
@@ -87,13 +93,12 @@ public final class PenaltyRevokeModel {
         set { storedReason = newValue }
     }
 
-    public var reasonError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return RevokeReasonRule.failure(of: storedReason)
-    }
+    public var reasonError: DisplayText? { check.shows(RevokeReasonRule.failure(of: storedReason)) }
 
-    public var attendanceError: DisplayText? {
-        guard hasTriedToSubmit, requiresAttendance, attendance == nil else { return nil }
+    public var attendanceError: DisplayText? { check.shows(attendanceFailure) }
+
+    private var attendanceFailure: DisplayText? {
+        guard requiresAttendance, attendance == nil else { return nil }
         return .key(.attendanceActionRequired)
     }
 
@@ -101,8 +106,11 @@ public final class PenaltyRevokeModel {
     /// accepted.
     public func submit() async -> Bool {
         guard !isSubmitting else { return false }
-        hasTriedToSubmit = true
-        guard reasonError == nil, attendanceError == nil else { return false }
+        let invalid = FormCheck<Field>.failing(
+            (.attendance, attendanceFailure != nil),
+            (.reason, RevokeReasonRule.failure(of: storedReason) != nil)
+        )
+        guard check.attempt(invalid) else { return false }
         isSubmitting = true
         defer { isSubmitting = false }
         do {

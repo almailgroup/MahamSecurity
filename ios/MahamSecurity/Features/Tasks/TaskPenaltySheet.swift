@@ -47,18 +47,21 @@ private struct TaskPenaltyForm: View {
                 FieldValueLabel(text: model.request.personName, placeholder: localizer(.selectEmployee), isEnabled: false)
             }
             optionField
+                .formField(TaskPenaltyFormModel.Field.option)
             MahamTextField(
                 localizer(.penaltyAmountLabel) + " *",
                 text: amount,
                 error: localizer.text(model.amountError)
             )
             .keyboardType(.decimalPad)
+            .formField(TaskPenaltyFormModel.Field.amount)
             MahamTextArea(
                 localizer(.penaltyComments),
                 text: comments,
                 error: localizer.text(model.commentsError),
                 isRequired: true
             )
+            .formField(TaskPenaltyFormModel.Field.comments)
             if let failure = localizer.text(model.failure) {
                 Text(failure)
                     .font(MahamFont.caption)
@@ -72,6 +75,7 @@ private struct TaskPenaltyForm: View {
             }
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .task {
             await model.start()
         }

@@ -195,6 +195,7 @@ private struct PenaltyApproveSheet: View {
                     error: localizer.text(draft.amountError)
                 )
                 .keyboardType(.decimalPad)
+                .formField(PenaltyApprovalDraft.Field.amount)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.yesLabel), systemImage: "checkmark", size: .key, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -202,6 +203,7 @@ private struct PenaltyApproveSheet: View {
                     }
                 }
             }
+            .formCheckFeedback(draft.check)
         }
     }
 
@@ -235,6 +237,7 @@ private struct PenaltyRejectSheet: View {
                     prompt: localizer(.enterRejectReason),
                     error: localizer.text(draft.reasonError)
                 )
+                .formField(PenaltyRejectionDraft.Field.reason)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.yesLabel), systemImage: "checkmark", size: .key, role: .destructive, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -242,6 +245,7 @@ private struct PenaltyRejectSheet: View {
                     }
                 }
             }
+            .formCheckFeedback(draft.check)
         }
     }
 

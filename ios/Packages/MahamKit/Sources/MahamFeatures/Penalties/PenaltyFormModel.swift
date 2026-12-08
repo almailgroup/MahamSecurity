@@ -34,7 +34,8 @@ public final class PenaltyFormModel {
     public private(set) var amount: String = ""
     public var comments: String = ""
     public private(set) var files: [PickedFile] = []
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSubmitting = false
     /// Set once the penalty is saved: the sheet closes.
     public private(set) var isFinished = false
@@ -49,6 +50,11 @@ public final class PenaltyFormModel {
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private var position: DevicePosition?
     @ObservationIgnored private var hasStarted = false
+
+    /// The sheet's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case site, person, option, amount, comments
+    }
 
     /// - Parameter workforce: the tab the list was on.
     public init(
@@ -161,14 +167,9 @@ public final class PenaltyFormModel {
         site == nil ? .key(.pleaseSelectSiteFirst) : nil
     }
 
-    public var siteError: DisplayText? {
-        hasTriedToSubmit && site == nil ? .key(.pleaseSelectSite) : nil
-    }
+    public var siteError: DisplayText? { check.shows(failure(of: .site)) }
 
-    public var personError: DisplayText? {
-        guard hasTriedToSubmit, person == nil else { return nil }
-        return .key(isSiteSupervisorSubject ? .pleaseSelectSiteSupervisor : .penaltyPleaseSelectGuard)
-    }
+    public var personError: DisplayText? { check.shows(failure(of: .person)) }
 
     // MARK: When
 
@@ -205,18 +206,27 @@ public final class PenaltyFormModel {
         amount = accepted
     }
 
-    public var optionError: DisplayText? {
-        hasTriedToSubmit && selectedOption == nil ? .key(.penaltyPleaseSelectOption) : nil
-    }
+    public var optionError: DisplayText? { check.shows(failure(of: .option)) }
 
-    public var amountError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return PenaltyAmountRule.failure(of: amount, emptyMessage: .penaltyPleaseEnterAmount)
-    }
+    public var amountError: DisplayText? { check.shows(failure(of: .amount)) }
 
-    public var commentsError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return PenaltyCommentsRule.failure(of: comments)
+    public var commentsError: DisplayText? { check.shows(failure(of: .comments)) }
+
+    /// What is missing or wrong in a field, whether or not it shows yet.
+    private func failure(of field: Field) -> DisplayText? {
+        switch field {
+        case .site:
+            return site == nil ? .key(.pleaseSelectSite) : nil
+        case .person:
+            guard person == nil else { return nil }
+            return .key(isSiteSupervisorSubject ? .pleaseSelectSiteSupervisor : .penaltyPleaseSelectGuard)
+        case .option:
+            return selectedOption == nil ? .key(.penaltyPleaseSelectOption) : nil
+        case .amount:
+            return PenaltyAmountRule.failure(of: amount, emptyMessage: .penaltyPleaseEnterAmount)
+        case .comments:
+            return PenaltyCommentsRule.failure(of: comments)
+        }
     }
 
     // MARK: Pictures
@@ -244,10 +254,8 @@ public final class PenaltyFormModel {
     /// Checks the form, then the position, uploads the pictures and raises the penalty.
     public func submit() async {
         guard !isSubmitting, !isFinished else { return }
-        hasTriedToSubmit = true
-        let hasFieldError = siteError != nil || personError != nil || optionError != nil
-            || amountError != nil || commentsError != nil
-        guard !hasFieldError, let site, let person, let option = selectedOption,
+        let invalid = [Field.site, .person, .option, .amount, .comments].filter { failure(of: $0) != nil }
+        guard check.attempt(invalid), let site, let person, let option = selectedOption,
               let value = Double(amount.trimmingCharacters(in: .whitespacesAndNewlines))
         else { return }
         if requiresLocation && position == nil {

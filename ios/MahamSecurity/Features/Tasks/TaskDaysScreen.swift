@@ -327,7 +327,9 @@ private struct TaskRescheduleSheet: View {
                     maxLength: TaskRescheduleDraft.reasonMaximum,
                     isRequired: true
                 )
+                .formField(TaskRescheduleDraft.Field.reason)
                 dateField
+                    .formField(TaskRescheduleDraft.Field.date)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.reschedule), systemImage: "calendar", size: .key, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -336,6 +338,7 @@ private struct TaskRescheduleSheet: View {
                 }
                 .padding(.top, MahamSpacing.small)
             }
+            .formCheckFeedback(draft.check)
         }
     }
 

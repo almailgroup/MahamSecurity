@@ -51,18 +51,21 @@ private struct PenaltyForm: View {
             PenaltyFormPeople(model: model)
             PenaltyFormDate(model: model)
             PenaltyFormOption(model: model)
+                .formField(PenaltyFormModel.Field.option)
             MahamTextField(
                 localizer(.penaltyAmountLabel) + " *",
                 text: amount,
                 error: localizer.text(model.amountError)
             )
             .keyboardType(.decimalPad)
+            .formField(PenaltyFormModel.Field.amount)
             MahamTextArea(
                 localizer(.penaltyComments),
                 text: comments,
                 error: localizer.text(model.commentsError),
                 isRequired: true
             )
+            .formField(PenaltyFormModel.Field.comments)
             PenaltyFormPictures(model: model, onAdd: askForFiles)
             MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {
@@ -71,6 +74,7 @@ private struct PenaltyForm: View {
             }
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSubmitting)
         .filePicker($pickRequest) { (files: [PickedFile]) in
             model.addFiles(files)
@@ -180,6 +184,7 @@ private struct PenaltyFormPeople: View {
                 LabeledField(siteTitle) {
                     FixedFieldValue(text: site.shortLabel)
                 }
+                .formField(PenaltyFormModel.Field.site)
             } else {
                 PenaltyPickerField(
                     title: siteTitle,
@@ -190,8 +195,10 @@ private struct PenaltyFormPeople: View {
                     onClear: nil,
                     error: localizer.text(model.siteError)
                 )
+                .formField(PenaltyFormModel.Field.site)
             }
             personField
+                .formField(PenaltyFormModel.Field.person)
         }
     }
 

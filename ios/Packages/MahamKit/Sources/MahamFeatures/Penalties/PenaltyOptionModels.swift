@@ -192,7 +192,8 @@ public final class PenaltyOptionFormModel {
     /// The language whose title is shown.
     public var language: AppLanguage = .english
     public private(set) var amount: String
-    public private(set) var hasTriedToSave = false
+    /// Every field's message shows from the first tap on "Submit" or "Update".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSaving = false
     private var titles: [AppLanguage: String] = [:]
     private var editedLanguages: Set<AppLanguage> = []
@@ -202,6 +203,12 @@ public final class PenaltyOptionFormModel {
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let penalties: any PenaltyRepository
     @ObservationIgnored private let changes: PenaltyOptionChangeLog
+
+    /// The form's fields, top to bottom: the title in the shown language, then the
+    /// amount.
+    public enum Field: Hashable, Sendable {
+        case title, amount
+    }
 
     public init(
         arguments: PenaltyOptionFormArguments,
@@ -257,8 +264,7 @@ public final class PenaltyOptionFormModel {
 
     /// The message under the shown title, once it was typed in or a save was tried.
     public var titleError: DisplayText? {
-        guard hasTriedToSave || editedLanguages.contains(language) else { return nil }
-        return Self.failure(of: title(for: language), language: language)
+        check.shows(Self.failure(of: title(for: language), language: language), early: editedLanguages.contains(language))
     }
 
     static func failure(of text: String, language: AppLanguage) -> DisplayText? {
@@ -271,8 +277,9 @@ public final class PenaltyOptionFormModel {
     }
 
     /// Optional; when given, greater than 0.
-    public var amountError: DisplayText? {
-        guard hasTriedToSave else { return nil }
+    public var amountError: DisplayText? { check.shows(amountFailure) }
+
+    private var amountFailure: DisplayText? {
         let trimmed = amount.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         guard let value = Double(trimmed), value > 0 else { return .key(.penaltyEnterValidPositiveAmount) }
@@ -283,12 +290,11 @@ public final class PenaltyOptionFormModel {
     /// goes back.
     public func save() async {
         guard !isViewMode, !isSaving else { return }
-        hasTriedToSave = true
-        if let invalid = Self.languages.first(where: { Self.failure(of: title(for: $0), language: $0) != nil }) {
-            language = invalid
-            return
+        let invalidLanguage = Self.languages.first { Self.failure(of: title(for: $0), language: $0) != nil }
+        if let invalidLanguage {
+            language = invalidLanguage
         }
-        guard amountError == nil else { return }
+        guard check.attempt(FormCheck.failing((.title, invalidLanguage != nil), (.amount, amountFailure != nil))) else { return }
         var sent: [String: String] = [:]
         for language in Self.languages {
             sent[language.code] = title(for: language).trimmingCharacters(in: .whitespacesAndNewlines)

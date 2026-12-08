@@ -20,7 +20,12 @@ public struct TaskRescheduleDraft: Sendable {
     public var reason: String = ""
     public var date: Date?
     /// Set by the first "Reschedule": from then on the fields show what is wrong.
-    public private(set) var hasTriedToSubmit = false
+    public private(set) var check = FormCheck<Field>()
+
+    /// The sheet's fields, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case reason, date
+    }
 
     public init(day: TaskDay, clock: CompanyClock) {
         self.clock = clock
@@ -30,8 +35,9 @@ public struct TaskRescheduleDraft: Sendable {
         range = today...max(today, end)
     }
 
-    public var reasonError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
+    public var reasonError: DisplayText? { check.shows(reasonFailure) }
+
+    private var reasonFailure: DisplayText? {
         let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return .key(.pleaseEnterRescheduledReason) }
         if trimmed.count < Self.reasonMinimum {
@@ -44,7 +50,7 @@ public struct TaskRescheduleDraft: Sendable {
     }
 
     public var dateError: DisplayText? {
-        hasTriedToSubmit && date == nil ? .key(.required) : nil
+        check.shows(date == nil ? DisplayText.key(.required) : nil)
     }
 
     /// The date a picker starts on: the chosen one, else the first allowed.
@@ -55,8 +61,9 @@ public struct TaskRescheduleDraft: Sendable {
     /// Marks the form as submitted and returns the reason and the `yyyy-MM-dd` date when
     /// both are valid.
     public mutating func validate() -> (reason: String, date: String)? {
-        hasTriedToSubmit = true
-        guard reasonError == nil, dateError == nil, let date else { return nil }
+        guard check.attempt(FormCheck.failing((.reason, reasonFailure != nil), (.date, date == nil))), let date else {
+            return nil
+        }
         return (reason.trimmingCharacters(in: .whitespacesAndNewlines), clock.dayText(date))
     }
 }

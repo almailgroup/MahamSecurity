@@ -26,6 +26,7 @@ struct PenaltyRevokeSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if model.requiresAttendance {
                     attendanceChoice
+                        .formField(PenaltyRevokeModel.Field.attendance)
                 }
                 MahamTextArea(
                     localizer(.revokeReason),
@@ -34,6 +35,7 @@ struct PenaltyRevokeSheet: View {
                     error: localizer.text(model.reasonError),
                     isRequired: true
                 )
+                .formField(PenaltyRevokeModel.Field.reason)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(model.submitTitle), systemImage: "checkmark", size: .key, role: .destructive, isLoading: model.isSubmitting, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -42,6 +44,7 @@ struct PenaltyRevokeSheet: View {
                     .disabled(model.isSubmitting)
                 }
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSubmitting)
     }
