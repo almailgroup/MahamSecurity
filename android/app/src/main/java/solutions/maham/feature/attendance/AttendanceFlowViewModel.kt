@@ -1,6 +1,5 @@
 package solutions.maham.feature.attendance
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -9,6 +8,7 @@ import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -25,6 +25,7 @@ import solutions.maham.R
 import solutions.maham.core.attendance.DeviceDescription
 import solutions.maham.core.attendance.Punch
 import solutions.maham.core.attendance.PunchBlocker
+import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.attendance.PunchRules
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.location.DeviceLocator
@@ -49,10 +50,18 @@ import solutions.maham.designsystem.text.uiText
 /**
  * One check-in or check-out, from the button on Home to the server's answer.
  *
- * The steps are the Flutter app's: the checks (a guard's profile picture before a check-in, a
- * running schedule, location switched on and allowed), the question, the scan of the site's
- * QR code and then a selfie that is uploaded before the punch is sent. A site supervisor takes
- * the same steps; only the profile picture is not asked of them.
+ * The steps follow the Flutter app's, made shorter for the guards: the checks (a guard's
+ * profile picture before a check-in, a running schedule, two minutes since the last check-in,
+ * location switched on and allowed), the scan of the site's QR code, then a selfie that is
+ * uploaded before the punch is sent. The phone's place is looked for while the code is
+ * scanned; there is no "are you sure?" question, because nothing reaches the server before the
+ * selfie's last button, which is named after the punch. A site supervisor takes the same
+ * steps; only the profile picture is not asked of them.
+ *
+ * Whatever stops the punch before the photo is sent (the checks, a place outside the site or
+ * no place at all) goes to Home's attendance card through [PunchGate], with its next step, and
+ * the flow closes. Home makes the same checks before it opens the flow; they are made again
+ * here on fresh answers of the server.
  *
  * Whether this is a check-in or a check-out follows the attendance as the server has it when
  * the flow starts, not what the button said.
@@ -68,6 +77,7 @@ class AttendanceFlowViewModel @Inject constructor(
     private val device: DeviceDescription,
     private val messenger: AppMessenger,
     private val time: TimeSource,
+    private val gate: PunchGate,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(AttendanceFlowState())
@@ -80,8 +90,11 @@ class AttendanceFlowViewModel @Inject constructor(
 
     private var subject: Subject? = null
 
-    /** Where the phone was when the user said yes. Its address and position go with the punch. */
+    /** Where the phone was found while the code was scanned. Its address and position go with the punch. */
     private var place: DevicePlace? = null
+
+    /** Completes once the place has been looked for: null when it was found within the site, else what stops the punch. */
+    private val located = CompletableDeferred<PunchBlocker?>()
     private var qrKey: String? = null
     private var selfieDeadline: Instant? = null
     private var locating: Job? = null
@@ -99,7 +112,7 @@ class AttendanceFlowViewModel @Inject constructor(
     fun onLocationPermissionAnswered(canAskAgain: Boolean) {
         if (mutableState.value.step != AttendanceStep.Preparing || subject == null) return
         if (locator.hasPermission()) {
-            ask()
+            startScan()
         } else {
             mutableState.update { it.copy(permissionAlert = PermissionAlert(FlowPermission.LOCATION, isPermanent = !canAskAgain)) }
         }
@@ -137,38 +150,24 @@ class AttendanceFlowViewModel @Inject constructor(
         updateScan { if (it.camera == CameraAccess.DENIED) it.copy(camera = CameraAccess.GRANTED) else it }
     }
 
-    /** "Yes" to the question. */
-    fun confirm() {
-        val step = mutableState.value.step as? AttendanceStep.Question ?: return
-        if (!step.isReady) return
-        locating?.cancel()
-        val granted = camera.isGranted()
-        mutableState.update {
-            it.copy(step = AttendanceStep.Scan(camera = if (granted) CameraAccess.GRANTED else CameraAccess.ASKING))
-        }
-        if (!granted) eventChannel.trySend(AttendanceFlowEvent.RequestCameraPermission)
-    }
-
-    /** "Cancel" on the question. */
-    fun cancel() = close()
-
     fun toggleTorch() = updateScan { if (it.isScanning) it.copy(torchOn = !it.torchOn) else it }
 
-    /** The camera has read a code. Further readings are ignored until this one is dealt with. */
+    /**
+     * The camera has read a code: the selfie step follows, with the front camera open. Further
+     * readings are ignored.
+     */
     fun onCodeScanned(raw: String) {
         val step = mutableState.value.step as? AttendanceStep.Scan ?: return
         val code = raw.trim()
-        if (!step.isScanning || code.isEmpty()) return
-        val subject = subject ?: return
-        if (PunchRules.scannedTooSoon(subject.status, time.now())) {
-            return refuse(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)
-        }
+        if (!step.isScanning || code.isEmpty() || subject == null) return
         qrKey = code
         openSelfieWindow()
-        mutableState.update { it.copy(step = AttendanceStep.Selfie()) }
+        val granted = camera.isGranted()
+        mutableState.update { it.copy(step = AttendanceStep.Selfie(isCapturing = granted)) }
+        if (!granted) eventChannel.trySend(AttendanceFlowEvent.RequestCameraPermission)
     }
 
-    /** The box that takes the selfie was tapped. */
+    /** The box that takes the selfie was tapped: another picture. */
     fun openCamera() {
         val step = mutableState.value.step as? AttendanceStep.Selfie ?: return
         if (step.isSubmitting || step.isCapturing) return
@@ -204,7 +203,7 @@ class AttendanceFlowViewModel @Inject constructor(
         updateSelfie { it.copy(photo = null) }
     }
 
-    /** "Submit verification": uploads the selfie and sends the punch. */
+    /** The selfie's last button, "Check-in" or "Check-out": uploads the selfie and sends the punch. */
     fun submitSelfie() {
         val step = mutableState.value.step as? AttendanceStep.Selfie ?: return
         if (step.isSubmitting || step.isCapturing) return
@@ -222,9 +221,11 @@ class AttendanceFlowViewModel @Inject constructor(
             when (val outcome = submitSelfie(subject, photo)) {
                 Outcome.Done -> {
                     photo.delete()
-                    messenger.showSuccess(uiText(R.string.selfie_verification_submitted_successfully))
+                    gate.clear()
+                    messenger.showSuccess(uiText(if (subject.status.isCheckedIn) R.string.attendance_checked_out else R.string.attendance_checked_in))
                     close()
                 }
+                is Outcome.Blocked -> stopAtHome(outcome.blocker)
                 is Outcome.Failed -> {
                     updateSelfie { it.copy(isSubmitting = false) }
                     outcome.message?.let { messenger.show(it, MessageKind.ERROR) }
@@ -260,14 +261,13 @@ class AttendanceFlowViewModel @Inject constructor(
             return close()
         }
         subject = loaded
-        val isCheckOut = loaded.status.isCheckedIn
-        mutableState.update { it.copy(isCheckOut = isCheckOut) }
+        mutableState.update { it.copy(isCheckOut = loaded.status.isCheckedIn) }
 
-        when (PunchRules.blocker(user, isCheckOut, loaded.running, locator.isLocationServiceOn())) {
-            PunchBlocker.PROFILE_IMAGE_MISSING -> refuse(R.string.please_upload_profile_image_first_to_check_in)
-            PunchBlocker.NO_ACTIVE_SCHEDULE -> refuse(R.string.you_do_not_have_an_active_schedule_at_the_moment)
-            PunchBlocker.LOCATION_OFF -> refuse(R.string.please_enable_location_services_in_settings)
-            null -> if (locator.hasPermission()) ask() else eventChannel.trySend(AttendanceFlowEvent.RequestLocationPermission)
+        val blocker = PunchRules.blockerBeforeScan(user, loaded.status, loaded.running, locator.isLocationServiceOn(), time.now())
+        when {
+            blocker != null -> stopAtHome(blocker)
+            locator.hasPermission() -> startScan()
+            else -> eventChannel.trySend(AttendanceFlowEvent.RequestLocationPermission)
         }
     }
 
@@ -290,32 +290,58 @@ class AttendanceFlowViewModel @Inject constructor(
         Subject(running.await(), AttendanceStatus.of(days.await(), time.now(), zone), shifts.await())
     }
 
-    /** Shows the question and looks for the phone's place, which the answer has to wait for. */
-    private fun ask() {
-        mutableState.update { it.copy(step = AttendanceStep.Question(isReady = false)) }
+    /** Opens the scanner, and looks for the phone's place while the code is scanned. */
+    private fun startScan() {
+        // The checks have passed: what Home's card said no longer holds.
+        gate.clear()
+        locate()
+        val granted = camera.isGranted()
+        mutableState.update {
+            it.copy(step = AttendanceStep.Scan(camera = if (granted) CameraAccess.GRANTED else CameraAccess.ASKING))
+        }
+        if (!granted) eventChannel.trySend(AttendanceFlowEvent.RequestCameraPermission)
+    }
+
+    /**
+     * Finds the phone's place. A place outside the site's radius, or none at all, ends the
+     * attempt before the photo, and Home's card says why. The server takes a punch without an
+     * address, so the place counts as soon as it is found; the address is looked for again
+     * until the punch is sent.
+     */
+    private fun locate() {
+        val subject = subject ?: return
         locating?.cancel()
         locating = viewModelScope.launch {
-            while (true) {
-                val found = locator.currentPlace()
-                if (found != null && !found.address?.fullAddress.isNullOrEmpty()) {
-                    place = found
-                    mutableState.update { current ->
-                        if (current.step is AttendanceStep.Question) current.copy(step = AttendanceStep.Question(isReady = true)) else current
-                    }
-                    return@launch
-                }
+            val found = locator.currentPlace()
+            val blocker = when {
+                found == null -> locationBlocker()
+                !PunchRules.isWithinSite(found.position, PunchRules.siteLocation(subject.running, subject.shifts), subject.running.site?.allowedRadius) ->
+                    PunchBlocker.OUTSIDE_SITE
+                else -> null
+            }
+            place = found.takeIf { blocker == null }
+            located.complete(blocker)
+            if (blocker != null) return@launch stopBeforePhoto(blocker)
+            while (place?.address?.fullAddress.isNullOrEmpty() && !isSubmitting()) {
                 delay(LOCATE_AGAIN_AFTER)
+                val again = locator.currentPlace()
+                if (!again?.address?.fullAddress.isNullOrEmpty() && !isSubmitting()) place = again
             }
         }
     }
 
+    private fun isSubmitting(): Boolean = (mutableState.value.step as? AttendanceStep.Selfie)?.isSubmitting == true
+
+    /** Without a position: location switched off, or the phone could not find itself. */
+    private fun locationBlocker(): PunchBlocker =
+        if (locator.isLocationServiceOn()) PunchBlocker.LOCATION_UNAVAILABLE else PunchBlocker.LOCATION_OFF
+
     private suspend fun submitSelfie(subject: Subject, photo: File): Outcome {
-        val known = place ?: return Outcome.Failed(SELFIE_LOCATION_NEEDED)
-        val position = locator.currentPosition() ?: return Outcome.Failed(SELFIE_LOCATION_NEEDED)
+        located.await()?.let { return Outcome.Blocked(it) }
+        val known = place ?: return Outcome.Blocked(locationBlocker())
+        val position = locator.currentPosition() ?: return Outcome.Blocked(locationBlocker())
         val site = PunchRules.siteLocation(subject.running, subject.shifts)
-        if (!PunchRules.isWithinSite(position, site, subject.running.site?.allowedRadius)) {
-            return Outcome.Failed(uiText(R.string.you_are_outside_the_allowed_site_location_radius_for_selfie))
-        }
+        if (!PunchRules.isWithinSite(position, site, subject.running.site?.allowedRadius)) return Outcome.Blocked(PunchBlocker.OUTSIDE_SITE)
 
         var key = ""
         attempt { key = uploads.uploadSelfie(photo) }?.let { failure -> return Outcome.Failed(selfieUploadFailure(failure)) }
@@ -352,12 +378,18 @@ class AttendanceFlowViewModel @Inject constructor(
     private fun selfieWindowClosed() {
         val step = mutableState.value.step as? AttendanceStep.Selfie ?: return
         if (step.isSubmitting) return
-        refuse(R.string.selfie_verification_not_submitted_within15_minutes_marked_as_noncompliance)
+        messenger.show(uiText(R.string.selfie_verification_not_submitted_within15_minutes_marked_as_noncompliance), MessageKind.ERROR)
+        close()
     }
 
-    /** Ends the flow with the reason, which shows over the screen below. */
-    private fun refuse(@StringRes reason: Int) {
-        messenger.show(uiText(reason), MessageKind.ERROR)
+    /** Leaves the scanner or the selfie for Home, whose card says why. A punch on its way makes its own checks. */
+    private fun stopBeforePhoto(blocker: PunchBlocker) {
+        if (isSubmitting()) return
+        stopAtHome(blocker)
+    }
+
+    private fun stopAtHome(blocker: PunchBlocker) {
+        gate.block(blocker)
         close()
     }
 
@@ -393,6 +425,9 @@ class AttendanceFlowViewModel @Inject constructor(
 
     private sealed interface Outcome {
         data object Done : Outcome
+
+        /** Stopped before anything was sent; Home's card says why. */
+        data class Blocked(val blocker: PunchBlocker) : Outcome
 
         /** @property message null when there is nothing to say: the session has ended. */
         data class Failed(val message: UiText?) : Outcome

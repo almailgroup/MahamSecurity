@@ -17,12 +17,42 @@ import solutions.maham.core.model.GeoPoint
 import solutions.maham.core.model.RunningSchedule
 import solutions.maham.core.model.User
 
-/** Why a check-in or a check-out cannot start. */
+/**
+ * Why a check-in or a check-out cannot go on. Home's attendance card says it, with the way past
+ * it when there is one ([nextStep]), before the scanner opens or instead of the selfie.
+ */
 enum class PunchBlocker {
     /** A guard has no profile picture for the server to compare the check-in selfie with. */
     PROFILE_IMAGE_MISSING,
     NO_ACTIVE_SCHEDULE,
     LOCATION_OFF,
+
+    /** The last check-in was less than [PunchRules.RESCAN_WAIT] ago. */
+    SCANNED_TOO_SOON,
+
+    /** The phone stands outside the allowed radius of the site. */
+    OUTSIDE_SITE,
+
+    /** The phone's position could not be found. */
+    LOCATION_UNAVAILABLE,
+    ;
+
+    /** The button next to the message; null when only time or a walk to the site can help. */
+    val nextStep: PunchNextStep?
+        get() = when (this) {
+            PROFILE_IMAGE_MISSING -> PunchNextStep.EDIT_PROFILE
+            LOCATION_OFF -> PunchNextStep.OPEN_LOCATION_SETTINGS
+            NO_ACTIVE_SCHEDULE, SCANNED_TOO_SOON, OUTSIDE_SITE, LOCATION_UNAVAILABLE -> null
+        }
+}
+
+/** The way past a [PunchBlocker]. */
+enum class PunchNextStep {
+    /** The profile, where the picture is added. */
+    EDIT_PROFILE,
+
+    /** The phone's location settings, where location is switched on. */
+    OPEN_LOCATION_SETTINGS,
 }
 
 /**
@@ -51,6 +81,26 @@ object PunchRules {
             running?.isRunning != true -> PunchBlocker.NO_ACTIVE_SCHEDULE
             !locationOn -> PunchBlocker.LOCATION_OFF
             else -> null
+        }
+    }
+
+    /**
+     * What stops a punch before the scanner opens, in the order the user is told: the profile
+     * picture, the running schedule, the two minutes after a check-in, then the location switch.
+     * The punch is a check-out when [status] has an open check-in.
+     */
+    fun blockerBeforeScan(
+        user: User?,
+        status: AttendanceStatus,
+        running: RunningSchedule?,
+        locationOn: Boolean,
+        now: Instant,
+    ): PunchBlocker? {
+        val first = blocker(user, status.isCheckedIn, running, locationOn)
+        return when {
+            first == PunchBlocker.PROFILE_IMAGE_MISSING || first == PunchBlocker.NO_ACTIVE_SCHEDULE -> first
+            scannedTooSoon(status, now) -> PunchBlocker.SCANNED_TOO_SOON
+            else -> first
         }
     }
 

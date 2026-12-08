@@ -25,6 +25,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchBlocker
+import solutions.maham.core.attendance.PunchGate
+import solutions.maham.core.attendance.PunchNextStep
+import solutions.maham.core.attendance.PunchRules
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.home.AvailabilityState
@@ -33,15 +37,20 @@ import solutions.maham.core.home.matchIn
 import solutions.maham.core.location.DeviceLocator
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.AssignedShift
 import solutions.maham.core.model.DashboardData
 import solutions.maham.core.model.RunningSchedule
 import solutions.maham.core.model.SosAlert
 import solutions.maham.core.network.ApiException
+import solutions.maham.core.notification.NotificationDestination
+import solutions.maham.core.notification.SelfieReminders
+import solutions.maham.core.paging.Pager
 import solutions.maham.core.realtime.ActiveSosAlerts
 import solutions.maham.core.realtime.RealtimeSession
 import solutions.maham.core.realtime.UnreadNotifications
 import solutions.maham.core.repository.HomeRepository
+import solutions.maham.core.repository.NotificationRepository
 import solutions.maham.core.repository.Workforce
 import solutions.maham.core.session.Access
 import solutions.maham.core.session.SessionManager
@@ -51,8 +60,11 @@ import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MessageAction
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
+import solutions.maham.navigation.EditProfileRoute
+import solutions.maham.navigation.SelfieVerificationRoute
 
 /**
  * The home screen of every account type.
@@ -61,6 +73,11 @@ import solutions.maham.designsystem.text.uiText
  * where allowed, who is available. A guard and a site supervisor get their attendance and
  * today's schedule. Everything is loaded again whenever the screen comes back to the front
  * ([refresh]) and when the user pulls down ([pullToRefresh]).
+ *
+ * The attendance card's button checks what stops a punch before the scanner opens
+ * ([onAttendanceAction]); what stops it is said in the card with its next step ([PunchGate]).
+ * Those who check in also see an unread selfie reminder of today, read from the first page of
+ * notifications, as a card with a button that opens it.
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -74,6 +91,8 @@ class HomeViewModel @Inject constructor(
     private val mediaUrls: MediaUrls,
     private val messenger: AppMessenger,
     private val time: TimeSource,
+    private val gate: PunchGate,
+    private val notifications: NotificationRepository,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(Local())
@@ -111,6 +130,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             sessionManager.state.map(Access::of).distinctUntilChanged().drop(1).collect { refresh() }
         }
+        viewModelScope.launch { gate.blocker.collect { blocker -> local.update { it.copy(blocker = blocker) } } }
     }
 
     /**
@@ -163,7 +183,7 @@ class HomeViewModel @Inject constructor(
 
     /**
      * The SOS button, pressed with the location permission in place. A site supervisor may
-     * always raise an alert, a guard only while checked in.
+     * always raise an alert, a guard only while checked in; the refusal offers the check-in.
      */
     fun onSosPressed() {
         locate()
@@ -171,8 +191,70 @@ class HomeViewModel @Inject constructor(
         if (type == AccountType.SITE_SUPERVISOR || local.value.attendance?.isCheckedIn == true) {
             eventChannel.trySend(HomeEvent.OpenSos)
         } else {
-            messenger.show(uiText(R.string.sos_alert_message), MessageKind.ERROR)
+            messenger.show(
+                uiText(R.string.sos_alert_message),
+                MessageKind.ERROR,
+                MessageAction(uiText(R.string.attendance_check_in), ::onAttendanceAction),
+            )
         }
+    }
+
+    /**
+     * The attendance card's "Check-in" or "Check-out". Makes the checks that need no answer of
+     * the server, on what Home has loaded: what stops the punch is said in the card, otherwise
+     * the scanner opens. The flow makes them again on fresh answers.
+     */
+    fun onAttendanceAction() {
+        val now = local.value
+        val status = now.attendance ?: AttendanceStatus()
+        val blocker = PunchRules.blockerBeforeScan(
+            user = sessionManager.state.value.user,
+            status = status,
+            running = now.runningSchedule,
+            locationOn = locator.isLocationServiceOn(),
+            now = time.now(),
+        )
+        if (blocker != null) {
+            gate.block(blocker)
+        } else {
+            gate.clear()
+            eventChannel.trySend(HomeEvent.StartAttendance(checkOut = status.isCheckedIn))
+        }
+    }
+
+    /** The button next to what stopped the punch: the profile, or the location settings. */
+    fun takeNextStep(step: PunchNextStep) {
+        gate.clear()
+        eventChannel.trySend(
+            when (step) {
+                PunchNextStep.EDIT_PROFILE -> HomeEvent.Open(EditProfileRoute)
+                PunchNextStep.OPEN_LOCATION_SETTINGS -> HomeEvent.OpenLocationSettings
+            },
+        )
+    }
+
+    /**
+     * "Capture Selfie" on the reminder's card: opens the reminder as its notification does and
+     * marks it read, as a tap in the notification list does. The card goes either way; a
+     * reminder the server still counts as unread comes back with the next load.
+     */
+    fun openSelfieReminder() {
+        val reminder = local.value.selfieReminder ?: return
+        local.update { it.copy(selfieReminder = null) }
+        val destination = NotificationDestination.of(reminder, sessionManager.state.value.user?.accountType)
+        if (destination is NotificationDestination.SelfieVerification) {
+            eventChannel.trySend(
+                HomeEvent.Open(
+                    SelfieVerificationRoute(
+                        attendanceId = destination.attendanceId,
+                        selfieReminderId = destination.selfieReminderId,
+                        isWarning = destination.isWarning,
+                    ),
+                ),
+            )
+        }
+        val id = reminder.id?.takeIf { it.isNotEmpty() } ?: return
+        viewModelScope.launch { attempt { notifications.markRead(id) } }
     }
 
     /** The SOS button was pressed and the user then refused the location permission. */
@@ -211,6 +293,7 @@ class HomeViewModel @Inject constructor(
                     add(async { loadRunningSchedule() })
                     add(async { loadAttendance() })
                     add(async { loadShifts() })
+                    add(async { loadSelfieReminder() })
                 }
             }
             requests.awaitAll().filterNotNull()
@@ -253,6 +336,20 @@ class HomeViewModel @Inject constructor(
         return failure
     }
 
+    /**
+     * The first page of notifications, for the selfie reminder's card. The card is a shortcut,
+     * so a failure is not said: the bell still leads to the reminder.
+     */
+    private suspend fun loadSelfieReminder(): Throwable? {
+        val session = sessionManager.state.value
+        attempt {
+            val page = notifications.list(page = 1, pageSize = Pager.DEFAULT_PAGE_SIZE)
+            val reminder = SelfieReminders.pending(page, session.user?.accountType, time.now(), zone())
+            local.update { it.copy(selfieReminder = reminder) }
+        }
+        return null
+    }
+
     /** Runs [request] and returns what went wrong, or null. */
     private suspend fun attempt(request: suspend () -> Unit): Throwable? = try {
         request()
@@ -291,23 +388,28 @@ class HomeViewModel @Inject constructor(
             unreadCount = unreadFromSocket ?: user?.notificationCount ?: 0,
             showsSosButton = HomeDashboard.checksIn(type),
             zone = CompanyTime.zoneOf(user),
-            body = body(access, local, availability, alerts),
+            body = body(access, user?.id, local, availability, alerts),
             isRefreshing = local.isRefreshing,
             showsLocationDenied = local.showsLocationDenied,
         )
     }
 
-    private fun body(access: Access, local: Local, availability: AvailabilityState, alerts: List<SosAlert>): HomeBody {
+    private fun body(access: Access, userId: String?, local: Local, availability: AvailabilityState, alerts: List<SosAlert>): HomeBody {
         val type = access.accountType
         val visibleAlerts = alerts.visibleTo(type)
         val attendance = AttendanceCardUi(
             status = local.attendance ?: AttendanceStatus(),
             isKnown = local.attendance != null,
             showsAction = local.runningSchedule != null,
+            blocker = local.blocker,
         )
+        val reminder = local.selfieReminder
+            ?.takeIf { HomeDashboard.checksIn(type) }
+            ?.let { SelfieReminderUi(it, type, userId) }
         return when {
             type == AccountType.GUARD -> HomeBody.Guard(
                 sosAlerts = visibleAlerts,
+                selfieReminder = reminder,
                 attendance = attendance,
                 shortcuts = HomeDashboard.GUARD_SHORTCUTS,
                 schedule = todaySchedule(local),
@@ -319,6 +421,7 @@ class HomeViewModel @Inject constructor(
                 val checksIn = HomeDashboard.checksIn(type)
                 HomeBody.Dashboard(
                     sosAlerts = visibleAlerts,
+                    selfieReminder = reminder,
                     attendance = attendance.takeIf { checksIn },
                     schedule = if (checksIn) runningSchedule(local) else null,
                     showsCeoWarning = type == AccountType.COMPANY && local.dashboard.isCeoAssigned == false,
@@ -404,5 +507,7 @@ class HomeViewModel @Inject constructor(
         val address: String = "",
         val isRefreshing: Boolean = false,
         val showsLocationDenied: Boolean = false,
+        val blocker: PunchBlocker? = null,
+        val selfieReminder: AppNotification? = null,
     )
 }

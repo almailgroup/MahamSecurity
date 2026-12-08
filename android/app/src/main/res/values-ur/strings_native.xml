@@ -111,4 +111,9 @@
     <string name="holiday_day_taken">یہ دن پہلے سے ہی چھٹی ہے۔ کوئی دوسرا دن منتخب کریں۔</string>
     <string name="selfie_verification_not_checked_in">سیلفی کی تصدیق بھیجنے کے لیے، براہ کرم یقینی بنائیں کہ آپ نے پہلے چیک ان کیا ہے۔</string>
     <string name="add_with_bottom_button">شامل کرنے کے لیے اسکرین کے نیچے دیا گیا بٹن استعمال کریں۔</string>
+    <string name="attendance_check_in">چیک ان</string>
+    <string name="attendance_check_out">چیک آؤٹ</string>
+    <string name="attendance_location_unavailable">آپ کا مقام معلوم نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔</string>
+    <string name="sos_instructions">ایس او ایس دبائیں۔ منسوخ کرنے کے لیے آپ کے پاس 5 سیکنڈ ہیں۔ آپ کا مقام آپ کے سپروائزر اور آپ کی کمپنی کو بھیجا جاتا ہے۔</string>
+    <string name="contact_call">کال کریں</string>
 </resources>

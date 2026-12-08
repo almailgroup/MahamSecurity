@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
@@ -23,14 +22,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
 import solutions.maham.R
-import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
-import solutions.maham.designsystem.component.DialogMessage
 import solutions.maham.designsystem.component.LoadingState
-import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.PrimaryButton
-import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.platform.FusedDeviceLocator
 
 /**
@@ -82,8 +76,6 @@ fun AttendanceFlowScreen(
         checkOutHint = checkOutHint,
         actions = AttendanceFlowActions(
             onBack = viewModel::onBack,
-            onConfirm = viewModel::confirm,
-            onCancel = viewModel::cancel,
             onCodeScanned = viewModel::onCodeScanned,
             onToggleTorch = viewModel::toggleTorch,
             onOpenCamera = viewModel::openCamera,
@@ -104,8 +96,6 @@ fun AttendanceFlowScreen(
 /** What the user can do in the flow. */
 data class AttendanceFlowActions(
     val onBack: () -> Unit = {},
-    val onConfirm: () -> Unit = {},
-    val onCancel: () -> Unit = {},
     val onCodeScanned: (String) -> Unit = {},
     val onToggleTorch: () -> Unit = {},
     val onOpenCamera: () -> Unit = {},
@@ -127,15 +117,6 @@ fun AttendanceFlowContent(
 ) {
     when (val step = state.step) {
         AttendanceStep.Preparing -> WaitingScreen(isCheckOut = checkOutHint, onBack = actions.onBack, modifier = modifier)
-        is AttendanceStep.Question -> {
-            WaitingScreen(isCheckOut = state.isCheckOut, onBack = actions.onBack, modifier = modifier)
-            PunchQuestion(
-                isCheckOut = state.isCheckOut,
-                isReady = step.isReady,
-                onConfirm = actions.onConfirm,
-                onCancel = actions.onCancel,
-            )
-        }
         is AttendanceStep.Scan -> ScanScreen(
             step = step,
             cameras = cameras,
@@ -156,6 +137,7 @@ fun AttendanceFlowContent(
         } else {
             SelfieScreen(
                 step = step,
+                submitLabel = punchName(state.isCheckOut),
                 onBack = actions.onBack,
                 onOpenCamera = actions.onOpenCamera,
                 onRemove = actions.onRemoveSelfie,
@@ -177,34 +159,10 @@ private fun WaitingScreen(isCheckOut: Boolean, onBack: () -> Unit, modifier: Mod
     }
 }
 
+/** "Check-in" or "Check-out", in the attendance words, which in Arabic are not those of signing in and out. */
 @Composable
-private fun punchName(isCheckOut: Boolean): String = stringResource(if (isCheckOut) R.string.checkout else R.string.checkin)
-
-/**
- * "Are you sure?" Unlike the shared confirmation dialog it can be left while its yes-button is
- * still waiting: the phone's place may never arrive.
- */
-@Composable
-private fun PunchQuestion(isCheckOut: Boolean, isReady: Boolean, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    val question = stringResource(if (isCheckOut) R.string.are_you_sure_want_to_checkout else R.string.are_you_sure_want_to_checkin)
-    MahamDialog(
-        title = punchName(isCheckOut),
-        onDismissRequest = onCancel,
-        buttons = {
-            PrimaryButton(
-                text = punchName(isCheckOut),
-                onClick = onConfirm,
-                loading = !isReady,
-                destructive = isCheckOut,
-                leadingIcon = painterResource(R.drawable.ic_clock),
-                size = ButtonSize.KEY,
-            )
-            SecondaryButton(text = stringResource(R.string.cancel), onClick = onCancel)
-        },
-    ) {
-        DialogMessage(if (isReady) question else question + "\n\n" + stringResource(R.string.attendance_locating))
-    }
-}
+internal fun punchName(isCheckOut: Boolean): String =
+    stringResource(if (isCheckOut) R.string.attendance_check_out else R.string.attendance_check_in)
 
 @Composable
 internal fun PermissionAlertDialog(alert: PermissionAlert, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {

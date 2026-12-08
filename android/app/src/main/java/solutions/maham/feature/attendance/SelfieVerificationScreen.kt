@@ -5,11 +5,18 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,7 +24,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,7 +39,8 @@ import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
-import solutions.maham.designsystem.component.NoticeDialog
+import solutions.maham.designsystem.theme.IconSizes
+import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.FusedDeviceLocator
 
 /**
@@ -76,7 +87,6 @@ fun SelfieVerificationScreen(
         cameras = cameras,
         actions = SelfieVerificationActions(
             onBack = viewModel::onBack,
-            onDismissWarning = viewModel::dismissWarning,
             onUnableNowChange = viewModel::setUnableNow,
             onOpenCamera = viewModel::openCamera,
             onSelfieTaken = viewModel::onSelfieTaken,
@@ -96,7 +106,6 @@ fun SelfieVerificationScreen(
 /** What the user can do on the screen. */
 data class SelfieVerificationActions(
     val onBack: () -> Unit = {},
-    val onDismissWarning: () -> Unit = {},
     val onUnableNowChange: (Boolean) -> Unit = {},
     val onOpenCamera: () -> Unit = {},
     val onSelfieTaken: (File) -> Unit = {},
@@ -129,14 +138,17 @@ fun SelfieVerificationContent(
         else -> SelfieScreen(
             photo = state.photo,
             isSubmitting = state.isSubmitting,
+            submitLabel = stringResource(R.string.submit_verification),
             onBack = actions.onBack,
             onOpenCamera = actions.onOpenCamera,
             onRemove = actions.onRemoveSelfie,
             onSubmit = actions.onSubmit,
             modifier = modifier,
-            introduction = stringResource(
-                if (state.requiresReason) R.string.selfie_reminder_attendance_at_risk else R.string.selfie_description,
-            ),
+            notice = if (state.requiresReason) {
+                { WarningNote() }
+            } else {
+                null
+            },
             showsPhoto = state.showsPhoto,
         ) {
             if (state.requiresReason) {
@@ -162,18 +174,45 @@ fun SelfieVerificationContent(
         }
     }
 
-    if (state.mayUse && state.showsWarning) {
-        NoticeDialog(
-            title = stringResource(R.string.selfie_reminder_warning_title),
-            message = stringResource(R.string.selfie_reminder_attendance_at_risk) + "\n\n" +
-                stringResource(R.string.selfie_reminder_provide_reason_hint),
-            confirmLabel = stringResource(R.string.submit_verification),
-            onConfirm = actions.onDismissWarning,
-            onDismiss = actions.onDismissWarning,
-        )
-    }
     state.permissionAlert?.let { alert ->
         PermissionAlertDialog(alert, onOpenSettings = actions.onOpenSettings, onDismiss = actions.onDismissPermissionAlert)
+    }
+}
+
+/**
+ * The warning, in red at the top of the page: the attendance is at risk. It is read with the page
+ * rather than in a dialog that has to be closed first.
+ */
+@Composable
+private fun WarningNote() {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.errorContainer, MaterialTheme.shapes.medium)
+            .padding(Spacing.normal)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_info),
+            contentDescription = null,
+            modifier = Modifier.size(IconSizes.listLeading),
+            tint = colors.onErrorContainer,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+            Text(
+                text = stringResource(R.string.selfie_reminder_warning_title),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onErrorContainer,
+            )
+            Text(
+                text = stringResource(R.string.selfie_reminder_attendance_at_risk),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onErrorContainer,
+            )
+        }
     }
 }
 

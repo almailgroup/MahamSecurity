@@ -198,6 +198,7 @@ internal fun ScanNotice(
 @Composable
 internal fun SelfieScreen(
     step: AttendanceStep.Selfie,
+    submitLabel: String,
     onBack: () -> Unit,
     onOpenCamera: () -> Unit,
     onRemove: () -> Unit,
@@ -207,6 +208,7 @@ internal fun SelfieScreen(
     SelfieScreen(
         photo = step.photo,
         isSubmitting = step.isSubmitting,
+        submitLabel = submitLabel,
         onBack = onBack,
         onOpenCamera = onOpenCamera,
         onRemove = onRemove,
@@ -217,8 +219,10 @@ internal fun SelfieScreen(
 
 /**
  * The screen of every attendance selfie: what it is for, the box that takes and shows the
- * picture, and "Submit Verification" pinned to the foot.
+ * picture, and the button that sends it pinned to the foot.
  *
+ * @param submitLabel the button's word: what it does, such as "Check-in", or "Submit Verification".
+ * @param notice what must be read first, above the introduction, such as a warning.
  * @param introduction the first words on the screen.
  * @param details what comes between the introduction and the picture, such as a reason.
  * @param showsPhoto false when no picture is sent, as when a reason stands in for it.
@@ -227,11 +231,13 @@ internal fun SelfieScreen(
 internal fun SelfieScreen(
     photo: File?,
     isSubmitting: Boolean,
+    submitLabel: String,
     onBack: () -> Unit,
     onOpenCamera: () -> Unit,
     onRemove: () -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    notice: (@Composable () -> Unit)? = null,
     introduction: String = stringResource(R.string.selfie_description),
     showsPhoto: Boolean = true,
     details: @Composable ColumnScope.() -> Unit = {},
@@ -243,7 +249,7 @@ internal fun SelfieScreen(
         bottomBar = {
             BottomActionBar(Modifier.imePadding()) {
                 KeyActionButton(
-                    text = stringResource(R.string.submit_verification),
+                    text = submitLabel,
                     icon = painterResource(R.drawable.ic_tick),
                     onClick = onSubmit,
                     loading = isSubmitting,
@@ -261,6 +267,7 @@ internal fun SelfieScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.normal),
         ) {
+            if (notice != null) Box(Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth()) { notice() }
             Text(
                 text = introduction,
                 modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),

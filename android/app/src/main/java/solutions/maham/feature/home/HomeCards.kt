@@ -28,13 +28,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -50,6 +54,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchBlocker
+import solutions.maham.core.attendance.PunchNextStep
 import solutions.maham.core.home.AttendancePhase
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.home.AvailabilityState
@@ -63,6 +69,7 @@ import solutions.maham.core.time.dayAt
 import solutions.maham.core.time.formatShiftTime
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ButtonSize
+import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ControlLabel
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamCard
@@ -78,12 +85,14 @@ import solutions.maham.designsystem.text.rememberNow
 import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.feature.notifications.NotificationTexts
 
 private val HALF_A_MINUTE = 30.seconds
 
 /**
- * Today's date and time on the company's clock, the time worked in the running check-in, and
- * the button that starts a check-in or a check-out.
+ * Today's date and time on the company's clock, the time worked in the running check-in, where
+ * the user stands in words, and the button that starts a check-in or a check-out. What stopped
+ * the last tap on the button is said under it, with the button of its next step.
  *
  * @param onDetails opens the attendance details of the given day record.
  */
@@ -93,6 +102,7 @@ internal fun AttendanceCard(
     zone: ZoneId,
     onDetails: (recordId: String) -> Unit,
     onAction: () -> Unit,
+    onNextStep: (PunchNextStep) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -141,12 +151,106 @@ internal fun AttendanceCard(
             if (attendance.isKnown) StatusChip(label = stringResource(status.phase.labelRes), tone = status.phase.tone)
             if (attendance.showsAction) {
                 KeyActionButton(
-                    text = stringResource(if (status.isCheckedIn) R.string.checkout else R.string.checkin),
+                    text = stringResource(if (status.isCheckedIn) R.string.attendance_check_out else R.string.attendance_check_in),
                     icon = painterResource(R.drawable.ic_clock),
                     onClick = onAction,
                     destructive = status.isCheckedIn,
                 )
             }
+            attendance.blocker?.let { blocker -> PunchBlockerNote(blocker, onNextStep) }
+        }
+    }
+}
+
+/** Why the punch could not go on, in the error colours, and the way past it when there is one. */
+@Composable
+private fun PunchBlockerNote(blocker: PunchBlocker, onNextStep: (PunchNextStep) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.errorContainer, MaterialTheme.shapes.medium)
+            .padding(Spacing.normal),
+        verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+    ) {
+        Row(
+            modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_info),
+                contentDescription = null,
+                modifier = Modifier.size(IconSizes.listLeading),
+                tint = colors.onErrorContainer,
+            )
+            Text(
+                text = stringResource(blocker.messageRes),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onErrorContainer,
+            )
+        }
+        blocker.nextStep?.let { step ->
+            SecondaryButton(
+                text = stringResource(step.labelRes),
+                onClick = { onNextStep(step) },
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = painterResource(step.iconRes),
+            )
+        }
+    }
+}
+
+internal val PunchBlocker.messageRes: Int
+    get() = when (this) {
+        PunchBlocker.PROFILE_IMAGE_MISSING -> R.string.please_upload_profile_image_first_to_check_in
+        PunchBlocker.NO_ACTIVE_SCHEDULE -> R.string.you_do_not_have_an_active_schedule_at_the_moment
+        PunchBlocker.LOCATION_OFF -> R.string.please_enable_location_services_in_settings
+        PunchBlocker.SCANNED_TOO_SOON -> R.string.you_already_checked_in_recently_please_wait_before_scanning_again
+        PunchBlocker.OUTSIDE_SITE -> R.string.you_are_outside_the_allowed_site_location_radius_for_selfie
+        PunchBlocker.LOCATION_UNAVAILABLE -> R.string.attendance_location_unavailable
+    }
+
+private val PunchNextStep.labelRes: Int
+    get() = when (this) {
+        PunchNextStep.EDIT_PROFILE -> R.string.edit_profile
+        PunchNextStep.OPEN_LOCATION_SETTINGS -> R.string.open_settings_button_label
+    }
+
+private val PunchNextStep.iconRes: Int
+    get() = when (this) {
+        PunchNextStep.EDIT_PROFILE -> R.drawable.ic_person
+        PunchNextStep.OPEN_LOCATION_SETTINGS -> R.drawable.ic_location
+    }
+
+/**
+ * An unread selfie reminder of today, above the attendance card: what the notification says and
+ * "Capture Selfie", which opens it.
+ */
+@Composable
+internal fun SelfieReminderCard(reminder: SelfieReminderUi, zone: ZoneId, onCapture: () -> Unit, modifier: Modifier = Modifier) {
+    val resources = LocalResources.current
+    val locale = currentLocale
+    val now by rememberNow(every = 1.seconds)
+    val message = remember(reminder, resources, locale, zone) {
+        NotificationTexts(resources, locale, zone, reminder.viewer, reminder.viewerId)
+    }.message(reminder.notification, now)
+    MahamCard(modifier = modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium), verticalAlignment = Alignment.CenterVertically) {
+                CardIcon(R.drawable.ic_camera)
+                Text(
+                    text = stringResource(R.string.selfie_verification),
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodyLarge)
+            KeyActionButton(
+                text = stringResource(R.string.capture_selfie),
+                icon = painterResource(R.drawable.ic_camera),
+                onClick = onCapture,
+            )
         }
     }
 }

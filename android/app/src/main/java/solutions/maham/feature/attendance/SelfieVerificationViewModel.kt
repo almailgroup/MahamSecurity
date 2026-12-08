@@ -57,7 +57,6 @@ import solutions.maham.navigation.SelfieVerificationRoute
  * @property requiresReason the warning: a reason goes with the selfie, or alone.
  * @property offersUnableNow a reminder that may be answered with a reason in place of the selfie.
  * @property isUnableNow the guard ticked "Unable to upload selfie right now".
- * @property showsWarning the warning's notice, shown once when the screen opens.
  * @property reasonError what is wrong with the reason; shown from the first attempt to send on.
  * @property photo the picture taken, until it is sent or removed.
  * @property isCapturing the front camera is open.
@@ -67,7 +66,6 @@ data class SelfieVerificationUiState(
     val requiresReason: Boolean = false,
     val offersUnableNow: Boolean = false,
     val isUnableNow: Boolean = false,
-    val showsWarning: Boolean = false,
     val reasonError: SelfieReasonError? = null,
     val photo: File? = null,
     val isCapturing: Boolean = false,
@@ -99,6 +97,9 @@ sealed interface SelfieVerificationEvent {
  *
  * The open check-in and the site's place are read when the screen opens, as the Flutter screen
  * reads them; a failure there only leaves the check to the server.
+ *
+ * The screen's job is a photo, so the front camera opens with it. Only the warning starts on the
+ * page: its reason comes first, and the page says in red that the attendance is at risk.
  */
 @HiltViewModel(assistedFactory = SelfieVerificationViewModel.Factory::class)
 class SelfieVerificationViewModel @AssistedInject constructor(
@@ -127,9 +128,7 @@ class SelfieVerificationViewModel @AssistedInject constructor(
     /** The reason field, shown for the warning and when the guard cannot take a selfie now. */
     val reason = TextFieldState()
 
-    private val form = MutableStateFlow(
-        Form(showsWarning = requiresReason && SelfieVerificationRules.mayUse(accountType)),
-    )
+    private val form = MutableStateFlow(Form())
 
     val state: StateFlow<SelfieVerificationUiState> =
         combine(snapshotFlow { reason.text.toString() }, form, ::describe)
@@ -141,12 +140,15 @@ class SelfieVerificationViewModel @AssistedInject constructor(
 
     private val shift: Deferred<Shift> = viewModelScope.async { loadShift() }
 
+    init {
+        if (SelfieVerificationRules.mayUse(accountType) && !requiresReason) openCamera()
+    }
+
     private fun describe(reasonText: String, form: Form) = SelfieVerificationUiState(
         mayUse = SelfieVerificationRules.mayUse(accountType),
         requiresReason = requiresReason,
         offersUnableNow = offersUnableNow,
         isUnableNow = form.isUnableNow,
-        showsWarning = form.showsWarning,
         reasonError = if (form.triedSubmitting && (requiresReason || form.isUnableNow)) {
             SelfieVerificationRules.reasonError(reasonText)
         } else {
@@ -158,15 +160,13 @@ class SelfieVerificationViewModel @AssistedInject constructor(
         permissionAlert = form.permissionAlert,
     )
 
-    fun dismissWarning() = form.update { it.copy(showsWarning = false) }
-
     /** Ticks or clears "Unable to upload selfie right now". */
     fun setUnableNow(unable: Boolean) {
         if (!offersUnableNow || form.value.isSubmitting) return
         form.update { it.copy(isUnableNow = unable) }
     }
 
-    /** The box that takes the selfie was tapped. */
+    /** Opens the front camera: as the screen opens, and when the box that takes the selfie is tapped. */
     fun openCamera() {
         val now = form.value
         if (now.isSubmitting || now.isCapturing || now.isUnableNow) return
@@ -353,7 +353,6 @@ class SelfieVerificationViewModel @AssistedInject constructor(
 
     private data class Form(
         val isUnableNow: Boolean = false,
-        val showsWarning: Boolean = false,
         val triedSubmitting: Boolean = false,
         val photo: File? = null,
         val isCapturing: Boolean = false,

@@ -39,7 +39,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -72,16 +74,34 @@ private class MessageVisuals(
 ) : SnackbarVisuals {
     override val withDismissAction: Boolean = false
 
-    // A message with a button stays long enough to reach the button.
+    // A success goes after 4 seconds. An error stays 10 seconds, or until it is tapped, so that
+    // an older reader can finish it; so does a message with a button, to leave time to reach it.
     override val duration: SnackbarDuration =
         if (kind == MessageKind.ERROR || actionLabel != null) SnackbarDuration.Long else SnackbarDuration.Short
 }
 
-/** Feeds [messages] into [hostState] while the app is in front, one at a time. */
+/**
+ * What a message is felt as when it appears: a success as a confirmation, an error as a
+ * rejection, so that a guard who cannot read the banner still knows how it went. Passing
+ * information is not felt.
+ */
+internal val MessageKind.haptic: HapticFeedbackType?
+    get() = when (this) {
+        MessageKind.SUCCESS -> HapticFeedbackType.Confirm
+        MessageKind.ERROR -> HapticFeedbackType.Reject
+        MessageKind.INFO -> null
+    }
+
+/**
+ * Feeds [messages] into [hostState] while the app is in front, one at a time. Each message is
+ * felt ([haptic]) as it appears, through the view's haptic feedback, which the phone's
+ * touch-feedback setting turns off.
+ */
 @Composable
 fun MessageEffect(messages: Flow<AppMessage>, hostState: SnackbarHostState) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val resources by rememberUpdatedState(LocalResources.current)
+    val haptics by rememberUpdatedState(LocalHapticFeedback.current)
     LaunchedEffect(messages, hostState, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             messages.collect { message ->
@@ -90,6 +110,7 @@ fun MessageEffect(messages: Flow<AppMessage>, hostState: SnackbarHostState) {
                     kind = message.kind,
                     actionLabel = message.action?.label?.resolve(resources),
                 )
+                message.kind.haptic?.let(haptics::performHapticFeedback)
                 if (hostState.showSnackbar(visuals) == SnackbarResult.ActionPerformed) message.action?.perform?.invoke()
             }
         }

@@ -2,11 +2,13 @@ package solutions.maham.feature.home
 
 import java.time.ZoneId
 import kotlin.time.Instant
+import solutions.maham.core.attendance.PunchBlocker
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.home.AvailabilityState
 import solutions.maham.core.home.GuardShortcut
 import solutions.maham.core.home.HomeShortcut
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.AppNotification
 
 /**
  * The home screen.
@@ -46,9 +48,11 @@ sealed interface HomeBody {
      * @property attendance, [schedule] only for a site supervisor, who checks in.
      * @property sites null for a site supervisor.
      * @property availability null when the account may not see it.
+     * @property selfieReminder only for a site supervisor.
      */
     data class Dashboard(
         val sosAlerts: List<SosAlertUi> = emptyList(),
+        val selfieReminder: SelfieReminderUi? = null,
         val attendance: AttendanceCardUi? = null,
         val schedule: ScheduleCardUi? = null,
         val showsCeoWarning: Boolean = false,
@@ -61,6 +65,7 @@ sealed interface HomeBody {
     /** The home of a guard. */
     data class Guard(
         val sosAlerts: List<SosAlertUi> = emptyList(),
+        val selfieReminder: SelfieReminderUi? = null,
         val attendance: AttendanceCardUi = AttendanceCardUi(),
         val shortcuts: List<GuardShortcut> = emptyList(),
         val schedule: ScheduleCardUi = ScheduleCardUi.Loading,
@@ -75,11 +80,25 @@ data class CountCardUi(val total: Int = 0, val today: Int = 0)
  *   not claim that the user is not checked in.
  * @property showsAction the check-in button is offered once the server has said whether a
  *   schedule is running.
+ * @property blocker what stopped the last tap on the button, said under it with its next step.
  */
 data class AttendanceCardUi(
     val status: AttendanceStatus = AttendanceStatus(),
     val isKnown: Boolean = false,
     val showsAction: Boolean = false,
+    val blocker: PunchBlocker? = null,
+)
+
+/**
+ * An unread selfie reminder of today, shown above the attendance card so that it is answered
+ * from Home, also when the push was missed. It says what the notification says.
+ *
+ * @property viewer, [viewerId] who reads it, for the wording of the notification.
+ */
+data class SelfieReminderUi(
+    val notification: AppNotification,
+    val viewer: AccountType?,
+    val viewerId: String?,
 )
 
 sealed interface ScheduleCardUi {
@@ -132,4 +151,13 @@ data class SosAlertUi(
 /** What the screen has to do once, outside its state. */
 sealed interface HomeEvent {
     data object OpenSos : HomeEvent
+
+    /** The checks of the attendance card's button have passed: the scanner opens. */
+    data class StartAttendance(val checkOut: Boolean) : HomeEvent
+
+    /** Opens the screen of [route], such as the profile or a selfie reminder. */
+    data class Open(val route: Any) : HomeEvent
+
+    /** The phone's location settings, the next step when location is switched off. */
+    data object OpenLocationSettings : HomeEvent
 }

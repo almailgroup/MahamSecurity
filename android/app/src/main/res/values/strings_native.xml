@@ -113,4 +113,13 @@
     <string name="holiday_day_taken">This day is already a holiday. Choose another day.</string>
     <string name="selfie_verification_not_checked_in">To send a selfie verification, please make sure you have checked in first.</string>
     <string name="add_with_bottom_button">Use the button at the bottom of the screen to add one.</string>
+    <!-- Checking in and out. The catalog's checkin and checkout are, in Arabic, the words of signing in and out of the app;
+         these use the attendance words of the catalog's own "are you sure you want to check in" question instead. -->
+    <string name="attendance_check_in">Check-in</string>
+    <string name="attendance_check_out">Check-out</string>
+    <string name="attendance_location_unavailable">Your location could not be found. Please try again.</string>
+    <!-- What the SOS screen says the button does. The catalog's text promises three shakes and an SMS, which the app does not do. -->
+    <string name="sos_instructions">Press SOS. You have 5 seconds to cancel. Your location is sent to your supervisor and your company.</string>
+    <!-- The button next to a phone number that dials it. -->
+    <string name="contact_call">Call</string>
 </resources>

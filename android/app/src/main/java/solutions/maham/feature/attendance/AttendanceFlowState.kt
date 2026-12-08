@@ -20,13 +20,10 @@ sealed interface AttendanceStep {
     data object Preparing : AttendanceStep
 
     /**
-     * "Are you sure?"
-     *
-     * @property isReady the phone's place is known; until then the answer cannot be yes.
+     * The site's QR code is being scanned, while the phone's place is looked for. There is no
+     * "are you sure?" before it: nothing reaches the server until the selfie's last button,
+     * which is named after the punch, and back leaves the scanner.
      */
-    data class Question(val isReady: Boolean = false) : AttendanceStep
-
-    /** The site's QR code is being scanned. */
     data class Scan(
         val camera: CameraAccess = CameraAccess.ASKING,
         val torchOn: Boolean = false,
@@ -37,7 +34,8 @@ sealed interface AttendanceStep {
     }
 
     /**
-     * The selfie of a guard or a site supervisor.
+     * The selfie of a guard or a site supervisor. The front camera opens by itself when the
+     * step begins; after the shot the picture is shown with the button that sends the punch.
      *
      * @property photo the picture taken, until it is sent or removed.
      * @property isCapturing the front camera is open.
@@ -67,7 +65,10 @@ sealed interface AttendanceFlowEvent {
 
     data object RequestCameraPermission : AttendanceFlowEvent
 
-    /** The flow is over, with or without a punch; the screen below shows the outcome. */
+    /**
+     * The flow is over, with or without a punch; the screen below shows the outcome, and Home's
+     * attendance card what stopped it.
+     */
     data object Close : AttendanceFlowEvent
 }
 

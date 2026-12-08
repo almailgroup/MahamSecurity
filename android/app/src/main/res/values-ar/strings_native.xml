@@ -21,9 +21,9 @@
     <string name="time_minutes_short">%1$d د</string>
     <string name="time_hours_short">%1$d س</string>
     <string name="time_days_short">%1$d ي</string>
-    <string name="attendance_not_checked_in">لم يتم تسجيل الدخول</string>
-    <string name="attendance_checked_in">تم تسجيل الدخول</string>
-    <string name="attendance_checked_out">تم تسجيل الخروج</string>
+    <string name="attendance_not_checked_in">لم يتم تسجيل الحضور</string>
+    <string name="attendance_checked_in">تم تسجيل الحضور</string>
+    <string name="attendance_checked_out">تم تسجيل المغادرة</string>
     <string name="attendance_flashlight_on">تشغيل الكشاف</string>
     <string name="attendance_flashlight_off">إيقاف الكشاف</string>
     <string name="attendance_camera_unavailable">تعذّر فتح الكاميرا. أغلق التطبيقات الأخرى التي تستخدمها ثم حاول مرة أخرى.</string>
@@ -111,4 +111,9 @@
     <string name="holiday_day_taken">هذا اليوم عطلة بالفعل. اختر يومًا آخر.</string>
     <string name="selfie_verification_not_checked_in">لإرسال التحقق عبر صورة السيلفي، يرجى التأكد من تسجيل الحضور أولاً.</string>
     <string name="add_with_bottom_button">استخدم الزر في أسفل الشاشة للإضافة.</string>
+    <string name="attendance_check_in">تسجيل الحضور</string>
+    <string name="attendance_check_out">تسجيل المغادرة</string>
+    <string name="attendance_location_unavailable">تعذّر تحديد موقعك. يرجى المحاولة مرة أخرى.</string>
+    <string name="sos_instructions">اضغط على زر الطوارئ. لديك 5 ثوانٍ للإلغاء. يُرسَل موقعك إلى مشرفك وإلى شركتك.</string>
+    <string name="contact_call">اتصال</string>
 </resources>

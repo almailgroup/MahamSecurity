@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchNextStep
 import solutions.maham.core.home.GuardShortcut
 import solutions.maham.core.repository.Workforce
 import solutions.maham.designsystem.component.Avatar
@@ -62,6 +63,7 @@ import solutions.maham.navigation.SosRoute
 import solutions.maham.platform.FusedDeviceLocator
 import solutions.maham.platform.LocalPermissionPrompts
 import solutions.maham.platform.openAppSettings
+import solutions.maham.platform.openLocationSettings
 
 /**
  * The Home tab.
@@ -69,7 +71,8 @@ import solutions.maham.platform.openAppSettings
  * @param onOpen opens the screen of a route; one that is not built yet shows the shared
  *   "not available" screen.
  * @param onOpenTasks the guard's "Tasks And Logs" button, which selects the Tasks tab.
- * @param onCheckInOrOut the button of the attendance card; the argument is true for a check-out.
+ * @param onCheckInOrOut opens the check-in or check-out once the card's button has passed its
+ *   checks; the argument is true for a check-out.
  */
 @Composable
 fun HomeScreen(
@@ -101,10 +104,14 @@ fun HomeScreen(
         if (answers.values.any { it }) viewModel.onSosPressed() else viewModel.onSosLocationDenied()
     }
 
+    val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 HomeEvent.OpenSos -> onOpen(SosRoute)
+                is HomeEvent.StartAttendance -> onCheckInOrOut(event.checkOut)
+                is HomeEvent.Open -> onOpen(event.route)
+                HomeEvent.OpenLocationSettings -> context.openLocationSettings()
             }
         }
     }
@@ -124,13 +131,14 @@ fun HomeScreen(
         onRetry = viewModel::retry,
         onOpen = onOpen,
         onOpenTasks = onOpenTasks,
-        onCheckInOrOut = onCheckInOrOut,
+        onAttendanceAction = viewModel::onAttendanceAction,
+        onNextStep = viewModel::takeNextStep,
+        onSelfieReminder = viewModel::openSelfieReminder,
         onWorkforce = viewModel::showWorkforce,
         modifier = modifier,
     )
 
     if (state.showsLocationDenied) {
-        val context = LocalContext.current
         ConfirmationDialog(
             title = stringResource(R.string.permission_denied_modal_title),
             message = stringResource(R.string.permission_denied_description, stringResource(R.string.location)),
@@ -154,7 +162,9 @@ internal fun HomeContent(
     onRetry: () -> Unit,
     onOpen: (route: Any) -> Unit,
     onOpenTasks: () -> Unit,
-    onCheckInOrOut: (checkOut: Boolean) -> Unit,
+    onAttendanceAction: () -> Unit,
+    onNextStep: (PunchNextStep) -> Unit,
+    onSelfieReminder: () -> Unit,
     onWorkforce: (Workforce) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -185,12 +195,14 @@ internal fun HomeContent(
                 )
                 is HomeBody.Dashboard -> HomeSections {
                     if (body.sosAlerts.isNotEmpty()) SosAlerts(body.sosAlerts, state.zone, onAlert = { onOpen(it.route) })
+                    if (body.selfieReminder != null) SelfieReminderCard(body.selfieReminder, state.zone, onCapture = onSelfieReminder)
                     if (body.attendance != null) {
                         AttendanceCard(
                             attendance = body.attendance,
                             zone = state.zone,
                             onDetails = { onOpen(AttendanceInfoRoute(attendanceId = it)) },
-                            onAction = { onCheckInOrOut(body.attendance.status.isCheckedIn) },
+                            onAction = onAttendanceAction,
+                            onNextStep = onNextStep,
                         )
                     }
                     if (body.schedule != null) {
@@ -226,11 +238,13 @@ internal fun HomeContent(
                 }
                 is HomeBody.Guard -> HomeSections {
                     if (body.sosAlerts.isNotEmpty()) SosAlerts(body.sosAlerts, state.zone, onAlert = { onOpen(it.route) })
+                    if (body.selfieReminder != null) SelfieReminderCard(body.selfieReminder, state.zone, onCapture = onSelfieReminder)
                     AttendanceCard(
                         attendance = body.attendance,
                         zone = state.zone,
                         onDetails = { onOpen(AttendanceInfoRoute(attendanceId = it)) },
-                        onAction = { onCheckInOrOut(body.attendance.status.isCheckedIn) },
+                        onAction = onAttendanceAction,
+                        onNextStep = onNextStep,
                     )
                     GuardShortcuts(
                         shortcuts = body.shortcuts,
