@@ -186,14 +186,15 @@ struct AssignedTasksTests {
     @Test("before the check-in the empty tab says why and offers the check-in; after it the list loads again")
     func checkInFirst() async {
         let harness = await TaskHarness(.guard)
-        var checkedIn: Bool? = false
+        // Boxed: the model's closure reads it after the test changes it.
+        let checkedIn = Locked<Bool?>(false)
         var checkIns = 0
         let model = AssignedTasksModel(
             session: harness.session,
             navigation: harness.navigation,
             tasks: harness.tasks,
             changes: harness.changes,
-            checkInState: { checkedIn },
+            checkInState: { checkedIn.get() },
             checkIn: { checkIns += 1 }
         )
         await model.start()
@@ -203,7 +204,7 @@ struct AssignedTasksTests {
         model.startCheckIn()
         #expect(checkIns == 1)
 
-        checkedIn = true
+        checkedIn.set(true)
         harness.tasks.assignedPages.update { $0[1] = TaskSample.days([TaskSample.day()]) }
         await model.reappeared()
         #expect(model.needsCheckIn == false)

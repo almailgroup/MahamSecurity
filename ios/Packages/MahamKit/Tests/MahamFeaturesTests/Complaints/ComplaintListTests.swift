@@ -60,6 +60,22 @@ struct ComplaintListTests {
         #expect(model.approvalIsReassignment(ComplaintSample.complaint(review: .escalated)))
     }
 
+    @Test("opened from a count, the list starts on the pending complaints and says so until cleared")
+    func opensOnPending() async {
+        let harness = await ComplaintHarness(.company)
+        let model = harness.list(ComplaintListArguments(subject: .employee, opensOnPending: true))
+
+        await model.start()
+
+        #expect(harness.complaints.listRequests.get().first?.query == ComplaintListQuery(status: .pending, kind: .employee))
+        #expect(model.statusFilterTitle == ComplaintStatus.pending.title)
+
+        await model.clearFilters()
+
+        #expect(model.statusFilterTitle == nil)
+        #expect(harness.complaints.listRequests.get().last?.query == ComplaintListQuery(kind: .employee))
+    }
+
     @Test("the owner's site management complaints name the creators' type and filter by site")
     func ownerSiteManagementList() async throws {
         let harness = await ComplaintHarness(.company)
@@ -332,7 +348,10 @@ struct ComplaintCategoriesTests {
         #expect(model.categories.map(\.title) == [.employee, .sitesManagement, .siteSupervisor])
         #expect(model.categories.map(\.badge) == [3, 2, 1])
         model.open(model.categories[2])
-        #expect(harness.pushed == [.complaintList(ComplaintListArguments(subject: .siteSupervisor, creator: .siteSupervisor))])
+        // A kind with complaints waiting opens on them, as its count promises.
+        #expect(harness.pushed == [
+            .complaintList(ComplaintListArguments(subject: .siteSupervisor, creator: .siteSupervisor, opensOnPending: true)),
+        ])
     }
 
     @Test("a site supervisor chooses their own complaints or the employees' assigned to them")
