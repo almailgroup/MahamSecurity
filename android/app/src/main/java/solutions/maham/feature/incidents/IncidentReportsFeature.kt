@@ -48,7 +48,7 @@ class IncidentReportsFeature @Inject constructor(private val messenger: AppMesse
         app.signedInScreens {
             screen<IncidentReportsRoute> { route ->
                 IncidentReportListScreen(
-                    viewModel = viewModels.list(route.siteId),
+                    viewModel = viewModels.list(route),
                     links = IncidentReportListLinks(
                         onOpenDetails = { navigator.open(IncidentReportDetailsRoute(it)) },
                         onOpenForm = { navigator.open(IncidentReportFormRoute(it)) },
@@ -90,7 +90,7 @@ class IncidentReportsFeature @Inject constructor(private val messenger: AppMesse
 
 /** Where the screens get their ViewModels: Hilt in the app, built by hand in JVM tests. */
 internal interface IncidentViewModels {
-    @Composable fun list(siteId: String?): IncidentReportListViewModel
+    @Composable fun list(route: IncidentReportsRoute): IncidentReportListViewModel
 
     @Composable fun details(reportId: String): IncidentReportDetailsViewModel
 
@@ -105,8 +105,8 @@ internal interface IncidentViewModels {
 
 private object HiltIncidentViewModels : IncidentViewModels {
     @Composable
-    override fun list(siteId: String?): IncidentReportListViewModel =
-        hiltViewModel<IncidentReportListViewModel, IncidentReportListViewModel.Factory> { it.create(siteId) }
+    override fun list(route: IncidentReportsRoute): IncidentReportListViewModel =
+        hiltViewModel<IncidentReportListViewModel, IncidentReportListViewModel.Factory> { it.create(route) }
 
     @Composable
     override fun details(reportId: String): IncidentReportDetailsViewModel =

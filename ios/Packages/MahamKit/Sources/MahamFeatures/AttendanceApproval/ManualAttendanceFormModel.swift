@@ -17,7 +17,8 @@ public final class ManualAttendanceFormModel {
     public private(set) var shiftContext: ManualShiftContext?
     public private(set) var isLoadingContext = false
     public private(set) var isSubmitting = false
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on "Create" or "Update".
+    public private(set) var check = FormCheck<Field>()
     private var storedAmount = ""
     private var storedReason = ""
 
@@ -28,6 +29,11 @@ public final class ManualAttendanceFormModel {
     @ObservationIgnored private let changes: AttendanceRequestChanges
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private var hasLoaded = false
+
+    /// The form's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case times, amount, reason
+    }
 
     public init(
         arguments: ManualAttendanceArguments,
@@ -155,21 +161,27 @@ public final class ManualAttendanceFormModel {
         set { storedReason = AttendanceApprovalRules.limited(newValue) }
     }
 
-    public var timesError: DisplayText? {
-        guard hasTriedToSubmit, showsTimes, checkIn == nil || checkOut == nil else { return nil }
+    public var timesError: DisplayText? { check.shows(timesFailure) }
+
+    public var amountError: DisplayText? { check.shows(amountFailure) }
+
+    public var reasonError: DisplayText? { check.shows(reasonFailure) }
+
+    private var timesFailure: DisplayText? {
+        guard showsTimes, checkIn == nil || checkOut == nil else { return nil }
         return .key(.pleaseSelectBothCheckInAndCheckOutTimes)
     }
 
-    public var amountError: DisplayText? {
-        guard hasTriedToSubmit, showsPenalty else { return nil }
+    private var amountFailure: DisplayText? {
+        guard showsPenalty else { return nil }
         let trimmed = storedAmount.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty { return .key(.attendanceApprovalPenaltyAmountEmptyError) }
         guard let value = Double(trimmed), value > 0 else { return .key(.attendanceApprovalEnterValidAmount) }
         return nil
     }
 
-    public var reasonError: DisplayText? {
-        guard hasTriedToSubmit, showsReason else { return nil }
+    private var reasonFailure: DisplayText? {
+        guard showsReason else { return nil }
         return AttendanceApprovalRules.reasonFailure(storedReason)
     }
 
@@ -186,7 +198,7 @@ public final class ManualAttendanceFormModel {
     }
 
     var submission: Submission? {
-        guard timesError == nil, amountError == nil, reasonError == nil else { return nil }
+        guard timesFailure == nil, amountFailure == nil, reasonFailure == nil else { return nil }
         guard let guardID = day.person?.id, let scheduleID = day.scheduleID, !scheduleID.isEmpty, let date = day.date else {
             return nil
         }
@@ -227,11 +239,14 @@ public final class ManualAttendanceFormModel {
     /// request lists load again and the form closes.
     public func submit() async {
         guard canSubmit, !isSubmitting else { return }
-        hasTriedToSubmit = true
+        let invalid = FormCheck<Field>.failing(
+            (.times, timesFailure != nil),
+            (.amount, amountFailure != nil),
+            (.reason, reasonFailure != nil)
+        )
+        guard check.attempt(invalid) else { return }
         guard let submission else {
-            if timesError == nil, amountError == nil, reasonError == nil {
-                messages.show(.key(.selectEmployeeFirst), kind: .error)
-            }
+            messages.show(.key(.selectEmployeeFirst), kind: .error)
             return
         }
         isSubmitting = true

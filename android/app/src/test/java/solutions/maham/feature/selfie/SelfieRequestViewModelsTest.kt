@@ -34,6 +34,7 @@ import solutions.maham.core.selfie.SelfieReviewAction
 import solutions.maham.core.selfie.SelfieReviewBody
 import solutions.maham.core.selfie.SelfieSendBody
 import solutions.maham.core.selfie.SelfieSendTarget
+import solutions.maham.core.session.SessionManager
 import solutions.maham.core.task.RevokeReasonError
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
@@ -41,6 +42,7 @@ import solutions.maham.feature.auth.httpFailure
 import solutions.maham.feature.auth.record
 import solutions.maham.feature.auth.type
 import solutions.maham.navigation.MainDispatcherRule
+import solutions.maham.navigation.MissedSelfieActionsRoute
 import solutions.maham.testing.FakeExportFileStore
 import solutions.maham.testing.ScriptedDashboardRepository
 import solutions.maham.testing.ScriptedLookupRepository
@@ -88,9 +90,15 @@ class SelfieRequestsViewModelTest {
     private val dashboard = ScriptedDashboardRepository()
     private val files = FakeExportFileStore()
 
-    private suspend fun viewModel(type: AccountType = AccountType.COMPANY, vararg permissions: Permission): SelfieRequestsViewModel {
-        val session = signedInSession(selfieUser(type), *permissions)
+    private suspend fun viewModel(
+        type: AccountType = AccountType.COMPANY,
+        vararg permissions: Permission,
+        route: MissedSelfieActionsRoute = MissedSelfieActionsRoute(),
+        signedIn: SessionManager? = null,
+    ): SelfieRequestsViewModel {
+        val session = signedIn ?: signedInSession(selfieUser(type), *permissions)
         return SelfieRequestsViewModel(
+            route,
             server, lookups, penalties, records, session, pendingCountsOf(session, dashboard), TestTime(NOW), testMediaUrls, messenger, files,
         )
     }
@@ -146,6 +154,22 @@ class SelfieRequestsViewModelTest {
         val supervisor = viewModel(AccountType.SITE_SUPERVISOR)
         supervisor.openFilter()
         assertFalse(supervisor.state.value.filterSheet!!.showsSites)
+    }
+
+    @Test
+    fun `opened from a count it shows every missed selfie, without the site used last`() = runTest {
+        val session = signedInSession(selfieUser(AccountType.COMPANY))
+        val general = viewModel(signedIn = session)
+        general.openFilter()
+        general.chooseSite(SiteOption(id = "s-1", name = "North"))
+        general.applyFilter()
+
+        viewModel(route = MissedSelfieActionsRoute(pending = true), signedIn = session)
+        assertEquals(SelfieListType.MISSED, server.queries.last().listType)
+        assertNull(server.queries.last().filter.site)
+
+        viewModel(signedIn = session)
+        assertEquals("s-1", server.queries.last().filter.site?.id)
     }
 
     @Test

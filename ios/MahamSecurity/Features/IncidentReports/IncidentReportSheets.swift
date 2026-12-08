@@ -69,6 +69,7 @@ private struct IncidentResponseForm: View {
                     error: localizer.text(model.responseError),
                     maxLength: IncidentResponseModel.responseLimit
                 )
+                .formField(IncidentResponseField.response)
                 DocumentFilesField(
                     title: localizer(.documents),
                     storedFiles: StoredFileItem.items(model.storedDocuments, configuration: app.configuration),
@@ -85,9 +86,10 @@ private struct IncidentResponseForm: View {
                         await model.submit()
                     }
                 }
-                .disabled(!model.canSubmit)
+                .disabled(model.isSaving)
                 .padding(.top, MahamSpacing.small)
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSaving)
         .filePicker($pickRequest) { (files: [PickedFile]) in
@@ -182,6 +184,7 @@ private struct IncidentAssignForm: View {
                 targetField
                 if model.target == .siteManagement {
                     IncidentSiteManagementField(model: model)
+                        .formField(IncidentAssignModel.Field.site)
                 } else {
                     IncidentRoleFields(model: model)
                 }
@@ -191,6 +194,7 @@ private struct IncidentAssignForm: View {
                 }
                 actions
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSubmitting)
         .task {
@@ -231,7 +235,7 @@ private struct IncidentAssignForm: View {
                     await model.submit()
                 }
             }
-            .disabled(!model.canSubmit)
+            .disabled(!model.isSubmitAvailable)
             MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }
@@ -255,7 +259,8 @@ private struct IncidentSiteManagementField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.selectSiteManagement) + " *") {
+        // Without sites to choose from the field already says so in red.
+        LabeledField(localizer(.selectSiteManagement) + " *", error: model.sites.isEmpty ? nil : localizer.text(model.error(for: .site))) {
             if model.hasKnownSite {
                 FieldValueLabel(text: model.knownSiteName, placeholder: "-", isEnabled: false)
             } else if model.isLoadingSites {
@@ -295,7 +300,7 @@ private struct IncidentRoleFields: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.assignToRole) + " *") {
+        LabeledField(localizer(.assignToRole) + " *", error: localizer.text(model.error(for: .role))) {
             if model.isLoadingRoles {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
@@ -304,8 +309,10 @@ private struct IncidentRoleFields: View {
                 rolePicker
             }
         }
+        .formField(IncidentAssignModel.Field.role)
         if model.selectedRole != nil {
             members
+                .formField(IncidentAssignModel.Field.members)
         }
     }
 
@@ -340,7 +347,7 @@ private struct IncidentRoleFields: View {
                 .font(MahamFont.caption)
                 .foregroundStyle(MahamColor.textSecondary)
         } else {
-            LabeledField(localizer(.assignToUsers)) {
+            LabeledField(localizer(.assignToUsers), error: localizer.text(model.error(for: .members))) {
                 MemberChecklist(
                     members: model.members,
                     selectedIDs: model.selectedMemberIDs,

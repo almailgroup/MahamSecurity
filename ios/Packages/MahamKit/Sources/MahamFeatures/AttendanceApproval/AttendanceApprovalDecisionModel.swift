@@ -42,7 +42,8 @@ public final class AttendanceApprovalDecisionModel {
     public private(set) var penaltyOption: PenaltyOption?
     public private(set) var isLoadingOptions = false
     public private(set) var isSubmitting = false
-    public private(set) var hasTriedToSubmit = false
+    /// A rejection's messages show from the first tap on "Reject".
+    public private(set) var check = FormCheck<Field>()
     private var storedReason = ""
     private var storedAmount = ""
 
@@ -54,6 +55,11 @@ public final class AttendanceApprovalDecisionModel {
     @ObservationIgnored private let timekeeper: Timekeeper
     /// The screen of its own closes once the answer was taken; a sheet closes itself.
     @ObservationIgnored private let closesScreen: Bool
+
+    /// A rejection's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case option, amount, reason
+    }
 
     public init(
         requestID: String,
@@ -172,18 +178,24 @@ public final class AttendanceApprovalDecisionModel {
         set { storedReason = AttendanceApprovalRules.limited(newValue) }
     }
 
-    public var reasonError: DisplayText? {
-        guard hasTriedToSubmit, !approves else { return nil }
+    public var reasonError: DisplayText? { check.shows(reasonFailure) }
+
+    public var optionError: DisplayText? { check.shows(optionFailure) }
+
+    public var amountError: DisplayText? { check.shows(amountFailure) }
+
+    private var reasonFailure: DisplayText? {
+        guard !approves else { return nil }
         return AttendanceApprovalRules.reasonFailure(storedReason)
     }
 
-    public var optionError: DisplayText? {
-        guard hasTriedToSubmit, !approves, action == .penalty, penaltyOption == nil else { return nil }
+    private var optionFailure: DisplayText? {
+        guard !approves, action == .penalty, penaltyOption == nil else { return nil }
         return .key(.penaltyPleaseSelectOption)
     }
 
-    public var amountError: DisplayText? {
-        guard hasTriedToSubmit, !approves, action == .penalty else { return nil }
+    private var amountFailure: DisplayText? {
+        guard !approves, action == .penalty else { return nil }
         let trimmed = storedAmount.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty { return .key(.attendanceApprovalPenaltyAmountEmptyError) }
         guard let value = Double(trimmed), value > 0 else { return .key(.attendanceApprovalEnterValidAmount) }
@@ -191,7 +203,7 @@ public final class AttendanceApprovalDecisionModel {
     }
 
     var rejection: ApprovalRejectionDraft? {
-        guard reasonError == nil, optionError == nil, amountError == nil else { return nil }
+        guard reasonFailure == nil, optionFailure == nil, amountFailure == nil else { return nil }
         guard action == .penalty else { return ApprovalRejectionDraft(action: action, reason: storedReason) }
         return ApprovalRejectionDraft(
             action: action,
@@ -207,12 +219,16 @@ public final class AttendanceApprovalDecisionModel {
     /// the counts then load again.
     public func submit() async -> Bool {
         guard !isSubmitting, canAnswer else { return false }
-        hasTriedToSubmit = true
         let draft: ApprovalRejectionDraft?
         if approves {
             draft = nil
         } else {
-            guard let rejection else { return false }
+            let invalid = FormCheck<Field>.failing(
+                (.option, optionFailure != nil),
+                (.amount, amountFailure != nil),
+                (.reason, reasonFailure != nil)
+            )
+            guard check.attempt(invalid), let rejection else { return false }
             draft = rejection
         }
         isSubmitting = true

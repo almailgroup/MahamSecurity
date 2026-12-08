@@ -63,7 +63,18 @@ data class ProfileUpdateFilter(
     val isApplied: Boolean
         get() = companyStatus != null || siteStatus != null || site != null || fromDate != null || toDate != null
 
+    /** The viewer's own step: the site's for a site supervisor, the company's for everybody else. */
+    fun ownStatus(viewer: AccountType?): ProfileUpdateStatus? = if (viewer == AccountType.SITE_SUPERVISOR) siteStatus else companyStatus
+
     companion object {
+        /** What waits for [viewer]: the viewer's own step still pending, as the dashboard counts it. */
+        fun pendingFor(viewer: AccountType?): ProfileUpdateFilter =
+            if (viewer == AccountType.SITE_SUPERVISOR) {
+                ProfileUpdateFilter(siteStatus = ProfileUpdateStatus.PENDING)
+            } else {
+                ProfileUpdateFilter(companyStatus = ProfileUpdateStatus.PENDING)
+            }
+
         /** The first day the date filter offers: the first of January five years back, as in the Flutter filter. */
         fun earliestDay(today: LocalDate): LocalDate = LocalDate.of(today.year - 5, 1, 1)
 

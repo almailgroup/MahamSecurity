@@ -60,12 +60,15 @@ import solutions.maham.designsystem.text.uiText
 /**
  * Which complaints a list shows, from the route it was opened with (the Flutter
  * `ComplaintListArgument`), or nothing for a guard's own list.
+ *
+ * @property pending the list was opened from a count and starts on the pending complaints.
  */
 data class ComplaintListArgs(
     val complainType: Int? = null,
     val creatorUserType: Int? = null,
     val listScope: String? = null,
     val siteId: String? = null,
+    val pending: Boolean = false,
 )
 
 /** The filter sheet of a complaint list while it is open. */
@@ -157,15 +160,17 @@ class ComplaintListViewModel @AssistedInject constructor(
     val search = TextFieldState()
 
     // Each list of complaints (own, assigned, by creator) keeps its own filter; a list opened for
-    // one site starts on that site.
+    // one site starts on that site, one opened from a count on the pending complaints.
     private val remembered = sessionManager.filterMemory.forList(
         ComplaintListViewModel::class,
         ComplaintFilter(),
-        context = args.copy(siteId = null).toString(),
-        isUsed = args.siteId.isNullOrEmpty(),
+        context = args.copy(siteId = null, pending = false).toString(),
+        isUsed = args.siteId.isNullOrEmpty() && !args.pending,
     )
 
-    private val local = MutableStateFlow(Local(filter = remembered.initial))
+    private val local = MutableStateFlow(
+        Local(filter = if (args.pending) ComplaintFilter(status = ComplaintStatus.PENDING) else remembered.initial),
+    )
 
     private val pager = Pager { page, pageSize -> repository.complaints(page, pageSize, query()) }
 

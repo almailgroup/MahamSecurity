@@ -70,6 +70,7 @@ private struct AssetForm: View {
                 prompt: localizer(.assetName),
                 error: localizer.text(model.nameError)
             )
+            .formField(AssetFormModel.Field.name)
             MahamTextField(
                 localizer(.assetSerialNumber) + " *",
                 text: serial,
@@ -77,7 +78,9 @@ private struct AssetForm: View {
                 error: localizer.text(model.serialError)
             )
             .textInputAutocapitalization(.never)
+            .formField(AssetFormModel.Field.serialNumber)
             AssetCategoryField(model: model)
+                .formField(AssetFormModel.Field.category)
             conditionField
             MahamTextArea(
                 localizer(.assetDescription),
@@ -85,6 +88,7 @@ private struct AssetForm: View {
                 prompt: localizer(.assetDescription),
                 error: localizer.text(model.descriptionError)
             )
+            .formField(AssetFormModel.Field.description)
             DocumentFilesField(
                 title: localizer(.assetPhotos),
                 storedFiles: StoredFileItem.items(model.storedPhotos, configuration: app.configuration),
@@ -100,6 +104,7 @@ private struct AssetForm: View {
             }
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSaving)
         .filePicker($pickRequest) { (files: [PickedFile]) in
             model.addPhotos(files)
@@ -238,6 +243,7 @@ private struct AssetAssignForm: View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
             if model.showsSiteField {
                 AssetAssignSiteField(model: model)
+                    .formField(AssetAssignModel.Field.site)
             }
             if model.showsTargetField {
                 targetField
@@ -249,6 +255,7 @@ private struct AssetAssignForm: View {
                     placeholder: localizer(.assetSelectSupervisorPlaceholder),
                     emptyText: localizer(.assetNoSiteSupervisors)
                 )
+                .formField(AssetAssignModel.Field.recipient)
             }
             if model.showsEmployeeField {
                 AssetRecipientField(
@@ -257,14 +264,17 @@ private struct AssetAssignForm: View {
                     placeholder: localizer(.assetSelectEmployeePlaceholder),
                     emptyText: localizer(.noEmployeeAvailable)
                 )
+                .formField(AssetAssignModel.Field.recipient)
             }
             AssetPicksField(model: model)
+                .formField(AssetAssignModel.Field.assets)
             MahamTextArea(
                 localizer(.assetNotes),
                 text: notes,
                 prompt: localizer(.assetNotes),
                 error: localizer.text(model.notesError)
             )
+            .formField(AssetAssignModel.Field.notes)
             VStack(spacing: MahamSpacing.betweenButtons) {
                 MahamButton(localizer(model.submitTitle), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                     Task {
@@ -278,6 +288,7 @@ private struct AssetAssignForm: View {
             }
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSubmitting)
         .task {
             await model.start()
@@ -541,12 +552,14 @@ private struct AssetHandoverForm: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             employeeField
+                .formField(AssetHandoverModel.Field.employee)
             MahamTextArea(
                 localizer(.assetNotes),
                 text: notes,
                 prompt: localizer(.assetNotes),
                 error: localizer.text(model.notesError)
             )
+            .formField(AssetHandoverModel.Field.notes)
             VStack(spacing: MahamSpacing.betweenButtons) {
                 MahamButton(localizer(.reassignAsset), systemImage: "arrow.left.arrow.right", size: .key, isLoading: model.isSubmitting) {
                     Task {
@@ -561,6 +574,7 @@ private struct AssetHandoverForm: View {
             }
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSubmitting)
         .task {
             await model.start()
@@ -672,6 +686,7 @@ private struct AssetReturnForm: View {
                 prompt: localizer(.assetNotes),
                 error: localizer.text(model.notesError)
             )
+            .formField(AssetReturnModel.Field.notes)
             VStack(spacing: MahamSpacing.betweenButtons) {
                 MahamButton(localizer(.returnAsset), systemImage: "arrow.uturn.backward", size: .key, isLoading: model.isSubmitting) {
                     Task {
@@ -685,6 +700,7 @@ private struct AssetReturnForm: View {
             }
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSubmitting)
         .onChange(of: model.isDone) { _, isDone in
             guard isDone else { return }

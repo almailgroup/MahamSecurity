@@ -66,10 +66,10 @@ internal fun NotificationDestination.toRoute(): Any? = when (this) {
     NotificationDestination.Complaints -> ComplaintRoute()
     is NotificationDestination.SelfieVerification ->
         SelfieVerificationRoute(attendanceId = attendanceId, selfieReminderId = selfieReminderId, isWarning = isWarning)
-    NotificationDestination.MissedSelfieActions -> MissedSelfieActionsRoute
+    NotificationDestination.MissedSelfieActions -> MissedSelfieActionsRoute()
     is NotificationDestination.ProfileUpdateRequestDetails -> ProfileUpdateRequestDetailsRoute(requestId)
     NotificationDestination.EditProfile -> EditProfileRoute
-    NotificationDestination.AttendanceApproval -> AttendanceApprovalRoute
+    NotificationDestination.AttendanceApproval -> AttendanceApprovalRoute()
     NotificationDestination.ManualEntry -> ManualEntryRoute()
     is NotificationDestination.IncidentReportDetails -> IncidentReportDetailsRoute(reportId)
     NotificationDestination.IncidentReports -> IncidentReportsRoute()

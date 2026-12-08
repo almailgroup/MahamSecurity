@@ -83,16 +83,19 @@ class HomeDashboardTest {
     }
 
     @Test
-    fun `a guard has six buttons and no dashboard cards`() {
+    fun `a guard has nine buttons by daily use, ending with More, and no dashboard cards`() {
         assertEquals(emptyList<HomeShortcut>(), HomeDashboard.shortcuts(guard))
         assertEquals(
             listOf(
-                GuardShortcut.TASKS_AND_LOGS,
-                GuardShortcut.INCIDENT_REPORT,
+                GuardShortcut.LEAVE,
+                GuardShortcut.PAYSLIPS,
+                GuardShortcut.NEWS,
                 GuardShortcut.VISITOR_LOG,
+                GuardShortcut.DELIVERY,
+                GuardShortcut.INCIDENT_REPORT,
                 GuardShortcut.CHAT,
                 GuardShortcut.ASSETS,
-                GuardShortcut.DELIVERY,
+                GuardShortcut.MORE,
             ),
             HomeDashboard.GUARD_SHORTCUTS,
         )

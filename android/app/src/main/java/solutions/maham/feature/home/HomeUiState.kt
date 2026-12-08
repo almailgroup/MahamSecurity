@@ -3,6 +3,8 @@ package solutions.maham.feature.home
 import java.time.ZoneId
 import kotlin.time.Instant
 import solutions.maham.core.attendance.PunchBlocker
+import solutions.maham.core.dashboard.PendingRow
+import solutions.maham.core.dashboard.TodayCount
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.home.AvailabilityState
 import solutions.maham.core.home.GuardShortcut
@@ -50,6 +52,8 @@ sealed interface HomeBody {
      * @property sites null for a site supervisor.
      * @property availability null when the account may not see it.
      * @property selfieReminder only for a site supervisor.
+     * @property pending what waits for this account, by kind; empty while nothing waits.
+     * @property today today's attendance figures; null when the account may not list attendance.
      */
     data class Dashboard(
         val sosAlerts: List<SosAlertUi> = emptyList(),
@@ -61,6 +65,8 @@ sealed interface HomeBody {
         val employees: CountCardUi = CountCardUi(),
         val shortcuts: List<HomeShortcut> = emptyList(),
         val availability: AvailabilityState? = null,
+        val pending: List<PendingRow> = emptyList(),
+        val today: List<TodayCount>? = null,
     ) : HomeBody
 
     /** The home of a guard. */

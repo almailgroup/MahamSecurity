@@ -20,14 +20,20 @@ enum class HomeShortcut {
     DELIVERY_TYPES,
 }
 
-/** A button of the guard's home screen. */
+/**
+ * A button of the guard's home screen, in the order of daily use. The tasks are the Tasks tab,
+ * so they have no button; [MORE] opens the profile menu, where every line stays.
+ */
 enum class GuardShortcut {
-    TASKS_AND_LOGS,
-    INCIDENT_REPORT,
+    LEAVE,
+    PAYSLIPS,
+    NEWS,
     VISITOR_LOG,
+    DELIVERY,
+    INCIDENT_REPORT,
     CHAT,
     ASSETS,
-    DELIVERY,
+    MORE,
 }
 
 /**

@@ -107,6 +107,7 @@ class AttendanceFlowTest : ScreenTest() {
                         HomeViewModel(
                             sessionManager, home, AvailabilityOverview(home), sosAlerts, unread, realtime,
                             locator, testMediaUrls, messenger, time, gate, ScriptedNotificationRepository(),
+                            pendingCountsOf(sessionManager),
                         )
                     }
                 }

@@ -194,8 +194,14 @@ sealed interface SupportAssigneeLabel {
  * @property filterUserType the account type of the tickets' writers.
  * @property listScope [SCOPE_OWN], the viewer's own tickets, or [SCOPE_ASSIGNED], those handed to the viewer.
  * @property adminTickets the company's own tickets to the platform.
+ * @property pending the list was opened from a count and starts on the tickets that wait for an answer.
  */
-data class SupportListArgs(val filterUserType: Int? = null, val listScope: String? = null, val adminTickets: Boolean = false) {
+data class SupportListArgs(
+    val filterUserType: Int? = null,
+    val listScope: String? = null,
+    val adminTickets: Boolean = false,
+    val pending: Boolean = false,
+) {
 
     val isOwnList: Boolean
         get() = listScope == SCOPE_OWN
@@ -262,6 +268,10 @@ data class SupportListSpec(val viewer: SupportViewer, val args: SupportListArgs)
 /** A line of the support menu of the company, its roles and a site supervisor. */
 data class SupportMenuLine(val kind: Kind, val args: SupportListArgs, val badge: Int) {
     enum class Kind { ADMIN, EMPLOYEE, SITE_MANAGEMENT, SITE_SUPERVISOR }
+
+    /** The list a tap opens: on the tickets that wait while some do, as a count does. */
+    val opens: SupportListArgs
+        get() = args.copy(pending = badge > 0)
 
     companion object {
         /**

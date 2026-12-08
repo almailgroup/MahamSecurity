@@ -41,6 +41,7 @@ import solutions.maham.core.model.ProfileUpdateRequest
 import solutions.maham.core.model.ProfileUpdateStatus
 import solutions.maham.core.profileupdate.ProfileUpdateFilter
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AppliedFilterBar
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -74,6 +75,13 @@ fun ProfileUpdateRequestsScreen(viewModel: ProfileUpdateRequestsViewModel, onBac
         }
         Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             SearchField(state = viewModel.search, modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small))
+            state.filter.ownStatus(state.rights.accountType)?.let { status ->
+                AppliedFilterBar(
+                    label = stringResource(status.labelRes),
+                    onClear = viewModel::clearFilter,
+                    modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                )
+            }
             PaginatedList(
                 list = state.list,
                 onRefresh = viewModel::refresh,

@@ -58,7 +58,11 @@ class ComplaintsFeature @Inject constructor(
         app.signedInScreens {
             screen<ComplaintRoute> { route -> ComplaintHome(route, viewModels, navigator) }
             screen<ComplaintListRoute> { route ->
-                ComplaintList(ComplaintListArgs(route.complainType, route.creatorUserType, route.listScope), viewModels, navigator)
+                ComplaintList(
+                    ComplaintListArgs(route.complainType, route.creatorUserType, route.listScope, pending = route.pending),
+                    viewModels,
+                    navigator,
+                )
             }
             screen<ComplaintDetailsRoute> { route ->
                 ComplaintDetailsScreen(
@@ -113,7 +117,9 @@ class ComplaintsFeature @Inject constructor(
             companySide && !route.siteId.isNullOrEmpty() -> ComplaintList(ComplaintListArgs(siteId = route.siteId), viewModels, navigator)
             companySide || accountType == AccountType.SITE_SUPERVISOR -> ComplaintMenuScreen(
                 viewModel = viewModels.menu(),
-                onOpenList = { args -> navigator.open(ComplaintListRoute(args.complainType ?: 0, args.creatorUserType, args.listScope)) },
+                onOpenList = { args ->
+                    navigator.open(ComplaintListRoute(args.complainType ?: 0, args.creatorUserType, args.listScope, pending = args.pending))
+                },
                 onBack = { navigator.back() },
             )
             else -> ComplaintList(ComplaintListArgs(), viewModels, navigator)

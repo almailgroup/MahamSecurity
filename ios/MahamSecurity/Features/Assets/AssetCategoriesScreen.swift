@@ -230,6 +230,7 @@ private struct AssetCategoryForm: View {
                 prompt: localizer(.enterAssetCategoryName),
                 error: localizer.text(model.titleError)
             )
+            .formField(AssetCategoryFormModel.Field.title)
             .submitLabel(.done)
             .onSubmit {
                 Task {
@@ -243,6 +244,7 @@ private struct AssetCategoryForm: View {
             }
             .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSaving)
         .onChange(of: model.isSaved) { _, isSaved in
             if isSaved {

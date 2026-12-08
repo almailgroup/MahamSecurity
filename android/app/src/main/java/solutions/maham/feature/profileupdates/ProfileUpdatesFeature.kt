@@ -27,8 +27,8 @@ class ProfileUpdatesFeature @Inject constructor() : AppFeature {
 
     internal fun register(app: FeatureRegistry, viewModels: ProfileUpdateViewModels) {
         app.signedInScreens {
-            screen<ProfileUpdateRequestsRoute> {
-                val viewModel = viewModels.list()
+            screen<ProfileUpdateRequestsRoute> { route ->
+                val viewModel = viewModels.list(route)
                 NavResultEffect<Boolean>(PROFILE_UPDATE_DECIDED) { decided -> if (decided) viewModel.refresh() }
                 ProfileUpdateRequestsScreen(
                     viewModel = viewModel,
@@ -52,13 +52,15 @@ class ProfileUpdatesFeature @Inject constructor() : AppFeature {
 
 /** Where the screens get their ViewModels: Hilt in the app, built by hand in JVM tests. */
 internal interface ProfileUpdateViewModels {
-    @Composable fun list(): ProfileUpdateRequestsViewModel
+    @Composable fun list(route: ProfileUpdateRequestsRoute): ProfileUpdateRequestsViewModel
 
     @Composable fun details(requestId: String): ProfileUpdateRequestDetailsViewModel
 }
 
 private object HiltProfileUpdateViewModels : ProfileUpdateViewModels {
-    @Composable override fun list(): ProfileUpdateRequestsViewModel = hiltViewModel()
+    @Composable
+    override fun list(route: ProfileUpdateRequestsRoute): ProfileUpdateRequestsViewModel =
+        hiltViewModel<ProfileUpdateRequestsViewModel, ProfileUpdateRequestsViewModel.Factory> { it.create(route) }
 
     @Composable
     override fun details(requestId: String): ProfileUpdateRequestDetailsViewModel =

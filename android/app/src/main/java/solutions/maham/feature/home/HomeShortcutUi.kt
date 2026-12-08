@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import solutions.maham.R
 import solutions.maham.core.home.GuardShortcut
 import solutions.maham.core.home.HomeShortcut
+import solutions.maham.feature.profile.ProfileRoute
 import solutions.maham.navigation.AssetsRoute
 import solutions.maham.navigation.ChatRoute
 import solutions.maham.navigation.DeliveryRoute
@@ -12,6 +13,8 @@ import solutions.maham.navigation.DeliveryTypesRoute
 import solutions.maham.navigation.EmployeeListRoute
 import solutions.maham.navigation.IncidentReportsRoute
 import solutions.maham.navigation.LeaveListRoute
+import solutions.maham.navigation.MyNewsRoute
+import solutions.maham.navigation.PayslipsRoute
 import solutions.maham.navigation.PenaltiesRoute
 import solutions.maham.navigation.ScheduleListRoute
 import solutions.maham.navigation.ShiftingListRoute
@@ -68,36 +71,46 @@ internal val HomeShortcut.iconRes: Int
         HomeShortcut.DELIVERY, HomeShortcut.DELIVERY_TYPES -> R.drawable.ic_upload_document
     }
 
-/** The screen a guard's button opens; null for the one that selects the Tasks tab instead. */
-internal val GuardShortcut.route: Any?
+/** The screen a guard's button opens. */
+internal val GuardShortcut.route: Any
     get() = when (this) {
-        GuardShortcut.TASKS_AND_LOGS -> null
-        GuardShortcut.INCIDENT_REPORT -> IncidentReportsRoute()
+        GuardShortcut.LEAVE -> LeaveListRoute()
+        GuardShortcut.PAYSLIPS -> PayslipsRoute
+        GuardShortcut.NEWS -> MyNewsRoute
         GuardShortcut.VISITOR_LOG -> VisitorLogRoute()
+        GuardShortcut.DELIVERY -> DeliveryRoute
+        GuardShortcut.INCIDENT_REPORT -> IncidentReportsRoute()
         GuardShortcut.CHAT -> ChatRoute()
         GuardShortcut.ASSETS -> AssetsRoute
-        GuardShortcut.DELIVERY -> DeliveryRoute
+        GuardShortcut.MORE -> ProfileRoute
     }
 
 @get:StringRes
 internal val GuardShortcut.labelRes: Int
     get() = when (this) {
-        GuardShortcut.TASKS_AND_LOGS -> R.string.tasks_andnlogs
-        GuardShortcut.INCIDENT_REPORT -> R.string.incident_report
+        GuardShortcut.LEAVE -> R.string.leave
+        GuardShortcut.PAYSLIPS -> R.string.payslips
+        GuardShortcut.NEWS -> R.string.news_title
         GuardShortcut.VISITOR_LOG -> R.string.visitornlog
+        GuardShortcut.DELIVERY -> R.string.delivery_title
+        GuardShortcut.INCIDENT_REPORT -> R.string.incident_report
         GuardShortcut.CHAT -> R.string.chat
         GuardShortcut.ASSETS -> R.string.assets
-        GuardShortcut.DELIVERY -> R.string.delivery_title
+        GuardShortcut.MORE -> R.string.home_more
     }
 
 @get:DrawableRes
 internal val GuardShortcut.iconRes: Int
     get() = when (this) {
-        GuardShortcut.TASKS_AND_LOGS, GuardShortcut.ASSETS -> R.drawable.ic_task
-        GuardShortcut.INCIDENT_REPORT -> R.drawable.ic_note
+        GuardShortcut.LEAVE -> R.drawable.ic_leave
+        GuardShortcut.PAYSLIPS -> R.drawable.ic_pay
+        GuardShortcut.NEWS -> R.drawable.ic_document
         GuardShortcut.VISITOR_LOG -> R.drawable.ic_profile
-        GuardShortcut.CHAT -> R.drawable.ic_chat
         GuardShortcut.DELIVERY -> R.drawable.ic_upload_document
+        GuardShortcut.INCIDENT_REPORT -> R.drawable.ic_note
+        GuardShortcut.CHAT -> R.drawable.ic_chat
+        GuardShortcut.ASSETS -> R.drawable.ic_task
+        GuardShortcut.MORE -> R.drawable.ic_more
     }
 
 private val LINE_BREAKS = Regex("[\\r\\n]|\\\\n")

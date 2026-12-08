@@ -55,9 +55,10 @@ data class EmployeeAvailabilityRoute(val siteSupervisors: Boolean = false)
  * `/home/profile/leave`: the leave screen of the signed-in account.
  *
  * @property siteId opens the company's list for one site, as the site's detail screen does.
+ * @property pending opens the list on what waits, as a count ("Leave 3") does.
  */
 @Serializable
-data class LeaveListRoute(val siteId: String? = null)
+data class LeaveListRoute(val siteId: String? = null, val pending: Boolean = false)
 
 /** `/home/profile/company-payroll` */
 @Serializable data object CompanyPayrollRoute
@@ -79,9 +80,10 @@ data class LeaveListRoute(val siteId: String? = null)
  *
  * @property siteId opens the list for one site, as the site's detail screen does. The site then
  *   cannot be changed in the filter.
+ * @property pending opens the list on what waits, as a count does.
  */
 @Serializable
-data class IncidentReportsRoute(val siteId: String? = null)
+data class IncidentReportsRoute(val siteId: String? = null, val pending: Boolean = false)
 
 /** `/home/profile/delivery` */
 @Serializable data object DeliveryRoute
@@ -103,9 +105,11 @@ data class VisitorLogRoute(val siteId: String? = null)
  *
  * @property siteId opens the list for one site, as the site's detail screen does. The site
  *   then cannot be changed in the filter.
+ * @property todayStatus opens the list on today and this status (the name of an
+ *   `AttendanceStatusFilter`), as a figure of the Home "Today" row does.
  */
 @Serializable
-data class AttendanceRoute(val siteId: String? = null)
+data class AttendanceRoute(val siteId: String? = null, val todayStatus: String? = null)
 
 /**
  * `/home/profile/attendance/view-attendance-info`: one day of an employee or a site supervisor.
@@ -138,8 +142,13 @@ data class AttendanceApprovalDecisionRoute(val approvalRequestId: String, val ap
 /** `/home/profile/my-attendance`: the site supervisor's own attendance. */
 @Serializable data object MyAttendanceRoute
 
-/** `/home/profile/attendance-approval` */
-@Serializable data object AttendanceApprovalRoute
+/**
+ * `/home/profile/attendance-approval`
+ *
+ * @property pending opens the list on the requests that wait for the viewer's step, as a count does.
+ */
+@Serializable
+data class AttendanceApprovalRoute(val pending: Boolean = false)
 
 /**
  * `/home/profile/manual-entry`
@@ -153,8 +162,13 @@ data class AttendanceApprovalDecisionRoute(val approvalRequestId: String, val ap
 @Serializable
 data class ManualEntryRoute(val initialSearch: String? = null, val status: Int? = null, val accountType: Int? = null)
 
-/** `/home/profile/missed-selfie-actions` */
-@Serializable data object MissedSelfieActionsRoute
+/**
+ * `/home/profile/missed-selfie-actions`
+ *
+ * @property pending opens the list on the missed selfies that wait for an action, as a count does.
+ */
+@Serializable
+data class MissedSelfieActionsRoute(val pending: Boolean = false)
 
 /** `/home/profile/peer-verifications` */
 @Serializable data object PeerVerificationsRoute
@@ -203,12 +217,14 @@ data class ComplaintRoute(val siteId: String? = null)
  * @property complainType 1 employee, 2 site management, 3 site supervisor.
  * @property creatorUserType the account type of who made the complaints; set by the company's menu.
  * @property listScope `own` or `assigned`; set by the site supervisor's menu.
+ * @property pending opens the list on the complaints that wait, as a count does.
  */
 @Serializable
 data class ComplaintListRoute(
     val complainType: Int,
     val creatorUserType: Int? = null,
     val listScope: String? = null,
+    val pending: Boolean = false,
 )
 
 /**
@@ -229,8 +245,13 @@ data class ComplaintListRoute(
 @Serializable
 data class EmployeeNotesRoute(val siteId: String? = null)
 
-/** `/home/profile/profile-update-requests` */
-@Serializable data object ProfileUpdateRequestsRoute
+/**
+ * `/home/profile/profile-update-requests`
+ *
+ * @property pending opens the list on the requests that wait, as a count does.
+ */
+@Serializable
+data class ProfileUpdateRequestsRoute(val pending: Boolean = false)
 
 /**
  * `/home/profile/account-delete-requests` with the Flutter `AccountDeleteRequestListArgs`.
@@ -380,9 +401,15 @@ data class SupportTicketConversationRoute(
  *
  * @property listScope `own` or `assigned`, the lists of a site supervisor.
  * @property adminTickets the company's own tickets to the platform.
+ * @property pending opens the list on the tickets that wait for an answer, as a count does.
  */
 @Serializable
-data class SupportTicketListRoute(val userType: Int? = null, val listScope: String? = null, val adminTickets: Boolean = false)
+data class SupportTicketListRoute(
+    val userType: Int? = null,
+    val listScope: String? = null,
+    val adminTickets: Boolean = false,
+    val pending: Boolean = false,
+)
 
 /** `/home/complaint/complaint-details` */
 @Serializable

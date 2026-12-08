@@ -255,7 +255,8 @@ public final class NoteFormModel {
     public var description: String
     public private(set) var storedDocuments: [TaskDocument]
     public private(set) var newFiles: [PickedFile] = []
-    public private(set) var hasTriedToSave = false
+    /// The fields' messages show from the first tap on "Save".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSaving = false
     /// True once the note was saved; the sheet closes then.
     public private(set) var isSaved = false
@@ -264,6 +265,11 @@ public final class NoteFormModel {
     @ObservationIgnored private let notes: any NoteRepository
     @ObservationIgnored private let uploads: any UploadRepository
     @ObservationIgnored private let timekeeper: Timekeeper
+
+    /// The sheet's fields, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case title, description
+    }
 
     public init(
         note: Note?,
@@ -295,12 +301,16 @@ public final class NoteFormModel {
 
     /// Shown once "Save" was tried, as the Flutter form validates on submit.
     public var titleError: DisplayText? {
-        hasTriedToSave && InputValidator.dartTrimmed(title).isEmpty ? .key(.pleaseEnterTitle) : nil
+        check.shows(isTitleMissing ? DisplayText.key(.pleaseEnterTitle) : nil)
     }
 
     public var descriptionError: DisplayText? {
-        hasTriedToSave && InputValidator.dartTrimmed(description).isEmpty ? .key(.pleaseEnterDescription) : nil
+        check.shows(isDescriptionMissing ? DisplayText.key(.pleaseEnterDescription) : nil)
     }
+
+    private var isTitleMissing: Bool { InputValidator.dartTrimmed(title).isEmpty }
+
+    private var isDescriptionMissing: Bool { InputValidator.dartTrimmed(description).isEmpty }
 
     // MARK: Files
 
@@ -336,8 +346,7 @@ public final class NoteFormModel {
 
     public func save() async {
         guard !isSaving, !isSaved else { return }
-        hasTriedToSave = true
-        guard titleError == nil, descriptionError == nil else { return }
+        guard check.attempt(FormCheck.failing((.title, isTitleMissing), (.description, isDescriptionMissing))) else { return }
         isSaving = true
         defer { isSaving = false }
         do {

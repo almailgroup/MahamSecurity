@@ -235,6 +235,9 @@ private struct DeliveryTypeForm: View {
                 MahamSegmentedPicker(localizer(.deliveryTypeName), selection: language, options: DeliveryTypeFormModel.languages) { (option: AppLanguage) in
                     option.tabLabel + " *"
                 }
+                // The language tabs are the scroll target: "Submit" switches to the first
+                // language whose name is missing, and the tabs show which it is.
+                .formField(DeliveryTypeFormModel.Field.name)
                 DeliveryTypeNameField(model: model, language: model.language)
                     .id(model.language)
                 MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
@@ -244,6 +247,7 @@ private struct DeliveryTypeForm: View {
                 }
                 .padding(.top, MahamSpacing.small)
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSaving)
         .onChange(of: model.isSaved) { _, isSaved in

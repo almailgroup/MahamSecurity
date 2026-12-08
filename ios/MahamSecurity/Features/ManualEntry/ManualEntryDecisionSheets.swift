@@ -27,6 +27,7 @@ struct ManualEntryApproveSheet: View {
                 }
                 buttons
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSubmitting)
     }
@@ -102,6 +103,7 @@ private struct ManualEntryApproveFields: View {
                     onCheckIn: { (time: ShiftTime) in model.setCheckIn(time) },
                     onCheckOut: { (time: ShiftTime) in model.setCheckOut(time) }
                 )
+                .formField(ManualEntryApproveModel.Field.times)
             }
             if model.showsPenalty {
                 MahamTextField(
@@ -111,6 +113,7 @@ private struct ManualEntryApproveFields: View {
                     error: localizer.text(model.amountError)
                 )
                 .keyboardType(.decimalPad)
+                .formField(ManualEntryApproveModel.Field.amount)
             }
         }
     }
@@ -147,6 +150,7 @@ struct ManualEntryRejectSheet: View {
                     maxLength: AttendanceApprovalRules.maximumReasonLength,
                     isRequired: true
                 )
+                .formField(ManualEntryRejectModel.Field.reason)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(
                         localizer(.reject),
@@ -163,6 +167,7 @@ struct ManualEntryRejectSheet: View {
                 }
                 .padding(.top, MahamSpacing.small)
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSubmitting)
     }

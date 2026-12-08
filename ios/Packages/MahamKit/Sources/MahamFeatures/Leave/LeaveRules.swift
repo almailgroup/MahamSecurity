@@ -162,20 +162,28 @@ public enum LeaveDecision: Sendable, Hashable {
 
 /// The reason of a rejection while it is typed (Flutter `onRejectLeave`).
 public struct LeaveRejectDraft: Sendable, Hashable {
+    /// The sheet's one field.
+    public enum Field: Hashable, Sendable {
+        case reason
+    }
+
     public var reason: String = ""
-    public private(set) var hasTriedToSubmit = false
+    /// The reason's message shows from the first tap on "Reject".
+    public private(set) var check = FormCheck<Field>()
 
     public init() {}
 
     public var reasonError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .key(.rejectReasonCannotBeEmpty) : nil
+        check.shows(isReasonMissing ? DisplayText.key(.rejectReasonCannotBeEmpty) : nil)
+    }
+
+    private var isReasonMissing: Bool {
+        reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// Marks the form as submitted; the trimmed reason when it may be sent.
     public mutating func validate() -> String? {
-        hasTriedToSubmit = true
-        guard reasonError == nil else { return nil }
+        guard check.attempt(FormCheck.failing((.reason, isReasonMissing))) else { return nil }
         return reason.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

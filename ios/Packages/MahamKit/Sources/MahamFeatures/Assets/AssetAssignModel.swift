@@ -52,7 +52,8 @@ public final class AssetAssignModel {
     public private(set) var isLoadingSites: Bool
     public private(set) var isLoadingPeople: Bool
     public private(set) var isLoadingAssets: Bool
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on the main button.
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSubmitting = false
     public private(set) var isDone = false
 
@@ -60,6 +61,11 @@ public final class AssetAssignModel {
     @ObservationIgnored private let repository: any AssetRepository
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var hasStarted = false
+
+    /// The sheet's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case site, recipient, assets, notes
+    }
 
     public init(
         asset: Asset?,
@@ -162,23 +168,29 @@ public final class AssetAssignModel {
 
     // MARK: Errors, shown once the user tried to save
 
-    public var siteError: DisplayText? {
-        hasTriedToSubmit && showsSiteField && !hasSite ? .key(.pleaseSelectSite) : nil
-    }
+    public var siteError: DisplayText? { check.shows(failure(of: .site)) }
 
-    public var recipientError: DisplayText? {
-        guard hasTriedToSubmit, recipientID == nil else { return nil }
-        if assignsToEmployee { return showsEmployeeField ? .key(.assetPleaseSelectEmployee) : nil }
-        return showsSupervisorField ? .key(.assetPleaseSelectSupervisor) : nil
-    }
+    public var recipientError: DisplayText? { check.shows(failure(of: .recipient)) }
 
-    public var assetsError: DisplayText? {
-        hasTriedToSubmit && !isReassignment && selectedAssetIDs.isEmpty ? .key(.assetPleaseSelectAssets) : nil
-    }
+    public var assetsError: DisplayText? { check.shows(failure(of: .assets)) }
 
-    public var notesError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return AssetTextRules.notesFailure(of: notes)
+    public var notesError: DisplayText? { check.shows(failure(of: .notes)) }
+
+    /// What is missing or wrong in a field on screen; nil for a field that passes or is
+    /// not shown.
+    private func failure(of field: Field) -> DisplayText? {
+        switch field {
+        case .site:
+            return showsSiteField && !hasSite ? .key(.pleaseSelectSite) : nil
+        case .recipient:
+            guard recipientID == nil else { return nil }
+            if assignsToEmployee { return showsEmployeeField ? .key(.assetPleaseSelectEmployee) : nil }
+            return showsSupervisorField ? .key(.assetPleaseSelectSupervisor) : nil
+        case .assets:
+            return !isReassignment && selectedAssetIDs.isEmpty ? .key(.assetPleaseSelectAssets) : nil
+        case .notes:
+            return AssetTextRules.notesFailure(of: notes)
+        }
     }
 
     // MARK: Loading
@@ -327,8 +339,8 @@ public final class AssetAssignModel {
 
     public func submit() async {
         guard !isSubmitting, !isDone else { return }
-        hasTriedToSubmit = true
-        guard siteError == nil, recipientError == nil, assetsError == nil, notesError == nil else { return }
+        let invalid = [Field.site, .recipient, .assets, .notes].filter { failure(of: $0) != nil }
+        guard check.attempt(invalid) else { return }
         let ids = isReassignment ? [asset?.id].compactMap { $0 } : selectedAssetIDs
         if ids.isEmpty {
             messages.show(.key(.assetPleaseSelectAssets), kind: .error)

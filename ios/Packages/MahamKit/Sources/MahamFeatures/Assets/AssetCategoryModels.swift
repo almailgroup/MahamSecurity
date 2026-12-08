@@ -128,13 +128,19 @@ public final class AssetCategoryListModel {
 public final class AssetCategoryFormModel {
     public let category: AssetCategory?
     public var title: String
-    public private(set) var hasTriedToSave = false
+    /// The name's message shows from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSaving = false
     /// True once the category was saved; the sheet closes then.
     public private(set) var isSaved = false
 
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let assets: any AssetRepository
+
+    /// The sheet's one field.
+    public enum Field: Hashable, Sendable {
+        case title
+    }
 
     public init(category: AssetCategory?, messages: MessageCenter, assets: any AssetRepository) {
         self.category = category
@@ -149,9 +155,10 @@ public final class AssetCategoryFormModel {
 
     public var saveTitle: LKey { isEditing ? .update : .submit }
 
-    public var titleError: DisplayText? {
-        guard hasTriedToSave else { return nil }
-        return AssetTextRules.failure(
+    public var titleError: DisplayText? { check.shows(titleFailure) }
+
+    private var titleFailure: DisplayText? {
+        AssetTextRules.failure(
             of: title,
             required: .assetCategoryNameRequired,
             tooShort: .assetCategoryNameMinLength,
@@ -163,8 +170,7 @@ public final class AssetCategoryFormModel {
 
     public func save() async {
         guard !isSaving, !isSaved else { return }
-        hasTriedToSave = true
-        guard titleError == nil else { return }
+        guard check.attempt(FormCheck.failing((.title, titleFailure != nil))) else { return }
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         isSaving = true
         defer { isSaving = false }

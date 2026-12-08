@@ -188,7 +188,8 @@ public final class ManualEntryApproveModel {
     public private(set) var checkIn: ShiftTime?
     public private(set) var checkOut: ShiftTime?
     public private(set) var isSubmitting = false
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     private var storedAmount: String
 
     @ObservationIgnored private let session: SessionStore
@@ -196,6 +197,11 @@ public final class ManualEntryApproveModel {
     @ObservationIgnored private let approvals: any AttendanceApprovalRepository
     @ObservationIgnored private let changes: AttendanceRequestChanges
     @ObservationIgnored private let timekeeper: Timekeeper
+
+    /// The fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case times, amount
+    }
 
     public init(
         request: ManualEntryRequest,
@@ -260,16 +266,20 @@ public final class ManualEntryApproveModel {
         }
     }
 
-    public var amountError: DisplayText? {
-        guard hasTriedToSubmit, showsPenalty else { return nil }
+    public var amountError: DisplayText? { check.shows(amountFailure) }
+
+    public var timesError: DisplayText? { check.shows(timesFailure) }
+
+    private var amountFailure: DisplayText? {
+        guard showsPenalty else { return nil }
         let trimmed = storedAmount.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty { return .key(.attendanceApprovalPenaltyAmountEmptyError) }
         guard let value = Double(trimmed), value > 0 else { return .key(.attendanceApprovalEnterValidAmount) }
         return nil
     }
 
-    public var timesError: DisplayText? {
-        guard hasTriedToSubmit, showsTimes, checkIn == nil || checkOut == nil else { return nil }
+    private var timesFailure: DisplayText? {
+        guard showsTimes, checkIn == nil || checkOut == nil else { return nil }
         return .key(.pleaseSelectBothCheckInAndCheckOutTimes)
     }
 
@@ -285,7 +295,7 @@ public final class ManualEntryApproveModel {
 
     var draft: ManualEntryApprovalDraft? {
         if isConfirmationOnly { return ManualEntryApprovalDraft() }
-        guard timesError == nil, amountError == nil else { return nil }
+        guard timesFailure == nil, amountFailure == nil else { return nil }
         return ManualEntryApprovalDraft(
             action: action,
             checkInTime: showsTimes ? checkIn?.text : nil,
@@ -299,7 +309,11 @@ public final class ManualEntryApproveModel {
         guard !isSubmitting, ManualEntryRules.isPending(request), session.access.allows(ManualEntryRules.answer) else {
             return false
         }
-        hasTriedToSubmit = true
+        if !isConfirmationOnly {
+            guard check.attempt(FormCheck.failing((.times, timesFailure != nil), (.amount, amountFailure != nil))) else {
+                return false
+            }
+        }
         guard let draft else { return false }
         isSubmitting = true
         defer { isSubmitting = false }
@@ -322,13 +336,19 @@ public final class ManualEntryApproveModel {
 public final class ManualEntryRejectModel {
     public let request: ManualEntryRequest
     public private(set) var isSubmitting = false
-    public private(set) var hasTriedToSubmit = false
+    /// The reason's message shows from the first tap on "Reject".
+    public private(set) var check = FormCheck<Field>()
     private var storedReason = ""
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let approvals: any AttendanceApprovalRepository
     @ObservationIgnored private let changes: AttendanceRequestChanges
+
+    /// The sheet's one field.
+    public enum Field: Hashable, Sendable {
+        case reason
+    }
 
     public init(
         request: ManualEntryRequest,
@@ -350,8 +370,7 @@ public final class ManualEntryRejectModel {
     }
 
     public var reasonError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return AttendanceApprovalRules.reasonFailure(storedReason)
+        check.shows(AttendanceApprovalRules.reasonFailure(storedReason))
     }
 
     /// Returns true once the request was rejected.
@@ -359,8 +378,9 @@ public final class ManualEntryRejectModel {
         guard !isSubmitting, ManualEntryRules.isPending(request), session.access.allows(ManualEntryRules.answer) else {
             return false
         }
-        hasTriedToSubmit = true
-        guard reasonError == nil else { return false }
+        guard check.attempt(FormCheck.failing((.reason, AttendanceApprovalRules.reasonFailure(storedReason) != nil))) else {
+            return false
+        }
         isSubmitting = true
         defer { isSubmitting = false }
         do {

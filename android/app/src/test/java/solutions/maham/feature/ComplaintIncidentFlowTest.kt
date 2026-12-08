@@ -151,9 +151,9 @@ class ComplaintIncidentFlowTest : ScreenTest() {
 
     private val incidentViewModels = object : IncidentViewModels {
         @Composable
-        override fun list(siteId: String?) = viewModel {
+        override fun list(route: IncidentReportsRoute) = viewModel {
             IncidentReportListViewModel(
-                siteId,
+                route,
                 incidents,
                 ScriptedLookupRepository(),
                 incidentRecords,

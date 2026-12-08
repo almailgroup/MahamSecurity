@@ -50,6 +50,7 @@ import solutions.maham.core.leave.siteStep
 import solutions.maham.core.model.Leave
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.AppliedFilterBar
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ButtonRowArrangement
@@ -207,6 +208,13 @@ private fun LeaveListContent(state: LeaveListUiState, viewModel: LeaveListViewMo
         ) {
             SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
             FilterButton(isApplied = state.filter.isApplied, onClick = viewModel::openFilter)
+        }
+        state.filter.status?.let { status ->
+            AppliedFilterBar(
+                label = statusWord(status.labelRes),
+                onClear = viewModel::clearFilter,
+                modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+            )
         }
         PaginatedList(
             list = state.list,

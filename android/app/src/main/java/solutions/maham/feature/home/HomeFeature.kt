@@ -34,7 +34,6 @@ class HomeFeature @Inject constructor() : AppFeature {
                 onOpenProfile = { navigator.open(ProfileRoute) },
                 onOpenNotifications = { navigator.open(NotificationsRoute) },
                 onOpen = { route -> navigator.open(route) },
-                onOpenTasks = { navigator.selectTab(MainDestination.TASKS) },
                 // The attendance card only shows where the user stands. The flow behind its
                 // button is the attendance feature's (feature/attendance); when that screen
                 // closes, Home comes back to the front and reloads the attendance.

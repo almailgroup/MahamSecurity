@@ -152,10 +152,18 @@ class SupportTicketListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    // Each list of tickets (own, assigned, by creator) keeps its own filter.
-    private val remembered = sessionManager.filterMemory.forList(SupportTicketListViewModel::class, SupportFilter(), context = args.toString())
+    // Each list of tickets (own, assigned, by creator) keeps its own filter; a list opened from a
+    // count starts on the tickets that wait.
+    private val remembered = sessionManager.filterMemory.forList(
+        SupportTicketListViewModel::class,
+        SupportFilter(),
+        context = args.copy(pending = false).toString(),
+        isUsed = !args.pending,
+    )
 
-    private val local = MutableStateFlow(Local(filter = remembered.initial))
+    private val local = MutableStateFlow(
+        Local(filter = if (args.pending) SupportFilter(status = SupportTicketStatus.PENDING) else remembered.initial),
+    )
 
     private val pager = Pager(PAGE_SIZE) { page, pageSize -> repository.tickets(page, pageSize, query()) }
 

@@ -73,6 +73,7 @@ struct PolicyFormTests {
         await form.save()
 
         #expect(form.language == .hindi)
+        #expect(form.check.firstInvalidField == .content)
         #expect(form.titleError(for: .hindi) == .key(.errorExtraInputRequired))
         #expect(form.hasError(in: .hindi))
         #expect(!form.hasError(in: .urdu))
@@ -89,6 +90,7 @@ struct PolicyFormTests {
 
         await form.save()
         #expect(form.rolesError == .key(.errorExtraInputRequired))
+        #expect(form.check.firstInvalidField == .roles)
         #expect(harness.policies.saved.get().isEmpty)
 
         await form.selectAudience(.employee)

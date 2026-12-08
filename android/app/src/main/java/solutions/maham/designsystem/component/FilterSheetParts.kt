@@ -4,15 +4,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import solutions.maham.R
+import solutions.maham.designsystem.theme.IconSizes
+import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /*
@@ -79,5 +85,34 @@ fun FilterButtons(canClear: Boolean, onClear: () -> Unit, onApply: () -> Unit) {
                 leadingIcon = painterResource(R.drawable.ic_close_circle),
             )
         }
+    }
+}
+
+/**
+ * The filter a list is narrowed to, said above the list: its words next to the filter symbol,
+ * and a "Clear" button that removes it. A list opened from a count ("Leave 3") opens on that
+ * count's filter, and this shows why it holds only part.
+ */
+@Composable
+fun AppliedFilterBar(label: String, onClear: () -> Unit, modifier: Modifier = Modifier) {
+    ButtonRow(modifier = modifier.fillMaxWidth(), arrangement = ButtonRowArrangement.APART) {
+        Row(
+            modifier = Modifier.heightIn(min = Sizes.compactButtonHeight),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_filter),
+                contentDescription = stringResource(R.string.filter),
+                modifier = Modifier.size(IconSizes.listLeading),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(text = label, style = MaterialTheme.typography.titleMedium)
+        }
+        SecondaryButton(
+            text = stringResource(R.string.clear),
+            onClick = onClear,
+            leadingIcon = painterResource(R.drawable.ic_close_circle),
+        )
     }
 }

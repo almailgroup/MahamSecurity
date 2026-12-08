@@ -43,6 +43,7 @@ import solutions.maham.designsystem.text.uiText
 import solutions.maham.feature.auth.httpFailure
 import solutions.maham.feature.auth.record
 import solutions.maham.feature.auth.type
+import solutions.maham.navigation.IncidentReportsRoute
 import solutions.maham.navigation.MainDispatcherRule
 import solutions.maham.testing.FakeDeviceLocator
 import solutions.maham.testing.FakeExportFileStore
@@ -85,10 +86,15 @@ class IncidentReportListViewModelTest {
     private val files = FakeExportFileStore()
     private val dashboard = ScriptedDashboardRepository()
 
-    private suspend fun viewModel(type: AccountType, vararg permissions: Permission, siteId: String? = null): IncidentReportListViewModel {
+    private suspend fun viewModel(
+        type: AccountType,
+        vararg permissions: Permission,
+        siteId: String? = null,
+        pending: Boolean = false,
+    ): IncidentReportListViewModel {
         val sessionManager = session(type, *permissions)
         return IncidentReportListViewModel(
-            siteId,
+            IncidentReportsRoute(siteId, pending),
             server,
             lookups,
             records,
@@ -195,6 +201,17 @@ class IncidentReportListViewModelTest {
         assertEquals("s-9", server.queries.last().siteId)
         viewModel.selectTab(IncidentReportTab.EMPLOYEE)
         assertEquals("s-9", server.queries.last().siteId)
+    }
+
+    @Test
+    fun `a list opened from a count asks for pending reports, and Clear shows everything`() = runTest {
+        val viewModel = viewModel(AccountType.COMPANY, pending = true)
+        assertEquals("pending", server.queries.last().status)
+        assertEquals(IncidentAction.PENDING, viewModel.state.value.filter.status)
+
+        viewModel.clearFilter()
+        assertNull(viewModel.state.value.filter.status)
+        assertNull(server.queries.last().status)
     }
 }
 

@@ -7,14 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +70,6 @@ import solutions.maham.platform.openLocationSettings
  *
  * @param onOpen opens the screen of a route; one that is not built yet shows the shared
  *   "not available" screen.
- * @param onOpenTasks the guard's "Tasks And Logs" button, which selects the Tasks tab.
  * @param onCheckInOrOut opens the check-in or check-out once the card's button has passed its
  *   checks; the argument is true for a check-out.
  */
@@ -80,7 +79,6 @@ fun HomeScreen(
     onOpenProfile: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpen: (route: Any) -> Unit,
-    onOpenTasks: () -> Unit,
     onCheckInOrOut: (checkOut: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -130,7 +128,6 @@ fun HomeScreen(
         onRefresh = viewModel::pullToRefresh,
         onRetry = viewModel::retry,
         onOpen = onOpen,
-        onOpenTasks = onOpenTasks,
         onAttendanceAction = viewModel::onAttendanceAction,
         onNextStep = viewModel::takeNextStep,
         onSelfieReminder = viewModel::openSelfieReminder,
@@ -161,7 +158,6 @@ internal fun HomeContent(
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onOpen: (route: Any) -> Unit,
-    onOpenTasks: () -> Unit,
     onAttendanceAction: () -> Unit,
     onNextStep: (PunchNextStep) -> Unit,
     onSelfieReminder: () -> Unit,
@@ -205,6 +201,8 @@ internal fun HomeContent(
                             onNextStep = onNextStep,
                         )
                     }
+                    // A site supervisor reads what waits right under the attendance; the company under its counts.
+                    if (body.attendance != null) DashboardWork(body, onOpen)
                     if (body.schedule != null) {
                         ScheduleCard(body.schedule, state.zone, onDetails = { onOpen(ShiftDetailsRoute(it)) })
                     }
@@ -223,6 +221,7 @@ internal fun HomeContent(
                         todayTitle = stringResource(R.string.today_employees),
                         icon = R.drawable.ic_multi_person,
                     )
+                    if (body.attendance == null) DashboardWork(body, onOpen)
                     if (body.shortcuts.isNotEmpty()) {
                         ShortcutGrid(shortcuts = body.shortcuts, onShortcut = { onOpen(it.route) })
                     }
@@ -246,15 +245,21 @@ internal fun HomeContent(
                         onAction = onAttendanceAction,
                         onNextStep = onNextStep,
                     )
-                    GuardShortcuts(
-                        shortcuts = body.shortcuts,
-                        onShortcut = { shortcut -> shortcut.route?.let(onOpen) ?: onOpenTasks() },
-                    )
+                    // Today's shift right under the attendance, as on the site supervisor's Home:
+                    // a guard reads it at every start of a shift.
                     ScheduleCard(body.schedule, state.zone, onDetails = { onOpen(ShiftDetailsRoute(it)) })
+                    GuardShortcuts(shortcuts = body.shortcuts, onShortcut = { shortcut -> onOpen(shortcut.route) })
                 }
             }
         }
     }
+}
+
+/** The "Pending" card and the "Today" figures of a dashboard. */
+@Composable
+private fun DashboardWork(body: HomeBody.Dashboard, onOpen: (route: Any) -> Unit) {
+    PendingCard(rows = body.pending, onRow = { onOpen(it.kind.route) })
+    if (body.today != null) TodayCard(counts = body.today, onStatus = { onOpen(it.todayRoute()) })
 }
 
 private val SosAlertUi.route: Any
@@ -299,7 +304,8 @@ private fun SosButton(onSos: () -> Unit) {
 
 /**
  * The bar of the Home tab: who is signed in and where the phone is, the way into the profile
- * menu and the notifications with their unread count.
+ * menu and the notifications with their unread count. The avatar and the name are one button
+ * into the profile menu, so a tap on either opens it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -314,36 +320,35 @@ private fun HomeTopBar(
     val height = maxOf(TopAppBarDefaults.TopAppBarExpandedHeight, with(LocalDensity.current) { TWO_LINES.toDp() })
     TopAppBar(
         title = {
-            Column {
-                Text(
-                    text = state.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (state.address.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .padding(end = Spacing.small)
+                    .heightIn(min = Sizes.touchTarget)
+                    .clip(MaterialTheme.shapes.small)
+                    .clickable(role = Role.Button, onClick = onOpenProfile)
+                    .semantics { contentDescription = profileLabel }
+                    .padding(end = Spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Avatar(name = null, imageUrl = state.imageUrl)
+                Column(modifier = Modifier.weight(1f, fill = false)) {
                     Text(
-                        text = state.address,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
+                        text = state.name,
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (state.address.isNotEmpty()) {
+                        Text(
+                            text = state.address,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-            }
-        },
-        navigationIcon = {
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = Spacing.small)
-                    .size(Sizes.touchTarget)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onOpenProfile)
-                    .semantics { contentDescription = profileLabel },
-                contentAlignment = Alignment.Center,
-            ) {
-                // The name is spoken by the title next to it; the button says what it opens.
-                Avatar(name = null, imageUrl = state.imageUrl)
             }
         },
         actions = {

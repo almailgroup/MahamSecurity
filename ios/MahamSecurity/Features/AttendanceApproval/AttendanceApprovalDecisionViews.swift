@@ -118,6 +118,7 @@ private struct AttendanceApprovalDecisionForm: View {
             }
             buttons
         }
+        .formCheckFeedback(model.check)
     }
 
     private var buttons: some View {
@@ -206,6 +207,7 @@ private struct ApprovalRejectFields: View {
                 maxLength: AttendanceApprovalRules.maximumReasonLength,
                 isRequired: true
             )
+            .formField(AttendanceApprovalDecisionModel.Field.reason)
         }
     }
 
@@ -219,6 +221,7 @@ private struct ApprovalRejectFields: View {
                 }
             }
         }
+        .formField(AttendanceApprovalDecisionModel.Field.option)
         MahamTextField(
             localizer(.attendanceApprovalPenaltyAmountRequired) + " *",
             text: amount,
@@ -227,6 +230,7 @@ private struct ApprovalRejectFields: View {
         )
         .keyboardType(.decimalPad)
         .disabled(!model.isAmountEnabled)
+        .formField(AttendanceApprovalDecisionModel.Field.amount)
     }
 
     @ViewBuilder

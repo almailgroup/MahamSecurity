@@ -90,7 +90,8 @@ public final class AssetFormModel {
     public private(set) var newPhotos: [PickedFile] = []
     public private(set) var categories: [AssetCategory] = []
     public private(set) var isLoadingCategories = false
-    public private(set) var hasTriedToSave = false
+    /// The fields' messages show from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSaving = false
     /// Set once the asset is saved: the sheet closes.
     public private(set) var isSaved = false
@@ -99,6 +100,11 @@ public final class AssetFormModel {
     @ObservationIgnored private let assets: any AssetRepository
     @ObservationIgnored private let uploads: any UploadRepository
     @ObservationIgnored private var hasStarted = false
+
+    /// The sheet's fields, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case name, serialNumber, category, description
+    }
 
     public init(asset: Asset?, messages: MessageCenter, assets: any AssetRepository, uploads: any UploadRepository) {
         self.asset = asset
@@ -149,9 +155,16 @@ public final class AssetFormModel {
 
     // MARK: Errors, shown once "Submit" was tapped
 
-    public var nameError: DisplayText? {
-        guard hasTriedToSave else { return nil }
-        return AssetTextRules.failure(
+    public var nameError: DisplayText? { check.shows(nameFailure) }
+
+    public var serialError: DisplayText? { check.shows(serialFailure) }
+
+    public var categoryError: DisplayText? { check.shows(categoryFailure) }
+
+    public var descriptionError: DisplayText? { check.shows(descriptionFailure) }
+
+    private var nameFailure: DisplayText? {
+        AssetTextRules.failure(
             of: name,
             required: .assetNameRequired,
             tooShort: .assetNameMinLength,
@@ -161,9 +174,8 @@ public final class AssetFormModel {
         )
     }
 
-    public var serialError: DisplayText? {
-        guard hasTriedToSave else { return nil }
-        return AssetTextRules.failure(
+    private var serialFailure: DisplayText? {
+        AssetTextRules.failure(
             of: serialNumber,
             required: .assetSerialRequired,
             tooShort: .assetSerialMinLength,
@@ -173,14 +185,12 @@ public final class AssetFormModel {
         )
     }
 
-    public var categoryError: DisplayText? {
-        guard hasTriedToSave, categoryTitle == nil else { return nil }
-        return .key(.assetPleaseSelectCategory)
+    private var categoryFailure: DisplayText? {
+        categoryTitle == nil ? .key(.assetPleaseSelectCategory) : nil
     }
 
-    public var descriptionError: DisplayText? {
-        guard hasTriedToSave else { return nil }
-        return AssetTextRules.notesFailure(of: description)
+    private var descriptionFailure: DisplayText? {
+        AssetTextRules.notesFailure(of: description)
     }
 
     // MARK: Photos
@@ -216,10 +226,13 @@ public final class AssetFormModel {
     /// keeps.
     public func save() async {
         guard !isSaving, !isSaved else { return }
-        hasTriedToSave = true
-        guard nameError == nil, serialError == nil, categoryError == nil, descriptionError == nil,
-              let categoryID
-        else { return }
+        let invalid = FormCheck<Field>.failing(
+            (.name, nameFailure != nil),
+            (.serialNumber, serialFailure != nil),
+            (.category, categoryFailure != nil),
+            (.description, descriptionFailure != nil)
+        )
+        guard check.attempt(invalid), let categoryID else { return }
         isSaving = true
         defer { isSaving = false }
         do {
@@ -265,13 +278,19 @@ public final class AssetReturnModel {
     public let asksDestination: Bool
     public var destination: AssetReturnDestination = .company
     public var notes: String = ""
-    public private(set) var hasTriedToSubmit = false
+    /// The notes' message shows from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSubmitting = false
     public private(set) var isDone = false
 
     @ObservationIgnored private let isSiteSupervisor: Bool
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let assets: any AssetRepository
+
+    /// The sheet's one field that can fail.
+    public enum Field: Hashable, Sendable {
+        case notes
+    }
 
     public init(asset: Asset, asksDestination: Bool, session: SessionStore, messages: MessageCenter, assets: any AssetRepository) {
         self.asset = asset
@@ -288,15 +307,11 @@ public final class AssetReturnModel {
         return isSiteSupervisor && asset.isWithEmployee ? .assetReturnDescSite : .assetReturnDesc
     }
 
-    public var notesError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return AssetTextRules.notesFailure(of: notes)
-    }
+    public var notesError: DisplayText? { check.shows(AssetTextRules.notesFailure(of: notes)) }
 
     public func submit() async {
         guard !isSubmitting, !isDone else { return }
-        hasTriedToSubmit = true
-        guard notesError == nil else { return }
+        guard check.attempt(FormCheck.failing((.notes, AssetTextRules.notesFailure(of: notes) != nil))) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         do {
@@ -323,13 +338,19 @@ public final class AssetHandoverModel {
     public private(set) var isLoading = true
     public private(set) var selectedID: String?
     public var notes: String = ""
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSubmitting = false
     public private(set) var isDone = false
 
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let assets: any AssetRepository
     @ObservationIgnored private var hasStarted = false
+
+    /// The sheet's fields, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case employee, notes
+    }
 
     public init(asset: Asset, messages: MessageCenter, assets: any AssetRepository) {
         self.asset = asset
@@ -361,18 +382,18 @@ public final class AssetHandoverModel {
     public var canSubmit: Bool { !isLoading && !employees.isEmpty && !isSubmitting }
 
     public var employeeError: DisplayText? {
-        hasTriedToSubmit && selectedID == nil ? .key(.assetPleaseSelectEmployee) : nil
+        check.shows(selectedID == nil ? DisplayText.key(.assetPleaseSelectEmployee) : nil)
     }
 
-    public var notesError: DisplayText? {
-        guard hasTriedToSubmit else { return nil }
-        return AssetTextRules.notesFailure(of: notes)
-    }
+    public var notesError: DisplayText? { check.shows(AssetTextRules.notesFailure(of: notes)) }
 
     public func submit() async {
         guard canSubmit, !isDone else { return }
-        hasTriedToSubmit = true
-        guard employeeError == nil, notesError == nil, let selectedID else { return }
+        let invalid = FormCheck<Field>.failing(
+            (.employee, selectedID == nil),
+            (.notes, AssetTextRules.notesFailure(of: notes) != nil)
+        )
+        guard check.attempt(invalid), let selectedID else { return }
         guard let from = asset.currentGuardID, !from.isEmpty else { return }
         isSubmitting = true
         defer { isSubmitting = false }

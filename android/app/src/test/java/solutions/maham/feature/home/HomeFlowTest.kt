@@ -89,7 +89,7 @@ class HomeFlowTest : ScreenTest() {
                     viewModel {
                         HomeViewModel(
                             sessionManager, home, AvailabilityOverview(home), sosAlerts, unread, realtime,
-                            FakeDeviceLocator(), testMediaUrls, messenger, time, PunchGate(), notifications,
+                            FakeDeviceLocator(), testMediaUrls, messenger, time, PunchGate(), notifications, pendingCountsOf(sessionManager),
                         )
                     }
                 }
@@ -212,12 +212,23 @@ class HomeFlowTest : ScreenTest() {
     }
 
     @Test
-    fun `a guard's Tasks And Logs button selects the Tasks tab`() {
+    fun `a guard's More button opens the profile menu, where every line stays`() {
         open(testUser(AccountType.GUARD))
 
-        tap("Tasks And Logs")
+        tap(string(R.string.home_more))
 
-        assertEquals(MainDestination.TASKS, navigation.selected)
+        compose.onNodeWithText("aisha@example.com").assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.payslips)).performScrollTo().assertIsDisplayed()
+        assertEquals(MainDestination.HOME, navigation.selected)
+    }
+
+    @Test
+    fun `a guard's name, not only the avatar, opens the profile menu`() {
+        open(testUser(AccountType.GUARD))
+
+        compose.onNodeWithText("Aisha Rahman").performClick()
+
+        compose.onNodeWithText("aisha@example.com").assertIsDisplayed()
     }
 
     @Test

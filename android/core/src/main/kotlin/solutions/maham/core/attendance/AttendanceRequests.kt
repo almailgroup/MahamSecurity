@@ -177,6 +177,15 @@ data class AttendanceApprovalFilter(
 
     fun withToDate(date: LocalDate?): AttendanceApprovalFilter =
         copy(toDate = date, fromDate = fromDate?.takeUnless { date != null && it.isAfter(date) })
+
+    /** The viewer's own step: the site's for a site supervisor, the company's for everybody else. */
+    fun ownStatus(isSiteSide: Boolean): ApprovalStep? = if (isSiteSide) siteStatus else companyStatus
+
+    companion object {
+        /** What waits for the viewer: the viewer's own step still pending, as the dashboard counts it. */
+        fun pendingFor(isSiteSide: Boolean): AttendanceApprovalFilter =
+            if (isSiteSide) AttendanceApprovalFilter(siteStatus = ApprovalStep.PENDING) else AttendanceApprovalFilter(companyStatus = ApprovalStep.PENDING)
+    }
 }
 
 /** The first day the request filters offer: the first of January two years back. */

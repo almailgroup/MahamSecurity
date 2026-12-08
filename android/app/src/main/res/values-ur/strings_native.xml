@@ -119,4 +119,6 @@
     <string name="empty_list_no_matches">فلٹر یا تلاش سے کچھ نہیں ملا۔</string>
     <!-- Under the permission list of the role form, after "Create" or "Update" was tapped with none ticked. -->
     <string name="role_permission_required">کم از کم ایک اجازت منتخب کریں۔</string>
+    <!-- The guard's Home button that opens the profile menu; the iOS app's moreActions. -->
+    <string name="home_more">مزید</string>
 </resources>

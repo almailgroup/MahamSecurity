@@ -4,10 +4,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +50,7 @@ import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.onSearchSettled
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.navigation.MissedSelfieActionsRoute
 import solutions.maham.designsystem.message.saveExport
 
 /**
@@ -86,8 +89,9 @@ sealed interface SelfieRequestsEvent {
  * decides the guard's day can be revoked; a reminder can be sent now. The list is searched by
  * guard, narrowed by site and days, and exported as narrowed.
  */
-@HiltViewModel
-class SelfieRequestsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = SelfieRequestsViewModel.Factory::class)
+class SelfieRequestsViewModel @AssistedInject constructor(
+    @Assisted route: MissedSelfieActionsRoute,
     private val repository: SelfieReminderRepository,
     private val lookups: LookupRepository,
     penalties: TaskRepository,
@@ -100,9 +104,16 @@ class SelfieRequestsViewModel @Inject constructor(
     private val files: ExportFileStore,
 ) : ViewModel() {
 
+    @AssistedFactory
+    interface Factory {
+        fun create(route: MissedSelfieActionsRoute): SelfieRequestsViewModel
+    }
+
     val search = TextFieldState()
 
-    private val remembered = sessionManager.filterMemory.forList(SelfieRequestsViewModel::class, SelfieReminderFilter())
+    // The list opens on the missed selfies, the ones that wait. Opened from a count it shows
+    // all of them; otherwise it keeps the site and days used last.
+    private val remembered = sessionManager.filterMemory.forList(SelfieRequestsViewModel::class, SelfieReminderFilter(), isUsed = !route.pending)
 
     private val local = MutableStateFlow(Local(filter = remembered.initial))
 

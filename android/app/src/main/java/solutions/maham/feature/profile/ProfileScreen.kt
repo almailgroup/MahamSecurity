@@ -83,7 +83,8 @@ fun ProfileScreen(
         onBack = onBack,
         onEditProfile = { onOpen(EditProfileRoute) },
         onItem = { item ->
-            when (val action = item.action) {
+            // A line with a count opens its list on what waits.
+            when (val action = item.action(pending = state.badgeOf(item) > 0)) {
                 is ProfileMenuAction.Open -> onOpen(action.route)
                 ProfileMenuAction.OpenDashboard -> onOpenDashboard()
                 ProfileMenuAction.AskToSignOut -> viewModel.askToSignOut()

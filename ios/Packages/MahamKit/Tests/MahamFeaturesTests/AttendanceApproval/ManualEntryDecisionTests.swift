@@ -112,9 +112,11 @@ struct ManualEntryAnswerTests {
         request.checkOutTime = nil
         let model = harness.manualApprove(request)
 
+        #expect(model.amountError == nil)
         #expect(await !model.submit())
         #expect(model.amountError == .key(.attendanceApprovalPenaltyAmountEmptyError))
         #expect(model.timesError == .key(.pleaseSelectBothCheckInAndCheckOutTimes))
+        #expect(model.check.firstInvalidField == .times)
 
         model.amount = "2.5"
         model.setCheckOut(try time("17:30"))
@@ -175,6 +177,7 @@ struct ManualEntryAnswerTests {
 
         #expect(await !model.submit())
         #expect(model.reasonError == .key(.attendanceApprovalReasonEmptyError))
+        #expect(model.check.firstInvalidField == .reason)
         model.reason = "Not on site"
         #expect(await model.submit())
 
@@ -203,8 +206,11 @@ struct ManualAttendanceFormTests {
         #expect(model.checkIn == nil)
 
         #expect(model.submission == nil)
+        #expect(model.timesError == nil)
         await model.submit()
         #expect(model.timesError == .key(.pleaseSelectBothCheckInAndCheckOutTimes))
+        #expect(model.check.firstInvalidField == .times)
+        #expect(harness.approvals.visits.get().isEmpty)
 
         model.setCheckIn(try time("08:00"))
         model.setCheckOut(try time("16:00"))
@@ -229,6 +235,7 @@ struct ManualAttendanceFormTests {
         await model.submit()
         #expect(model.amountError == .key(.attendanceApprovalPenaltyAmountEmptyError))
         #expect(model.reasonError == .key(.attendanceApprovalReasonEmptyError))
+        #expect(model.check.firstInvalidField == .amount)
         model.amount = "1.5"
         model.reason = "Late"
         #expect(model.submission == .request(ManualEntryCreateDraft(

@@ -192,6 +192,7 @@ struct NoteFormTests {
         await form.save()
         #expect(form.titleError == .key(.pleaseEnterTitle))
         #expect(form.descriptionError == .key(.pleaseEnterDescription))
+        #expect(form.check.firstInvalidField == .title)
         #expect(harness.notes.saved.get().isEmpty)
         #expect(form.screenTitle == .addCompanyNoteLabel)
     }

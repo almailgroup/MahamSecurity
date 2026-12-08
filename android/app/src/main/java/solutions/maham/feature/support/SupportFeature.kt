@@ -48,7 +48,7 @@ class SupportFeature @Inject constructor(
         app.signedInScreens {
             screen<SupportTicketsRoute> { SupportHome(viewModels, navigator) }
             screen<SupportTicketListRoute> { route ->
-                SupportList(SupportListArgs(route.userType, route.listScope, route.adminTickets), viewModels, navigator)
+                SupportList(SupportListArgs(route.userType, route.listScope, route.adminTickets, route.pending), viewModels, navigator)
             }
             screen<SupportTicketFormRoute> {
                 SupportTicketFormScreen(
@@ -76,7 +76,9 @@ class SupportFeature @Inject constructor(
         when (accountType) {
             AccountType.COMPANY, AccountType.COMPANY_ROLE, AccountType.SITE_SUPERVISOR -> SupportMenuScreen(
                 viewModel = viewModels.menu(),
-                onOpenList = { args -> navigator.open(SupportTicketListRoute(args.filterUserType, args.listScope, args.adminTickets)) },
+                onOpenList = { args ->
+                    navigator.open(SupportTicketListRoute(args.filterUserType, args.listScope, args.adminTickets, args.pending))
+                },
                 onBack = { navigator.back() },
             )
             else -> SupportList(SupportListArgs(), viewModels, navigator)

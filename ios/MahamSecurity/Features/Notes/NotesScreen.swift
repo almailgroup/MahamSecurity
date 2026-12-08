@@ -301,6 +301,7 @@ private struct NoteForm: View {
                 error: localizer.text(model.titleError)
             )
             .textInputAutocapitalization(.sentences)
+            .formField(NoteFormModel.Field.title)
             MahamTextArea(
                 localizer(.description),
                 text: $model.description,
@@ -308,6 +309,7 @@ private struct NoteForm: View {
                 error: localizer.text(model.descriptionError),
                 isRequired: true
             )
+            .formField(NoteFormModel.Field.description)
             filesField
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
@@ -318,6 +320,7 @@ private struct NoteForm: View {
             .padding(.top, MahamSpacing.small)
         }
         .disabled(model.isSaving)
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSaving)
         .filePicker($pickRequest) { (files: [PickedFile]) in
             model.addFiles(files)

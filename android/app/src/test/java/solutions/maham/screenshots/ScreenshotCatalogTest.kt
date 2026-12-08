@@ -442,7 +442,6 @@ class ScreenshotCatalogTest : ScreenTest() {
             onRefresh = {},
             onRetry = {},
             onOpen = {},
-            onOpenTasks = {},
             onAttendanceAction = {},
             onNextStep = {},
             onSelfieReminder = {},

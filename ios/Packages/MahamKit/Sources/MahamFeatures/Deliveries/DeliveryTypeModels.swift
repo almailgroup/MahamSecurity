@@ -154,7 +154,7 @@ public final class DeliveryTypeFormModel {
     public var language: AppLanguage = .english
     public private(set) var isSaving = false
     /// Set by the first "Submit": from then on the shown name says what is wrong with it.
-    public private(set) var hasTriedToSave = false
+    public private(set) var check = FormCheck<Field>()
     /// True once the type was saved; the sheet closes then.
     public private(set) var isSaved = false
     private var names: [AppLanguage: String] = [:]
@@ -162,6 +162,11 @@ public final class DeliveryTypeFormModel {
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let deliveries: any DeliveryRepository
+
+    /// The sheet's one field: the name in the shown language.
+    public enum Field: Hashable, Sendable {
+        case name
+    }
 
     public init(type: DeliveryType?, session: SessionStore, messages: MessageCenter, deliveries: any DeliveryRepository) {
         self.type = type
@@ -189,8 +194,7 @@ public final class DeliveryTypeFormModel {
 
     /// The message under the shown name, once "Submit" was tapped.
     public var error: DisplayText? {
-        guard hasTriedToSave else { return nil }
-        return Self.failure(of: name(for: language), language: language)
+        check.shows(Self.failure(of: name(for: language), language: language))
     }
 
     /// Flutter `_validate`: required (naming the language), 2 to 50 characters, and a
@@ -233,11 +237,11 @@ public final class DeliveryTypeFormModel {
     /// Checks the languages in order and shows the first that fails; otherwise saves.
     public func save() async {
         guard !isSaving, !isSaved else { return }
-        hasTriedToSave = true
-        if let invalid = Self.languages.first(where: { Self.failure(of: name(for: $0), language: $0) != nil }) {
+        let invalid = Self.languages.first { Self.failure(of: name(for: $0), language: $0) != nil }
+        if let invalid {
             language = invalid
-            return
         }
+        guard check.attempt(invalid == nil ? [] : [.name]) else { return }
         var titles: [String: String] = [:]
         for language in Self.languages {
             titles[language.code] = name(for: language).trimmingCharacters(in: .whitespacesAndNewlines)

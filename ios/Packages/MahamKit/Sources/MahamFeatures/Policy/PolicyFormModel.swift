@@ -11,6 +11,13 @@ public struct PolicyRoleOption: Sendable, Hashable, Identifiable {
     public var isAll: Bool { id == PolicyFormModel.allRolesID }
 }
 
+/// The parts of a policy that can be missing, in the order of the screen.
+public enum PolicyFormField: Sendable, Hashable, CaseIterable {
+    case roles
+    /// The title and the text of the language on show.
+    case content
+}
+
 /// Adding a policy, or editing one: the template it is made from, who sees it, the roles of
 /// a policy for the company's staff, and a title and a rich text in each of the four
 /// languages, all of which are required.
@@ -42,7 +49,7 @@ public final class PolicyFormModel {
     public private(set) var selectedRoleIDs: [String]
     public private(set) var isSaving = false
     /// Set by the first "Save": from then on every field shows what is wrong with it.
-    public private(set) var hasTriedToSave = false
+    public private(set) var check = FormCheck<PolicyFormField>()
     /// Raised when the form replaces a description by itself, so that the editor shows it.
     public private(set) var descriptionRevision = 0
 
@@ -222,7 +229,7 @@ public final class PolicyFormModel {
 
     /// Shown under "Roles" once a save was refused for want of one.
     public var rolesError: DisplayText? {
-        hasTriedToSave && !rolesAreValid ? .key(.errorExtraInputRequired) : nil
+        check.shows(rolesAreValid ? nil : .key(.errorExtraInputRequired))
     }
 
     /// The role ids that stand for stored codes. A policy answers with the roles' names in
@@ -285,7 +292,7 @@ public final class PolicyFormModel {
     }
 
     public func titleError(for language: AppLanguage) -> DisplayText? {
-        guard editedTitles.contains(language) || hasTriedToSave, let failure = titleFailure(for: language) else {
+        guard editedTitles.contains(language) || check.showsAllErrors, let failure = titleFailure(for: language) else {
             return nil
         }
         let rule = editedTitles.contains(language) ? Self.titleRule : .untouched
@@ -293,7 +300,7 @@ public final class PolicyFormModel {
     }
 
     public func descriptionError(for language: AppLanguage) -> DisplayText? {
-        guard editedDescriptions.contains(language) || hasTriedToSave,
+        guard editedDescriptions.contains(language) || check.showsAllErrors,
               let failure = descriptionFailure(for: language)
         else { return nil }
         let rule = editedDescriptions.contains(language) ? Self.descriptionRule : .untouched
@@ -325,12 +332,13 @@ public final class PolicyFormModel {
     /// back to the list, which loads again.
     public func save() async {
         guard canSave, !isSaving else { return }
-        hasTriedToSave = true
+        var invalid: [PolicyFormField] = []
+        if !rolesAreValid { invalid.append(.roles) }
         if let incomplete = Self.languages.first(where: { !isComplete($0) }) {
             language = incomplete
-            return
+            invalid.append(.content)
         }
-        guard rolesAreValid else { return }
+        guard check.attempt(invalid) else { return }
         isSaving = true
         defer { isSaving = false }
         do {

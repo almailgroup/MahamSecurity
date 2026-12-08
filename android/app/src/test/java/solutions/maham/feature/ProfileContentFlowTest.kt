@@ -121,7 +121,9 @@ class ProfileContentFlowTest : ScreenTest() {
 
     private val updateViewModels = object : ProfileUpdateViewModels {
         @Composable
-        override fun list() = viewModel { ProfileUpdateRequestsViewModel(updates, sessionManager, testMediaUrls, messenger, time) }
+        override fun list(route: ProfileUpdateRequestsRoute) = viewModel {
+            ProfileUpdateRequestsViewModel(route, updates, sessionManager, testMediaUrls, messenger, time)
+        }
 
         @Composable
         override fun details(requestId: String) = viewModel {
@@ -151,7 +153,7 @@ class ProfileContentFlowTest : ScreenTest() {
                     app.tab(MainDestination.HOME) { navigator ->
                         FlowRow {
                             TextButton(onClick = { navigator.open(EditProfileRoute) }) { Text("to profile") }
-                            TextButton(onClick = { navigator.open(ProfileUpdateRequestsRoute) }) { Text("to requests") }
+                            TextButton(onClick = { navigator.open(ProfileUpdateRequestsRoute()) }) { Text("to requests") }
                             TextButton(onClick = { navigator.open(ProfileUpdateRequestDetailsRoute("")) }) { Text("to empty request") }
                             TextButton(onClick = { navigator.open(AccountDeleteRequestsRoute(AccountType.GUARD.value)) }) { Text("to deletions") }
                             TextButton(onClick = { navigator.open(EmployeeNotesRoute()) }) { Text("to notes") }

@@ -20,7 +20,11 @@ import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionState
 
 /** A line of the complaint menu: whose complaints it opens, and how many wait. */
-data class ComplaintMenuLine(val type: ComplaintType, val args: ComplaintListArgs, val badge: Int)
+data class ComplaintMenuLine(val type: ComplaintType, val args: ComplaintListArgs, val badge: Int) {
+    /** The list a tap opens: on the pending complaints while some wait, as a count does. */
+    val opens: ComplaintListArgs
+        get() = args.copy(pending = badge > 0)
+}
 
 /**
  * @property lines empty for an account that has no menu of complaint lists (a guard).

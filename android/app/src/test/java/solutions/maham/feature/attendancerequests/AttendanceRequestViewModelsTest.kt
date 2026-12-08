@@ -50,6 +50,7 @@ import solutions.maham.designsystem.text.uiText
 import solutions.maham.feature.auth.httpFailure
 import solutions.maham.feature.auth.record
 import solutions.maham.feature.auth.type
+import solutions.maham.navigation.AttendanceApprovalRoute
 import solutions.maham.navigation.MainDispatcherRule
 import solutions.maham.navigation.ManualAttendanceRoute
 import solutions.maham.navigation.ManualEntryRoute
@@ -102,10 +103,14 @@ class AttendanceApprovalsViewModelTest {
 
     private val h = Harness()
 
-    private suspend fun viewModel(type: AccountType = AccountType.COMPANY, vararg permissions: Permission): AttendanceApprovalsViewModel {
+    private suspend fun viewModel(
+        type: AccountType = AccountType.COMPANY,
+        vararg permissions: Permission,
+        route: AttendanceApprovalRoute = AttendanceApprovalRoute(),
+    ): AttendanceApprovalsViewModel {
         val session = signedInSession(kuwaitUser(type), *permissions)
         return AttendanceApprovalsViewModel(
-            h.server, h.records, h.changes(session), session, pendingCountsOf(session, h.dashboard), TestTime(NOW), testMediaUrls, h.messenger,
+            route, h.server, h.records, h.changes(session), session, pendingCountsOf(session, h.dashboard), TestTime(NOW), testMediaUrls, h.messenger,
         )
     }
 
@@ -144,6 +149,21 @@ class AttendanceApprovalsViewModelTest {
         company.applyFilter()
         assertEquals(ApprovalStep.REJECTED, h.server.approvalQueries.last().filter.siteStatus)
         assertTrue(company.state.value.filter.isApplied)
+    }
+
+    @Test
+    fun `opened from a count it asks for what waits for the viewer's own step, and Clear shows everything`() = runTest {
+        val company = viewModel(route = AttendanceApprovalRoute(pending = true))
+        assertEquals(ApprovalStep.PENDING, h.server.approvalQueries.last().filter.companyStatus)
+        assertNull(h.server.approvalQueries.last().filter.siteStatus)
+        assertEquals("1", h.server.approvalQueries.last().parameters()["status"])
+
+        company.clearFilter()
+        assertFalse(h.server.approvalQueries.last().filter.isApplied)
+
+        viewModel(AccountType.SITE_SUPERVISOR, route = AttendanceApprovalRoute(pending = true))
+        assertEquals(ApprovalStep.PENDING, h.server.approvalQueries.last().filter.siteStatus)
+        assertEquals("1", h.server.approvalQueries.last().parameters()["status"])
     }
 
     @Test

@@ -38,9 +38,9 @@ class AttendanceRequestsFeature @Inject constructor(private val messenger: AppMe
 
     internal fun register(app: FeatureRegistry, viewModels: AttendanceRequestViewModels) {
         app.signedInScreens {
-            screen<AttendanceApprovalRoute> {
+            screen<AttendanceApprovalRoute> { route ->
                 AttendanceApprovalsScreen(
-                    viewModel = viewModels.approvals(),
+                    viewModel = viewModels.approvals(route),
                     onBack = { navigator.back() },
                     onOpenDetails = { navigator.open(AttendanceApprovalDetailsRoute(it)) },
                 )
@@ -73,7 +73,7 @@ class AttendanceRequestsFeature @Inject constructor(private val messenger: AppMe
 
 /** Where the screens get their ViewModels: Hilt in the app, built by hand in JVM tests. */
 internal interface AttendanceRequestViewModels {
-    @Composable fun approvals(): AttendanceApprovalsViewModel
+    @Composable fun approvals(route: AttendanceApprovalRoute): AttendanceApprovalsViewModel
 
     @Composable fun approvalDetails(requestId: String): AttendanceApprovalDetailsViewModel
 
@@ -87,7 +87,9 @@ internal interface AttendanceRequestViewModels {
 }
 
 private object HiltAttendanceRequestViewModels : AttendanceRequestViewModels {
-    @Composable override fun approvals(): AttendanceApprovalsViewModel = hiltViewModel()
+    @Composable
+    override fun approvals(route: AttendanceApprovalRoute): AttendanceApprovalsViewModel =
+        hiltViewModel<AttendanceApprovalsViewModel, AttendanceApprovalsViewModel.Factory> { it.create(route) }
 
     @Composable
     override fun approvalDetails(requestId: String): AttendanceApprovalDetailsViewModel =

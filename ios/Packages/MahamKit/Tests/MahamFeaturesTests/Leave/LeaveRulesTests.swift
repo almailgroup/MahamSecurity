@@ -127,6 +127,7 @@ struct LeaveRulesTests {
         draft.reason = "   "
         #expect(draft.validate() == nil)
         #expect(draft.reasonError == .key(.rejectReasonCannotBeEmpty))
+        #expect(draft.check.firstInvalidField == .reason)
         draft.reason = " Short staffed "
         #expect(draft.validate() == "Short staffed")
     }

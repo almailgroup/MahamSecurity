@@ -97,9 +97,11 @@ private struct ManualAttendanceForm: View {
                     onCheckIn: { (time: ShiftTime) in model.setCheckIn(time) },
                     onCheckOut: { (time: ShiftTime) in model.setCheckOut(time) }
                 )
+                .formField(ManualAttendanceFormModel.Field.times)
             }
             ManualAttendanceActionFields(model: model)
         }
+        .formCheckFeedback(model.check)
     }
 
     @ViewBuilder
@@ -152,6 +154,7 @@ private struct ManualAttendanceActionFields: View {
                     error: localizer.text(model.amountError)
                 )
                 .keyboardType(.decimalPad)
+                .formField(ManualAttendanceFormModel.Field.amount)
             }
             if model.showsReason {
                 MahamTextArea(
@@ -162,6 +165,7 @@ private struct ManualAttendanceActionFields: View {
                     maxLength: AttendanceApprovalRules.maximumReasonLength,
                     isRequired: true
                 )
+                .formField(ManualAttendanceFormModel.Field.reason)
             }
         }
     }

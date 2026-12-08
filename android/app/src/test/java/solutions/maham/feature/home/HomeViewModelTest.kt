@@ -20,9 +20,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.AttendanceStatusFilter
 import solutions.maham.core.attendance.PunchBlocker
 import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.attendance.PunchNextStep
+import solutions.maham.core.dashboard.PendingKind
+import solutions.maham.core.dashboard.PendingRow
+import solutions.maham.core.dashboard.TodayCount
 import solutions.maham.core.home.AttendancePhase
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.home.GuardShortcut
@@ -30,12 +34,13 @@ import solutions.maham.core.home.HomeShortcut
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.PlaceAddress
 import solutions.maham.core.model.AccountType
-import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.Address
+import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.AssignedShift
 import solutions.maham.core.model.AttendancePunch
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.DashboardData
+import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.model.EmployeeAvailability
 import solutions.maham.core.model.EmployeeCounts
 import solutions.maham.core.model.NotificationType
@@ -64,6 +69,7 @@ import solutions.maham.navigation.SelfieVerificationRoute
 import solutions.maham.testing.FakeDeviceLocator
 import solutions.maham.testing.FakeSocketClient
 import solutions.maham.testing.ScriptedAccountRepository
+import solutions.maham.testing.ScriptedDashboardRepository
 import solutions.maham.testing.ScriptedHomeRepository
 import solutions.maham.testing.ScriptedNotificationRepository
 import solutions.maham.testing.TestTime
@@ -89,6 +95,7 @@ class HomeViewModelTest {
     private val messenger = AppMessenger()
     private val gate = PunchGate()
     private val notifications = ScriptedNotificationRepository()
+    private val dashboardSummary = ScriptedDashboardRepository()
     private lateinit var sessionManager: SessionManager
 
     private fun kuwaiti(type: AccountType) = testUser(type).copy(attendanceTimezone = "Asia/Kuwait")
@@ -96,10 +103,11 @@ class HomeViewModelTest {
     private suspend fun viewModel(user: User, vararg permissions: Permission): HomeViewModel {
         sessionManager = signedInSession(user, *permissions, accounts = accounts)
         accounts.calls.clear()
-        val realtime = RealtimeSession(socket, sessionManager, pendingCountsOf(sessionManager), unread, sosAlerts)
+        val counts = pendingCountsOf(sessionManager, dashboardSummary)
+        val realtime = RealtimeSession(socket, sessionManager, counts, unread, sosAlerts)
         return HomeViewModel(
             sessionManager, home, AvailabilityOverview(home), sosAlerts, unread, realtime, locator, testMediaUrls, messenger, time,
-            gate, notifications,
+            gate, notifications, counts,
         )
     }
 
@@ -171,6 +179,48 @@ class HomeViewModelTest {
         assertEquals(listOf("Omar free"), body.availability?.free?.map { it.guardName })
         assertEquals(listOf("Omar 7"), body.availability?.freeingUp?.map { it.guardName })
         assertEquals("a silent refresh leaves the profile alone", emptyList<String>(), accounts.calls)
+    }
+
+    @Test
+    fun `the dashboard lists what waits and today's attendance, from the summary of the menu`() = runTest {
+        dashboardSummary.answer = {
+            DashboardSummary(onTime = 7, late = 2, notIn = 1, onLeave = 3, pendingLeaveRequests = 4, pendingManualEntries = 1)
+        }
+        val viewModel = viewModel(testUser(AccountType.COMPANY))
+
+        viewModel.refresh()
+
+        assertEquals(1, dashboardSummary.calls)
+        assertEquals(
+            listOf(PendingRow(PendingKind.MANUAL_ENTRY, 1), PendingRow(PendingKind.LEAVE, 4)),
+            viewModel.dashboard.pending,
+        )
+        assertEquals(
+            listOf(
+                TodayCount(AttendanceStatusFilter.ON_TIME, 7),
+                TodayCount(AttendanceStatusFilter.LATE, 2),
+                TodayCount(AttendanceStatusFilter.ABSENT, 1),
+                TodayCount(AttendanceStatusFilter.LEAVE, 3),
+            ),
+            viewModel.dashboard.today,
+        )
+    }
+
+    @Test
+    fun `a role sees only the pending rows and the figures its permissions allow`() = runTest {
+        dashboardSummary.answer = { DashboardSummary(onTime = 7, pendingLeaveRequests = 4, pendingManualEntries = 1) }
+        val viewModel = viewModel(testUser(AccountType.COMPANY_ROLE), Permission.COMPANY_DASHBOARD, Permission.LEAVE_LIST)
+
+        viewModel.refresh()
+
+        assertEquals(listOf(PendingRow(PendingKind.LEAVE, 4)), viewModel.dashboard.pending)
+        assertNull("attendance_list is needed for the figures", viewModel.dashboard.today)
+    }
+
+    @Test
+    fun `a guard's summary is not asked for`() = runTest {
+        viewModel(kuwaiti(AccountType.GUARD)).refresh()
+        assertEquals(0, dashboardSummary.calls)
     }
 
     @Test

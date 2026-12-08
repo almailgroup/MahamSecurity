@@ -58,14 +58,17 @@ private struct PolicyFormContent: View {
                 PolicyAudienceField(model: model)
                 if model.showsRoles {
                     PolicyRolesField(model: model)
+                        .formField(PolicyFormField.roles)
                 }
                 PolicyContentFields(model: model)
+                    .formField(PolicyFormField.content)
             }
             .padding(MahamSpacing.normal)
             .frame(maxWidth: MahamSize.readableWidth)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {

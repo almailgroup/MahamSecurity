@@ -79,87 +79,99 @@ private const val SCOPE_OWN = "own"
 private const val SCOPE_ASSIGNED = "assigned"
 
 internal val ProfileMenuItem.action: ProfileMenuAction
-    get() = when (this) {
-        ProfileMenuItem.DASHBOARD -> ProfileMenuAction.OpenDashboard
-        ProfileMenuItem.LOGOUT -> ProfileMenuAction.AskToSignOut
-        ProfileMenuItem.DELETE_ACCOUNT -> ProfileMenuAction.AskToDeleteAccount
+    get() = action(pending = false)
 
-        ProfileMenuItem.SCHEDULING,
-        ProfileMenuItem.LEAVE_MANAGEMENT,
-        ProfileMenuItem.ASSETS_GROUP,
-        ProfileMenuItem.DELIVERIES_GROUP,
-        ProfileMenuItem.ATTENDANCE_GROUP,
-        ProfileMenuItem.TASK,
-        ProfileMenuItem.COMPLAINT_GROUP,
-        ProfileMenuItem.NEWS,
-        ProfileMenuItem.ANNOUNCEMENT,
-        -> ProfileMenuAction.None
+/** The manual entry list's `status` for a request that waits. */
+private const val MANUAL_ENTRY_PENDING = 1
 
-        ProfileMenuItem.EMPLOYEE_TYPE -> open(EmployeeTypeListRoute)
-        ProfileMenuItem.EMPLOYEE -> open(EmployeeListRoute)
-        ProfileMenuItem.SITE -> open(SiteListRoute)
-        ProfileMenuItem.SITE_SUPERVISORS -> open(SiteSupervisorListRoute)
-        ProfileMenuItem.SHIFTING -> open(ShiftingListRoute)
-        ProfileMenuItem.INSTRUCTION -> open(InstructionListRoute)
-        ProfileMenuItem.SCHEDULING_LIST -> open(ScheduleListRoute)
-        ProfileMenuItem.AVAILABILITY -> open(EmployeeAvailabilityRoute())
-        ProfileMenuItem.LEAVE_POLICY -> open(LeavePolicyRoute)
-        ProfileMenuItem.LEAVE -> open(LeaveListRoute())
-        ProfileMenuItem.PAYROLL -> open(CompanyPayrollRoute)
-        ProfileMenuItem.PENALTIES -> open(PenaltiesRoute)
-        ProfileMenuItem.PENALTY_OPTIONS -> open(PenaltyOptionsRoute)
-        ProfileMenuItem.ASSETS -> open(AssetsRoute)
-        ProfileMenuItem.ASSET_CATEGORIES -> open(AssetCategoriesRoute)
-        ProfileMenuItem.INCIDENT_REPORTS -> open(IncidentReportsRoute())
-        ProfileMenuItem.DELIVERIES, ProfileMenuItem.DELIVERY -> open(DeliveryRoute)
-        ProfileMenuItem.DELIVERY_TYPES -> open(DeliveryTypesRoute)
-        ProfileMenuItem.VISITOR -> open(VisitorLogRoute())
-        ProfileMenuItem.MY_ATTENDANCE -> open(MyAttendanceRoute)
-        ProfileMenuItem.ATTENDANCE, ProfileMenuItem.EMPLOYEE_ATTENDANCE -> open(AttendanceRoute())
-        ProfileMenuItem.ATTENDANCE_APPROVAL -> open(AttendanceApprovalRoute)
-        ProfileMenuItem.MANUAL_ENTRY -> open(ManualEntryRoute())
-        ProfileMenuItem.SELFIE_REQUEST -> open(MissedSelfieActionsRoute)
-        ProfileMenuItem.PEER_VERIFICATION -> open(PeerVerificationsRoute)
-        ProfileMenuItem.TASK_LIST -> open(TaskListRoute())
-        ProfileMenuItem.TASK_PENALTIES -> open(TaskPenaltiesRoute)
-        ProfileMenuItem.COMPLAINT -> open(ComplaintRoute())
-        ProfileMenuItem.COMPLAINT_EMPLOYEE -> open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES))
-        ProfileMenuItem.COMPLAINT_SITE_MANAGEMENT -> open(
-            ComplaintListRoute(
-                complainType = COMPLAINTS_OF_SITE_MANAGEMENT,
-                creatorUserType = AccountType.SITE_MANAGEMENT.value,
-            ),
-        )
-        ProfileMenuItem.COMPLAINT_SITE_SUPERVISOR -> open(
-            ComplaintListRoute(
-                complainType = COMPLAINTS_OF_SITE_SUPERVISORS,
-                creatorUserType = AccountType.SITE_SUPERVISOR.value,
-            ),
-        )
-        ProfileMenuItem.COMPLAINT_OWN ->
-            open(ComplaintListRoute(complainType = COMPLAINTS_OF_SITE_SUPERVISORS, listScope = SCOPE_OWN))
-        ProfileMenuItem.COMPLAINT_ASSIGNED_EMPLOYEES ->
-            open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES, listScope = SCOPE_ASSIGNED))
-        ProfileMenuItem.SOS -> open(SosRoute)
-        ProfileMenuItem.SOS_ALERTS -> open(SosAlertHistoryRoute)
-        ProfileMenuItem.NOTES, ProfileMenuItem.MARK_OR_NOTE -> open(EmployeeNotesRoute())
-        ProfileMenuItem.PROFILE_UPDATE_REQUESTS -> open(ProfileUpdateRequestsRoute)
-        // A plain line only for the site supervisor; for the company it is a group and never tapped through.
-        ProfileMenuItem.ACCOUNT_DELETE_REQUESTS -> open(AccountDeleteRequestsRoute())
-        ProfileMenuItem.ACCOUNT_DELETE_EMPLOYEE -> open(AccountDeleteRequestsRoute(AccountType.GUARD.value))
-        ProfileMenuItem.ACCOUNT_DELETE_SITE_MANAGEMENT ->
-            open(AccountDeleteRequestsRoute(AccountType.SITE_MANAGEMENT.value))
-        ProfileMenuItem.ACCOUNT_DELETE_SITE_SUPERVISOR ->
-            open(AccountDeleteRequestsRoute(AccountType.SITE_SUPERVISOR.value))
-        ProfileMenuItem.ACCOUNT_DELETE_COMPANY_ROLE -> open(AccountDeleteRequestsRoute(AccountType.COMPANY_ROLE.value))
-        ProfileMenuItem.CREATE_NEWS -> open(ManageNewsRoute)
-        ProfileMenuItem.MY_NEWS -> open(MyNewsRoute)
-        ProfileMenuItem.CREATE_ANNOUNCEMENT -> open(ManageAnnouncementsRoute)
-        ProfileMenuItem.MY_ANNOUNCEMENTS -> open(MyAnnouncementsRoute)
-        ProfileMenuItem.CHAT -> open(ChatRoute())
-        ProfileMenuItem.PAYSLIPS -> open(PayslipsRoute)
-        ProfileMenuItem.ROLE_PERMISSION -> open(RolePermissionRoute)
-    }
+/**
+ * What a tap on the line does. [pending] is true when the line shows a count: a list line then
+ * opens on what waits, with a "Pending" filter that Clear removes.
+ */
+internal fun ProfileMenuItem.action(pending: Boolean): ProfileMenuAction = when (this) {
+    ProfileMenuItem.DASHBOARD -> ProfileMenuAction.OpenDashboard
+    ProfileMenuItem.LOGOUT -> ProfileMenuAction.AskToSignOut
+    ProfileMenuItem.DELETE_ACCOUNT -> ProfileMenuAction.AskToDeleteAccount
+
+    ProfileMenuItem.SCHEDULING,
+    ProfileMenuItem.LEAVE_MANAGEMENT,
+    ProfileMenuItem.ASSETS_GROUP,
+    ProfileMenuItem.DELIVERIES_GROUP,
+    ProfileMenuItem.ATTENDANCE_GROUP,
+    ProfileMenuItem.TASK,
+    ProfileMenuItem.COMPLAINT_GROUP,
+    ProfileMenuItem.NEWS,
+    ProfileMenuItem.ANNOUNCEMENT,
+    -> ProfileMenuAction.None
+
+    ProfileMenuItem.EMPLOYEE_TYPE -> open(EmployeeTypeListRoute)
+    ProfileMenuItem.EMPLOYEE -> open(EmployeeListRoute)
+    ProfileMenuItem.SITE -> open(SiteListRoute)
+    ProfileMenuItem.SITE_SUPERVISORS -> open(SiteSupervisorListRoute)
+    ProfileMenuItem.SHIFTING -> open(ShiftingListRoute)
+    ProfileMenuItem.INSTRUCTION -> open(InstructionListRoute)
+    ProfileMenuItem.SCHEDULING_LIST -> open(ScheduleListRoute)
+    ProfileMenuItem.AVAILABILITY -> open(EmployeeAvailabilityRoute())
+    ProfileMenuItem.LEAVE_POLICY -> open(LeavePolicyRoute)
+    ProfileMenuItem.LEAVE -> open(LeaveListRoute(pending = pending))
+    ProfileMenuItem.PAYROLL -> open(CompanyPayrollRoute)
+    ProfileMenuItem.PENALTIES -> open(PenaltiesRoute)
+    ProfileMenuItem.PENALTY_OPTIONS -> open(PenaltyOptionsRoute)
+    ProfileMenuItem.ASSETS -> open(AssetsRoute)
+    ProfileMenuItem.ASSET_CATEGORIES -> open(AssetCategoriesRoute)
+    ProfileMenuItem.INCIDENT_REPORTS -> open(IncidentReportsRoute(pending = pending))
+    ProfileMenuItem.DELIVERIES, ProfileMenuItem.DELIVERY -> open(DeliveryRoute)
+    ProfileMenuItem.DELIVERY_TYPES -> open(DeliveryTypesRoute)
+    ProfileMenuItem.VISITOR -> open(VisitorLogRoute())
+    ProfileMenuItem.MY_ATTENDANCE -> open(MyAttendanceRoute)
+    ProfileMenuItem.ATTENDANCE, ProfileMenuItem.EMPLOYEE_ATTENDANCE -> open(AttendanceRoute())
+    ProfileMenuItem.ATTENDANCE_APPROVAL -> open(AttendanceApprovalRoute(pending))
+    ProfileMenuItem.MANUAL_ENTRY -> open(ManualEntryRoute(status = MANUAL_ENTRY_PENDING.takeIf { pending }))
+    ProfileMenuItem.SELFIE_REQUEST -> open(MissedSelfieActionsRoute(pending))
+    ProfileMenuItem.PEER_VERIFICATION -> open(PeerVerificationsRoute)
+    ProfileMenuItem.TASK_LIST -> open(TaskListRoute())
+    ProfileMenuItem.TASK_PENALTIES -> open(TaskPenaltiesRoute)
+    ProfileMenuItem.COMPLAINT -> open(ComplaintRoute())
+    ProfileMenuItem.COMPLAINT_EMPLOYEE ->
+        open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES, pending = pending))
+    ProfileMenuItem.COMPLAINT_SITE_MANAGEMENT -> open(
+        ComplaintListRoute(
+            complainType = COMPLAINTS_OF_SITE_MANAGEMENT,
+            creatorUserType = AccountType.SITE_MANAGEMENT.value,
+            pending = pending,
+        ),
+    )
+    ProfileMenuItem.COMPLAINT_SITE_SUPERVISOR -> open(
+        ComplaintListRoute(
+            complainType = COMPLAINTS_OF_SITE_SUPERVISORS,
+            creatorUserType = AccountType.SITE_SUPERVISOR.value,
+            pending = pending,
+        ),
+    )
+    ProfileMenuItem.COMPLAINT_OWN ->
+        open(ComplaintListRoute(complainType = COMPLAINTS_OF_SITE_SUPERVISORS, listScope = SCOPE_OWN))
+    ProfileMenuItem.COMPLAINT_ASSIGNED_EMPLOYEES ->
+        open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES, listScope = SCOPE_ASSIGNED, pending = pending))
+    ProfileMenuItem.SOS -> open(SosRoute)
+    ProfileMenuItem.SOS_ALERTS -> open(SosAlertHistoryRoute)
+    ProfileMenuItem.NOTES, ProfileMenuItem.MARK_OR_NOTE -> open(EmployeeNotesRoute())
+    ProfileMenuItem.PROFILE_UPDATE_REQUESTS -> open(ProfileUpdateRequestsRoute(pending))
+    // A plain line only for the site supervisor; for the company it is a group and never tapped through.
+    ProfileMenuItem.ACCOUNT_DELETE_REQUESTS -> open(AccountDeleteRequestsRoute())
+    ProfileMenuItem.ACCOUNT_DELETE_EMPLOYEE -> open(AccountDeleteRequestsRoute(AccountType.GUARD.value))
+    ProfileMenuItem.ACCOUNT_DELETE_SITE_MANAGEMENT ->
+        open(AccountDeleteRequestsRoute(AccountType.SITE_MANAGEMENT.value))
+    ProfileMenuItem.ACCOUNT_DELETE_SITE_SUPERVISOR ->
+        open(AccountDeleteRequestsRoute(AccountType.SITE_SUPERVISOR.value))
+    ProfileMenuItem.ACCOUNT_DELETE_COMPANY_ROLE -> open(AccountDeleteRequestsRoute(AccountType.COMPANY_ROLE.value))
+    ProfileMenuItem.CREATE_NEWS -> open(ManageNewsRoute)
+    ProfileMenuItem.MY_NEWS -> open(MyNewsRoute)
+    ProfileMenuItem.CREATE_ANNOUNCEMENT -> open(ManageAnnouncementsRoute)
+    ProfileMenuItem.MY_ANNOUNCEMENTS -> open(MyAnnouncementsRoute)
+    ProfileMenuItem.CHAT -> open(ChatRoute())
+    ProfileMenuItem.PAYSLIPS -> open(PayslipsRoute)
+    ProfileMenuItem.ROLE_PERMISSION -> open(RolePermissionRoute)
+}
 
 private fun open(route: Any): ProfileMenuAction = ProfileMenuAction.Open(route)
 

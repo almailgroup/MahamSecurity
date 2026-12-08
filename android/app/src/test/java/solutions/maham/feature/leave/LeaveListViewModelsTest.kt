@@ -210,6 +210,25 @@ class LeaveListViewModelTest {
     }
 
     @Test
+    fun `a list opened from a count asks for pending leave, keeps the remembered filter, and Clear shows everything`() = runTest {
+        val session = signedInSession(leaveUser(AccountType.COMPANY))
+        val general = viewModel(signedIn = session)
+        general.openFilter()
+        general.chooseStatus(LeaveStatus.CANCELLED)
+        general.applyFilter()
+
+        val fromCount = viewModel(route = LeaveListRoute(pending = true), signedIn = session)
+        assertEquals(LeaveStatus.PENDING, fromCount.state.value.filter.status)
+        assertEquals(LeaveStatus.PENDING, server.queries.last().filter.status)
+
+        fromCount.clearFilter()
+        assertNull(server.queries.last().filter.status)
+
+        viewModel(signedIn = session)
+        assertEquals(LeaveStatus.CANCELLED, server.queries.last().filter.status)
+    }
+
+    @Test
     fun `approving changes the card, the counts and the other leave screens`() = runTest {
         server.leaves = { listOf(testLeave("l-1", TODAY.plusDays(3), site = LeaveStepStatus.APPROVED)) }
         val viewModel = viewModel()

@@ -4,10 +4,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,6 +39,7 @@ import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.onSearchSettled
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.navigation.ProfileUpdateRequestsRoute
 
 /** The page of the filter sheet on screen. */
 enum class ProfileUpdateFilterPage { FORM, COMPANY_STATUS, SITE_STATUS, SITE }
@@ -71,8 +74,9 @@ data class ProfileUpdateRequestsUiState(
  * roles and a site supervisor review; searched by name and narrowed by the two steps, the site
  * and the day.
  */
-@HiltViewModel
-class ProfileUpdateRequestsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = ProfileUpdateRequestsViewModel.Factory::class)
+class ProfileUpdateRequestsViewModel @AssistedInject constructor(
+    @Assisted route: ProfileUpdateRequestsRoute,
     private val repository: ProfileUpdateRequestRepository,
     private val sessionManager: SessionManager,
     private val mediaUrls: MediaUrls,
@@ -80,12 +84,31 @@ class ProfileUpdateRequestsViewModel @Inject constructor(
     private val time: TimeSource,
 ) : ViewModel() {
 
+    @AssistedFactory
+    interface Factory {
+        fun create(route: ProfileUpdateRequestsRoute): ProfileUpdateRequestsViewModel
+    }
+
     /** The search box; the list follows it once the user stops typing. */
     val search = TextFieldState()
 
-    private val remembered = sessionManager.filterMemory.forList(ProfileUpdateRequestsViewModel::class, ProfileUpdateFilter())
+    // A list opened from a count starts on what waits for the viewer's own step; the general
+    // list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        ProfileUpdateRequestsViewModel::class,
+        ProfileUpdateFilter(),
+        isUsed = !route.pending,
+    )
 
-    private val local = MutableStateFlow(Local(filter = remembered.initial))
+    private val local = MutableStateFlow(
+        Local(
+            filter = if (route.pending) {
+                ProfileUpdateFilter.pendingFor(sessionManager.state.value.user?.accountType)
+            } else {
+                remembered.initial
+            },
+        ),
+    )
 
     private val pager = Pager { page, pageSize ->
         repository.requests(page, pageSize, ProfileUpdateQuery(search.text.toString().trim().takeIf { it.isNotEmpty() }, local.value.filter))

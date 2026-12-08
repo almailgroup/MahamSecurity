@@ -632,6 +632,7 @@ struct LeaveRejectSheet: View {
                     error: localizer.text(draft.reasonError),
                     isRequired: true
                 )
+                .formField(LeaveRejectDraft.Field.reason)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.reject), systemImage: "xmark", size: .key, role: .destructive, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -639,6 +640,7 @@ struct LeaveRejectSheet: View {
                     }
                 }
             }
+            .formCheckFeedback(draft.check)
         }
     }
 

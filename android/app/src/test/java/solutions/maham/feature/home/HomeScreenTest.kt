@@ -22,11 +22,16 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import solutions.maham.R
+import solutions.maham.core.attendance.AttendanceStatusFilter
 import solutions.maham.core.attendance.PunchBlocker
 import solutions.maham.core.attendance.PunchNextStep
+import solutions.maham.core.dashboard.PendingKind
+import solutions.maham.core.dashboard.PendingRow
+import solutions.maham.core.dashboard.TodayCount
 import solutions.maham.core.home.AttendancePhase
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.home.AvailabilityState
@@ -45,8 +50,10 @@ import solutions.maham.core.repository.Workforce
 import solutions.maham.core.session.Access
 import solutions.maham.designsystem.text.LocalTimeSource
 import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.feature.profile.ProfileRoute
 import solutions.maham.navigation.AssetsRoute
 import solutions.maham.navigation.AttendanceInfoRoute
+import solutions.maham.navigation.AttendanceRoute
 import solutions.maham.navigation.ChatRoute
 import solutions.maham.navigation.DeliveryRoute
 import solutions.maham.navigation.DeliveryTypesRoute
@@ -54,6 +61,10 @@ import solutions.maham.navigation.EmployeeAvailabilityRoute
 import solutions.maham.navigation.EmployeeListRoute
 import solutions.maham.navigation.IncidentReportsRoute
 import solutions.maham.navigation.LeaveListRoute
+import solutions.maham.navigation.ManualEntryRoute
+import solutions.maham.navigation.MissedSelfieActionsRoute
+import solutions.maham.navigation.MyNewsRoute
+import solutions.maham.navigation.PayslipsRoute
 import solutions.maham.navigation.PenaltiesRoute
 import solutions.maham.navigation.ScheduleListRoute
 import solutions.maham.navigation.ShiftDetailsRoute
@@ -61,6 +72,7 @@ import solutions.maham.navigation.ShiftingListRoute
 import solutions.maham.navigation.SiteListRoute
 import solutions.maham.navigation.SiteSupervisorListRoute
 import solutions.maham.navigation.SosAlertDetailsRoute
+import solutions.maham.navigation.SupportTicketsRoute
 import solutions.maham.navigation.TaskListRoute
 import solutions.maham.navigation.TaskPenaltiesRoute
 import solutions.maham.navigation.VisitorLogRoute
@@ -82,7 +94,6 @@ class HomeScreenTest : ScreenTest() {
     private var profile = 0
     private var notifications = 0
     private var sos = 0
-    private var tasks = 0
     private var retries = 0
 
     private fun state(body: HomeBody, unread: Int = 0, sosButton: Boolean = false) = HomeUiState(
@@ -105,7 +116,6 @@ class HomeScreenTest : ScreenTest() {
                 onRefresh = {},
                 onRetry = { retries++ },
                 onOpen = { opened += it },
-                onOpenTasks = { tasks++ },
                 onAttendanceAction = { attendanceActions++ },
                 onNextStep = { nextSteps += it },
                 onSelfieReminder = { reminders++ },
@@ -296,18 +306,49 @@ class HomeScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `the guard's six buttons open their screens, and Tasks And Logs selects the tab`() {
+    fun `the guard's nine buttons open their screens, and More opens the profile menu`() {
         show(state(guard()))
 
-        tap("Tasks And Logs")
-        tap(R.string.incident_report)
+        tap(R.string.leave)
+        tap(R.string.payslips)
+        tap(R.string.news_title)
         tap("Visitor Log")
+        tap(R.string.delivery_title)
+        tap(R.string.incident_report)
         tap(R.string.chat)
         tap(R.string.assets)
-        tap(R.string.delivery_title)
+        tap(R.string.home_more)
 
-        assertEquals(1, tasks)
-        assertEquals(listOf(IncidentReportsRoute(), VisitorLogRoute(), ChatRoute(), AssetsRoute, DeliveryRoute), opened)
+        assertEquals(
+            listOf(
+                LeaveListRoute(), PayslipsRoute, MyNewsRoute, VisitorLogRoute(), DeliveryRoute, IncidentReportsRoute(), ChatRoute(),
+                AssetsRoute, ProfileRoute,
+            ),
+            opened,
+        )
+        compose.onNodeWithText("Tasks And Logs").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a guard's shift sits right under the attendance card, above the buttons`() {
+        show(state(guard()))
+
+        val attendance = compose.onNodeWithText(string(R.string.total_hours)).fetchSemanticsNode().boundsInRoot.top
+        val shift = compose.onNodeWithText(string(R.string.today_schedule)).fetchSemanticsNode().boundsInRoot.top
+        val firstButton = compose.onNodeWithText(string(R.string.leave)).fetchSemanticsNode().boundsInRoot.top
+
+        assertTrue(attendance < shift)
+        assertTrue(shift < firstButton)
+    }
+
+    @Test
+    fun `the avatar and the name are one button into the profile menu`() {
+        show(state(guard()))
+
+        compose.onNodeWithText("Aisha Rahman").performClick()
+        compose.onNodeWithText("Gulf Road, Kuwait City").performClick()
+
+        assertEquals(2, profile)
     }
 
     @Test
@@ -420,6 +461,83 @@ class HomeScreenTest : ScreenTest() {
         tap(R.string.visitor_log)
 
         assertEquals(listOf(TaskPenaltiesRoute, VisitorLogRoute()), opened)
+    }
+
+    @Test
+    fun `the Pending card lists what waits with its count, and a row opens its list on what waits`() {
+        val waiting = listOf(
+            PendingRow(PendingKind.MANUAL_ENTRY, 2),
+            PendingRow(PendingKind.LEAVE, 3),
+            PendingRow(PendingKind.SUPPORT, 1),
+        )
+        show(state(dashboard(AccountType.COMPANY) { it.copy(shortcuts = emptyList(), pending = waiting) }))
+
+        compose.onNodeWithText(string(R.string.pending)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("3").performScrollTo().assertIsDisplayed()
+        val employees = compose.onNodeWithText("80").fetchSemanticsNode().boundsInRoot.top
+        val pending = compose.onNodeWithText(string(R.string.pending)).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the company reads it under its counts", employees < pending)
+
+        tap(R.string.attendance_approval_manual_entry)
+        tap(R.string.leave)
+        tap(R.string.support)
+
+        assertEquals(listOf(ManualEntryRoute(status = 1), LeaveListRoute(pending = true), SupportTicketsRoute), opened)
+    }
+
+    @Test
+    fun `a site supervisor reads what waits right under the attendance card`() {
+        show(
+            state(
+                dashboard(AccountType.SITE_SUPERVISOR) {
+                    it.copy(
+                        attendance = AttendanceCardUi(isKnown = true, showsAction = true),
+                        schedule = ScheduleCardUi.Empty,
+                        pending = listOf(PendingRow(PendingKind.MISSED_SELFIE_ACTIONS, 4)),
+                    )
+                },
+            ),
+        )
+
+        val attendance = compose.onNodeWithText(string(R.string.total_hours)).fetchSemanticsNode().boundsInRoot.top
+        val pending = compose.onNodeWithText(string(R.string.pending)).fetchSemanticsNode().boundsInRoot.top
+        val schedule = compose.onNodeWithText(string(R.string.no_schedule_found_for_today)).fetchSemanticsNode().boundsInRoot.top
+        assertTrue(attendance < pending)
+        assertTrue(pending < schedule)
+
+        tap(R.string.missed_selfie_actions)
+        assertEquals(listOf(MissedSelfieActionsRoute(pending = true)), opened)
+    }
+
+    @Test
+    fun `without anything waiting there is no Pending card`() {
+        show(state(dashboard(AccountType.COMPANY)))
+
+        compose.onNodeWithText(string(R.string.pending)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the Today figures open Employee Attendance on today and that status`() {
+        val today = listOf(
+            TodayCount(AttendanceStatusFilter.ON_TIME, 7),
+            TodayCount(AttendanceStatusFilter.LATE, 2),
+            TodayCount(AttendanceStatusFilter.ABSENT, 0),
+            TodayCount(AttendanceStatusFilter.LEAVE, 4),
+        )
+        show(state(dashboard(AccountType.COMPANY) { it.copy(shortcuts = emptyList(), today = today) }))
+
+        compose.onNodeWithText(string(R.string.today)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("7").performScrollTo().assertIsDisplayed()
+
+        tap(R.string.on_time_guards)
+        tap(R.string.late_checkins)
+        tap(R.string.attendance_approval_absent)
+        tap(R.string.leave)
+
+        assertEquals(
+            listOf("ON_TIME", "LATE", "ABSENT", "LEAVE").map { AttendanceRoute(todayStatus = it) },
+            opened,
+        )
     }
 
     @Test
@@ -613,7 +731,10 @@ class HomeScreenTest : ScreenTest() {
             shortcut.iconRes
             shortcut.route
         }
-        assertEquals(null, GuardShortcut.TASKS_AND_LOGS.route)
-        assertEquals("Tasks And Logs", string(GuardShortcut.TASKS_AND_LOGS.labelRes).onOneLine())
+        GuardShortcut.entries.forEach { shortcut ->
+            string(shortcut.labelRes)
+            shortcut.iconRes
+            shortcut.route
+        }
     }
 }

@@ -102,7 +102,13 @@ internal fun ManualEntriesScreen(viewModel: ManualEntriesViewModel, onBack: () -
                     onSelect = viewModel::selectWorkforce,
                 )
             }
-            SearchRow(search = viewModel.search, filterApplied = state.filter.isApplied, onFilter = viewModel::openFilter)
+            SearchRow(
+                search = viewModel.search,
+                filterApplied = state.filter.isApplied,
+                onFilter = viewModel::openFilter,
+                status = state.filter.status?.let { manualStatusText(it) },
+                onClearFilter = viewModel::clearFilter,
+            )
             PaginatedList(
                 list = state.list,
                 onRefresh = viewModel::refresh,

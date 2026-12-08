@@ -214,10 +214,12 @@ struct AssetFormTests {
         let harness = await AssetHarness(.company)
         let model = harness.form()
         await model.start()
+        #expect(model.nameError == nil && model.categoryError == nil)
         await model.save()
         #expect(model.nameError == .key(.assetNameRequired))
         #expect(model.serialError == .key(.assetSerialRequired))
         #expect(model.categoryError == .key(.assetPleaseSelectCategory))
+        #expect(model.check.firstInvalidField == .name)
 
         model.name = "R"
         model.serialNumber = "A B"
@@ -289,8 +291,10 @@ struct AssetFormTests {
     func category() async {
         let harness = await AssetHarness(.company)
         let model = harness.categoryForm()
+        #expect(model.titleError == nil)
         await model.save()
         #expect(model.titleError == .key(.assetCategoryNameRequired))
+        #expect(model.check.firstInvalidField == .title)
         model.title = "Tools!"
         #expect(model.titleError == .key(.assetCategoryNameFormat))
         model.title = " Tools "
@@ -352,6 +356,8 @@ struct AssetMoveTests {
         await model.submit()
         #expect(model.recipientError == .key(.assetPleaseSelectSupervisor))
         #expect(model.assetsError == .key(.assetPleaseSelectAssets))
+        #expect(model.check.firstInvalidField == .recipient)
+        #expect(harness.assets.assignments.get().isEmpty)
 
         model.selectRecipient(id: "ss-1")
         model.toggleAsset(id: "a-1")
@@ -364,6 +370,27 @@ struct AssetMoveTests {
         )])
         #expect(model.isDone)
         #expect(harness.menu.successText == .key(.assetAssignedSuccessfully))
+    }
+
+    @Test("Assign stays tappable before a site is chosen and shows what is missing, the site first")
+    func assignShowsWhatIsMissing() async {
+        let harness = await AssetHarness(.company)
+        let model = harness.assign()
+        await model.start()
+        #expect(model.siteError == nil && model.assetsError == nil)
+
+        await model.submit()
+
+        #expect(model.siteError == .key(.pleaseSelectSite))
+        #expect(model.assetsError == .key(.assetPleaseSelectAssets))
+        // The person field is not on screen before the site, so it has no message yet.
+        #expect(model.recipientError == nil)
+        #expect(model.check.firstInvalidField == .site)
+        #expect(model.check.incompleteTap?.number == 1)
+        #expect(harness.assets.assignments.get().isEmpty)
+
+        await model.submit()
+        #expect(model.check.incompleteTap?.number == 2)
     }
 
     @Test("to an employee the company offers the pool and the assets held at that site")
@@ -437,8 +464,10 @@ struct AssetMoveTests {
         #expect(!model.canSubmit)
         await model.start()
         #expect(model.employees.map(\.id) == ["g-2"])
+        #expect(model.employeeError == nil)
         await model.submit()
         #expect(model.employeeError == .key(.assetPleaseSelectEmployee))
+        #expect(model.check.firstInvalidField == .employee)
 
         model.select(id: "g-2")
         #expect(model.selectedName == "Bilal")
@@ -456,8 +485,10 @@ struct AssetMoveTests {
         model.destination = .site
         #expect(model.explanation == .assetReturnDescSite)
         model.notes = String(repeating: "n", count: 256)
+        #expect(model.notesError == nil)
         await model.submit()
         #expect(model.notesError == .key(.assetDescriptionMaxLength))
+        #expect(model.check.firstInvalidField == .notes)
         model.notes = " Shift over "
         await model.submit()
         #expect(guardHarness.assets.calls.get() == [.returnAsset(id: "a-1", destination: .site, notes: "Shift over")])

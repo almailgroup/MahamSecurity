@@ -10,7 +10,6 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +51,7 @@ import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.onSearchSettled
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.navigation.AttendanceApprovalRoute
 
 /** The typed search as the lists send it: trimmed, and left out when empty. */
 internal fun searchTerm(state: TextFieldState): String? = state.text.toString().trim().ifEmpty { null }
@@ -92,8 +92,9 @@ sealed interface AttendanceApprovalsEvent {
  * and then the company, in a tab for employees and one for site supervisors. Requests are
  * answered here or on their own screen; a rejection that decides the day can be revoked.
  */
-@HiltViewModel
-class AttendanceApprovalsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = AttendanceApprovalsViewModel.Factory::class)
+class AttendanceApprovalsViewModel @AssistedInject constructor(
+    @Assisted route: AttendanceApprovalRoute,
     private val repository: AttendanceApprovalRepository,
     private val records: AttendanceRequestRecords,
     changes: AttendanceRequestChanges,
@@ -104,11 +105,30 @@ class AttendanceApprovalsViewModel @Inject constructor(
     messenger: AppMessenger,
 ) : ViewModel() {
 
+    @AssistedFactory
+    interface Factory {
+        fun create(route: AttendanceApprovalRoute): AttendanceApprovalsViewModel
+    }
+
     val search = TextFieldState()
 
-    private val remembered = sessionManager.filterMemory.forList(AttendanceApprovalsViewModel::class, AttendanceApprovalFilter())
+    // A list opened from a count starts on what waits for the viewer's own step; the general
+    // list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        AttendanceApprovalsViewModel::class,
+        AttendanceApprovalFilter(),
+        isUsed = !route.pending,
+    )
 
-    private val local = MutableStateFlow(Local(filter = remembered.initial))
+    private val local = MutableStateFlow(
+        Local(
+            filter = if (route.pending) {
+                AttendanceApprovalFilter.pendingFor(AttendanceApprovalRights.of(Access.of(sessionManager.state.value)).isSiteSide)
+            } else {
+                remembered.initial
+            },
+        ),
+    )
 
     private val pager = Pager { page, pageSize -> repository.approvals(page, pageSize, query()) }
 

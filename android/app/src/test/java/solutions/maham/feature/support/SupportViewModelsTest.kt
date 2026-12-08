@@ -186,6 +186,18 @@ class SupportTicketListViewModelTest {
         viewModel(AccountType.GUARD).showHistory(approved)
         assertEquals(listOf("t-2"), server.historyCalls)
     }
+
+    @Test
+    fun `a list opened from a count asks for the tickets that wait, and Clear shows them all`() = runTest {
+        val args = SupportListArgs(filterUserType = AccountType.GUARD.value, pending = true)
+        val viewModel = viewModel(AccountType.COMPANY, args)
+
+        assertEquals(SupportTicketStatus.PENDING, viewModel.state.value.filter.status)
+        assertEquals(SupportTicketQuery(args, status = SupportTicketStatus.PENDING.value), server.queries.last())
+
+        viewModel.clearFilter()
+        assertEquals(SupportTicketQuery(args), server.queries.last())
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -210,6 +222,8 @@ class SupportMenuViewModelTest {
             lines.map { it.kind },
         )
         assertEquals(listOf(1, 3, 2, 0), lines.map { it.badge })
+        // A line with tickets waiting opens on them; the empty one opens the whole list.
+        assertEquals(listOf(true, true, true, false), lines.map { it.opens.pending })
     }
 }
 

@@ -25,7 +25,7 @@ import Foundation
 ///
 /// The screen marks each field with `formField(_:)` and reacts to `incompleteTap` with
 /// `formCheckFeedback(_:)`, which scrolls and plays the haptic.
-public struct FormCheck<Field: Hashable & Sendable>: Sendable, Equatable {
+public struct FormCheck<Field: Hashable & Sendable>: Sendable, Hashable {
     /// One tap on the main button while the form was unfinished.
     public struct IncompleteTap: Sendable, Hashable {
         /// Counts the taps, so that a second tap on the same field still scrolls and is

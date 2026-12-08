@@ -28,9 +28,9 @@ class SelfieRequestsFeature @Inject constructor() : AppFeature {
 
     internal fun register(app: FeatureRegistry, viewModels: SelfieRequestViewModels) {
         app.signedInScreens {
-            screen<MissedSelfieActionsRoute> {
+            screen<MissedSelfieActionsRoute> { route ->
                 SelfieRequestsScreen(
-                    viewModel = viewModels.list(),
+                    viewModel = viewModels.list(route),
                     onBack = { navigator.back() },
                     onOpenDetails = { navigator.open(SelfieRequestDetailsRoute(it)) },
                 )
@@ -44,13 +44,15 @@ class SelfieRequestsFeature @Inject constructor() : AppFeature {
 
 /** Where the screens get their ViewModels: Hilt in the app, built by hand in JVM tests. */
 internal interface SelfieRequestViewModels {
-    @Composable fun list(): SelfieRequestsViewModel
+    @Composable fun list(route: MissedSelfieActionsRoute): SelfieRequestsViewModel
 
     @Composable fun details(requestId: String): SelfieRequestDetailsViewModel
 }
 
 private object HiltSelfieRequestViewModels : SelfieRequestViewModels {
-    @Composable override fun list(): SelfieRequestsViewModel = hiltViewModel()
+    @Composable
+    override fun list(route: MissedSelfieActionsRoute): SelfieRequestsViewModel =
+        hiltViewModel<SelfieRequestsViewModel, SelfieRequestsViewModel.Factory> { it.create(route) }
 
     @Composable
     override fun details(requestId: String): SelfieRequestDetailsViewModel =

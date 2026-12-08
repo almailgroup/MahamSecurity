@@ -125,4 +125,6 @@
     <string name="empty_list_no_matches">Nothing matches the filter or search.</string>
     <!-- Under the permission list of the role form, after "Create" or "Update" was tapped with none ticked. -->
     <string name="role_permission_required">Choose at least one permission.</string>
+    <!-- The guard's Home button that opens the profile menu; the iOS app's moreActions. -->
+    <string name="home_more">More</string>
 </resources>

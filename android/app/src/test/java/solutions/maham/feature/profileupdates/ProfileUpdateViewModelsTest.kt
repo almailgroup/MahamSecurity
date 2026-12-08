@@ -32,6 +32,7 @@ import solutions.maham.feature.auth.httpFailure
 import solutions.maham.feature.auth.record
 import solutions.maham.feature.auth.type
 import solutions.maham.navigation.MainDispatcherRule
+import solutions.maham.navigation.ProfileUpdateRequestsRoute
 import solutions.maham.testing.ScriptedDashboardRepository
 import solutions.maham.testing.ScriptedProfileUpdateRequestRepository
 import solutions.maham.testing.TestTime
@@ -59,8 +60,11 @@ class ProfileUpdateRequestsViewModelTest {
     private val server = ScriptedProfileUpdateRequestRepository()
     private val time = TestTime(Instant.parse("2026-12-02T09:00:00Z"))
 
-    private suspend fun viewModel(type: AccountType = AccountType.COMPANY, vararg permissions: Permission) =
-        ProfileUpdateRequestsViewModel(server, signedInSession(testUser(type), *permissions), testMediaUrls, AppMessenger(), time)
+    private suspend fun viewModel(
+        type: AccountType = AccountType.COMPANY,
+        vararg permissions: Permission,
+        route: ProfileUpdateRequestsRoute = ProfileUpdateRequestsRoute(),
+    ) = ProfileUpdateRequestsViewModel(route, server, signedInSession(testUser(type), *permissions), testMediaUrls, AppMessenger(), time)
 
     @Test
     fun `the company lists the requests and searches the trimmed name`() = runTest {
@@ -74,6 +78,18 @@ class ProfileUpdateRequestsViewModelTest {
         advanceTimeBy(501)
         runCurrent()
         assertEquals(ProfileUpdateQuery(search = "omar"), server.queries.last())
+    }
+
+    @Test
+    fun `opened from a count it asks for what waits for the viewer's own step, and Clear shows everything`() = runTest {
+        val company = viewModel(route = ProfileUpdateRequestsRoute(pending = true))
+        assertEquals(ProfileUpdateQuery(filter = ProfileUpdateFilter(companyStatus = ProfileUpdateStatus.PENDING)), server.queries.last())
+
+        company.clearFilter()
+        assertEquals(ProfileUpdateQuery(), server.queries.last())
+
+        viewModel(AccountType.SITE_SUPERVISOR, route = ProfileUpdateRequestsRoute(pending = true))
+        assertEquals(ProfileUpdateQuery(filter = ProfileUpdateFilter(siteStatus = ProfileUpdateStatus.PENDING)), server.queries.last())
     }
 
     @Test

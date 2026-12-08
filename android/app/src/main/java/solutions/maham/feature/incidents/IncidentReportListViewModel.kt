@@ -54,6 +54,7 @@ import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.onSearchSettled
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.navigation.IncidentReportsRoute
 import solutions.maham.designsystem.message.saveExport
 import solutions.maham.designsystem.text.uiText
 
@@ -119,7 +120,7 @@ sealed interface IncidentReportListEvent {
  */
 @HiltViewModel(assistedFactory = IncidentReportListViewModel.Factory::class)
 class IncidentReportListViewModel @AssistedInject constructor(
-    @Assisted siteId: String?,
+    @Assisted route: IncidentReportsRoute,
     private val repository: IncidentReportRepository,
     private val lookups: LookupRepository,
     private val records: IncidentReportRecords,
@@ -132,18 +133,25 @@ class IncidentReportListViewModel @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(siteId: String?): IncidentReportListViewModel
+        fun create(route: IncidentReportsRoute): IncidentReportListViewModel
     }
 
     // A list opened for one site stays on that site: the filter cannot change it and "clear" keeps it.
-    private val fixedSiteId: String? = siteId?.takeIf { it.isNotEmpty() }
+    private val fixedSiteId: String? = route.siteId?.takeIf { it.isNotEmpty() }
 
     val search = TextFieldState()
 
-    // A list opened for one site starts on that site; the general list on the filter used last.
-    private val remembered = sessionManager.filterMemory.forList(IncidentReportListViewModel::class, IncidentFilter(), isUsed = fixedSiteId == null)
+    // A list opened for one site starts on that site, one opened from a count on the pending
+    // reports; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        IncidentReportListViewModel::class,
+        IncidentFilter(),
+        isUsed = fixedSiteId == null && !route.pending,
+    )
 
-    private val local = MutableStateFlow(Local(filter = remembered.initial))
+    private val local = MutableStateFlow(
+        Local(filter = if (route.pending) IncidentFilter(status = IncidentAction.PENDING) else remembered.initial),
+    )
 
     private val pager = Pager { page, pageSize ->
         repository.reports(page, pageSize, specOf(sessionManager.state.value).query(search.text.toString(), local.value.filter))

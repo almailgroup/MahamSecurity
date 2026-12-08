@@ -29,6 +29,8 @@ import solutions.maham.core.attendance.PunchBlocker
 import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.attendance.PunchNextStep
 import solutions.maham.core.attendance.PunchRules
+import solutions.maham.core.dashboard.PendingCounts
+import solutions.maham.core.dashboard.PendingWork
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.home.AvailabilityState
@@ -40,6 +42,7 @@ import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.AssignedShift
 import solutions.maham.core.model.DashboardData
+import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.model.RunningSchedule
 import solutions.maham.core.model.SosAlert
 import solutions.maham.core.network.ApiException
@@ -77,7 +80,9 @@ import solutions.maham.navigation.SelfieVerificationRoute
  * The attendance card's button checks what stops a punch before the scanner opens
  * ([onAttendanceAction]); what stops it is said in the card with its next step ([PunchGate]).
  * Those who check in also see an unread selfie reminder of today, read from the first page of
- * notifications, as a card with a button that opens it.
+ * notifications, as a card with a button that opens it. A dashboard also lists what waits for
+ * the account ("Pending") and today's attendance figures ("Today"), from the summary that the
+ * badges of the profile menu are drawn from.
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -93,6 +98,7 @@ class HomeViewModel @Inject constructor(
     private val time: TimeSource,
     private val gate: PunchGate,
     private val notifications: NotificationRepository,
+    private val pendingCounts: PendingCounts,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(Local())
@@ -131,6 +137,8 @@ class HomeViewModel @Inject constructor(
             sessionManager.state.map(Access::of).distinctUntilChanged().drop(1).collect { refresh() }
         }
         viewModelScope.launch { gate.blocker.collect { blocker -> local.update { it.copy(blocker = blocker) } } }
+        // The same counts as the badges of the profile menu, which also refreshes them.
+        viewModelScope.launch { pendingCounts.summary.collect { summary -> local.update { it.copy(summary = summary) } } }
     }
 
     /**
@@ -280,6 +288,13 @@ class HomeViewModel @Inject constructor(
                 val type = access.accountType
                 if (HomeDashboard.hasDashboard(type) && HomeDashboard.maySeeDashboard(access)) {
                     add(async { loadDashboard() })
+                    add(
+                        async {
+                            // Says nothing on a failure: the counts are a shortcut, the menu has them too.
+                            pendingCounts.refresh()
+                            null
+                        },
+                    )
                     if (HomeDashboard.showsAvailability(access)) {
                         add(
                             async {
@@ -434,6 +449,8 @@ class HomeViewModel @Inject constructor(
                     ),
                     shortcuts = HomeDashboard.shortcuts(access),
                     availability = availability.takeIf { HomeDashboard.showsAvailability(access) },
+                    pending = PendingWork.rows(access, local.summary),
+                    today = PendingWork.today(access, local.summary),
                 )
             }
         }
@@ -511,5 +528,6 @@ class HomeViewModel @Inject constructor(
         val showsLocationDenied: Boolean = false,
         val blocker: PunchBlocker? = null,
         val selfieReminder: AppNotification? = null,
+        val summary: DashboardSummary? = null,
     )
 }

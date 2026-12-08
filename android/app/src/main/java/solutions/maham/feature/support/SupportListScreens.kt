@@ -49,6 +49,7 @@ import solutions.maham.core.support.SupportHistoryAction
 import solutions.maham.core.support.SupportListArgs
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.AppliedFilterBar
 import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.EmptyState
@@ -84,7 +85,7 @@ internal fun SupportMenuScreen(viewModel: SupportMenuViewModel, onOpenList: (Sup
                 SectionHeader(title = stringResource(R.string.support))
                 MahamCard(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal), contentPadding = PaddingValues(0.dp)) {
                     state.lines.forEach { line ->
-                        ListRow(title = stringResource(line.kind.labelRes()), badgeCount = line.badge, onClick = { onOpenList(line.args) })
+                        ListRow(title = stringResource(line.kind.labelRes()), badgeCount = line.badge, onClick = { onOpenList(line.opens) })
                     }
                 }
             }
@@ -141,6 +142,13 @@ internal fun SupportTicketListScreen(viewModel: SupportTicketListViewModel, link
             ) {
                 SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
                 FilterButton(isApplied = state.filter.isApplied, onClick = viewModel::openFilter)
+            }
+            state.filter.status?.let { status ->
+                AppliedFilterBar(
+                    label = stringResource(status.labelRes),
+                    onClear = viewModel::clearFilter,
+                    modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                )
             }
             PaginatedList(
                 list = state.list,

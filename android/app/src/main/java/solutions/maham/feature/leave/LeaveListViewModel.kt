@@ -144,10 +144,17 @@ class LeaveListViewModel @AssistedInject constructor(
     /** The reason of a rejection, asked in its dialog. */
     val rejectReason = TextFieldState()
 
-    // A list opened for one site starts unfiltered; the general list on the filter used last.
-    private val remembered = sessionManager.filterMemory.forList(LeaveListViewModel::class, LeaveListFilter(), isUsed = siteId == null)
+    // A list opened for one site starts unfiltered, one opened from a count on what waits; the
+    // general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        LeaveListViewModel::class,
+        LeaveListFilter(),
+        isUsed = siteId == null && !route.pending,
+    )
 
-    private val local = MutableStateFlow(Local(filter = remembered.initial))
+    private val local = MutableStateFlow(
+        Local(filter = if (route.pending) LeaveListFilter(status = LeaveStatus.PENDING) else remembered.initial),
+    )
 
     private val pager = Pager { page, pageSize -> repository.leaves(page, pageSize, query()) }
 

@@ -83,6 +83,7 @@ struct AttendanceApprovalDecisionTests {
         #expect(model.reasonError == nil)
         #expect(await !model.submit())
         #expect(model.reasonError == .key(.attendanceApprovalReasonEmptyError))
+        #expect(model.check.firstInvalidField == .reason)
         model.reason = "x"
         #expect(model.reasonError == .key(.reasonMinimumLength))
         model.reason = " Late again "
@@ -108,6 +109,7 @@ struct AttendanceApprovalDecisionTests {
         #expect(await !model.submit())
         #expect(model.optionError == .key(.penaltyPleaseSelectOption))
         #expect(model.amountError == .key(.attendanceApprovalPenaltyAmountEmptyError))
+        #expect(model.check.firstInvalidField == .option)
 
         model.choose(ApprovalSample.option)
         #expect(model.amount == "5.00")

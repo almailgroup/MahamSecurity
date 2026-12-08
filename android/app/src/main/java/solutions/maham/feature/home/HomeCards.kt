@@ -495,7 +495,7 @@ internal fun ShortcutGrid(shortcuts: List<HomeShortcut>, onShortcut: (HomeShortc
     }
 }
 
-/** The six buttons of a guard, tinted in turn, two to a row. */
+/** The buttons of a guard, tinted in turn, two to a row. */
 @Composable
 internal fun GuardShortcuts(shortcuts: List<GuardShortcut>, onShortcut: (GuardShortcut) -> Unit, modifier: Modifier = Modifier) {
     val status = MahamTheme.status

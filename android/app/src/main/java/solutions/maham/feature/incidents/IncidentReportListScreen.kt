@@ -42,6 +42,7 @@ import solutions.maham.core.incident.resolvedSiteStatus
 import solutions.maham.core.incident.showsSiteStatus
 import solutions.maham.core.model.IncidentReport
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AppliedFilterBar
 import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ButtonRowArrangement
@@ -146,6 +147,13 @@ internal fun IncidentReportListScreen(viewModel: IncidentReportListViewModel, li
                 ) {
                     SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
                     FilterButton(isApplied = state.filter.isApplied, onClick = viewModel::openFilter)
+                }
+                state.filter.status?.let { status ->
+                    AppliedFilterBar(
+                        label = status.label(),
+                        onClear = viewModel::clearFilter,
+                        modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                    )
                 }
             }
             val failure = state.list.error

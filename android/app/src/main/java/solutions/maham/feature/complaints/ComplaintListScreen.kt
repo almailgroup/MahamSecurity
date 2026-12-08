@@ -33,6 +33,7 @@ import solutions.maham.core.complaint.ComplaintType
 import solutions.maham.core.model.Complaint
 import solutions.maham.core.model.ComplaintStatus
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AppliedFilterBar
 import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
@@ -87,7 +88,7 @@ internal fun ComplaintMenuScreen(viewModel: ComplaintMenuViewModel, onOpenList: 
                         ListRow(
                             title = stringResource(line.type.menuLabelRes),
                             badgeCount = line.badge,
-                            onClick = { onOpenList(line.args) },
+                            onClick = { onOpenList(line.opens) },
                         )
                     }
                 }
@@ -161,6 +162,13 @@ internal fun ComplaintListScreen(viewModel: ComplaintListViewModel, messenger: A
                 ) {
                     SearchField(state = viewModel.search, modifier = Modifier.weight(1f))
                     FilterButton(isApplied = state.filter.isApplied, onClick = viewModel::openFilter)
+                }
+                state.filter.status?.let { status ->
+                    AppliedFilterBar(
+                        label = stringResource(status.labelRes),
+                        onClear = viewModel::clearFilter,
+                        modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+                    )
                 }
             }
             PaginatedList(

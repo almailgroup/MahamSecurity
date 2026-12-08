@@ -165,6 +165,17 @@ class ComplaintListViewModelTest {
     }
 
     @Test
+    fun `a list opened from a count asks for the pending complaints, and Clear shows them all`() = runTest {
+        val viewModel = viewModel(AccountType.COMPANY, args = ComplaintListArgs(complainType = 1, pending = true))
+
+        assertEquals(ComplaintListQuery(status = ComplaintStatus.PENDING, complainType = 1), server.queries.last())
+        assertEquals(ComplaintStatus.PENDING, viewModel.state.value.filter.status)
+
+        viewModel.clearFilter()
+        assertEquals(ComplaintListQuery(complainType = 1), server.queries.last())
+    }
+
+    @Test
     fun `an employees' list offers no site filter and the search is sent in lower case`() = runTest {
         server.rows = listOf(approved)
         val viewModel = viewModel(AccountType.COMPANY, args = ComplaintListArgs(complainType = 1))
@@ -239,6 +250,8 @@ class ComplaintMenuViewModelTest {
         assertEquals(listOf(ComplaintType.EMPLOYEE, ComplaintType.SITE_MANAGEMENT, ComplaintType.SITE_SUPERVISOR), menu.state.value.lines.map { it.type })
         assertEquals(listOf(2, 1, 4), menu.state.value.lines.map { it.badge })
         assertEquals(ComplaintListArgs(complainType = 2, creatorUserType = 6), menu.state.value.lines[1].args)
+        // A line with complaints waiting opens on them; one without opens the whole list.
+        assertEquals(ComplaintListArgs(complainType = 2, creatorUserType = 6, pending = true), menu.state.value.lines[1].opens)
 
         val supervisor = session(AccountType.SITE_SUPERVISOR)()
         val own = ComplaintMenuViewModel(supervisor, pendingCountsOf(supervisor, dashboard))
@@ -246,6 +259,7 @@ class ComplaintMenuViewModelTest {
             listOf(ComplaintListArgs(3, listScope = "own"), ComplaintListArgs(1, listScope = "assigned")),
             own.state.value.lines.map { it.args },
         )
+        assertEquals(ComplaintListArgs(3, listScope = "own"), own.state.value.lines.first().opens)
 
         val role = session(AccountType.COMPANY_ROLE)()
         assertFalse(ComplaintMenuViewModel(role, pendingCountsOf(role)).state.value.canView)

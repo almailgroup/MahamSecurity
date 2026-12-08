@@ -21,6 +21,7 @@ import solutions.maham.core.dashboard.PendingCounts
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.menu.ProfileMenu
 import solutions.maham.core.menu.ProfileMenuEntry
+import solutions.maham.core.menu.ProfileMenuItem
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.repository.AccountRepository
@@ -53,7 +54,11 @@ data class ProfileUiState(
     val dialog: ProfileDialog? = null,
     val canConfirmDeletion: Boolean = false,
     val isWorking: Boolean = false,
-)
+) {
+    /** The count on the line of [item], in a group or not; zero when it has none. */
+    fun badgeOf(item: ProfileMenuItem): Int =
+        entries.flatMap { listOf(it) + it.children.orEmpty() }.firstOrNull { it.item == item }?.badge ?: 0
+}
 
 /** What the user types to confirm the deletion request; not translated, as in the Flutter app. */
 const val DELETE_CONFIRMATION_WORD = "DELETE"

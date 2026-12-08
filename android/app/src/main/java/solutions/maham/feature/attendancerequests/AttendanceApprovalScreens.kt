@@ -44,6 +44,7 @@ import solutions.maham.core.model.PenaltyOption
 import solutions.maham.core.repository.Workforce
 import solutions.maham.core.selfie.ApprovalStep
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.AppliedFilterBar
 import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ChoiceRow
@@ -107,7 +108,13 @@ internal fun AttendanceApprovalsScreen(viewModel: AttendanceApprovalsViewModel, 
                     onSelect = viewModel::selectWorkforce,
                 )
             }
-            SearchRow(search = viewModel.search, filterApplied = state.filter.isApplied, onFilter = viewModel::openFilter)
+            SearchRow(
+                search = viewModel.search,
+                filterApplied = state.filter.isApplied,
+                onFilter = viewModel::openFilter,
+                status = state.filter.ownStatus(rights.isSiteSide)?.let { approvalStepText(it) },
+                onClearFilter = viewModel::clearFilter,
+            )
             PaginatedList(
                 list = state.list,
                 onRefresh = viewModel::refresh,
@@ -168,8 +175,20 @@ internal fun WorkforceTabs(selected: Workforce, employeesCount: Int, supervisors
     }
 }
 
+/**
+ * The search and the filter button, and under them the status the list is narrowed to with its
+ * "Clear", so that a list opened from a count says that it shows what waits.
+ *
+ * @param status the words of the status filter, or null when the status is not filtered.
+ */
 @Composable
-internal fun SearchRow(search: androidx.compose.foundation.text.input.TextFieldState, filterApplied: Boolean, onFilter: () -> Unit) {
+internal fun SearchRow(
+    search: androidx.compose.foundation.text.input.TextFieldState,
+    filterApplied: Boolean,
+    onFilter: () -> Unit,
+    status: String? = null,
+    onClearFilter: () -> Unit = {},
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal).padding(top = Spacing.small),
         horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons),
@@ -177,6 +196,13 @@ internal fun SearchRow(search: androidx.compose.foundation.text.input.TextFieldS
     ) {
         SearchField(state = search, modifier = Modifier.weight(1f))
         FilterButton(isApplied = filterApplied, onClick = onFilter)
+    }
+    if (status != null) {
+        AppliedFilterBar(
+            label = status,
+            onClear = onClearFilter,
+            modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
+        )
     }
 }
 

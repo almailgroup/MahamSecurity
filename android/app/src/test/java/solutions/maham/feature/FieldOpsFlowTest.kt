@@ -169,8 +169,9 @@ class FieldOpsFlowTest : ScreenTest() {
 
     private val selfieViewModels = object : SelfieRequestViewModels {
         @Composable
-        override fun list() = viewModel {
+        override fun list(route: MissedSelfieActionsRoute) = viewModel {
             SelfieRequestsViewModel(
+                route,
                 selfies, ScriptedLookupRepository(), ScriptedTaskRepository(), selfieRecords, sessionManager,
                 pendingCountsOf(sessionManager, ScriptedDashboardRepository()), time, testMediaUrls, messenger, FakeExportFileStore(),
             )
@@ -195,7 +196,7 @@ class FieldOpsFlowTest : ScreenTest() {
                             TextButton(onClick = { navigator.open(SosAlertHistoryRoute) }) { Text("to sos history") }
                             TextButton(onClick = { navigator.open(SosAlertDetailsRoute("sos-1")) }) { Text("to sos alert") }
                             TextButton(onClick = { navigator.open(PeerVerificationsRoute) }) { Text("to peer verification") }
-                            TextButton(onClick = { navigator.open(MissedSelfieActionsRoute) }) { Text("to selfie requests") }
+                            TextButton(onClick = { navigator.open(MissedSelfieActionsRoute()) }) { Text("to selfie requests") }
                         }
                     }
                 },

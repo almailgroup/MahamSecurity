@@ -462,11 +462,13 @@ struct DeliveryTypeTests {
         let harness = await DeliveryHarness(.company)
         let model = harness.typeForm()
         model.setName("Parcel", for: .english)
+        #expect(model.error == nil)
 
         await model.save()
 
         #expect(model.language == .arabic)
         #expect(model.error == .key(.deliveryTypeNameRequired, ["Arabic"]))
+        #expect(model.check.firstInvalidField == .name)
         #expect(harness.deliveries.calls.get().isEmpty)
 
         model.setName("ط", for: .arabic)
