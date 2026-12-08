@@ -19,7 +19,7 @@ import MahamCore
 /// | `-MahamDemoLanguage` | `en`, `ar`, `hi`, `ur` | `en` |
 /// | `-MahamDemoAppearance` | `light`, `dark`, `system` | `light` |
 /// | `-MahamDemoAttendance` | `notCheckedIn`, `checkedIn` (guard and site supervisor) | `checkedIn` |
-/// | `-MahamDemoAttendanceQuestion` | `YES`: opens Home's check-in or check-out question | `NO` |
+/// | `-MahamDemoAttendanceButton` | `YES`: taps Home's check-in button, whose card then tells why it cannot go on | `NO` |
 ///
 /// For example, a guard's Home in Arabic in the dark appearance:
 ///
@@ -114,9 +114,10 @@ public struct DemoScenario: Sendable, Hashable {
     public var appearance: ThemeMode
     /// Only read for a guard and a site supervisor.
     public var attendance: AttendanceState
-    /// Opens Home's "are you sure you want to check in (out)?" question once Home has
-    /// loaded. It needs no camera; the scanner comes after it.
-    public var opensAttendanceQuestion: Bool
+    /// Taps Home's attendance button once Home has loaded. Only where the tap stops on Home:
+    /// the sample guard has no profile photo, so their check-in is refused on the card with
+    /// "Edit Profile". Every other tap opens the scanner, which needs a camera.
+    public var tapsAttendanceButton: Bool
 
     public init(
         account: Account = .guard,
@@ -124,14 +125,14 @@ public struct DemoScenario: Sendable, Hashable {
         language: AppLanguage = .english,
         appearance: ThemeMode = .light,
         attendance: AttendanceState = .checkedIn,
-        opensAttendanceQuestion: Bool = false
+        tapsAttendanceButton: Bool = false
     ) {
         self.account = account
         self.start = start
         self.language = language
         self.appearance = appearance
         self.attendance = attendance
-        self.opensAttendanceQuestion = opensAttendanceQuestion
+        self.tapsAttendanceButton = tapsAttendanceButton
     }
 
     public var isSignedIn: Bool {
@@ -170,10 +171,10 @@ extension DemoScenario {
         case language = "-MahamDemoLanguage"
         case appearance = "-MahamDemoAppearance"
         case attendance = "-MahamDemoAttendance"
-        case attendanceQuestion = "-MahamDemoAttendanceQuestion"
+        case attendanceButton = "-MahamDemoAttendanceButton"
 
         /// A flag may be given without a value, which means `YES`.
-        var isFlag: Bool { self == .demo || self == .attendanceQuestion }
+        var isFlag: Bool { self == .demo || self == .attendanceButton }
     }
 
     /// True when the launch asks for demo mode, whether or not its demo arguments are
@@ -226,18 +227,18 @@ extension DemoScenario {
                 throw DemoArgumentError("\(Argument.attendance.rawValue) is for a guard or a site supervisor only.")
             }
         }
-        if let text = values[.attendanceQuestion] {
-            scenario.opensAttendanceQuestion = try Self.flag(text, of: .attendanceQuestion)
+        if let text = values[.attendanceButton] {
+            scenario.tapsAttendanceButton = try Self.flag(text, of: .attendanceButton)
         }
         scenario.start = try Self.start(from: values, account: scenario.account)
-        try scenario.checkAttendanceQuestion()
+        try scenario.checkAttendanceButton()
         self = scenario
     }
 
     private static func start(from values: [Argument: String], account: Account) throws -> Start {
         if let text = values[.signedOut] {
             let step = try require(SignedOutStep(rawValue: text), text, of: .signedOut, SignedOutStep.allCases.map(\.rawValue))
-            for other in [Argument.tab, .screen, .attendanceQuestion] where values[other] != nil {
+            for other in [Argument.tab, .screen, .attendanceButton] where values[other] != nil {
                 throw DemoArgumentError("\(other.rawValue) cannot be combined with \(Argument.signedOut.rawValue).")
             }
             return .signedOut(step)
@@ -258,9 +259,9 @@ extension DemoScenario {
         return .signedIn(tab: tab, screen: screen)
     }
 
-    private func checkAttendanceQuestion() throws {
-        guard opensAttendanceQuestion else { return }
-        let name = Argument.attendanceQuestion.rawValue
+    private func checkAttendanceButton() throws {
+        guard tapsAttendanceButton else { return }
+        let name = Argument.attendanceButton.rawValue
         guard account.checksIn else {
             throw DemoArgumentError("\(name) is for a guard or a site supervisor only.")
         }
@@ -268,11 +269,12 @@ extension DemoScenario {
             throw DemoArgumentError("\(name) needs Home without a pushed screen.")
         }
         // The app refuses a guard's check-in until a profile photo is uploaded, and the
-        // sample guard has none so that no picture is fetched from the network.
-        guard account == .siteSupervisor || attendance == .checkedIn else {
+        // sample guard has none so that no picture is fetched from the network. Any other
+        // tap opens the scanner, which a screenshot run has no camera for.
+        guard account == .guard, attendance == .notCheckedIn else {
             throw DemoArgumentError(
-                "\(name) for a guard needs \(Argument.attendance.rawValue) checkedIn (the check-out question); "
-                    + "use the site supervisor for the check-in question."
+                "\(name) needs the guard with \(Argument.attendance.rawValue) notCheckedIn "
+                    + "(a check-in refused for the missing profile photo); any other tap opens the camera."
             )
         }
     }

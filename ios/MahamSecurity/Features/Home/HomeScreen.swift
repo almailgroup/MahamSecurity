@@ -190,16 +190,56 @@ private struct HomeSections: View {
                 EmployeeAvailabilitySection(model: model)
             }
         case .siteSupervisor:
+            if let reminder = model.selfieReminder {
+                SelfieReminderCard(model: model, reminder: reminder)
+            }
             HomeAttendanceCard(model: model)
             TodayScheduleCard(model: model)
             HomeCountCards(model: model)
             HomeShortcutGrid(model: model, title: localizer(.mainFeatures))
         case .guard:
+            if let reminder = model.selfieReminder {
+                SelfieReminderCard(model: model, reminder: reminder)
+            }
             HomeAttendanceCard(model: model)
             HomeShortcutGrid(model: model, title: nil)
             TodayScheduleCard(model: model)
         case .none:
             EmptyView()
+        }
+    }
+}
+
+/// An unread selfie reminder of today, above the attendance card, so that it is answered
+/// from Home without looking for it under the bell. It says what the notification says.
+private struct SelfieReminderCard: View {
+    let model: HomeModel
+    let reminder: AppNotification
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        let text: NotificationText = model.notificationText(languageCode: localizer.language.code) {
+            (key: LKey, arguments: [String]) in
+            localizer.text(key, arguments: arguments)
+        }
+        let message: String = text.message(of: reminder)
+        MahamCard {
+            VStack(alignment: .leading, spacing: MahamSpacing.medium) {
+                CardHeading(localizer(.selfieVerification), systemImage: "person.crop.square.badge.camera")
+                if !message.isEmpty {
+                    Text(message)
+                        .font(MahamFont.body)
+                        .foregroundStyle(MahamColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                MahamButton(localizer(.captureSelfie), systemImage: "camera", size: .key) {
+                    Task {
+                        await model.openSelfieReminder()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

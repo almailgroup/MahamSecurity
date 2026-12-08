@@ -4,7 +4,7 @@ import MahamCore
 
 /// Opens the scenario's first screen once launch has read the seeded session: the
 /// forgot-password step of the signed-out flow, or a tab with a screen pushed on it, and
-/// Home's check-in question when the scenario asks for it.
+/// the tap on Home's check-in button when the scenario asks for it.
 ///
 /// It acts once, at launch. After that the demo is the app: whatever the user taps works
 /// as it would, on the sample data.
@@ -19,8 +19,8 @@ public final class DemoDirector {
     private let timekeeper: Timekeeper
     private var hasStarted = false
 
-    /// The wait for Home before the question is asked. Exposed for tests.
-    public private(set) var attendanceQuestion: Task<Void, Never>?
+    /// The wait for Home before its attendance button is tapped. Exposed for tests.
+    public private(set) var attendanceTap: Task<Void, Never>?
 
     public init(
         scenario: DemoScenario,
@@ -62,9 +62,9 @@ public final class DemoDirector {
             if let screen {
                 navigation.push(Self.route(for: screen, in: scenario))
             }
-            if scenario.opensAttendanceQuestion {
-                attendanceQuestion = Task { [self] in
-                    await self.askAttendanceQuestion()
+            if scenario.tapsAttendanceButton {
+                attendanceTap = Task { [self] in
+                    await self.tapAttendanceButton()
                 }
             }
         default:
@@ -72,16 +72,16 @@ public final class DemoDirector {
         }
     }
 
-    /// The question is presented over Home's attendance card, so it waits for Home to
-    /// show its content, and it needs the running schedule.
-    private func askAttendanceQuestion() async {
+    /// The answer is drawn inside Home's attendance card, so it waits for Home to show its
+    /// content, and the button needs the running schedule.
+    private func tapAttendanceButton() async {
         await home.reloadAttendance()
         var waited = 0
         while home.phase != .ready, waited < 100 {
             try? await timekeeper.sleep(.milliseconds(100))
             waited += 1
         }
-        // Lets the card be drawn before the sheet is presented over it.
+        // Lets the card be drawn before its button is tapped.
         try? await timekeeper.sleep(.milliseconds(600))
         await attendance.start()
     }

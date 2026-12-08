@@ -5,12 +5,17 @@ import MahamCore
 /// Checking in and checking out, for a guard and a site supervisor.
 ///
 /// Both go the same way: Home's attendance button with its checks, the location
-/// permission, the "are you sure" question, the scan of the site's QR code, then a selfie,
-/// which is stored and sent with the punch (`checkInImage` or `checkOutImage`). There are
-/// fifteen minutes for the selfie after the scan. The owner chose to have site supervisors
-/// take the selfie too, which the Flutter app does not ask of them; the server stores a
-/// supervisor's photo without matching it to the profile picture, so only a guard needs
-/// one before checking in.
+/// permission, the scan of the site's QR code, then a selfie, which is stored and sent with
+/// the punch (`checkInImage` or `checkOutImage`) by the selfie screen's last button, named
+/// after the punch. Nothing reaches the server before that button, so it is the
+/// confirmation: there is no "are you sure" question before the scanner. The device is
+/// located while the code is scanned. There are fifteen minutes for the selfie after the
+/// scan. The owner chose to have site supervisors take the selfie too, which the Flutter app
+/// does not ask of them; the server stores a supervisor's photo without matching it to the
+/// profile picture, so only a guard needs one before checking in.
+///
+/// Whatever stops a punch before the photo (`Blocker`) is told inside Home's attendance
+/// card, with its next step, rather than after the scan and the photo.
 ///
 /// One instance lives for the whole run of the app. The scan screen and the selfie screen
 /// have their own models (`AttendanceScanModel`, `AttendanceSelfieModel`), which report
@@ -24,10 +29,59 @@ public final class AttendanceFlow {
 
         public var id: Self { self }
 
-        public var title: LKey { self == .checkIn ? .checkin : .checkout }
+        /// Home's button and the selfie screen's last button.
+        public var title: LKey { self == .checkIn ? .attendanceCheckIn : .attendanceCheckOut }
 
-        public var question: LKey {
-            self == .checkIn ? .areYouSureWantToCheckin : .areYouSureWantToCheckout
+        /// The message once the punch is recorded.
+        public var doneMessage: LKey { self == .checkIn ? .attendanceCheckedIn : .attendanceCheckedOut }
+    }
+
+    /// What stops a punch before the selfie, shown inside Home's attendance card.
+    public enum Blocker: Sendable, Hashable {
+        /// A guard checks in only with a profile picture, which the server compares with
+        /// the selfie.
+        case noProfilePhoto
+        case noSchedule
+        /// Location is switched off for the whole device.
+        case locationOff
+        /// The last check-in was less than two minutes ago.
+        case scannedTooSoon
+        /// The device stands outside the site's allowed radius.
+        case outsideSite
+        /// The device's position could not be found.
+        case locationUnavailable
+
+        public var message: LKey {
+            switch self {
+            case .noProfilePhoto: return .pleaseUploadProfileImageFirstToCheckIn
+            case .noSchedule: return .youDoNotHaveAnActiveScheduleAtTheMoment
+            case .locationOff: return .pleaseEnableLocationServicesInSettings
+            case .scannedTooSoon: return .youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain
+            case .outsideSite: return .youAreOutsideTheAllowedSiteLocationRadiusForSelfie
+            case .locationUnavailable: return .locationUnavailable
+            }
+        }
+
+        /// The button beside the message. Nil when only time or a move can help.
+        public var nextStep: NextStep? {
+            switch self {
+            case .noProfilePhoto: return .editProfile
+            case .locationOff: return .openSettings
+            case .noSchedule, .scannedTooSoon, .outsideSite, .locationUnavailable: return nil
+            }
+        }
+    }
+
+    /// The way past a blocker.
+    public enum NextStep: Sendable, Hashable {
+        case editProfile
+        case openSettings
+
+        public var title: LKey {
+            switch self {
+            case .editProfile: return .editProfile
+            case .openSettings: return .openSettingsButtonLabel
+            }
         }
     }
 
@@ -38,11 +92,12 @@ public final class AttendanceFlow {
     static let selfieFolder = "attendance-selfie"
     static let selfieContentType = "image/jpeg"
 
-    /// The question Home asks before the scanner opens. Nil while it is not asked.
-    public private(set) var confirmation: Action?
+    /// Why the last tap on Home's button did not open the scanner. Nil once the next tap
+    /// passes, or the next step is taken.
+    public private(set) var blocker: Blocker?
     /// A missing permission to tell the user about.
     public private(set) var permissionAlert: PermissionAlert?
-    /// True from the tap on Home's button until the question is asked or refused.
+    /// True from the tap on Home's button until the scanner opens or a blocker is shown.
     public private(set) var isStarting = false
     /// True while a punch is on its way.
     public private(set) var isSubmitting = false
@@ -97,6 +152,10 @@ public final class AttendanceFlow {
         session.onStateChange { [weak self] (_: SessionState) in
             self?.reset()
         }
+        // The "Check-in" button of the message that refuses an SOS before check-in.
+        home.startsAttendance = { [weak self] in
+            await self?.start()
+        }
     }
 
     // MARK: Who is punching
@@ -108,28 +167,36 @@ public final class AttendanceFlow {
 
     // MARK: From Home to the scanner
 
-    /// Home's attendance button. Makes the Flutter button's checks in its order, asks for
-    /// the location permission when it was never asked, and then asks the question.
+    /// Home's attendance button. Makes the Flutter button's checks in its order and the
+    /// two-minute check of the scan, asks for the location permission when it was never
+    /// asked, and opens the scanner. The device is located while the code is scanned; a
+    /// position outside the site brings the user back to the card.
     public func start() async {
-        guard !isStarting, confirmation == nil else { return }
+        guard !isStarting, !isShown(.attendanceScan), !isShown(.attendanceSelfie) else { return }
         guard session.accountType == .guard || isSiteSupervisor else { return }
+        blocker = nil
 
-        let action = action
         // The server matches a guard's selfie to the profile picture; a supervisor's is
         // stored without that match, so a supervisor needs no picture first.
         if action == .checkIn, !isSiteSupervisor, home.profileImagePath == nil {
-            messages.show(.key(.pleaseUploadProfileImageFirstToCheckIn), kind: .error)
+            blocker = .noProfilePhoto
             return
         }
         guard scheduleID != nil else {
-            messages.show(.key(.youDoNotHaveAnActiveScheduleAtTheMoment), kind: .error)
+            blocker = .noSchedule
+            return
+        }
+        // Flutter refuses the scan itself, whatever the next punch is; here the scan is not
+        // started at all.
+        if let last = home.lastCheckIn, timekeeper.now().timeIntervalSince(last) < Self.rescanInterval {
+            blocker = .scannedTooSoon
             return
         }
 
         isStarting = true
         defer { isStarting = false }
         guard await location.servicesEnabled() else {
-            messages.show(.key(.pleaseEnableLocationServicesInSettings), kind: .error)
+            blocker = .locationOff
             return
         }
         let location = location
@@ -146,28 +213,20 @@ public final class AttendanceFlow {
 
         // A position from an earlier attempt may be far from where the user stands now.
         place = nil
-        confirmation = action
         locatePlace()
-    }
-
-    /// The question's confirming button is a spinner until this is true: the punch needs
-    /// the place it is made from.
-    public var canConfirm: Bool {
-        guard scheduleID != nil, let place else { return false }
-        return !place.fullAddress.isEmpty
-    }
-
-    public func confirm() {
-        guard confirmation != nil, canConfirm else { return }
-        confirmation = nil
         navigation.push(.attendanceScan)
     }
 
-    public func cancelConfirmation() {
-        guard confirmation != nil else { return }
-        confirmation = nil
-        locating?.cancel()
-        locating = nil
+    /// The blocker's button.
+    public func takeNextStep() {
+        guard let step = blocker?.nextStep else { return }
+        blocker = nil
+        switch step {
+        case .editProfile:
+            navigation.push(.editProfile)
+        case .openSettings:
+            settings.openAppSettings()
+        }
     }
 
     public func dismissPermissionAlert() {
@@ -179,6 +238,8 @@ public final class AttendanceFlow {
         settings.openAppSettings()
     }
 
+    /// Finds the device and the address of the place while the code is scanned. A
+    /// position that is missing, or outside the site, ends the attempt before the photo.
     private func locatePlace() {
         locating?.cancel()
         locating = Task { [weak self] in
@@ -187,17 +248,31 @@ public final class AttendanceFlow {
             guard !Task.isCancelled else { return }
             self.place = found
             self.locating = nil
-            if self.confirmation != nil, !self.canConfirm {
+            guard let found else {
                 // The Flutter dialog would spin for ever here.
-                self.confirmation = nil
-                self.messages.show(.key(.locationUnavailable), kind: .error)
+                self.stopBeforePhoto(.locationUnavailable)
+                return
+            }
+            if !self.isWithinSiteRadius(found.position) {
+                self.stopBeforePhoto(.outsideSite)
             }
         }
     }
 
+    /// A position without an address is still a place: the server takes a punch without
+    /// one, and the address is looked up again when the punch is sent.
     private func currentPlace() async -> PunchLocation? {
         guard let position = try? await DeviceLocator(service: location).locate() else { return nil }
         return PunchLocation(position: position, address: await addresses.address(at: position))
+    }
+
+    /// Leaves the scanner or the selfie screen for Home, whose card tells why. A punch on
+    /// its way makes its own checks; an attempt the user has left is not reopened.
+    private func stopBeforePhoto(_ reason: Blocker) {
+        guard !isSubmitting, isShown(.attendanceScan) || isShown(.attendanceSelfie) else { return }
+        endSelfieStep()
+        leaveFlow()
+        blocker = reason
     }
 
     // MARK: The scan
@@ -207,15 +282,19 @@ public final class AttendanceFlow {
         endSelfieStep()
     }
 
-    /// The site's code was read. The scanner is left at once; then either the scan is
-    /// refused, within two minutes of the last check-in whatever the next punch is, or
-    /// the selfie screen opens.
+    /// The scanner went off screen. Once the user has left it without a code, the device
+    /// is no longer looked for.
+    func scanClosed() {
+        guard !isShown(.attendanceScan), pendingCode == nil else { return }
+        stopLocating()
+    }
+
+    /// The site's code was read: the scanner is left at once for the selfie screen. The
+    /// two-minute rule was checked by Home's button.
     func codeScanned(_ code: String) {
+        // The scanner may still read a code while the flow is taking it off screen.
+        guard isShown(.attendanceScan) else { return }
         navigation.pop()
-        if let last = home.lastCheckIn, timekeeper.now().timeIntervalSince(last) < Self.rescanInterval {
-            messages.show(.key(.youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain), kind: .error)
-            return
-        }
         pendingCode = code
         selfieDeadline = timekeeper.now().addingTimeInterval(Self.seconds(Self.selfieTimeLimit))
         deadline?.cancel()
@@ -252,11 +331,18 @@ public final class AttendanceFlow {
     }
 
     private func sendPunch(with photo: Data) async -> Bool {
+        let action = action
+        // The place found while the code was scanned is sent with the punch.
+        await locating?.value
         let now: DevicePosition?
         do {
             now = try await DeviceLocator(service: location).locate()
         } catch {
-            messages.show(.key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings), kind: .error)
+            messages.show(
+                .key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings),
+                kind: .error,
+                action: .openSettings(settings)
+            )
             return false
         }
         // A device that knows no position is treated as standing at zero, as in Flutter.
@@ -276,12 +362,19 @@ public final class AttendanceFlow {
             return false
         }
 
+        let foundPlace: PunchLocation
+        if let place {
+            foundPlace = place
+        } else {
+            foundPlace = PunchLocation(position: position, address: await addresses.address(at: position))
+        }
         let punch = AttendancePunch(
             target: target(for: action),
             deviceInfo: deviceInfo,
-            // The place found before the question was asked, as in Flutter; the position
-            // of this moment goes in the two extra members.
-            location: place ?? PunchLocation(position: position, address: nil),
+            // The place found when the scanner opened, as Flutter sends the place found
+            // before its question; the position of this moment goes in the two extra
+            // members.
+            location: foundPlace,
             qrKey: pendingCode,
             imagePath: stored.key,
             latitude: position.latitude,
@@ -295,7 +388,8 @@ public final class AttendanceFlow {
         }
 
         endSelfieStep()
-        messages.showSuccess(.key(.selfieVerificationSubmittedSuccessfully))
+        blocker = nil
+        messages.showSuccess(.key(action.doneMessage))
         leave(.attendanceSelfie)
         await home.reloadAttendance()
         return true
@@ -326,11 +420,20 @@ public final class AttendanceFlow {
         leave(.attendanceSelfie)
     }
 
+    /// Ends the attempt that the scan started; the device is no longer looked for.
     private func endSelfieStep() {
         deadline?.cancel()
         deadline = nil
         selfieDeadline = nil
         pendingCode = nil
+        if !isShown(.attendanceScan) {
+            stopLocating()
+        }
+    }
+
+    private func stopLocating() {
+        locating?.cancel()
+        locating = nil
     }
 
     // MARK: Parts of a punch
@@ -364,6 +467,15 @@ public final class AttendanceFlow {
         navigation.pop()
     }
 
+    /// Leaves the scanner and the selfie screen, whichever are on top of the stack.
+    private func leaveFlow() {
+        var path = navigation.path(for: navigation.selection)
+        while let last = path.last, last == .attendanceScan || last == .attendanceSelfie {
+            path.removeLast()
+        }
+        navigation.setPath(path, for: navigation.selection)
+    }
+
     // MARK: Failures
 
     static func failure(_ error: any Error) -> APIError {
@@ -387,10 +499,9 @@ public final class AttendanceFlow {
     }
 
     private func reset() {
-        locating?.cancel()
-        locating = nil
+        stopLocating()
         endSelfieStep()
-        confirmation = nil
+        blocker = nil
         permissionAlert = nil
         place = nil
     }

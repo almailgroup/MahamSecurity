@@ -20,6 +20,8 @@ public enum TodaySchedule: Sendable, Equatable {
         public let time: String
         public let siteName: String
         public let address: String
+        /// "View on map", when the site's position is known.
+        public let mapURL: URL?
     }
 
     /// A guard's card: every assignment of today.
@@ -30,7 +32,13 @@ public enum TodaySchedule: Sendable, Equatable {
         }
         guard !shifts.isEmpty else { return .empty }
         let entries = shifts.enumerated().map { index, shift in
-            entry(index, shift: shift.shift, siteName: shift.site?.name, address: shift.site?.address?.fullAddress)
+            entry(
+                index,
+                shift: shift.shift,
+                siteName: shift.site?.name,
+                address: shift.site?.address?.fullAddress,
+                position: shift.site?.location
+            )
         }
         return .assignments(entries, details: shifts.first)
     }
@@ -53,6 +61,7 @@ public enum TodaySchedule: Sendable, Equatable {
             shift: match?.shift,
             siteName: match?.site?.name ?? running.site?.name,
             address: match?.site?.address?.fullAddress ?? running.site?.address?.fullAddress,
+            position: match?.site?.location ?? running.site?.location,
             time: period
         )
         return .assignments([entry], details: match)
@@ -86,6 +95,7 @@ public enum TodaySchedule: Sendable, Equatable {
         shift: ShiftTiming?,
         siteName: String?,
         address: String?,
+        position: GeoPoint?,
         time: String? = nil
     ) -> Entry {
         let name = shift?.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -96,7 +106,8 @@ public enum TodaySchedule: Sendable, Equatable {
             title: name.isEmpty ? .key(.todaySchedule) : .verbatim("\(name) Shift"),
             time: time ?? hours,
             siteName: siteName ?? "",
-            address: address ?? ""
+            address: address ?? "",
+            mapURL: ContactLinks.map(at: position, label: address)
         )
     }
 }

@@ -100,6 +100,8 @@ struct SOSHarness {
     let files = StubExportFileStore()
     let time = TestTime()
     let checkedIn = Locked(true)
+    /// How often a refusal's "Check-in" button was pressed.
+    let checkIns = Locked(0)
 
     init(_ accountType: AccountType, permissions: [PermissionKey] = []) async {
         menu = await MenuHarness(user: HomeSample.user(accountType), permissions: PermissionSet(permissions))
@@ -111,6 +113,7 @@ struct SOSHarness {
 
     func alertModel(timekeeper: Timekeeper? = nil) -> SOSAlertModel {
         let checkedIn = checkedIn
+        let checkIns = checkIns
         return SOSAlertModel(
             session: session,
             navigation: navigation,
@@ -122,6 +125,7 @@ struct SOSHarness {
             settings: settings,
             shakes: shakes,
             isCheckedIn: { checkedIn.get() },
+            checkIn: { checkIns.update { $0 += 1 } },
             timekeeper: timekeeper ?? time.running
         )
     }

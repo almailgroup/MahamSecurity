@@ -7,6 +7,10 @@ import MahamCore
 ///
 /// The photo is taken in a full-screen camera view, shown on the screen until it is sent or
 /// removed, and sent as the camera made it. The app does not look at the photo.
+///
+/// A screen whose job is the photo opens the camera by itself the first time it appears
+/// (`openOnFirstAppearance()`), which saves the tap on the empty photo area; a tap on the
+/// photo still takes another one.
 @MainActor
 @Observable
 public final class SelfieCapture {
@@ -29,6 +33,9 @@ public final class SelfieCapture {
     /// removed then. The screen's model sets it once it exists.
     @ObservationIgnored var isLocked: @MainActor () -> Bool = { false }
 
+    /// True once the camera was opened by itself, so it is not opened again when the screen
+    /// comes back from the camera view or from another screen.
+    @ObservationIgnored private var hasOpenedByItself = false
     @ObservationIgnored private let access: any CameraAccess
     @ObservationIgnored private let camera: any SelfieCamera
     @ObservationIgnored private let settings: @MainActor () -> Void
@@ -71,6 +78,13 @@ public final class SelfieCapture {
             return
         }
         cameraPhase = .ready
+    }
+
+    /// Opens the camera when the screen appears for the first time without a photo.
+    public func openOnFirstAppearance() async {
+        guard !hasOpenedByItself, photo == nil else { return }
+        hasOpenedByItself = true
+        await openCamera()
     }
 
     /// The shutter. The camera view closes with or without a photo.

@@ -18,9 +18,9 @@
 03-forgot-password | -MahamDemo YES -MahamDemoSignedOut forgotPassword
 04-guard-home-not-checked-in | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance notCheckedIn
 05-guard-home-checked-in | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance checkedIn
-06-guard-check-out-question | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance checkedIn -MahamDemoAttendanceQuestion YES
+06-guard-check-in-blocked | -MahamDemo YES -MahamDemoAccount guard -MahamDemoAttendance notCheckedIn -MahamDemoAttendanceButton YES
 07-site-supervisor-home | -MahamDemo YES -MahamDemoAccount siteSupervisor -MahamDemoAttendance checkedIn
-08-site-supervisor-check-in-question | -MahamDemo YES -MahamDemoAccount siteSupervisor -MahamDemoAttendance notCheckedIn -MahamDemoAttendanceQuestion YES
+08-site-supervisor-home-not-checked-in | -MahamDemo YES -MahamDemoAccount siteSupervisor -MahamDemoAttendance notCheckedIn
 09-company-owner-home | -MahamDemo YES -MahamDemoAccount company
 10-company-staff-home | -MahamDemo YES -MahamDemoAccount companyStaff
 11-guard-notifications | -MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen notifications

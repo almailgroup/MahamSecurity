@@ -63,11 +63,14 @@ public final class ProfileMenuModel {
     @ObservationIgnored private let users: any UserRepository
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let isCheckedIn: @MainActor () -> Bool
+    @ObservationIgnored private let checkIn: @MainActor () -> Void
     @ObservationIgnored private let unreadChats: @MainActor () -> Int
 
     /// - Parameters:
     ///   - isCheckedIn: Whether the user is checked in now; a guard opens the SOS screen
     ///     only then.
+    ///   - checkIn: Starts a check-in from Home, for the button of the message that
+    ///     refuses the SOS screen before check-in.
     ///   - unreadChats: The unread chat messages, for the Chat row's badge.
     public init(
         session: SessionStore,
@@ -76,6 +79,7 @@ public final class ProfileMenuModel {
         users: any UserRepository,
         messages: MessageCenter,
         isCheckedIn: @escaping @MainActor () -> Bool = { false },
+        checkIn: @escaping @MainActor () -> Void = {},
         unreadChats: @escaping @MainActor () -> Int = { 0 }
     ) {
         self.session = session
@@ -84,6 +88,7 @@ public final class ProfileMenuModel {
         self.users = users
         self.messages = messages
         self.isCheckedIn = isCheckedIn
+        self.checkIn = checkIn
         self.unreadChats = unreadChats
     }
 
@@ -109,7 +114,7 @@ public final class ProfileMenuModel {
         switch action {
         case .open(let route):
             if route == .sos, !SOSAlertModel.mayOpen(accountType: session.accountType, isCheckedIn: isCheckedIn()) {
-                messages.show(.key(.sosAlertMessage), kind: .error)
+                messages.showSOSNeedsCheckIn(checkIn: checkIn)
                 return
             }
             navigation.push(route)

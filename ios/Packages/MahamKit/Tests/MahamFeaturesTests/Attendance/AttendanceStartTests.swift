@@ -6,41 +6,110 @@ import MahamCore
 @MainActor
 @Suite("Attendance: from Home's button to the scanner")
 struct AttendanceStartTests {
-    @Test("a guard needs a profile picture to check in, and nothing else is asked first")
+    private static let foundPlace = PunchLocation(
+        longitude: AttendanceSample.atSite.longitude,
+        latitude: AttendanceSample.atSite.latitude,
+        fullAddress: AttendanceSample.fullAddress,
+        street: "Gulf Road",
+        city: "Kuwait City",
+        state: "Al Asimah",
+        country: "Kuwait",
+        zipCode: "15000"
+    )
+
+    @Test("Home's button opens the scanner at once: no question, and the place is found meanwhile")
+    func noQuestion() async {
+        let harness = await AttendanceHarness(as: .guard)
+        let gate = Gate()
+        harness.location.gate = gate
+
+        await harness.flow.start()
+
+        #expect(harness.pushed == [.attendanceScan])
+        #expect(harness.flow.place == nil)
+        #expect(harness.flow.blocker == nil)
+        #expect(harness.flow.isStarting == false)
+        #expect(harness.punches.isEmpty)
+
+        await gate.open()
+        #expect(await eventually { harness.flow.place != nil })
+        #expect(harness.flow.place == Self.foundPlace)
+        #expect(harness.addresses.asked.get() == [AttendanceSample.atSite])
+        #expect(harness.pushed == [.attendanceScan])
+    }
+
+    @Test("a guard needs a profile picture to check in: the card says so with Edit Profile, and nothing else is asked")
     func profilePictureNeeded() async {
         let harness = await AttendanceHarness(as: .guard, image: nil)
         harness.location.status = .notAsked
 
         await harness.flow.start()
 
-        #expect(harness.errorText == .key(.pleaseUploadProfileImageFirstToCheckIn))
-        #expect(harness.flow.confirmation == nil)
+        #expect(harness.flow.blocker == .noProfilePhoto)
+        #expect(harness.flow.blocker?.message == .pleaseUploadProfileImageFirstToCheckIn)
+        #expect(harness.flow.blocker?.nextStep == .editProfile)
+        #expect(harness.flow.blocker?.nextStep?.title == .editProfile)
+        #expect(harness.errorText == nil)
+        #expect(harness.pushed.isEmpty)
         #expect(harness.location.permissionRequests == 0)
+
+        harness.flow.takeNextStep()
+        #expect(harness.pushed == [.editProfile])
+        #expect(harness.flow.blocker == nil)
     }
 
     @Test("a site supervisor checks in without a picture, and a guard checks out without one")
     func pictureNotAlwaysNeeded() async {
         let supervisor = await AttendanceHarness(as: .siteSupervisor, image: nil)
         await supervisor.flow.start()
-        #expect(supervisor.flow.confirmation == .checkIn)
+        #expect(supervisor.pushed == [.attendanceScan])
+        #expect(supervisor.flow.action == .checkIn)
 
         let guardHarness = await AttendanceHarness(as: .guard, image: nil, attendance: AttendanceSample.open(since: 600))
         await guardHarness.flow.start()
-        #expect(guardHarness.flow.confirmation == .checkOut)
-        #expect(guardHarness.errorText == nil)
+        #expect(guardHarness.pushed == [.attendanceScan])
+        #expect(guardHarness.flow.action == .checkOut)
+        #expect(guardHarness.flow.blocker == nil)
     }
 
-    @Test("without a running schedule there is nothing to punch")
+    @Test("without a running schedule there is nothing to punch, and no way on")
     func scheduleNeeded() async {
         let harness = await AttendanceHarness(as: .guard, schedule: nil)
 
         await harness.flow.start()
 
-        #expect(harness.errorText == .key(.youDoNotHaveAnActiveScheduleAtTheMoment))
-        #expect(harness.flow.confirmation == nil)
+        #expect(harness.flow.blocker == .noSchedule)
+        #expect(harness.flow.blocker?.message == .youDoNotHaveAnActiveScheduleAtTheMoment)
+        #expect(harness.flow.blocker?.nextStep == nil)
+        #expect(harness.pushed.isEmpty)
+        harness.flow.takeNextStep()
+        #expect(harness.flow.blocker == .noSchedule)
     }
 
-    @Test("location switched off for the device is said before any permission is asked")
+    @Test("within two minutes of the last check-in the card says to wait, whatever the next punch is")
+    func scannedTooSoon() async {
+        let checkOut = await AttendanceHarness(as: .guard, attendance: AttendanceSample.open(since: 119))
+        await checkOut.flow.start()
+        #expect(checkOut.flow.blocker == .scannedTooSoon)
+        #expect(checkOut.flow.blocker?.message == .youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain)
+        #expect(checkOut.pushed.isEmpty)
+        #expect(checkOut.location.asks.isEmpty)
+
+        // Checked in and straight out again: the next check-in waits too.
+        let checkIn = await AttendanceHarness(as: .siteSupervisor, attendance: AttendanceSample.open(since: 60))
+        checkIn.home.attendance.outcome.set(.success(AttendanceSample.closed(since: 60)))
+        await checkIn.home.home.reloadAttendance()
+        await checkIn.flow.start()
+        #expect(checkIn.flow.action == .checkIn)
+        #expect(checkIn.flow.blocker == .scannedTooSoon)
+
+        let later = await AttendanceHarness(as: .guard, attendance: AttendanceSample.open(since: 120))
+        await later.flow.start()
+        #expect(later.flow.blocker == nil)
+        #expect(later.pushed == [.attendanceScan])
+    }
+
+    @Test("location switched off for the device is said on the card with Open Settings, before any permission is asked")
     func servicesOff() async {
         let harness = await AttendanceHarness(as: .guard)
         harness.location.isEnabled = false
@@ -48,12 +117,31 @@ struct AttendanceStartTests {
 
         await harness.flow.start()
 
-        #expect(harness.errorText == .key(.pleaseEnableLocationServicesInSettings))
+        #expect(harness.flow.blocker == .locationOff)
+        #expect(harness.flow.blocker?.message == .pleaseEnableLocationServicesInSettings)
+        #expect(harness.flow.blocker?.nextStep?.title == .openSettingsButtonLabel)
         #expect(harness.location.permissionRequests == 0)
-        #expect(harness.flow.confirmation == nil)
+        #expect(harness.pushed.isEmpty)
+
+        harness.flow.takeNextStep()
+        #expect(harness.settings.opened == 1)
+        #expect(harness.flow.blocker == nil)
     }
 
-    @Test("a user who was never asked is asked, and a yes leads to the question")
+    @Test("a new tap checks again: a blocker that is gone no longer shows")
+    func blockerCleared() async {
+        let harness = await AttendanceHarness(as: .guard)
+        harness.location.isEnabled = false
+        await harness.flow.start()
+        #expect(harness.flow.blocker == .locationOff)
+
+        harness.location.isEnabled = true
+        await harness.flow.start()
+        #expect(harness.flow.blocker == nil)
+        #expect(harness.pushed == [.attendanceScan])
+    }
+
+    @Test("a user who was never asked is asked, and a yes opens the scanner")
     func permissionAsked() async {
         let harness = await AttendanceHarness(as: .guard)
         harness.location.status = .notAsked
@@ -62,7 +150,7 @@ struct AttendanceStartTests {
         await harness.flow.start()
 
         #expect(harness.location.permissionRequests == 1)
-        #expect(harness.flow.confirmation == .checkIn)
+        #expect(harness.pushed == [.attendanceScan])
         #expect(harness.flow.permissionAlert == nil)
         #expect(harness.flow.isStarting == false)
     }
@@ -81,7 +169,6 @@ struct AttendanceStartTests {
         #expect(alert?.message == .permissionPermanentlyDeniedDescription)
         #expect(alert?.permissionName == .location)
         #expect(alert?.actionTitle == .openSettingsButtonLabel)
-        #expect(harness.flow.confirmation == nil)
         #expect(harness.pushed.isEmpty)
     }
 
@@ -116,116 +203,127 @@ struct AttendanceStartTests {
         #expect(harness.settings.opened == 1)
     }
 
-    @Test("the question can be confirmed only once the place is known")
-    func confirmWaitsForPlace() async {
-        let harness = await AttendanceHarness(as: .guard)
-        let gate = Gate()
-        harness.location.gate = gate
-
-        await harness.flow.start()
-        #expect(harness.flow.confirmation == .checkIn)
-        #expect(harness.flow.canConfirm == false)
-        harness.flow.confirm()
-        #expect(harness.pushed.isEmpty)
-
-        await gate.open()
-        #expect(await eventually { harness.flow.canConfirm })
-        #expect(harness.flow.place == PunchLocation(
-            longitude: AttendanceSample.atSite.longitude,
-            latitude: AttendanceSample.atSite.latitude,
-            fullAddress: AttendanceSample.fullAddress,
-            street: "Gulf Road",
-            city: "Kuwait City",
-            state: "Al Asimah",
-            country: "Kuwait",
-            zipCode: "15000"
-        ))
-        #expect(harness.addresses.asked.get() == [AttendanceSample.atSite])
-
-        harness.flow.confirm()
-        #expect(harness.pushed == [.attendanceScan])
-        #expect(harness.flow.confirmation == nil)
-    }
-
-    @Test("the question names the punch: check in, or check out while a visit is open")
-    func questionTexts() async {
-        #expect(AttendanceFlow.Action.checkIn.title == .checkin)
-        #expect(AttendanceFlow.Action.checkIn.question == .areYouSureWantToCheckin)
-        #expect(AttendanceFlow.Action.checkOut.title == .checkout)
-        #expect(AttendanceFlow.Action.checkOut.question == .areYouSureWantToCheckout)
+    @Test("the buttons name the punch in the attendance words, and so does the message after it")
+    func actionTexts() async {
+        #expect(AttendanceFlow.Action.checkIn.title == .attendanceCheckIn)
+        #expect(AttendanceFlow.Action.checkIn.doneMessage == .attendanceCheckedIn)
+        #expect(AttendanceFlow.Action.checkOut.title == .attendanceCheckOut)
+        #expect(AttendanceFlow.Action.checkOut.doneMessage == .attendanceCheckedOut)
 
         let harness = await AttendanceHarness(as: .siteSupervisor, attendance: AttendanceSample.open(since: 3_600))
         #expect(harness.flow.action == .checkOut)
     }
 
-    @Test("a device that cannot be found closes the question with a message")
+    @Test("a device that cannot be found brings the user back from the scanner to the card")
     func noPosition() async {
         let harness = await AttendanceHarness(as: .guard)
         harness.location.precise = nil
 
         await harness.flow.start()
 
-        #expect(await eventually { harness.flow.confirmation == nil })
-        #expect(harness.errorText == .key(.locationUnavailable))
+        #expect(await eventually { harness.flow.blocker == .locationUnavailable })
+        #expect(harness.flow.blocker?.message == .locationUnavailable)
         #expect(harness.flow.place == nil)
         #expect(harness.pushed.isEmpty)
+        #expect(harness.errorText == nil)
     }
 
-    @Test("a position without an address does the same")
+    @Test("a position outside the site brings the user back to the card before the photo")
+    func outsideSite() async {
+        let harness = await AttendanceHarness(as: .guard)
+        harness.location.precise = AttendanceSample.away
+
+        await harness.flow.start()
+
+        #expect(await eventually { harness.flow.blocker == .outsideSite })
+        #expect(harness.flow.blocker?.message == .youAreOutsideTheAllowedSiteLocationRadiusForSelfie)
+        #expect(harness.pushed.isEmpty)
+        #expect(harness.flow.hasPendingScan == false)
+        #expect(harness.uploads.requests.get().isEmpty)
+    }
+
+    @Test("a position found on the selfie screen that is outside the site also ends the attempt")
+    func outsideSiteAfterScan() async {
+        let harness = await AttendanceHarness(as: .guard)
+        let gate = Gate()
+        harness.location.gate = gate
+        harness.location.precise = AttendanceSample.away
+        await harness.flow.start()
+        let scan = harness.scanModel()
+        await scan.appear()
+        harness.scanner.see(AttendanceSample.code)
+        scan.disappear()
+        #expect(harness.pushed == [.attendanceSelfie])
+
+        await gate.open()
+
+        #expect(await eventually { harness.flow.blocker == .outsideSite })
+        #expect(harness.pushed.isEmpty)
+        #expect(harness.flow.hasPendingScan == false)
+    }
+
+    @Test("a position without an address is still enough to go on")
     func noAddress() async {
         let harness = await AttendanceHarness(as: .guard)
         harness.addresses.answer.set(nil)
 
         await harness.flow.start()
 
-        #expect(await eventually { harness.flow.confirmation == nil })
-        #expect(harness.errorText == .key(.locationUnavailable))
-        #expect(harness.flow.canConfirm == false)
+        #expect(await eventually { harness.flow.place != nil })
+        #expect(harness.flow.place?.fullAddress == "")
+        #expect(harness.flow.blocker == nil)
+        #expect(harness.pushed == [.attendanceScan])
     }
 
-    @Test("cancelling the question stops there, and every new attempt looks the place up again")
-    func cancel() async {
+    @Test("leaving the scanner without a code stops looking for the device; every new attempt looks again")
+    func leaveScanner() async {
         let harness = await AttendanceHarness(as: .guard)
-        await harness.flow.start()
-        #expect(await eventually { harness.flow.canConfirm })
-
-        harness.flow.cancelConfirmation()
-        #expect(harness.flow.confirmation == nil)
-        harness.flow.confirm()
-        #expect(harness.pushed.isEmpty)
-
         let gate = Gate()
         harness.location.gate = gate
         await harness.flow.start()
-        #expect(harness.flow.place == nil)
-        #expect(harness.flow.canConfirm == false)
+        let scan = harness.scanModel()
+        await scan.appear()
+
+        harness.home.menu.navigation.pop()
+        scan.disappear()
         await gate.open()
-        #expect(await eventually { harness.flow.canConfirm })
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(harness.flow.place == nil)
+        #expect(harness.flow.blocker == nil)
+
+        let next = Gate()
+        harness.location.gate = next
+        await harness.flow.start()
+        #expect(harness.flow.place == nil)
+        await next.open()
+        #expect(await eventually { harness.flow.place != nil })
     }
 
-    @Test("the button does nothing for an account that does not punch, or while the question is open")
+    @Test("the button does nothing for an account that does not punch, or while the scanner is open")
     func ignored() async {
         let company = await AttendanceHarness(as: .company)
         await company.flow.start()
-        #expect(company.flow.confirmation == nil)
+        #expect(company.pushed.isEmpty)
         #expect(company.location.asks.isEmpty)
 
         let harness = await AttendanceHarness(as: .guard)
         await harness.flow.start()
+        #expect(await eventually { harness.flow.place != nil })
         let asks = harness.location.asks.count
         await harness.flow.start()
         #expect(harness.location.asks.count == asks)
+        #expect(harness.pushed == [.attendanceScan])
     }
 
     @Test("signing out puts the flow back to its start")
     func signOut() async throws {
-        let harness = await AttendanceHarness(as: .guard)
+        let harness = await AttendanceHarness(as: .guard, schedule: nil)
         await harness.flow.start()
-        #expect(await eventually { harness.flow.canConfirm })
+        #expect(harness.flow.blocker == .noSchedule)
 
         try await harness.home.session.signOut()
 
-        #expect(harness.flow.confirmation == nil)
+        #expect(harness.flow.blocker == nil)
         #expect(harness.flow.place == nil)
     }
 }

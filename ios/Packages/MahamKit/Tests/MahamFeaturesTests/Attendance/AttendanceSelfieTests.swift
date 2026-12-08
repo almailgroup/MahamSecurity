@@ -85,6 +85,49 @@ struct AttendanceSelfieTests {
         #expect(model.cameraPhase == .closed)
     }
 
+    @Test("the camera opens by itself the first time the screen appears, and not again after the shot")
+    func cameraOpensByItself() async {
+        let harness = await AttendanceHarness(as: .guard)
+        let model = await harness.openSelfie()
+
+        await model.appear()
+        #expect(model.isCameraOpen)
+        #expect(harness.selfieCamera.starts == 1)
+
+        await model.capture()
+        #expect(model.photo == AttendanceSample.photo)
+        #expect(model.isCameraOpen == false)
+
+        // Back from the camera view: the photo shows with the last button.
+        await model.appear()
+        #expect(model.isCameraOpen == false)
+        #expect(harness.selfieCamera.starts == 1)
+    }
+
+    @Test("a closed camera view leaves the empty photo area; a tap on it opens the camera again")
+    func cameraClosedByUser() async {
+        let harness = await AttendanceHarness(as: .guard)
+        let model = await harness.openSelfie()
+        await model.appear()
+
+        model.closeCamera()
+        await model.appear()
+        #expect(model.isCameraOpen == false)
+
+        await model.openCamera()
+        #expect(model.isCameraOpen)
+        #expect(harness.selfieCamera.starts == 2)
+    }
+
+    @Test("the last button is named after the punch, not Submit Verification")
+    func submitTitle() async {
+        let checkIn = await AttendanceHarness(as: .guard)
+        #expect(await checkIn.openSelfie().submitTitle == .attendanceCheckIn)
+
+        let checkOut = await AttendanceHarness(as: .guard, attendance: AttendanceSample.open(since: 600))
+        #expect(await checkOut.openSelfie().submitTitle == .attendanceCheckOut)
+    }
+
     @Test("nothing is sent without a photo")
     func photoNeeded() async {
         let harness = await AttendanceHarness(as: .guard)
@@ -115,7 +158,7 @@ struct AttendanceSelfieTests {
         let model = await readyToSubmit(harness)
         let confirmed = harness.flow.place
         let loadsBefore = harness.home.attendance.requests.get().count
-        // The guard walked a few metres between the question and the selfie.
+        // The guard walked a few metres between the scan and the selfie.
         let now = DevicePosition(latitude: 29.3760, longitude: 47.9775)
         harness.location.precise = now
 
@@ -139,7 +182,7 @@ struct AttendanceSelfieTests {
             longitude: now.longitude
         )])
         #expect(confirmed?.latitude == AttendanceSample.atSite.latitude)
-        #expect(harness.successText == .key(.selfieVerificationSubmittedSuccessfully))
+        #expect(harness.successText == .key(.attendanceCheckedIn))
         #expect(harness.pushed.isEmpty)
         #expect(harness.flow.hasPendingScan == false)
         #expect(harness.flow.isSubmitting == false)
@@ -169,7 +212,7 @@ struct AttendanceSelfieTests {
 
         #expect(harness.punches.first?.target == .checkOut(attendanceID: "visit-night"))
         #expect(harness.punches.first?.imagePath == "attendance-selfie/1_abc.jpg")
-        #expect(harness.successText == .key(.selfieVerificationSubmittedSuccessfully))
+        #expect(harness.successText == .key(.attendanceCheckedOut))
     }
 
     @Test("while the punch is on its way nothing can be sent twice or changed")

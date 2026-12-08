@@ -100,6 +100,15 @@ private struct VisitorInfoCard: View {
     }
 
     private var header: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.medium) {
+            headerLine
+            if let link = ContactLink.call(details.mobile) {
+                ContactLinkButton(link: link)
+            }
+        }
+    }
+
+    private var headerLine: some View {
         HStack(alignment: .top, spacing: MahamSpacing.medium) {
             MahamSymbolTile("person.fill", size: 48)
             VStack(alignment: .leading, spacing: 2) {

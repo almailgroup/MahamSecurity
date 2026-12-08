@@ -137,6 +137,25 @@ public extension LKey {
     /// place of the map's icon-only control.
     static let siteLocationUseCurrent = LKey("siteLocationUseCurrent", table: nativeTable)
 
+    // Checking in and out. The catalog's `checkin` and `checkout` are, in Arabic, the words
+    // of signing in and out of the app; these use the attendance words of the catalog's
+    // own "are you sure you want to check in" question instead.
+    /// Home's attendance button and the selfie screen's last button.
+    static let attendanceCheckIn = LKey("attendanceCheckIn", table: nativeTable)
+    static let attendanceCheckOut = LKey("attendanceCheckOut", table: nativeTable)
+    /// The message once the punch is recorded, and the state on Home's attendance card.
+    static let attendanceCheckedIn = LKey("attendanceCheckedIn", table: nativeTable)
+    static let attendanceCheckedOut = LKey("attendanceCheckedOut", table: nativeTable)
+    static let attendanceNotCheckedIn = LKey("attendanceNotCheckedIn", table: nativeTable)
+    /// What the SOS screen says the button does. The catalog's text promises three shakes
+    /// and an SMS, which the app does not do.
+    static let sosInstructions = LKey("sosInstructions", table: nativeTable)
+    /// The button next to a phone number that dials it.
+    static let contactCall = LKey("contactCall", table: nativeTable)
+    /// The button under an address whose position is known; the Android app has the same
+    /// words.
+    static let siteLocationViewOnMap = LKey("siteLocationViewOnMap", table: nativeTable)
+
     static let nativeTable = "Native"
 
     static let nativeKeys: [LKey] = [
@@ -210,5 +229,13 @@ public extension LKey {
         .holidayDayTaken,
         .selfieVerificationNotCheckedIn,
         .siteLocationUseCurrent,
+        .attendanceCheckIn,
+        .attendanceCheckOut,
+        .attendanceCheckedIn,
+        .attendanceCheckedOut,
+        .attendanceNotCheckedIn,
+        .sosInstructions,
+        .contactCall,
+        .siteLocationViewOnMap,
     ]
 }

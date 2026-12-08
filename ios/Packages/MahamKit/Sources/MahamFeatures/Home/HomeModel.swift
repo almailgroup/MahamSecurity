@@ -24,6 +24,22 @@ public final class HomeModel {
         case none
     }
 
+    /// Where the user stands with today's attendance, in words on the attendance card.
+    public enum AttendanceState: Sendable, Hashable {
+        case notCheckedIn
+        case checkedIn
+        /// Checked in and out again today, and not in at the moment.
+        case checkedOut
+
+        public var title: LKey {
+            switch self {
+            case .notCheckedIn: return .attendanceNotCheckedIn
+            case .checkedIn: return .attendanceCheckedIn
+            case .checkedOut: return .attendanceCheckedOut
+            }
+        }
+    }
+
     /// What fills the screen under the header.
     public enum Phase: Sendable, Hashable {
         case loading
@@ -47,6 +63,11 @@ public final class HomeModel {
     /// True once the server has ever named a running schedule for this user on this
     /// device; the check-in button is hidden before that, as in the Flutter app.
     public private(set) var showsCheckInControl: Bool
+    /// True once today's attendance has been read; the card says the state from then on.
+    public private(set) var hasLoadedAttendance = false
+    /// An unread selfie reminder of today from the first page of notifications. Home shows
+    /// it as a card, for a guard who missed the push.
+    public private(set) var selfieReminder: AppNotification?
 
     public let sosAlerts: ActiveSOSAlerts
     public let availability: EmployeeAvailabilityOverview
@@ -62,10 +83,13 @@ public final class HomeModel {
     @ObservationIgnored private let dashboards: any DashboardRepository
     @ObservationIgnored private let attendances: any AttendanceRepository
     @ObservationIgnored private let scheduling: any SchedulingRepository
+    @ObservationIgnored private let notifications: any NotificationRepository
     @ObservationIgnored private let preferences: any PreferencesStore
     @ObservationIgnored private let timekeeper: Timekeeper
     /// Counts sessions, so that an answer for an earlier one is dropped.
     @ObservationIgnored private var generation = 0
+    /// Starts a check-in as the attendance card's button does. `AttendanceFlow` sets it.
+    @ObservationIgnored var startsAttendance: (@MainActor () async -> Void)?
 
     public init(
         session: SessionStore,
@@ -76,6 +100,7 @@ public final class HomeModel {
         dashboards: any DashboardRepository,
         attendances: any AttendanceRepository,
         scheduling: any SchedulingRepository,
+        notifications: any NotificationRepository,
         preferences: any PreferencesStore,
         timekeeper: Timekeeper = .system
     ) {
@@ -87,6 +112,7 @@ public final class HomeModel {
         self.dashboards = dashboards
         self.attendances = attendances
         self.scheduling = scheduling
+        self.notifications = notifications
         self.preferences = preferences
         self.timekeeper = timekeeper
         self.sosAlerts = ActiveSOSAlerts(realtime: realtime, session: session, timekeeper: timekeeper)
@@ -155,13 +181,26 @@ public final class HomeModel {
         navigation.push(.notifications)
     }
 
-    /// A site supervisor can always raise an SOS; a guard only while checked in.
+    /// A site supervisor can always raise an SOS; a guard only while checked in. The
+    /// refusal offers the check-in.
     public func openSOS() {
         guard layout == .siteSupervisor || isCheckedIn else {
-            messages.show(.key(.sosAlertMessage), kind: .error)
+            messages.showSOSNeedsCheckIn { [weak self] in
+                self?.checkInFromAnywhere()
+            }
             return
         }
         navigation.push(.sos)
+    }
+
+    /// The "Check-in" button of a message: Home, and the check-in its attendance card's
+    /// button starts.
+    public func checkInFromAnywhere() {
+        navigation.popToRoot(.home)
+        navigation.selection = .home
+        Task { [weak self] in
+            await self?.startsAttendance?()
+        }
     }
 
     // MARK: Sections
@@ -278,7 +317,74 @@ public final class HomeModel {
         navigation.push(.attendanceDetails(attendanceID: id))
     }
 
-    public var attendanceActionTitle: LKey { isCheckedIn ? .checkout : .checkin }
+    public var attendanceActionTitle: LKey { isCheckedIn ? .attendanceCheckOut : .attendanceCheckIn }
+
+    /// The state the card shows under the clock. Nil until today's attendance has been read.
+    public var attendanceState: AttendanceState? {
+        guard hasLoadedAttendance else { return nil }
+        return Self.attendanceState(of: attendance, clock: clock)
+    }
+
+    /// Checked in while a visit is open; checked out when a visit ended today, in the
+    /// company's time; not checked in otherwise. The days are yesterday's and today's: a
+    /// night shift that began yesterday and ended this morning counts as checked out. The
+    /// check-out's own time is read, not the day's date, whose midnight the server writes
+    /// in UTC.
+    nonisolated static func attendanceState(of days: [DailyAttendance], clock: CompanyClock) -> AttendanceState {
+        if days.openPeriod != nil { return .checkedIn }
+        let endedToday = days.contains { (day: DailyAttendance) -> Bool in
+            day.periods.contains { (period: AttendancePeriod) -> Bool in
+                guard period.checkIn != nil, let checkOut = period.checkOut else { return false }
+                return clock.daysSince(checkOut) == 0
+            }
+        }
+        return endedToday ? .checkedOut : .notCheckedIn
+    }
+
+    // MARK: Selfie reminder card
+
+    /// The reminder's texts, as the notification list writes them.
+    public func notificationText(languageCode: String, localize: @escaping NotificationText.Localize) -> NotificationText {
+        NotificationText(
+            viewerID: session.user?.id,
+            viewerType: session.accountType,
+            languageCode: languageCode,
+            clock: clock,
+            localize: localize
+        )
+    }
+
+    /// "Capture Selfie": opens the reminder as its notification does, and marks it read, as
+    /// a tap in the notification list does.
+    public func openSelfieReminder() async {
+        guard let reminder = selfieReminder else { return }
+        selfieReminder = nil
+        if case .push(let route) = NotificationRouter.action(for: reminder, viewer: session.accountType) {
+            navigation.push(route)
+        }
+        // The card has gone either way; a reminder the server still counts as unread comes
+        // back with the next visit of Home.
+        try? await notifications.markRead(id: reminder.id)
+    }
+
+    /// The selfie reminders of the server (`SELFIE_REMINDER`, 15, which the app calls
+    /// `attendanceAlert`, and its warning) that are unread and arrived today.
+    nonisolated static func pendingSelfieReminder(
+        in notifications: [AppNotification],
+        viewer: AccountType,
+        clock: CompanyClock
+    ) -> AppNotification? {
+        notifications.first { (notification: AppNotification) -> Bool in
+            guard !notification.isRead,
+                  notification.kind == .attendanceAlert || notification.kind == .selfieReminderWarning,
+                  let createdAt = notification.createdAt, clock.daysSince(createdAt) == 0
+            else { return false }
+            if case .push(.selfieVerification) = NotificationRouter.action(for: notification, viewer: viewer) {
+                return true
+            }
+            return false
+        }
+    }
 
     // MARK: Loading
 
@@ -339,12 +445,14 @@ public final class HomeModel {
             async let schedule: Void = loadRunningSchedule()
             async let attendance: Void = loadAttendance()
             async let assignments: Void = loadShifts()
-            _ = await (counts, schedule, attendance, assignments)
+            async let reminder: Void = loadSelfieReminder()
+            _ = await (counts, schedule, attendance, assignments, reminder)
         case .guard:
             async let schedule: Void = loadRunningSchedule()
             async let attendance: Void = loadAttendance()
             async let assignments: Void = loadShifts()
-            _ = await (schedule, attendance, assignments)
+            async let reminder: Void = loadSelfieReminder()
+            _ = await (schedule, attendance, assignments, reminder)
         case .none:
             return
         }
@@ -394,6 +502,7 @@ public final class HomeModel {
             let answer = try await attendances.dailyAttendance(from: clock.yesterday, to: clock.today)
             guard startedIn == generation else { return }
             attendance = answer
+            hasLoadedAttendance = true
             let open = answer.openPeriod
             isCheckedIn = open != nil
             if let checkIn = open?.checkIn { lastCheckIn = checkIn }
@@ -401,6 +510,20 @@ public final class HomeModel {
             guard startedIn == generation, let failure = Self.reportable(error) else { return }
             messages.showError(failure)
         }
+    }
+
+    /// The first page of notifications, for the selfie reminder card. The card is a
+    /// shortcut, so a failure is not shown: the bell still leads to the reminder.
+    private func loadSelfieReminder() async {
+        let startedIn = generation
+        let viewer = session.accountType
+        let clock = clock
+        guard let answer = try? await notifications.notifications(
+            page: PagedList<AppNotification>.firstPageNumber,
+            limit: PagedList<AppNotification>.defaultPageSize
+        ) else { return }
+        guard startedIn == generation else { return }
+        selfieReminder = Self.pendingSelfieReminder(in: answer.notifications, viewer: viewer, clock: clock)
     }
 
     private func loadShifts() async {
@@ -445,6 +568,8 @@ public final class HomeModel {
         dashboardFailure = nil
         runningSchedule = nil
         attendance = []
+        hasLoadedAttendance = false
+        selfieReminder = nil
         isCheckedIn = false
         lastCheckIn = nil
         shifts = nil

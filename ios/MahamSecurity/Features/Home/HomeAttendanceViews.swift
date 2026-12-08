@@ -3,11 +3,14 @@ import MahamFeatures
 import SwiftUI
 
 /// The attendance card of a guard and a site supervisor: today's date, the company's
-/// clock, the hours worked in the current visit, and the check-in or check-out button.
+/// clock, the hours worked in the current visit, where the user stands today, and the
+/// check-in or check-out button.
 ///
-/// The button starts `AttendanceFlow`, which asks its question in a sheet over Home and
-/// then opens the scanner. After the punch Home's attendance is fetched again, which
-/// turns the button and starts or stops the count of worked time.
+/// The button starts `AttendanceFlow`, which opens the scanner at once. What stops it (no
+/// profile picture, no schedule, location off, too soon, outside the site) is written on
+/// the card under the button, with the way out when there is one. After the punch Home's
+/// attendance is fetched again, which turns the button and starts or stops the count of
+/// worked time.
 struct HomeAttendanceCard: View {
     let model: HomeModel
 
@@ -33,6 +36,9 @@ struct HomeAttendanceCard: View {
                         Task {
                             await flow.start()
                         }
+                    }
+                    if let blocker = flow.blocker {
+                        AttendanceBlockerNote(flow: flow, blocker: blocker)
                     }
                 }
             }
@@ -115,6 +121,45 @@ private struct HomeAttendanceClock: View {
                     .foregroundStyle(MahamColor.textPrimary)
             }
             .accessibilityElement(children: .combine)
+            if let state = model.attendanceState {
+                StatusChip(localizer(state.title), tone: Self.tone(of: state))
+            }
+        }
+    }
+
+    private static func tone(of state: HomeModel.AttendanceState) -> StatusTone {
+        switch state {
+        case .notCheckedIn: return .neutral
+        case .checkedIn: return .success
+        case .checkedOut: return .info
+        }
+    }
+}
+
+/// Why the tap did not open the scanner, in red under the button, with the step that
+/// fixes it when the app can take the user there.
+private struct AttendanceBlockerNote: View {
+    let flow: AttendanceFlow
+    let blocker: AttendanceFlow.Blocker
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.small) {
+            NoticeBox(text: localizer(blocker.message), isError: true)
+            if let step = blocker.nextStep {
+                MahamButton(localizer(step.title), systemImage: Self.symbol(of: step), kind: .secondary, size: .compact) {
+                    flow.takeNextStep()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static func symbol(of step: AttendanceFlow.NextStep) -> String {
+        switch step {
+        case .editProfile: return "person.crop.circle"
+        case .openSettings: return "gearshape"
         }
     }
 }
@@ -224,6 +269,9 @@ private struct ScheduleEntryView: View {
             ScheduleLine(systemImage: "clock", title: localizer(entry.title), detail: entry.time)
             ScheduleLine(systemImage: "building.2", title: localizer(.site), detail: entry.siteName)
             ScheduleLine(systemImage: "mappin.and.ellipse", title: localizer(.workLocation), detail: entry.address)
+            if let link = ContactLink.map(entry.mapURL) {
+                ContactLinkButton(link: link)
+            }
         }
     }
 }

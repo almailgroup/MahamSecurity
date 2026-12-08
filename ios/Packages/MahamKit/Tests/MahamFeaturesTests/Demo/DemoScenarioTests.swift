@@ -44,7 +44,7 @@ struct DemoScenarioTests {
             language: .english,
             appearance: .light,
             attendance: .checkedIn,
-            opensAttendanceQuestion: false
+            tapsAttendanceButton: false
         )
         #expect(try scenario("-MahamDemo YES") == expected)
         #expect(try scenario("-MahamDemo") == expected)
@@ -64,8 +64,8 @@ struct DemoScenarioTests {
          DemoScenario(start: .signedIn(tab: .setting, screen: .language), appearance: .dark)),
         ("-MahamDemo YES -MahamDemoAccount company -MahamDemoTab shifting",
          DemoScenario(account: .company, start: .signedIn(tab: .shifting, screen: nil))),
-        ("-MahamDemo YES -MahamDemoAttendanceQuestion",
-         DemoScenario(opensAttendanceQuestion: true)),
+        ("-MahamDemo YES -MahamDemoAttendance notCheckedIn -MahamDemoAttendanceButton",
+         DemoScenario(attendance: .notCheckedIn, tapsAttendanceButton: true)),
         ("-MahamDemo YES -MahamDemoLanguage ur -MahamDemoAppearance system",
          DemoScenario(language: .urdu, appearance: .system)),
     ])
@@ -90,9 +90,10 @@ struct DemoScenarioTests {
         let plain = try scenario("-MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen notifications")
         #expect(larger == plain)
         let first = try scenario(
-            "-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL -MahamDemo YES -MahamDemoAttendanceQuestion"
+            "-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL -MahamDemo YES "
+                + "-MahamDemoAttendance notCheckedIn -MahamDemoAttendanceButton"
         )
-        #expect(first == DemoScenario(opensAttendanceQuestion: true))
+        #expect(first == DemoScenario(attendance: .notCheckedIn, tapsAttendanceButton: true))
         #expect(try scenario("-UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXL") == nil)
     }
 
@@ -110,9 +111,11 @@ struct DemoScenarioTests {
         ("-MahamDemo YES -MahamDemoAccount guard -MahamDemoScreen employeeAttendance", "for guard"),
         ("-MahamDemo YES -MahamDemoAccount company -MahamDemoScreen ownAttendance", "for company"),
         ("-MahamDemo YES -MahamDemoAccount company -MahamDemoAttendance checkedIn", "guard or a site supervisor"),
-        ("-MahamDemo YES -MahamDemoAccount company -MahamDemoAttendanceQuestion YES", "guard or a site supervisor"),
-        ("-MahamDemo YES -MahamDemoAttendanceQuestion YES -MahamDemoScreen notifications", "Home without"),
-        ("-MahamDemo YES -MahamDemoAttendance notCheckedIn -MahamDemoAttendanceQuestion YES", "site supervisor"),
+        ("-MahamDemo YES -MahamDemoAccount company -MahamDemoAttendanceButton YES", "guard or a site supervisor"),
+        ("-MahamDemo YES -MahamDemoAttendanceButton YES -MahamDemoScreen notifications", "Home without"),
+        ("-MahamDemo YES -MahamDemoAttendance checkedIn -MahamDemoAttendanceButton YES", "opens the camera"),
+        ("-MahamDemo YES -MahamDemoAccount siteSupervisor -MahamDemoAttendance notCheckedIn -MahamDemoAttendanceButton YES",
+         "opens the camera"),
     ])
     func refusesMistakes(arguments: String, mentions: String) throws {
         let error = try #require(refusal(arguments))
@@ -187,11 +190,9 @@ struct DemoScreenshotScenarioTests {
         "03-forgot-password": DemoScenario(start: .signedOut(.forgotPassword)),
         "04-guard-home-not-checked-in": DemoScenario(account: .guard, attendance: .notCheckedIn),
         "05-guard-home-checked-in": guardHome,
-        "06-guard-check-out-question": DemoScenario(account: .guard, attendance: .checkedIn, opensAttendanceQuestion: true),
+        "06-guard-check-in-blocked": DemoScenario(account: .guard, attendance: .notCheckedIn, tapsAttendanceButton: true),
         "07-site-supervisor-home": DemoScenario(account: .siteSupervisor, attendance: .checkedIn),
-        "08-site-supervisor-check-in-question": DemoScenario(
-            account: .siteSupervisor, attendance: .notCheckedIn, opensAttendanceQuestion: true
-        ),
+        "08-site-supervisor-home-not-checked-in": DemoScenario(account: .siteSupervisor, attendance: .notCheckedIn),
         "09-company-owner-home": DemoScenario(account: .company),
         "10-company-staff-home": DemoScenario(account: .companyStaff),
         "11-guard-notifications": guardScreen(.notifications),
@@ -291,7 +292,7 @@ struct DemoScreenshotScenarioTests {
         }
         #expect(scenarios.contains { $0.start == .signedIn(tab: .setting, screen: nil) })
         #expect(scenarios.contains { $0.account == .guard && $0.isSignedIn && $0.attendance == .notCheckedIn })
-        #expect(scenarios.contains { $0.opensAttendanceQuestion })
+        #expect(scenarios.contains { $0.tapsAttendanceButton })
         let homes = Set(scenarios.filter { $0.start == .signedIn(tab: .home, screen: nil) }.map(\.account))
         #expect(homes == Set(DemoScenario.Account.allCases))
         #expect(scenarios.contains { $0.language == .arabic })

@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 
 /// The selfie a guard or a site supervisor takes after scanning the site's code. The
-/// photo is taken in a full-screen camera view, shown here, and sent with "Submit
-/// Verification".
+/// full-screen camera view opens by itself; the photo is shown here and sent with the
+/// button named after the punch, "Check-in" or "Check-out".
 struct AttendanceSelfieScreen: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
@@ -22,7 +22,8 @@ struct AttendanceSelfieScreen: View {
             // No way back while the punch is on its way: its answer decides where to go.
             .navigationBarBackButtonHidden(model?.isSubmitting ?? false)
             .task {
-                prepare()
+                let current: AttendanceSelfieModel = prepare()
+                await current.appear()
             }
             .onDisappear {
                 model?.disappear()
@@ -40,11 +41,13 @@ struct AttendanceSelfieScreen: View {
 
     /// The camera and the model are made when the screen first appears, not with the
     /// view's value, which SwiftUI makes many times.
-    private func prepare() {
-        guard model == nil else { return }
+    private func prepare() -> AttendanceSelfieModel {
+        if let model { return model }
         let newCamera: FrontCamera = FrontCamera()
+        let newModel: AttendanceSelfieModel = app.makeAttendanceSelfieModel(camera: newCamera)
         camera = newCamera
-        model = app.makeAttendanceSelfieModel(camera: newCamera)
+        model = newModel
+        return newModel
     }
 }
 
@@ -69,8 +72,8 @@ private struct AttendanceSelfieContent: View {
         }
         .safeAreaInset(edge: .bottom) {
             BottomActionButton(
-                title: localizer(.submitVerification),
-                systemImage: "checkmark.shield",
+                title: localizer(model.submitTitle),
+                systemImage: "clock",
                 size: .key,
                 isLoading: model.isSubmitting
             ) {

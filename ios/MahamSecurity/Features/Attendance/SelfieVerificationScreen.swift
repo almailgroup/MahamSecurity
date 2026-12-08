@@ -3,9 +3,10 @@ import MahamFeatures
 import SwiftUI
 
 /// The selfie a notification asks for during a shift: a selfie reminder, its warning, or
-/// an attendance alert. The photo is taken with the check-in selfie's camera and sent with
-/// "Submit Verification". A guard answering a reminder may send a reason instead, and the
-/// warning asks for a reason in any case.
+/// an attendance alert. The photo is taken with the check-in selfie's camera, which opens
+/// by itself unless a reason comes first, and sent with "Submit Verification". A guard
+/// answering a reminder may send a reason instead, and the warning asks for a reason in
+/// any case; it says so in a red note at the top rather than in a dialog to close first.
 struct SelfieVerificationScreen: View {
     let arguments: SelfieVerificationArguments?
 
@@ -67,10 +68,17 @@ private struct SelfieVerificationContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-                Text(localizer(model.introduction))
-                    .font(MahamFont.body)
-                    .foregroundStyle(MahamColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if model.showsWarningNote {
+                    SelfieWarningNote(
+                        title: localizer(.selfieReminderWarningTitle),
+                        message: localizer(model.introduction)
+                    )
+                } else {
+                    Text(localizer(model.introduction))
+                        .font(MahamFont.body)
+                        .foregroundStyle(MahamColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if model.requiresReason {
                     hint
                     reasonField
@@ -101,16 +109,6 @@ private struct SelfieVerificationContent: View {
             }
         }
         .selfieCamera(model.selfie, session: session)
-        .mahamDialog(
-            localizer(.selfieReminderWarningTitle),
-            isPresented: showsWarning,
-            message: localizer(.selfieReminderAttendanceAtRisk) + "\n\n" + localizer(.selfieReminderProvideReasonHint),
-            actions: [
-                MahamDialogAction(localizer(.ok)) { [model] in
-                    model.dismissWarning()
-                }
-            ]
-        )
     }
 
     private var hint: some View {
@@ -155,19 +153,42 @@ private struct SelfieVerificationContent: View {
         )
     }
 
-    private var showsWarning: Binding<Bool> {
-        Binding(
-            get: { model.showsWarning },
-            set: { (isShown: Bool) in
-                if !isShown { model.dismissWarning() }
-            }
-        )
-    }
-
     private func submit() {
         KeyboardControl.dismiss()
         Task {
             await model.submit()
         }
+    }
+}
+
+/// The warning's title and words in red at the top of the screen.
+private struct SelfieWarningNote: View {
+    let title: String
+    let message: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MahamSpacing.small) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(MahamColor.error)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+                Text(title)
+                    .font(MahamFont.bodyStrong)
+                    .foregroundStyle(MahamColor.error)
+                    .accessibilityAddTraits(.isHeader)
+                Text(message)
+                    .font(MahamFont.body)
+                    .foregroundStyle(MahamColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(MahamSpacing.medium)
+        .background(MahamColor.error.opacity(0.08), in: RoundedRectangle.mahamRounded(MahamRadius.small))
+        .overlay {
+            RoundedRectangle.mahamRounded(MahamRadius.small)
+                .strokeBorder(MahamColor.error, lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

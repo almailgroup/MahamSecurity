@@ -50,9 +50,17 @@ struct SOSWindow: Codable, Sendable, Equatable {
     var startedAt: Date
 }
 
+extension MessageCenter {
+    /// Refuses an SOS from a guard who has not checked in, with a button to check in.
+    func showSOSNeedsCheckIn(checkIn: @escaping @MainActor () -> Void) {
+        show(.key(.sosAlertMessage), kind: .error, action: MessageAction(title: .attendanceCheckIn, perform: checkIn))
+    }
+}
+
 /// The SOS screen of a guard or a site supervisor (Flutter `SosBloc`): pressing the button
 /// starts a five-second countdown that a second press cancels; then the device is located
-/// and the alert is sent with the address and the note.
+/// and the alert is sent with the address and the note. The countdown is felt each second,
+/// and "sent" stays on the screen until it is left.
 ///
 /// From the third alert in five minutes a note is required, as on the server. One instance
 /// lives for the whole run of the app, like the Flutter bloc: an alert that is under way is
@@ -68,6 +76,9 @@ public final class SOSAlertModel {
         /// Finding the position and its address. The alert can still be called off.
         case locating
         case sending
+        /// The alert went out. Said on the screen, above the button, until the screen is
+        /// left; the button's next press, or a shake, raises another one.
+        case sent
     }
 
     public static let countdown: Duration = .seconds(5)
@@ -77,6 +88,9 @@ public final class SOSAlertModel {
     static let windowKey = "sos_alert_window"
 
     public private(set) var phase: Phase = .idle
+    /// The whole seconds left to call the alert off: 5, 4, 3, 2, 1. Nil outside the
+    /// countdown. The screen gives a light tap each time it changes.
+    public private(set) var secondsLeft: Int?
     public private(set) var permissionAlert: PermissionAlert?
     private var storedNote = ""
     private var isNoteEdited = false
@@ -92,6 +106,7 @@ public final class SOSAlertModel {
     @ObservationIgnored private let settings: any AppSettingsOpener
     @ObservationIgnored private let shakes: (any ShakeSensor)?
     @ObservationIgnored private let isCheckedIn: @MainActor () -> Bool
+    @ObservationIgnored private let checkIn: @MainActor () -> Void
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private var run: Task<Void, Never>?
     @ObservationIgnored private var detector = ShakeDetector()
@@ -108,6 +123,7 @@ public final class SOSAlertModel {
         settings: any AppSettingsOpener,
         shakes: (any ShakeSensor)?,
         isCheckedIn: @escaping @MainActor () -> Bool,
+        checkIn: @escaping @MainActor () -> Void,
         timekeeper: Timekeeper = .system
     ) {
         self.session = session
@@ -120,6 +136,7 @@ public final class SOSAlertModel {
         self.settings = settings
         self.shakes = shakes
         self.isCheckedIn = isCheckedIn
+        self.checkIn = checkIn
         self.timekeeper = timekeeper
         window = preferences.data(forKey: Self.windowKey).flatMap { try? JSONDecoder().decode(SOSWindow.self, from: $0) }
         session.onStateChange { [weak self] (_: SessionState) in
@@ -176,29 +193,34 @@ public final class SOSAlertModel {
         permissionAlert = await locationRefusal()
     }
 
-    public var isBusy: Bool { phase != .idle }
+    /// An alert is under way: counting down, locating or sending.
+    public var isBusy: Bool { phase == .countingDown || phase == .locating || phase == .sending }
 
     /// While counting down or locating, the alert can be called off.
     public var canCancel: Bool { phase == .countingDown || phase == .locating }
 
+    /// No alert is under way, so the button, or a shake, may raise one.
+    private var mayStart: Bool { phase == .idle || phase == .sent }
+
     /// The SOS button.
     public func press() async {
-        guard phase == .idle, isSender, session.state == .signedIn else { return }
+        guard mayStart, isSender, session.state == .signedIn else { return }
         if isNoteRequired, storedNote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             messages.show(.key(.pleaseEnterEmergencyNote), kind: .error)
             return
         }
         guard await location.servicesEnabled() else {
-            messages.show(.key(.pleaseEnableLocationServicesInSettings), kind: .error)
+            messages.show(.key(.pleaseEnableLocationServicesInSettings), kind: .error, action: .openSettings(settings))
             return
         }
         if let refusal = await locationRefusal() {
             permissionAlert = refusal
             return
         }
-        guard phase == .idle else { return }
+        guard mayStart else { return }
         openWindowIfNeeded()
         phase = .countingDown
+        secondsLeft = Self.wholeSeconds(Self.countdown)
         run = Task { [weak self] in
             await self?.countDownAndSend()
         }
@@ -210,6 +232,18 @@ public final class SOSAlertModel {
         run?.cancel()
         run = nil
         phase = .idle
+        secondsLeft = nil
+    }
+
+    /// The screen was left: "sent" is not shown again when it comes back.
+    public func disappear() {
+        guard phase == .sent, !isShowing else { return }
+        phase = .idle
+    }
+
+    /// The SOS screen is the one in front.
+    private var isShowing: Bool {
+        navigation.path(for: navigation.selection).last == .sos
     }
 
     public func dismissPermissionAlert() {
@@ -237,12 +271,17 @@ public final class SOSAlertModel {
     // MARK: Sending
 
     private func countDownAndSend() async {
-        do {
-            try await timekeeper.sleep(Self.countdown)
-        } catch {
-            return
+        var left = Self.wholeSeconds(Self.countdown)
+        while left > 0 {
+            do {
+                try await timekeeper.sleep(.seconds(1))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, phase == .countingDown else { return }
+            left -= 1
+            secondsLeft = left > 0 ? left : nil
         }
-        guard !Task.isCancelled, phase == .countingDown else { return }
         phase = .locating
         let found: DevicePosition? = try? await DeviceLocator(service: location).locate()
         guard !Task.isCancelled, phase == .locating else { return }
@@ -257,7 +296,16 @@ public final class SOSAlertModel {
         do {
             try await sos.sendAlert(Self.draft(position: found, place: place, note: storedNote))
             recordSent()
-            messages.showSuccess(.key(.sosAlertDesc))
+            run = nil
+            guard phase == .sending else { return }
+            if isShowing {
+                phase = .sent
+            } else {
+                // Left while it was sent: the banner tells it wherever the user is now.
+                phase = .idle
+                messages.showSuccess(.key(.sosAlertDesc))
+            }
+            return
         } catch {
             if !(error is CancellationError) {
                 messages.showError((error as? APIError) ?? .transport(String(describing: type(of: error))))
@@ -265,6 +313,10 @@ public final class SOSAlertModel {
         }
         if phase == .sending { phase = .idle }
         run = nil
+    }
+
+    private static func wholeSeconds(_ duration: Duration) -> Int {
+        Int(duration.components.seconds)
     }
 
     /// The note goes as typed, as in the Flutter request; an empty one is left out.
@@ -334,9 +386,9 @@ public final class SOSAlertModel {
     /// Two shakes raise an alert under the same rules as the buttons. The SOS screen is
     /// brought up first so that the countdown can be seen and called off.
     func shaken() async {
-        guard session.state == .signedIn, isSender, phase == .idle else { return }
+        guard session.state == .signedIn, isSender, mayStart else { return }
         guard mayRaise else {
-            messages.show(.key(.sosAlertMessage), kind: .error)
+            messages.showSOSNeedsCheckIn(checkIn: checkIn)
             return
         }
         if navigation.path(for: navigation.selection).last != .sos {
@@ -349,6 +401,7 @@ public final class SOSAlertModel {
         run?.cancel()
         run = nil
         phase = .idle
+        secondsLeft = nil
         permissionAlert = nil
         storedNote = ""
         isNoteEdited = false

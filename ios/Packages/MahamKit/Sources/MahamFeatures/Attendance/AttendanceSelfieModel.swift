@@ -4,9 +4,11 @@ import MahamCore
 
 /// The screen on which a guard or a site supervisor takes the selfie that goes with a punch.
 ///
-/// The camera and the photo are `SelfieCapture`'s, shared with the selfie a notification
-/// asks for. The server compares a guard's face with the profile picture; the app does not
-/// look at the photo.
+/// The camera opens by itself as the screen opens; after the shot the photo shows above the
+/// last button, named after the punch ("Check-in", "Check-out"), which sends it. The camera
+/// and the photo are `SelfieCapture`'s, shared with the selfie a notification asks for. The
+/// server compares a guard's face with the profile picture; the app does not look at the
+/// photo.
 @MainActor
 @Observable
 public final class AttendanceSelfieModel {
@@ -31,6 +33,14 @@ public final class AttendanceSelfieModel {
     }
 
     public var isSubmitting: Bool { flow.isSubmitting }
+
+    /// The last button: the punch it sends, not "Submit Verification".
+    public var submitTitle: LKey { flow.action.title }
+
+    /// The screen appeared: the first time, the camera opens by itself.
+    public func appear() async {
+        await selfie.openOnFirstAppearance()
+    }
 
     // MARK: The camera and the photo
 

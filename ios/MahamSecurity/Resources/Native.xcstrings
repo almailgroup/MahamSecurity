@@ -88,6 +88,122 @@
         }
       }
     },
+    "attendanceCheckIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check-in"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الحضور"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चेक इन"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چیک ان"
+          }
+        }
+      }
+    },
+    "attendanceCheckOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check-out"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل المغادرة"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चेक आउट"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چیک آؤٹ"
+          }
+        }
+      }
+    },
+    "attendanceCheckedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked in"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تسجيل الحضور"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चेक इन किया"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چیک ان ہو چکا"
+          }
+        }
+      }
+    },
+    "attendanceCheckedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked out"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تسجيل المغادرة"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चेक आउट किया"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چیک آؤٹ ہو چکا"
+          }
+        }
+      }
+    },
     "attendanceDayOverview" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -171,6 +287,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "دستی %1$@ زیر التواء"
+          }
+        }
+      }
+    },
+    "attendanceNotCheckedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not checked in"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتم تسجيل الحضور"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चेक इन नहीं किया"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چیک ان نہیں کیا"
           }
         }
       }
@@ -403,6 +548,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ایپ شروع نہیں ہو سکی"
+          }
+        }
+      }
+    },
+    "contactCall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Call"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصال"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉल करें"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کال کریں"
           }
         }
       }
@@ -1534,6 +1708,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "میرا مقام استعمال کریں"
+          }
+        }
+      }
+    },
+    "siteLocationViewOnMap" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View on map"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عرض على الخريطة"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मैप पर देखें"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقشے پر دیکھیں"
+          }
+        }
+      }
+    },
+    "sosInstructions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press SOS. You have 5 seconds to cancel. Your location is sent to your supervisor and your company."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط على زر الطوارئ. لديك 5 ثوانٍ للإلغاء. يُرسَل موقعك إلى مشرفك وإلى شركتك."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एसओएस दबाएँ। रद्द करने के लिए आपके पास 5 सेकंड हैं। आपकी लोकेशन आपके सुपरवाइज़र और आपकी कंपनी को भेजी जाती है।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایس او ایس دبائیں۔ منسوخ کرنے کے لیے آپ کے پاس 5 سیکنڈ ہیں۔ آپ کا مقام آپ کے سپروائزر اور آپ کی کمپنی کو بھیجا جاتا ہے۔"
           }
         }
       }

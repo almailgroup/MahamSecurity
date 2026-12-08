@@ -285,11 +285,10 @@ struct AttendanceHarness {
         AttendanceSelfieModel(flow: flow, messages: home.menu.messages, access: cameraAccess, camera: selfieCamera)
     }
 
-    /// Home's button, the question and its answer: the scanner is open afterwards.
+    /// Home's button: the scanner is open afterwards, and the place has been looked for.
     func openScanner() async -> AttendanceScanModel {
         await flow.start()
-        _ = await eventually { flow.canConfirm }
-        flow.confirm()
+        _ = await eventually { flow.place != nil || flow.blocker != nil }
         let model = scanModel()
         scanModels.update { $0.append(model) }
         await model.appear()

@@ -295,7 +295,8 @@ struct HomeAttendanceTests {
         #expect(harness.menu.dashboard.dashboardCalls.get() == 0)
         #expect(harness.home.isCheckedIn)
         #expect(harness.home.lastCheckIn == HomeSample.now.addingTimeInterval(-600))
-        #expect(harness.home.attendanceActionTitle == .checkout)
+        #expect(harness.home.attendanceActionTitle == .attendanceCheckOut)
+        #expect(harness.home.attendanceState == .checkedIn)
         #expect(harness.home.isLoadingShifts == false)
     }
 
@@ -342,7 +343,8 @@ struct HomeAttendanceTests {
         await harness.home.reloadAttendance()
 
         #expect(harness.home.isCheckedIn == false)
-        #expect(harness.home.attendanceActionTitle == .checkin)
+        #expect(harness.home.attendanceActionTitle == .attendanceCheckIn)
+        #expect(harness.home.attendanceState == .checkedOut)
         #expect(harness.home.workedSeconds(at: HomeSample.now) == 0)
         #expect(harness.home.lastCheckIn == HomeSample.now.addingTimeInterval(-600))
         #expect(harness.scheduling.runningCalls.get() == 2)
@@ -392,6 +394,7 @@ struct HomeAttendanceTests {
 
         harness.home.openSOS()
         #expect(harness.menu.errorText == .key(.sosAlertMessage))
+        #expect(harness.menu.messages.current?.actionTitle == .attendanceCheckIn)
         #expect(harness.pushed.isEmpty)
 
         harness.attendance.outcome.set(.success(Self.open(since: 60)))
@@ -402,6 +405,54 @@ struct HomeAttendanceTests {
         let supervisor = await HomeHarness.signedIn(as: .siteSupervisor)
         supervisor.home.openSOS()
         #expect(supervisor.pushed == [.sos])
+    }
+
+    @Test("the check-in a message offers brings Home to the front and starts the card's check-in")
+    func checkInFromAnywhere() async {
+        let harness = await HomeHarness.signedIn(as: .guard)
+        await harness.home.appear()
+        let starts = Locked(0)
+        harness.home.startsAttendance = { starts.update { $0 += 1 } }
+        harness.menu.navigation.push(.notifications)
+        harness.menu.navigation.select(.tasks)
+
+        harness.home.openSOS()
+        harness.menu.messages.performAction()
+
+        #expect(harness.menu.navigation.selection == .home)
+        #expect(harness.menu.navigation.path(for: .home).isEmpty)
+        #expect(await eventually { starts.get() == 1 })
+    }
+
+    @Test("the card's state: checked in while a visit is open, checked out after a visit ended today")
+    func attendanceStateRule() {
+        let clock = CompanyClock(timeZoneName: "Asia/Kuwait", now: { HomeSample.now })
+        let now = HomeSample.now
+        func day(_ periods: [AttendancePeriod]) -> [DailyAttendance] { [DailyAttendance(id: "today", periods: periods)] }
+
+        #expect(HomeModel.attendanceState(of: [], clock: clock) == .notCheckedIn)
+        #expect(HomeModel.attendanceState(of: Self.open(since: 60), clock: clock) == .checkedIn)
+        let endedNow = AttendancePeriod(id: "v1", checkIn: now.addingTimeInterval(-600), checkOut: now)
+        #expect(HomeModel.attendanceState(of: day([endedNow]), clock: clock) == .checkedOut)
+        // Kuwait's day began at 21:00 UTC: a check-out at 20:00 UTC was yesterday's.
+        let endedYesterday = AttendancePeriod(
+            id: "v0",
+            checkIn: now.addingTimeInterval(-12_000),
+            checkOut: now.addingTimeInterval(-8_000)
+        )
+        #expect(HomeModel.attendanceState(of: day([endedYesterday]), clock: clock) == .notCheckedIn)
+        // A night shift begun yesterday and ended after midnight was today's.
+        let night = AttendancePeriod(id: "n1", checkIn: now.addingTimeInterval(-30_000), checkOut: now.addingTimeInterval(-3_000))
+        #expect(HomeModel.attendanceState(of: day([night]), clock: clock) == .checkedOut)
+    }
+
+    @Test("the card shows no state before today's attendance has been read")
+    func attendanceStateUnknown() async {
+        let harness = await HomeHarness.signedIn(as: .guard)
+        #expect(harness.home.attendanceState == nil)
+
+        await harness.home.appear()
+        #expect(harness.home.attendanceState == .notCheckedIn)
     }
 
     @Test("failures of the schedule and the attendance are shown as a banner")

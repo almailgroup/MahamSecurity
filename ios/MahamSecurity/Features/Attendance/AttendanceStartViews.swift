@@ -4,9 +4,9 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// Shows what `AttendanceFlow` asks before the scanner opens: the "are you sure"
-    /// question, and the way to Settings when the location permission is missing. Home's
-    /// attendance card applies it.
+    /// Shows the way to Settings when `AttendanceFlow` finds the location permission
+    /// missing at the tap. Home's attendance card applies it; anything else that stops the
+    /// check-in is written on the card itself.
     func attendanceStart(_ flow: AttendanceFlow) -> some View {
         modifier(AttendanceStartModifier(flow: flow))
     }
@@ -26,51 +26,11 @@ private struct AttendanceStartModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: confirmation) { (action: AttendanceFlow.Action) in
-                AttendanceConfirmationSheet(flow: flow, action: action)
-            }
             .permissionAlert(
                 flow.permissionAlert,
                 onOpenSettings: { flow.openSettings() },
                 onDismiss: { flow.dismissPermissionAlert() }
             )
-    }
-
-    private var confirmation: Binding<AttendanceFlow.Action?> {
-        Binding(
-            get: { flow.confirmation },
-            set: { (action: AttendanceFlow.Action?) in
-                if action == nil { flow.cancelConfirmation() }
-            }
-        )
-    }
-}
-
-/// "Are you sure you want to check in?" The confirming button is a spinner until the
-/// device has been found, because the punch is sent from that place.
-private struct AttendanceConfirmationSheet: View {
-    let flow: AttendanceFlow
-    let action: AttendanceFlow.Action
-
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        MahamSheet(localizer(action.title), detents: [.medium]) {
-            VStack(alignment: .leading, spacing: MahamSpacing.large) {
-                Text(localizer(action.question))
-                    .font(MahamFont.body)
-                    .foregroundStyle(MahamColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(spacing: MahamSpacing.betweenButtons) {
-                    MahamButton(localizer(action.title), systemImage: "clock", size: .key, isLoading: !flow.canConfirm) {
-                        flow.confirm()
-                    }
-                    MahamButton(localizer(.cancel), systemImage: "xmark", kind: .secondary, size: .key) {
-                        flow.cancelConfirmation()
-                    }
-                }
-            }
-        }
     }
 }
 

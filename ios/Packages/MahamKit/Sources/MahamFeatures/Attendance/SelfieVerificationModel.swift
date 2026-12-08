@@ -12,6 +12,10 @@ import MahamCore
 /// reminders from guards only; the owner chose to have site supervisors give photos as
 /// guards do. The camera, the storage of the photo and the site radius test are the
 /// check-in selfie's.
+///
+/// When the photo is the screen's job the camera opens by itself as the screen opens. A
+/// warning is told by a red note on the page, not a dialog: it wants a reason first, so the
+/// camera waits for a tap there.
 @MainActor
 @Observable
 public final class SelfieVerificationModel {
@@ -24,8 +28,6 @@ public final class SelfieVerificationModel {
     public private(set) var isSubmitting = false
     /// The guard ticked "Unable to upload selfie right now": a reason goes instead.
     public private(set) var isUnableNow = false
-    /// The warning's dialog, shown once when the screen opens.
-    public private(set) var showsWarning = false
     public var reason = ""
 
     private var hasTriedSubmitting = false
@@ -38,6 +40,7 @@ public final class SelfieVerificationModel {
     @ObservationIgnored private let attendances: any AttendanceRepository
     @ObservationIgnored private let uploads: any UploadRepository
     @ObservationIgnored private let location: any LocationService
+    @ObservationIgnored private let settings: any AppSettingsOpener
 
     public init(
         arguments: SelfieVerificationArguments?,
@@ -60,6 +63,7 @@ public final class SelfieVerificationModel {
         self.attendances = attendances
         self.uploads = uploads
         self.location = location
+        self.settings = settings
         self.selfie = SelfieCapture(access: cameraAccess, camera: camera, openSettings: { settings.openAppSettings() })
         selfie.isLocked = { [weak self] in self?.isSubmitting ?? false }
     }
@@ -91,9 +95,16 @@ public final class SelfieVerificationModel {
 
     public var showsPhotoArea: Bool { !isUnableNow }
 
+    /// The warning's "attendance at risk" stands on the page as a red note.
+    public var showsWarningNote: Bool { requiresReason }
+
     public var introduction: LKey {
         requiresReason ? .selfieReminderAttendanceAtRisk : .selfieDescription
     }
+
+    /// The camera opens by itself where the photo is what the screen asks for; a warning
+    /// asks for a reason first.
+    public var opensCameraByItself: Bool { showsPhotoArea && !requiresReason }
 
     /// Shown under the reason from the first attempt to send on.
     public var reasonError: LKey? {
@@ -132,18 +143,18 @@ public final class SelfieVerificationModel {
 
     // MARK: Actions
 
-    /// The screen appeared for the first time.
+    /// The screen appeared for the first time: the camera opens where the photo is the
+    /// screen's job.
     public func start() async {
         guard mayOpen, !hasStarted else { return }
         hasStarted = true
-        showsWarning = requiresReason
         // The open visit and the site radius are Home's; a tap that launched the app opens
         // this screen before Home has read them.
-        await home.reloadAttendance()
-    }
-
-    public func dismissWarning() {
-        showsWarning = false
+        async let attendance: Void = home.reloadAttendance()
+        if opensCameraByItself {
+            await selfie.openOnFirstAppearance()
+        }
+        await attendance
     }
 
     public func setUnableNow(_ isOn: Bool) {
@@ -196,7 +207,11 @@ public final class SelfieVerificationModel {
             do {
                 found = try await DeviceLocator(service: location).locate()
             } catch {
-                messages.show(.key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings), kind: .error)
+                messages.show(
+                    .key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings),
+                    kind: .error,
+                    action: .openSettings(settings)
+                )
                 return false
             }
             // Without a position nothing is stored or sent: the server refuses 0,0 as outside

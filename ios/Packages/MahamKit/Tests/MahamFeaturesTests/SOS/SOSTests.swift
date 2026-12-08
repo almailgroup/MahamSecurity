@@ -27,6 +27,76 @@ struct SOSAlertModelTests {
         #expect(harness.menu.successText == .key(.sosAlertDesc))
     }
 
+    @Test("on the SOS screen \"sent\" stays in place of the button until the screen is left")
+    func sentInPlace() async throws {
+        let harness = await SOSHarness(.guard)
+        let model = harness.alertModel()
+        harness.navigation.push(.sos)
+
+        await model.press()
+
+        #expect(await eventually { model.phase == .sent })
+        #expect(harness.sos.sent.get().count == 1)
+        // The screen says it; no banner on top of it.
+        #expect(harness.menu.messages.current == nil)
+        #expect(model.isBusy == false)
+
+        // The camera of the photo picker or a sheet covers it: still sent.
+        model.disappear()
+        #expect(model.phase == .sent)
+
+        harness.navigation.pop()
+        model.disappear()
+        #expect(model.phase == .idle)
+    }
+
+    @Test("another press after \"sent\" raises another alert")
+    func pressAfterSent() async throws {
+        let harness = await SOSHarness(.siteSupervisor)
+        let model = harness.alertModel()
+        harness.navigation.push(.sos)
+        await model.press()
+        #expect(await eventually { model.phase == .sent })
+
+        await model.press()
+
+        #expect(await eventually { harness.sos.sent.get().count == 2 && model.phase == .sent })
+    }
+
+    @Test("the countdown says the seconds left, one by one, and a cancel clears them")
+    func secondsLeft() async throws {
+        let harness = await SOSHarness(.siteSupervisor)
+        let gates = (0..<5).map { _ in Gate() }
+        let sleeps = Locked(0)
+        let time = harness.time
+        let timekeeper = Timekeeper(now: { time.now }, sleep: { _ in
+            let index = sleeps.update { count -> Int in
+                count += 1
+                return count - 1
+            }
+            await gates[min(index, gates.count - 1)].pass()
+        })
+        let model = harness.alertModel(timekeeper: timekeeper)
+        harness.navigation.push(.sos)
+
+        await model.press()
+        #expect(model.secondsLeft == 5)
+
+        for (index, expected) in [4, 3, 2, 1].enumerated() {
+            await gates[index].open()
+            #expect(await eventually { model.secondsLeft == expected })
+        }
+        await gates[4].open()
+        #expect(await eventually { model.phase == .sent })
+        #expect(model.secondsLeft == nil)
+
+        await model.press()
+        #expect(model.secondsLeft == 5)
+        model.cancel()
+        #expect(model.secondsLeft == nil)
+        #expect(model.phase == .idle)
+    }
+
     @Test("the alert waits five seconds and can be called off meanwhile")
     func cancel() async throws {
         let harness = await SOSHarness(.siteSupervisor)
@@ -114,6 +184,9 @@ struct SOSAlertModelTests {
 
         #expect(model.phase == .idle)
         #expect(harness.menu.errorText == .key(.pleaseEnableLocationServicesInSettings))
+        #expect(harness.menu.messages.current?.actionTitle == .openSettingsButtonLabel)
+        harness.menu.messages.performAction()
+        #expect(harness.settings.opened == 1)
     }
 
     @Test("no position cancels the alert with a message")
@@ -253,6 +326,12 @@ struct SOSShakeTests {
 
         #expect(harness.pushed.isEmpty)
         #expect(harness.menu.errorText == .key(.sosAlertMessage))
+
+        // The message carries the way to check in.
+        #expect(harness.menu.messages.current?.actionTitle == .attendanceCheckIn)
+        harness.menu.messages.performAction()
+        #expect(harness.checkIns.get() == 1)
+        #expect(harness.menu.messages.current == nil)
     }
 
     @Test("readings reach the detector once the screen was visited")
@@ -265,7 +344,8 @@ struct SOSShakeTests {
         harness.time.advance(by: 1)
         harness.shakes.read(16)
 
-        #expect(await eventually { harness.sos.sent.get().count == 1 && model.phase == .idle })
+        // The shake brought the screen up, so "sent" shows there.
+        #expect(await eventually { harness.sos.sent.get().count == 1 && model.phase == .sent })
         #expect(harness.pushed == [.sos])
     }
 }
@@ -488,17 +568,22 @@ struct SOSMenuTests {
     @Test("a guard who is not checked in is told so; a checked-in guard and a site supervisor go to the screen")
     func gate() async throws {
         let notCheckedIn = await MenuHarness.signedIn(as: .guard)
+        let checkIns = Locked(0)
         let menu = ProfileMenuModel(
             session: notCheckedIn.session,
             navigation: notCheckedIn.navigation,
             counts: notCheckedIn.counts,
             users: notCheckedIn.users,
             messages: notCheckedIn.messages,
-            isCheckedIn: { false }
+            isCheckedIn: { false },
+            checkIn: { checkIns.update { $0 += 1 } }
         )
         menu.select(.open(.sos))
         #expect(notCheckedIn.pushed.isEmpty)
         #expect(notCheckedIn.errorText == .key(.sosAlertMessage))
+        #expect(notCheckedIn.messages.current?.actionTitle == .attendanceCheckIn)
+        notCheckedIn.messages.performAction()
+        #expect(checkIns.get() == 1)
 
         let checkedIn = await MenuHarness.signedIn(as: .guard)
         ProfileMenuModel(

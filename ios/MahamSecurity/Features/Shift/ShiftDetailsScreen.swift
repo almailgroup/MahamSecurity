@@ -18,17 +18,32 @@ struct ShiftDetailsScreen: View {
                 InfoRow(localizer(.shiftName), value: details.shiftName, systemImage: "tag")
                 InfoRow(localizer(.fromDate), value: details.fromDate, systemImage: "calendar")
                 InfoRow(localizer(.toDate), value: details.toDate, systemImage: "calendar")
-                InfoRow(localizer(.address), value: details.address, systemImage: "mappin.and.ellipse")
+                InfoRow(
+                    localizer(.address),
+                    value: details.address,
+                    systemImage: "mappin.and.ellipse",
+                    link: .map(details.addressMapURL)
+                )
             }
             ShiftSectionCard(title: localizer(.employeeDetails), systemImage: "person.badge.shield.checkmark") {
                 InfoRow(localizer(.name), value: details.personName, systemImage: "person")
                 InfoRow(localizer(.email), value: details.personEmail, systemImage: "envelope")
-                InfoRow(localizer(.mobile), value: DirectionalText.leftToRight(details.personMobile), systemImage: "phone")
+                InfoRow(
+                    localizer(.mobile),
+                    value: DirectionalText.leftToRight(details.personMobile),
+                    systemImage: "phone",
+                    link: .call(details.personMobile)
+                )
             }
             ShiftSectionCard(title: localizer(.siteDetails), systemImage: "building.2") {
                 InfoRow(localizer(.name), value: details.siteName, systemImage: "tag")
                 InfoRow(localizer(.email), value: details.siteEmail, systemImage: "envelope")
-                InfoRow(localizer(.mobile), value: DirectionalText.leftToRight(details.siteMobile), systemImage: "phone")
+                InfoRow(
+                    localizer(.mobile),
+                    value: DirectionalText.leftToRight(details.siteMobile),
+                    systemImage: "phone",
+                    link: .call(details.siteMobile)
+                )
             }
             if !details.instructions.isEmpty {
                 ShiftInstructionsCard(instructions: details.instructions)

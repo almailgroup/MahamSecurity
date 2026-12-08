@@ -18,6 +18,8 @@ public struct ShiftDetails: Sendable, Hashable {
     public let fromDate: String
     public let toDate: String
     public let address: String
+    /// "View on map" under the address, when the site's position is known.
+    public let addressMapURL: URL?
 
     public let personName: String
     public let personEmail: String
@@ -35,6 +37,7 @@ public struct ShiftDetails: Sendable, Hashable {
         fromDate = shift.fromDate.map(clock.dayText) ?? ""
         toDate = shift.toDate.map(clock.dayText) ?? ""
         address = shift.site?.address?.fullAddress ?? ""
+        addressMapURL = ContactLinks.map(at: shift.site?.location, label: shift.site?.address?.fullAddress)
         personName = AttendanceDayReader.capitalized(shift.assignee?.name) ?? ""
         personEmail = shift.assignee?.email ?? ""
         personMobile = shift.assignee?.mobile ?? ""

@@ -58,6 +58,8 @@ public struct SiteHeader: Sendable, Hashable {
     public let address: String?
     /// Kilometres, without a fraction when whole.
     public let radius: String?
+    /// "View on map" under the address, when the site's position is known.
+    public var mapURL: URL?
 
     public var statusTitle: LKey { isActive ? .active : .inactive }
 }
@@ -128,7 +130,8 @@ public final class SiteDetailsModel {
             mobile: EmployeeText.filled(site.mobile),
             email: EmployeeText.filled(site.email),
             address: Self.addressText(site.address),
-            radius: site.allowedRadius.map(SiteRules.radiusText)
+            radius: site.allowedRadius.map(SiteRules.radiusText),
+            mapURL: ContactLinks.map(at: site.location, label: Self.addressText(site.address))
         )
     }
 

@@ -51,6 +51,7 @@ public final class AttendanceScanModel {
     public func disappear() {
         run += 1
         stopCamera()
+        flow.scanClosed()
     }
 
     public func toggleTorch() {

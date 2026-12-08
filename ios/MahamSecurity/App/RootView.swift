@@ -28,7 +28,7 @@ struct RootView: View {
                 BlockingLoaderView()
             }
         }
-        .messageBanner()
+        .messageBanner(givesHaptics: true)
     }
 }
 

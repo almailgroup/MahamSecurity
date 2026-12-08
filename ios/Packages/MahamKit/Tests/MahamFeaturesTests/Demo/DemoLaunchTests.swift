@@ -72,6 +72,7 @@ private struct DemoApp {
             dashboards: dashboards,
             attendances: attendances,
             scheduling: LiveSchedulingRepository(client: client),
+            notifications: LiveNotificationRepository(client: client),
             preferences: preferences,
             timekeeper: timekeeper
         )
@@ -125,16 +126,6 @@ private struct DemoApp {
     }
 }
 
-/// Lets queued work run until the condition holds, for a bounded number of turns.
-@MainActor
-private func settle(_ condition: () -> Bool) async {
-    var turns = 0
-    while !condition(), turns < 1_000 {
-        await Task.yield()
-        turns += 1
-    }
-}
-
 @MainActor
 @Suite("Demo mode: launching into a scenario")
 struct DemoLaunchTests {
@@ -175,7 +166,9 @@ struct DemoLaunchTests {
         #expect(app.home.phase == .ready)
         #expect(app.home.isCheckedIn)
         #expect(app.home.showsCheckInControl)
-        #expect(app.home.attendanceActionTitle == .checkout)
+        #expect(app.home.attendanceActionTitle == .attendanceCheckOut)
+        #expect(app.home.attendanceState == .checkedIn)
+        #expect(app.home.selfieReminder == nil)
         // Checked in at 05:54 for the 06:00 shift; it is 09:41.
         #expect(app.home.workedText(at: app.now) == "03:47:00")
         #expect(app.home.dateText(languageCode: "en") == "Tuesday 1, Dec 2026")
@@ -199,7 +192,8 @@ struct DemoLaunchTests {
 
         #expect(!app.home.isCheckedIn)
         #expect(app.home.showsCheckInControl)
-        #expect(app.home.attendanceActionTitle == .checkin)
+        #expect(app.home.attendanceActionTitle == .attendanceCheckIn)
+        #expect(app.home.attendanceState == .notCheckedIn)
         #expect(app.home.workedSeconds(at: app.now) == 0)
         guard case .assignments(let entries, _) = app.home.todaySchedule else {
             Issue.record("Expected today's assignment, got \(app.home.todaySchedule).")
@@ -355,42 +349,39 @@ struct DemoLaunchTests {
         #expect(app.navigation.paths.isEmpty)
     }
 
-    // MARK: The attendance question
+    // MARK: The attendance button
 
-    @Test("a checked-in guard is asked whether to check out, from the site's address")
-    func checkOutQuestion() async throws {
-        let app = try DemoApp(DemoScenario(account: .guard, attendance: .checkedIn, opensAttendanceQuestion: true))
+    @Test("the guard's check-in is refused on the card for the missing profile photo, with Edit Profile")
+    func checkInBlocked() async throws {
+        let app = try DemoApp(DemoScenario(account: .guard, attendance: .notCheckedIn, tapsAttendanceButton: true))
         await app.launch()
         await app.home.appear()
-        await app.director.attendanceQuestion?.value
-        await settle { app.attendance.canConfirm }
+        await app.director.attendanceTap?.value
 
-        #expect(app.attendance.confirmation == .checkOut)
-        #expect(app.attendance.canConfirm)
-        #expect(app.attendance.place?.fullAddress.hasPrefix("Al Hamra Tower, Al Shuhada Street, Sharq") == true)
+        #expect(app.attendance.blocker == .noProfilePhoto)
+        #expect(app.attendance.blocker?.nextStep == .editProfile)
+        #expect(app.navigation.paths.isEmpty)
         #expect(app.attendance.permissionAlert == nil)
     }
 
-    @Test("a site supervisor who is not checked in is asked whether to check in")
-    func checkInQuestion() async throws {
-        let app = try DemoApp(DemoScenario(account: .siteSupervisor, attendance: .notCheckedIn, opensAttendanceQuestion: true))
+    @Test("a site supervisor who is not checked in is told so on the card")
+    func supervisorNotCheckedIn() async throws {
+        let app = try DemoApp(DemoScenario(account: .siteSupervisor, attendance: .notCheckedIn))
         await app.launch()
         await app.home.appear()
-        await app.director.attendanceQuestion?.value
-        await settle { app.attendance.canConfirm }
 
-        #expect(app.attendance.confirmation == .checkIn)
-        #expect(app.attendance.canConfirm)
-        #expect(app.attendance.place?.fullAddress.hasPrefix("Avenues Mall Gate 3") == true)
+        #expect(app.home.attendanceState == .notCheckedIn)
+        #expect(app.home.attendanceActionTitle == .attendanceCheckIn)
     }
 
-    @Test("without the question nothing is asked")
-    func noQuestion() async throws {
+    @Test("without the tap nothing happens")
+    func noTap() async throws {
         let app = try DemoApp(DemoScenario(account: .guard))
         await app.launch()
         await app.home.appear()
-        #expect(app.director.attendanceQuestion == nil)
-        #expect(app.attendance.confirmation == nil)
+        #expect(app.director.attendanceTap == nil)
+        #expect(app.attendance.blocker == nil)
+        #expect(app.navigation.paths.isEmpty)
     }
 
     // MARK: Chat

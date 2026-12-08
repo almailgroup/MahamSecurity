@@ -250,6 +250,9 @@ struct SiteDetailsTests {
         #expect(header.name == "Tower A" && header.isActive)
         #expect(header.address == "Block 4, Street 2")
         #expect(header.radius == "0.5")
+        // "View on map" under the address goes to the site's own position.
+        #expect(header.mapURL?.absoluteString.contains("ll=29.3763,47.9776") == true)
+        #expect(harness.details(SiteSample.site(location: nil)).header.mapURL == nil)
         #expect(SiteDetailsModel.addressText(Address(displayAddress: "Gate 2")) == "Gate 2")
         #expect(SiteDetailsModel.addressText(Address(country: "Kuwait", city: "Salmiya", street: "St 2")) == "St 2, Salmiya, Kuwait")
         #expect(SiteDetailsModel.addressText(Address()) == nil)

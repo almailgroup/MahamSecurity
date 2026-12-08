@@ -368,6 +368,7 @@ final class AppEnvironment {
             dashboards: dashboardRepository,
             attendances: attendanceRepository,
             scheduling: schedulingRepository,
+            notifications: notificationRepository,
             preferences: settings.preferences
         )
         self.home = home
@@ -378,6 +379,7 @@ final class AppEnvironment {
             users: userRepository,
             messages: messages,
             isCheckedIn: { home.isCheckedIn },
+            checkIn: { home.checkInFromAnywhere() },
             unreadChats: { chatHub.unreadCount }
         )
         self.cameraAccess = SystemCameraAccess()
@@ -391,7 +393,8 @@ final class AppEnvironment {
             preferences: settings.preferences,
             settings: SystemSettingsOpener(),
             shakes: SystemShakeSensor(),
-            isCheckedIn: { home.isCheckedIn }
+            isCheckedIn: { home.isCheckedIn },
+            checkIn: { home.checkInFromAnywhere() }
         )
         self.attendance = AttendanceFlow(
             session: session,

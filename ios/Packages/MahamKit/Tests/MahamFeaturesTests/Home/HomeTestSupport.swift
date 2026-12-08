@@ -344,6 +344,7 @@ struct HomeHarness {
             dashboards: menu.dashboard,
             attendances: attendance,
             scheduling: scheduling,
+            notifications: notifications,
             preferences: menu.base.preferences,
             timekeeper: time.frozen
         )

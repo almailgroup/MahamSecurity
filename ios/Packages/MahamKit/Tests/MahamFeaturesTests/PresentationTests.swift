@@ -144,6 +144,55 @@ struct MessageCenterTests {
         await timer.gate.open()
     }
 
+    @Test("a success stays four seconds, an error ten, unless it is tapped away")
+    func durations() async {
+        let timer = ManualTimer()
+        let center = MessageCenter(sleep: timer.sleep)
+
+        #expect(center.duration(of: .success) == .seconds(4))
+        #expect(center.duration(of: .info) == .seconds(4))
+        #expect(center.duration(of: .error) == .seconds(10))
+
+        center.show(.verbatim("failed"), kind: .error)
+        #expect(await eventually { await timer.gate.hasArrival })
+        #expect(timer.sleeps.get() == [.seconds(10)])
+        center.dismiss()
+        #expect(center.current == nil)
+        await timer.gate.open()
+    }
+
+    @Test("an error can carry its next step: the button removes the message and takes the step")
+    func action() async {
+        let center = MessageCenter(sleep: { _ in throw CancellationError() })
+        let settings = FakeSettings()
+
+        center.show(.key(.pleaseEnableLocationServicesInSettings), kind: .error, action: .openSettings(settings))
+        #expect(center.current?.actionTitle == .openSettingsButtonLabel)
+
+        center.performAction()
+        #expect(settings.opened == 1)
+        #expect(center.current == nil)
+
+        // The step goes with its message: nothing is left to take afterwards.
+        center.performAction()
+        #expect(settings.opened == 1)
+
+        var taken = 0
+        center.show(.verbatim("first"), kind: .error, action: MessageAction(title: .editProfile) { taken += 1 })
+        center.show(.verbatim("second"), kind: .error)
+        #expect(center.current?.actionTitle == nil)
+        center.performAction()
+        #expect(taken == 0)
+        #expect(center.current?.text == .verbatim("second"))
+    }
+
+    @Test("a success is felt as a success, an error as a warning, a notice not at all")
+    func feedback() {
+        #expect(AppMessage.Kind.success.feedback == .success)
+        #expect(AppMessage.Kind.error.feedback == .warning)
+        #expect(AppMessage.Kind.info.feedback == nil)
+    }
+
     @Test("a failed request is shown with its text, unless it is silent")
     func errors() {
         let center = MessageCenter(sleep: { _ in try await Task.sleep(for: .seconds(60)) })

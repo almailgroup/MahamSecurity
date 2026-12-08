@@ -191,6 +191,10 @@ struct EmployeeHeaderCard: View {
                 if let mobile = header.mobile {
                     contactLine(mobile, systemImage: "phone")
                         .phoneNumberLayout()
+                    if let link = ContactLink.call(mobile) {
+                        ContactLinkButton(link: link)
+                            .padding(.vertical, MahamSpacing.xSmall)
+                    }
                 }
                 if let location = header.location {
                     contactLine(location, systemImage: "mappin.and.ellipse")

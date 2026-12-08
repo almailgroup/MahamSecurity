@@ -105,15 +105,15 @@ struct AttendanceScanTests {
         #expect(harness.pushed == [.attendanceSelfie])
     }
 
-    @Test("a guard who checked in less than two minutes ago is sent back to Home with a message")
+    @Test("a guard who checked in less than two minutes ago is told on Home's card; the scanner does not open")
     func guardScansTooSoon() async {
         let harness = await AttendanceHarness(as: .guard, attendance: AttendanceSample.open(since: 119))
-        _ = await harness.openScanner()
 
-        harness.scanner.see(AttendanceSample.code)
+        await harness.flow.start()
 
         #expect(harness.pushed.isEmpty)
-        #expect(harness.errorText == .key(.youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain))
+        #expect(harness.flow.blocker == .scannedTooSoon)
+        #expect(harness.errorText == nil)
         #expect(harness.flow.hasPendingScan == false)
     }
 
@@ -125,6 +125,18 @@ struct AttendanceScanTests {
         harness.scanner.see(AttendanceSample.code)
 
         #expect(harness.pushed == [.attendanceSelfie])
+    }
+
+    @Test("a code read while the scanner is being taken off screen is dropped")
+    func codeAfterLeaving() async {
+        let harness = await AttendanceHarness(as: .guard)
+        _ = await harness.openScanner()
+        harness.home.menu.navigation.pop()
+
+        harness.scanner.see(AttendanceSample.code)
+
+        #expect(harness.pushed.isEmpty)
+        #expect(harness.flow.hasPendingScan == false)
     }
 
     // MARK: A site supervisor
@@ -171,7 +183,7 @@ struct AttendanceScanTests {
             longitude: AttendanceSample.atSite.longitude
         )])
         #expect(harness.punches.first?.body["checkInImage"] == .string("attendance-selfie/1_abc.jpg"))
-        #expect(harness.successText == .key(.selfieVerificationSubmittedSuccessfully))
+        #expect(harness.successText == .key(.attendanceCheckedIn))
         #expect(harness.pushed.isEmpty)
         #expect(harness.flow.hasPendingScan == false)
         #expect(harness.home.attendance.requests.get().count == loadsBefore + 1)
@@ -192,7 +204,7 @@ struct AttendanceScanTests {
         #expect(harness.punches.first?.target == .checkOut(attendanceID: "visit-7"))
         #expect(harness.punches.first?.body["checkOutImage"] == .string("attendance-selfie/1_abc.jpg"))
         #expect(harness.punches.first?.body["checkInImage"] == nil)
-        #expect(harness.successText == .key(.selfieVerificationSubmittedSuccessfully))
+        #expect(harness.successText == .key(.attendanceCheckedOut))
     }
 
     @Test("a site supervisor has the same fifteen minutes for the selfie")
@@ -210,12 +222,11 @@ struct AttendanceScanTests {
     @Test("a site supervisor may not scan again within two minutes of the last check-in")
     func supervisorScansTooSoon() async {
         let harness = await AttendanceHarness(as: .siteSupervisor, attendance: AttendanceSample.open(since: 60))
-        _ = await harness.openScanner()
 
-        harness.scanner.see(AttendanceSample.code)
+        await harness.flow.start()
 
         #expect(harness.pushed.isEmpty)
-        #expect(harness.errorText == .key(.youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain))
+        #expect(harness.flow.blocker == .scannedTooSoon)
         #expect(harness.flow.hasPendingScan == false)
         #expect(harness.punches.isEmpty)
     }

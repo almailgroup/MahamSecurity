@@ -61,7 +61,7 @@ struct SelfieVerificationTests {
         #expect(harness.pushed == [.selfieVerification(Self.reminder)])
         #expect(model.offersUnableNow)
         #expect(model.requiresReason == false)
-        #expect(model.showsWarning == false)
+        #expect(model.showsWarningNote == false)
         #expect(model.introduction == .selfieDescription)
         await takePhoto(model)
 
@@ -133,7 +133,7 @@ struct SelfieVerificationTests {
         #expect(model.mayOpen)
         #expect(model.requiresReason == false)
         #expect(model.offersUnableNow == false)
-        #expect(model.showsWarning == false)
+        #expect(model.showsWarningNote == false)
         #expect(model.showsReasonField == false)
         await takePhoto(model)
 
@@ -183,14 +183,13 @@ struct SelfieVerificationTests {
     func warning() async {
         let harness = await AttendanceHarness(as: .guard)
         let model = await harness.openVerification(Self.warning)
-        #expect(model.showsWarning)
+        // A red note on the screen, not a dialog to close first.
+        #expect(model.showsWarningNote)
         #expect(model.requiresReason)
         #expect(model.showsReasonField)
         #expect(model.showsPhotoArea)
         #expect(model.offersUnableNow == false)
         #expect(model.introduction == .selfieReminderAttendanceAtRisk)
-        model.dismissWarning()
-        #expect(model.showsWarning == false)
         await takePhoto(model)
         #expect(model.reasonError == nil)
 
@@ -328,6 +327,12 @@ struct SelfieVerificationTests {
         #expect(harness.uploads.requests.get().isEmpty)
         #expect(harness.selfieRequests.isEmpty)
         #expect(model.isSubmitting == false)
+
+        // The message carries the way out.
+        #expect(harness.home.menu.messages.current?.actionTitle == .openSettingsButtonLabel)
+        harness.home.menu.messages.performAction()
+        #expect(harness.settings.opened == 1)
+        #expect(harness.home.menu.messages.current == nil)
     }
 
     @Test("without a position fix the selfie is not stored or sent, and the location message is shown")
@@ -429,12 +434,35 @@ struct SelfieVerificationTests {
         let harness = await AttendanceHarness(as: accountType)
         let model = await harness.openVerification(Self.alert)
         #expect(model.mayOpen == false)
-        #expect(model.showsWarning == false)
+        #expect(harness.selfieCamera.starts == 0)
 
         await model.submit()
 
         #expect(harness.selfieRequests.isEmpty)
         #expect(harness.uploads.requests.get().isEmpty)
+    }
+
+    @Test("the camera opens by itself where the photo is the screen's job, once")
+    func cameraOpensByItself() async {
+        let harness = await AttendanceHarness(as: .guard)
+        let model = await harness.openVerification(Self.reminder)
+        #expect(model.opensCameraByItself)
+        #expect(model.selfie.isCameraOpen)
+        #expect(harness.selfieCamera.starts == 1)
+
+        await model.selfie.capture()
+        await model.start()
+        #expect(model.selfie.isCameraOpen == false)
+        #expect(harness.selfieCamera.starts == 1)
+    }
+
+    @Test("a warning asks for the reason first, so its camera waits for a tap")
+    func warningCameraWaits() async {
+        let harness = await AttendanceHarness(as: .guard)
+        let model = await harness.openVerification(Self.warning)
+        #expect(model.opensCameraByItself == false)
+        #expect(model.selfie.isCameraOpen == false)
+        #expect(harness.selfieCamera.starts == 0)
     }
 
     @Test("the camera goes off when the screen is left, not while the camera view covers it")

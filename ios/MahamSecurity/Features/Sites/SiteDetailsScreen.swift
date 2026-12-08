@@ -120,12 +120,18 @@ private struct SiteHeaderCard: View {
                         if let mobile = header.mobile {
                             SiteLine(text: DirectionalText.leftToRight(mobile), systemImage: "phone")
                                 .phoneNumberLayout()
+                            if let link = ContactLink.call(mobile) {
+                                ContactLinkButton(link: link)
+                            }
                         }
                         if let email = header.email {
                             SiteLine(text: email, systemImage: "envelope")
                         }
                         if let address = header.address {
                             SiteLine(text: address, systemImage: "mappin.and.ellipse")
+                            if let link = ContactLink.map(header.mapURL) {
+                                ContactLinkButton(link: link)
+                            }
                         }
                         if let radius = header.radius {
                             SiteLine(text: localizer(.allowedRadiusLabel) + ": " + radius, systemImage: "dot.radiowaves.left.and.right")
