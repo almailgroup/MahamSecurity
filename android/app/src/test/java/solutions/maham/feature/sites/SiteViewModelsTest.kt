@@ -456,7 +456,10 @@ class SiteFormViewModelTest {
         assertNotNull(viewModel.state.value.loadError)
         fails = false
         viewModel.load()
+        // The fields are refilled after the state began collecting; on a phone Compose sends this notice.
+        Snapshot.sendApplyNotifications()
         assertTrue(viewModel.state.value.isLoaded)
+        assertTrue(viewModel.state.value.canSave)
 
         val shown = record(messenger)
         server.changeFailure = httpFailure(409, "Email already exists")
