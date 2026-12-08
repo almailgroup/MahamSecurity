@@ -12,7 +12,7 @@ specifications both apps are built from.
 | iOS | Swift and SwiftUI. iOS 17 or later. Liquid Glass on iOS 26 and later; on iOS 17 and 18 the same screens use the standard system look. Needs Xcode 26 or newer to build. |
 | Android | Kotlin and Jetpack Compose with Material 3. Android 7.0 (API 24) or later, the same as the Flutter app. |
 | Store identity | Both keep `solutions.maham`, so each native app ships as an update to the Flutter app. Version 2.0.0. The update must be signed with the same Apple team and the same Android upload key as today. |
-| Backend | Unchanged. Same endpoints, same payload encryption, same tokens. |
+| Backend | Same endpoints, same payload encryption, same tokens. Changed only where the owner decided below. |
 | Translations | Generated from the Flutter ARB files by `tools/l10n/arb_to_native.py`. English, Arabic, Hindi, Urdu. |
 | Language switching | In the app, with immediate effect, as today. Arabic and Urdu are right-to-left. |
 | Icons | SF Symbols on iOS and Material icons on Android, in place of the Flutter app's custom SVG set. The MAHAM logo and app icon are kept. |
@@ -20,6 +20,16 @@ specifications both apps are built from.
 | On-device vision | Apple Vision on iOS and Google ML Kit on Android, for QR codes, face checks and plate text. |
 | Push notifications | Firebase Cloud Messaging on both, because the backend sends through it. |
 | Server settings | Debug builds use the development server and release builds use production. Written by `tools/config/sync_native_config.py`. |
+
+## Owner decisions on behaviour
+
+| Topic | Decision |
+| --- | --- |
+| Controls | Every button big and clear for guards with little smartphone experience: see "Large, clear controls" in each architecture document. |
+| Site supervisor check-in and check-out | A supervisor scans the QR code posted at the site and then takes a photo, as a guard does. The server stores the photo without a face match. |
+| Site supervisor QR | Supervisors do not see their sites' QR code in the app; they scan the code at the site. |
+| Inactive sites of a supervisor | A site switched off after it was assigned stays on the supervisor, shown greyed out. It can be removed but not newly added. Backend change: `areAssignableCompanySites` in `backend/src/utils/helper/siteSupervisorHelper.ts`. |
+| Site on/off switch | The company account, and staff with the "site update" permission. |
 
 ## How each app is checked
 
