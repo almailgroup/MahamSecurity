@@ -64,6 +64,7 @@ import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.statusText
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
@@ -580,7 +581,7 @@ private fun ApprovalStep(title: String, status: ApprovalStatus?, modifier: Modif
         if (status == null) {
             Text("—", style = MaterialTheme.typography.bodySmall)
         } else {
-            ToneChip(label = stringResource(status.labelRes), color = status.color)
+            ToneChip(label = statusText(status.labelRes), color = status.color)
         }
     }
 }

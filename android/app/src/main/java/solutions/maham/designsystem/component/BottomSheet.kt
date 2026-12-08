@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import solutions.maham.designsystem.message.MessageLayer
 import solutions.maham.designsystem.theme.Spacing
 
 /**
@@ -52,6 +53,8 @@ fun MahamBottomSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
+        // Messages raised while the sheet is open are drawn over it, not under its scrim.
+        MessageLayer()
         val scroll = if (scrollsContent) Modifier.verticalScroll(rememberScrollState()) else Modifier
         Column(modifier = Modifier.fillMaxWidth().then(scroll).padding(bottom = Spacing.normal)) {
             if (title != null) {

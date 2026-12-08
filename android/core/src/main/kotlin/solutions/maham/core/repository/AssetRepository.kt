@@ -316,6 +316,8 @@ class DefaultAssetRepository(client: ApiClient) : AssetRepository {
                 page(1, SUPERVISOR_PAGE_SIZE)
                 put("isActive", ASSET_ACTIVE)
                 put("siteId", siteId)
+                // Lets a company role that may assign assets read the list without site_supervisor_list.
+                put("isPermission", true)
             },
         )
     }.data.mapNotNull { person(it.id, labelled(it.name, it.supervisorNumber)) }
@@ -352,10 +354,10 @@ class DefaultAssetRepository(client: ApiClient) : AssetRepository {
 
 /**
  * Uploads the new photos of an asset one after another and lists them as the asset request
- * takes them.
+ * takes them, each with the thumbnail the lists show.
  */
 suspend fun UploadRepository.uploadAssetPhotos(files: List<LocalFile>): List<UploadedAssetPhoto> =
     files.map { file ->
-        val key = uploadFile(File(file.path), file.mimeType, ASSET_UPLOAD_FOLDER)
-        UploadedAssetPhoto(name = file.name, fileUrl = key, fileType = file.mimeType, fileSize = file.size)
+        val stored = uploadWithThumbnail(File(file.path), file.mimeType, ASSET_UPLOAD_FOLDER)
+        UploadedAssetPhoto(name = file.name, fileUrl = stored.key, fileType = file.mimeType, fileSize = file.size, thumbnail = stored.thumbnail)
     }

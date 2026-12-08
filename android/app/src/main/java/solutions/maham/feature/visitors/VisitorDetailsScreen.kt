@@ -61,6 +61,7 @@ import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -128,7 +129,7 @@ private fun VisitorFactsCard(visitor: Visitor, formats: VisitorFormats) {
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     )
-                    listOfNotNull(visitor.mobile, visitor.email).filter { it.isNotEmpty() }.forEach { contact ->
+                    listOfNotNull(visitor.mobile?.leftToRight(), visitor.email).filter { it.isNotEmpty() }.forEach { contact ->
                         Text(
                             text = contact,
                             style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
@@ -214,7 +215,7 @@ private fun DutyRow(title: String, person: VisitorPerson, iconRes: Int) {
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(person.name?.takeIf { it.isNotEmpty() } ?: "-", style = MaterialTheme.typography.titleSmall)
-            person.mobile?.takeIf { it.isNotEmpty() }?.let { ContactLine(R.drawable.ic_support, it) }
+            person.mobile?.takeIf { it.isNotEmpty() }?.let { ContactLine(R.drawable.ic_support, it.leftToRight()) }
             person.email?.takeIf { it.isNotEmpty() }?.let { ContactLine(R.drawable.ic_email, it) }
         }
     }

@@ -248,7 +248,10 @@ class PeriodChangeViewModel @AssistedInject constructor(
                     val supervisors = async { repository.activeSupervisors().mapNotNull(SchedulePerson::of) }
                     sites.await() to mapOf(Workforce.EMPLOYEES to staff.await(), Workforce.SITE_SUPERVISORS to supervisors.await())
                 }
-                local.update { it.copy(loading = false, sites = withOwnSite(sites), people = people) }
+                local.update { now ->
+                    val offered = withScheduleSite(sites)
+                    now.copy(loading = false, sites = offered, people = people, siteId = now.siteId?.takeIf { id -> offered.any { it.id == id } })
+                }
                 local.value.siteId?.let(::loadShifts)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -258,8 +261,13 @@ class PeriodChangeViewModel @AssistedInject constructor(
         }
     }
 
-    // The site the sheet was opened with stays choosable even when it is no longer active.
-    private fun withOwnSite(sites: List<EmployeeSite>): List<EmployeeSite> {
+    /**
+     * The active sites. A site the sheet was opened from starts chosen only while it is active:
+     * the server answers `Site_not_found` for an inactive one. A schedule's own site stays,
+     * as the schedule is fixed.
+     */
+    private fun withScheduleSite(sites: List<EmployeeSite>): List<EmployeeSite> {
+        if (!isLocked) return sites
         val id = start.siteId?.trim()?.takeIf { it.isNotEmpty() } ?: return sites
         if (sites.any { it.id == id }) return sites
         return listOf(EmployeeSite(id = id, name = start.siteName?.trim()?.takeIf { it.isNotEmpty() } ?: id)) + sites

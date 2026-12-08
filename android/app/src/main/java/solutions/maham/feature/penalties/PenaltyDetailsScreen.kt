@@ -50,6 +50,7 @@ import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -136,7 +137,7 @@ private fun PenaltyDetails(
         }
         DetailCard(title = stringResource(R.string.employee), iconRes = R.drawable.ic_profile) {
             DetailRow(stringResource(R.string.employee), penalty.personName ?: "—")
-            penalty.guard?.mobile?.let { DetailRow(stringResource(R.string.mobile_number), it) }
+            penalty.guard?.mobile?.let { DetailRow(stringResource(R.string.mobile_number), it.leftToRight()) }
             penalty.guard?.email?.let { DetailRow(stringResource(R.string.email_label), it) }
         }
         DetailCard(title = stringResource(R.string.penalty_information), iconRes = R.drawable.ic_pay) {

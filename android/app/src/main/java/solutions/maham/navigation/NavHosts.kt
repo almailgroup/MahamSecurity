@@ -20,6 +20,7 @@ import solutions.maham.core.navigation.AppRoute
 import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
 import solutions.maham.designsystem.message.MessageBannerHost
+import solutions.maham.designsystem.message.ProvideMessageHosts
 import solutions.maham.feature.unavailable.NotAvailableScreen
 
 /**
@@ -46,33 +47,35 @@ internal fun SignedOutNavHost(
     // graph it was saved with.
     val startsAtIntro = rememberSaveable { entry == AppRoute.Intro }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        NavHost(
-            navController = navController,
-            startDestination = if (startsAtIntro) AppRoute.Intro else AppRoute.SignIn,
-        ) {
-            composable<AppRoute.Intro> { backStackEntry ->
-                // Only reached when an intro screen is registered; see FeatureRegistry.entryFor.
-                ScreenFrame(backStackEntry) { features.entryScreen(EntryScreen.INTRO)?.invoke(navigator) }
-            }
-            composable<AppRoute.SignIn> { backStackEntry ->
-                ScreenFrame(backStackEntry) {
-                    features.entryScreen(EntryScreen.SIGN_IN)?.invoke(navigator) ?: NotAvailableScreen()
+    ProvideMessageHosts(messages) {
+        Box(modifier = modifier.fillMaxSize()) {
+            NavHost(
+                navController = navController,
+                startDestination = if (startsAtIntro) AppRoute.Intro else AppRoute.SignIn,
+            ) {
+                composable<AppRoute.Intro> { backStackEntry ->
+                    // Only reached when an intro screen is registered; see FeatureRegistry.entryFor.
+                    ScreenFrame(backStackEntry) { features.entryScreen(EntryScreen.INTRO)?.invoke(navigator) }
                 }
-            }
-            composable<AppRoute.TwoFactorChallenge> { backStackEntry ->
-                // Going back must also drop the pending sign-in, or the session would still
-                // ask for the challenge and bring it straight back.
-                BackHandler(onBack = onCancelTwoFactor)
-                ScreenFrame(backStackEntry) {
-                    features.entryScreen(EntryScreen.TWO_FACTOR)?.invoke(navigator)
-                        ?: NotAvailableScreen(onBack = onCancelTwoFactor)
+                composable<AppRoute.SignIn> { backStackEntry ->
+                    ScreenFrame(backStackEntry) {
+                        features.entryScreen(EntryScreen.SIGN_IN)?.invoke(navigator) ?: NotAvailableScreen()
+                    }
                 }
+                composable<AppRoute.TwoFactorChallenge> { backStackEntry ->
+                    // Going back must also drop the pending sign-in, or the session would still
+                    // ask for the challenge and bring it straight back.
+                    BackHandler(onBack = onCancelTwoFactor)
+                    ScreenFrame(backStackEntry) {
+                        features.entryScreen(EntryScreen.TWO_FACTOR)?.invoke(navigator)
+                            ?: NotAvailableScreen(onBack = onCancelTwoFactor)
+                    }
+                }
+                notAvailableScreen(navigator)
+                features.addSignedOutScreens(ScreenScope(this, navigator))
             }
-            notAvailableScreen(navigator)
-            features.addSignedOutScreens(ScreenScope(this, navigator))
+            MessageBannerHost(messages)
         }
-        MessageBannerHost(messages)
     }
 
     LaunchedEffect(entry) { navController.showEntry(entry) }
@@ -127,26 +130,29 @@ internal fun SignedInNavHost(
     // Read through a state inside the graph, so that switching tabs does not rebuild the graph.
     val currentNavigation by rememberUpdatedState(navigation)
 
-    Box(modifier = modifier.fillMaxSize()) {
-        NavHost(navController = navController, startDestination = AppRoute.Main) {
-            composable<AppRoute.Main> { backStackEntry ->
-                ScreenFrame(backStackEntry) {
-                    MainShell(
-                        navigation = currentNavigation,
-                        features = features,
-                        navigator = navigator,
-                        onSelect = { destination -> onSelectTab(destination) },
-                        onBack = onBackOnShell,
-                    )
+    // The sheets and dialogs of the screens and of the effects show the messages over themselves.
+    ProvideMessageHosts(messages) {
+        Box(modifier = modifier.fillMaxSize()) {
+            NavHost(navController = navController, startDestination = AppRoute.Main) {
+                composable<AppRoute.Main> { backStackEntry ->
+                    ScreenFrame(backStackEntry) {
+                        MainShell(
+                            navigation = currentNavigation,
+                            features = features,
+                            navigator = navigator,
+                            onSelect = { destination -> onSelectTab(destination) },
+                            onBack = onBackOnShell,
+                        )
+                    }
                 }
+                notAvailableScreen(navigator)
+                features.addSignedInScreens(ScreenScope(this, navigator))
             }
-            notAvailableScreen(navigator)
-            features.addSignedInScreens(ScreenScope(this, navigator))
+            // Over the shell and over every pushed screen alike, under their top bars.
+            MessageBannerHost(messages)
         }
-        // Over the shell and over every pushed screen alike, under their top bars.
-        MessageBannerHost(messages)
+        features.signedInEffects().forEach { effect -> effect(navigator) }
     }
-    features.signedInEffects().forEach { effect -> effect(navigator) }
 }
 
 private fun NavGraphBuilder.notAvailableScreen(navigator: AppNavigator) {

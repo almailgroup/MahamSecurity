@@ -73,9 +73,6 @@ internal val BulletinKind.myTitle: Int
 internal val BulletinKind.emptyTitle: Int
     @StringRes get() = if (this == BulletinKind.NEWS) R.string.no_news_found else R.string.no_announcements_found
 
-internal val BulletinKind.emptyAddHint: Int
-    @StringRes get() = if (this == BulletinKind.NEWS) R.string.add_news_text else R.string.add_announcement_text
-
 internal val BulletinKind.addTitle: Int
     @StringRes get() = if (this == BulletinKind.NEWS) R.string.add_news else R.string.add_announcement
 

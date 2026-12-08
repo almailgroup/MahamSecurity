@@ -82,16 +82,21 @@ interface PenaltyRepository {
     /** Switches an option on or off. */
     suspend fun toggleOption(optionId: String)
 
-    /** The active sites a penalty can be raised at. */
-    suspend fun sites(): List<SiteOption>
+    /**
+     * The active sites a penalty can be raised at.
+     *
+     * @param search what the add form's picker searches for on the server; null or blank for all.
+     */
+    suspend fun sites(search: String? = null): List<SiteOption>
 
     /**
      * The active people of [workforce] at [siteId].
      *
      * @param forNewPenalty the add form reads the site supervisors as the content of a picker,
      *   without the permission to manage them; the filter does not.
+     * @param search what the add form's picker searches for on the server; null or blank for all.
      */
-    suspend fun people(workforce: TaskWorkforce, siteId: String?, forNewPenalty: Boolean): List<PenaltyPerson>
+    suspend fun people(workforce: TaskWorkforce, siteId: String?, forNewPenalty: Boolean, search: String? = null): List<PenaltyPerson>
 }
 
 @Serializable
@@ -141,7 +146,7 @@ internal interface PenaltyService {
 
     // `isPermission` lets the account read the list as the content of a picker.
     @GET("site/site-list?isPermission=true&isActive=1")
-    suspend fun sites(): ApiResult<List<SiteOption>>
+    suspend fun sites(@Query("search") search: String?): ApiResult<List<SiteOption>>
 
     /** The path is spelled as the server spells it. */
     @GET("gaurd/guard-list?isPermission=true")
@@ -248,12 +253,14 @@ class DefaultPenaltyRepository(client: ApiClient) : PenaltyRepository {
         apiCall { service.toggleOption(optionId) }
     }
 
-    override suspend fun sites(): List<SiteOption> = apiCall { service.sites() }.data.filter { !it.id.isNullOrEmpty() }
+    override suspend fun sites(search: String?): List<SiteOption> =
+        apiCall { service.sites(search?.trim()?.ifEmpty { null }) }.data.filter { !it.id.isNullOrEmpty() }
 
-    override suspend fun people(workforce: TaskWorkforce, siteId: String?, forNewPenalty: Boolean): List<PenaltyPerson> {
+    override suspend fun people(workforce: TaskWorkforce, siteId: String?, forNewPenalty: Boolean, search: String?): List<PenaltyPerson> {
         val query = queryParams {
             put("isActive", ACTIVE)
             put("siteId", siteId?.takeIf { it.isNotEmpty() })
+            put("search", search?.trim()?.ifEmpty { null })
         }
         return when (workforce) {
             TaskWorkforce.EMPLOYEES -> apiCall { service.employees(query) }.data.mapNotNull { person(it.id, it.name, it.email) }

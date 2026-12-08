@@ -61,6 +61,7 @@ import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.statusText
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
 
@@ -165,11 +166,11 @@ internal val TaskDayState.tone: StatusTone
     }
 
 @Composable
-private fun TaskApprovalState.label(): String = stringResource(
+private fun TaskApprovalState.label(): String = statusText(
     when (this) {
         TaskApprovalState.PENDING -> R.string.pending
-        // The Flutter app names an approved day with the button's word.
-        TaskApprovalState.APPROVED -> R.string.approve
+        // A decision already taken reads "Approved"; "Approve" is a button's word.
+        TaskApprovalState.APPROVED -> R.string.approved
         TaskApprovalState.REJECTED -> R.string.rejected
         TaskApprovalState.RESCHEDULED -> R.string.rescheduled
     },

@@ -301,13 +301,19 @@ object AttendanceApprovalRules {
 
     /**
      * Whether it is [accountType]'s turn: a site supervisor's while both steps wait, the
-     * company's while its own step waits.
+     * company's while its own step waits and the site has answered or passed the request on.
+     * The server refuses the company with `Site_approval_required` before that, so a request
+     * still waiting for the site is read-only there.
      */
     fun isOpen(approval: AttendanceApproval, accountType: AccountType?): Boolean = when (accountType) {
         AccountType.SITE_SUPERVISOR -> isPending(approval.siteStatus) && isPending(approval.companyStatus)
-        AccountType.COMPANY, AccountType.COMPANY_ROLE -> isPending(approval.companyStatus)
+        AccountType.COMPANY, AccountType.COMPANY_ROLE -> isPending(approval.companyStatus) && siteHasAnswered(approval.siteStatus)
         else -> false
     }
+
+    /** The site steps the company may act after (`isAttendanceCompanyVisibleSiteStatus`). */
+    private fun siteHasAnswered(status: Int?): Boolean =
+        status == ApprovalStep.APPROVED.value || status == ApprovalStep.REJECTED.value || status == ApprovalStep.ESCALATED.value
 
     private fun isRevocableAction(action: Int?): Boolean = AttendanceRejectionAction.of(action) != null
 

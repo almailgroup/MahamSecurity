@@ -125,8 +125,11 @@ internal fun EmployeeListScreen(
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
                 empty = {
-                    // The Flutter hint points at a corner button; the labelled button under the list speaks for itself.
-                    EmptyState(title = stringResource(R.string.empty_employee_title), icon = painterResource(R.drawable.ic_multi_person))
+                    EmptyState(
+                        title = stringResource(R.string.empty_employee_title),
+                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
+                        icon = painterResource(R.drawable.ic_multi_person),
+                    )
                 },
             ) { employee ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

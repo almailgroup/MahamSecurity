@@ -106,8 +106,8 @@ class SiteRepositoriesTest {
             address = "Block 1",
             country = "Kuwait",
             countryId = "c-1",
-            state = "",
-            city = "",
+            state = null,
+            city = null,
             stateId = null,
             cityId = null,
             latitude = 29.33,
@@ -121,7 +121,7 @@ class SiteRepositoriesTest {
 
         val shared = """
             "name":"Gate","email":"gate@example.com","mobile":"+965 55512345","address":"Block 1","country":"Kuwait",
-            "countryId":"c-1","state":"","city":"","latitude":29.33,"longitude":48.08,"displayAddress":"Gate 3","allowedRadius":0.5
+            "countryId":"c-1","latitude":29.33,"longitude":48.08,"displayAddress":"Gate 3","allowedRadius":0.5
         """.trimIndent()
         server.takeRequest().run {
             assertCall("POST", "/api/site/add-site")

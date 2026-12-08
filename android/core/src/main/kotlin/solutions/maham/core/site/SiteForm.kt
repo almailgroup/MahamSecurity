@@ -67,8 +67,8 @@ data class SiteFormValues(
             address = address.line.trim(),
             country = address.countryName.trim(),
             countryId = address.countryId.orEmpty(),
-            state = if (stateId == null) "" else address.stateName.trim(),
-            city = if (cityId == null) "" else address.cityName.trim(),
+            state = address.stateName.trim().takeIf { stateId != null && it.isNotEmpty() },
+            city = address.cityName.trim().takeIf { cityId != null && it.isNotEmpty() },
             stateId = stateId,
             cityId = cityId,
             latitude = point?.latitude ?: 0.0,
@@ -108,10 +108,12 @@ data class SiteFormValues(
 /**
  * The add and edit request of a site (`POST site/add-site`, `PUT site/update-site`).
  *
- * The state and city names always go, empty for a country without them, so that a change of
- * country does not leave the old names on the site; their ids go only when they are known.
+ * A state or city goes, with its name, only when it is one of the lists' entries, as in the
+ * Flutter form: the server writes an empty name over the stored one, so an untouched change of
+ * a site whose stored state has no id would otherwise erase it.
  *
  * @property password sent for a new site only.
+ * @property state null when the state is not one of the list's; [city] likewise.
  */
 data class SiteDraft(
     val name: String,
@@ -121,8 +123,8 @@ data class SiteDraft(
     val address: String,
     val country: String,
     val countryId: String,
-    val state: String,
-    val city: String,
+    val state: String?,
+    val city: String?,
     val stateId: String?,
     val cityId: String?,
     val latitude: Double,
@@ -138,8 +140,8 @@ data class SiteDraft(
         put("address", address)
         put("country", country)
         put("countryId", countryId)
-        put("state", state)
-        put("city", city)
+        state?.let { put("state", it) }
+        city?.let { put("city", it) }
         stateId?.let { put("stateId", it) }
         cityId?.let { put("cityId", it) }
         put("latitude", latitude)

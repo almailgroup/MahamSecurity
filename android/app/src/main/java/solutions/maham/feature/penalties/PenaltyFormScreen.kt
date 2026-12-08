@@ -147,6 +147,7 @@ private fun PenaltyFormFields(
             value = draft.person?.name?.ifEmpty { "—" },
             onClick = { viewModel.openPicker(PenaltyFormPicker.PERSON) },
             onClear = null,
+            placeholder = stringResource(R.string.please_select_site_first).takeIf { draft.site == null },
             error = stringResource(if (supervisors) R.string.please_select_site_supervisor else R.string.penalty_please_select_guard)
                 .takeIf { shows && draft.personMissing },
         )
@@ -227,6 +228,8 @@ private fun PenaltyFormPickerSheet(picker: PenaltyFormPicker, state: PenaltyForm
                 searchable = true,
                 onPick = viewModel::chooseSite,
                 onBack = viewModel::closePicker,
+                serverSearch = viewModel.pickerSearch,
+                searching = state.pickerSearching,
             )
             PenaltyFormPicker.PERSON -> OptionPage(
                 title = stringResource(
@@ -239,6 +242,8 @@ private fun PenaltyFormPickerSheet(picker: PenaltyFormPicker, state: PenaltyForm
                 searchable = true,
                 onPick = viewModel::choosePerson,
                 onBack = viewModel::closePicker,
+                serverSearch = viewModel.pickerSearch,
+                searching = state.pickerSearching,
             )
             PenaltyFormPicker.OPTION -> {
                 val labels = state.options.associateWith { it.pickerLabel(language) }

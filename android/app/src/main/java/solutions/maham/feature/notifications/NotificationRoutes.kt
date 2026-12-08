@@ -5,7 +5,6 @@ import solutions.maham.core.notification.NotificationDestination
 import solutions.maham.navigation.AccountDeleteRequestsRoute
 import solutions.maham.navigation.AssignedTaskListRoute
 import solutions.maham.navigation.AttendanceApprovalRoute
-import solutions.maham.navigation.AttendanceInfoRoute
 import solutions.maham.navigation.ChatRoute
 import solutions.maham.navigation.ComplaintDetailsRoute
 import solutions.maham.navigation.ComplaintRoute
@@ -80,7 +79,6 @@ internal fun NotificationDestination.toRoute(): Any? = when (this) {
     NotificationDestination.ManagePolicies -> ManagePoliciesRoute
     NotificationDestination.MyPolicies -> MyPolicyRoute
     NotificationDestination.Penalties -> PenaltiesRoute
-    NotificationDestination.MyAttendancePenalties -> AttendanceInfoRoute(initialTab = 0)
     NotificationDestination.PeerVerifications -> PeerVerificationsRoute
     is NotificationDestination.DeliveryDetails -> DeliveryDetailsRoute(deliveryId)
     NotificationDestination.Deliveries -> DeliveryRoute

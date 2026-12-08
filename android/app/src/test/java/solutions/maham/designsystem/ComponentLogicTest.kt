@@ -53,6 +53,7 @@ class ComponentLogicTest {
     @Test
     fun `a phone number is isolated so that right-to-left text keeps its order`() {
         assertEquals("\u2066+965 55512345\u2069", "+965 55512345".leftToRight())
+        assertEquals("an empty number stays empty", "", "".leftToRight())
     }
 
     @Test

@@ -110,4 +110,5 @@
     <string name="manual_entry_no_reason">لا يوجد سبب</string>
     <string name="holiday_day_taken">هذا اليوم عطلة بالفعل. اختر يومًا آخر.</string>
     <string name="selfie_verification_not_checked_in">لإرسال التحقق عبر صورة السيلفي، يرجى التأكد من تسجيل الحضور أولاً.</string>
+    <string name="add_with_bottom_button">استخدم الزر في أسفل الشاشة للإضافة.</string>
 </resources>

@@ -42,6 +42,7 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.component.TopBarBusy
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -184,7 +185,7 @@ private fun PayslipSheet(summary: MonthlyPayrollSummary, month: Int, year: Int, 
             Line(R.string.date_joined, formats.instant(person?.details?.joinDate, "yyyy-MM-dd"))
             Line(R.string.job_title, person?.details?.guardType?.title.orEmpty())
             Line(R.string.email, person?.email.orEmpty())
-            Line(R.string.mobile, person?.mobile.orEmpty())
+            Line(R.string.mobile, person?.mobile.orEmpty().leftToRight())
             Line(R.string.account_holder, bank?.accountHolderName.orEmpty())
             Line(R.string.bank_name, bank?.bankName.orEmpty())
             Line(R.string.bank_swift_code, bank?.swiftCode.orEmpty())

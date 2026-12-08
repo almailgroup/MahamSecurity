@@ -112,4 +112,5 @@
     <string name="manual_entry_no_reason">No reason</string>
     <string name="holiday_day_taken">This day is already a holiday. Choose another day.</string>
     <string name="selfie_verification_not_checked_in">To send a selfie verification, please make sure you have checked in first.</string>
+    <string name="add_with_bottom_button">Use the button at the bottom of the screen to add one.</string>
 </resources>

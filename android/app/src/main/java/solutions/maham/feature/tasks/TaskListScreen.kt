@@ -224,7 +224,7 @@ private fun TasksContent(state: TaskListUiState, viewModel: TaskListViewModel, f
             empty = {
                 EmptyState(
                     title = stringResource(R.string.no_task_list_found),
-                    message = stringResource(R.string.add_task_desc).takeIf { state.canAdd },
+                    message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                     icon = painterResource(R.drawable.ic_task),
                 )
             },

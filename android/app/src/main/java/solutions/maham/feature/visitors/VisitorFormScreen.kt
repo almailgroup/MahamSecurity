@@ -258,8 +258,9 @@ private fun VisitorFields(
         if (!draft.civilIdOrPassportValid) WarningNote(stringResource(R.string.civil_id_or_passport_required_error))
         MahamTextField(
             state = viewModel.notes,
-            label = stringResource(R.string.notes),
+            label = if (draft.notesRequired) "${stringResource(R.string.notes)} *" else stringResource(R.string.notes),
             placeholder = stringResource(R.string.please_enter_notes),
+            error = draft.notesError?.takeIf { draft.notesTouched }?.let { textError(it) },
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
             maxLength = VisitorDraft.NOTES_MAX,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -519,4 +520,6 @@ private fun textError(error: VisitorTextError): String = when (error) {
     VisitorTextError.PASSPORT_TOO_LONG -> stringResource(R.string.maximum_maxlength_characters_only_allowed, VisitorDraft.PASSPORT_MAX)
     VisitorTextError.INVALID_MOBILE -> stringResource(R.string.error_mobile_invalid_format)
     VisitorTextError.INVALID_EMAIL -> stringResource(R.string.error_email_address_invalid_format)
+    VisitorTextError.NOTES_REQUIRED -> stringResource(R.string.please_enter_notes)
+    VisitorTextError.NOTES_TOO_SHORT -> stringResource(R.string.minimum2_character_required)
 }

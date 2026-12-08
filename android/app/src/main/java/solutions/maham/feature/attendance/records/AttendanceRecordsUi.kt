@@ -77,6 +77,7 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.OverlayCloseButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.message.MessageLayer
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
@@ -109,12 +110,12 @@ internal val DailyAttendanceStatus.color: Color
         DailyAttendanceStatus.SCHEDULED -> Color(0xFF876A14)
     }
 
-// "Approve" for an approved request is the Flutter app's wording; the key is kept.
+// A decision already taken reads "Approved"; "Approve" is a button's word.
 @get:StringRes
 internal val ApprovalStatus.labelRes: Int
     get() = when (this) {
         ApprovalStatus.PENDING -> R.string.pending
-        ApprovalStatus.APPROVED -> R.string.approve
+        ApprovalStatus.APPROVED -> R.string.approved
         ApprovalStatus.REJECTED -> R.string.rejected
         ApprovalStatus.ESCALATED -> R.string.escalated
     }
@@ -464,6 +465,7 @@ internal fun PhotoDialog(imageUrl: String, description: String, onDismiss: () ->
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        MessageLayer()
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f))) {
             AsyncImage(
                 model = imageUrl,
@@ -577,6 +579,7 @@ private fun SelfieReminderDialog(
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
+        MessageLayer()
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow,

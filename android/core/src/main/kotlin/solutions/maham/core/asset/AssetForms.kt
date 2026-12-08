@@ -59,8 +59,12 @@ sealed interface AssetFormPhoto {
     data class Picked(val file: LocalFile) : AssetFormPhoto
 }
 
-/** A photo that was uploaded, as the asset request lists it. */
-data class UploadedAssetPhoto(val name: String, val fileUrl: String, val fileType: String, val fileSize: Long)
+/**
+ * A photo that was uploaded, as the asset request lists it.
+ *
+ * @property thumbnail the key of the thumbnail the server made; null when it made none.
+ */
+data class UploadedAssetPhoto(val name: String, val fileUrl: String, val fileType: String, val fileSize: Long, val thumbnail: String? = null)
 
 /**
  * What the add and edit form of an asset holds.
@@ -120,6 +124,7 @@ data class AssetDraft(
                 put("fileUrl", photo.fileUrl)
                 put("fileType", photo.fileType)
                 put("fileSize", photo.fileSize)
+                photo.thumbnail?.let { put("thumbnail", it) }
             }
         }
         put("photos", JsonArray(stored + fresh))

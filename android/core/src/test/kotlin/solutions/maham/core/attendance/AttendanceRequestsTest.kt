@@ -69,14 +69,19 @@ class AttendanceApprovalRulesTest {
     }
 
     @Test
-    fun `a site supervisor answers while both steps wait, the company while its own waits`() {
+    fun `a site supervisor answers while both steps wait, the company once the site has answered`() {
         val waiting = AttendanceApproval(id = "a", siteStatus = null, companyStatus = 1)
         val siteApproved = waiting.copy(siteStatus = 2)
         assertTrue(AttendanceApprovalRules.isOpen(waiting, AccountType.SITE_SUPERVISOR))
         assertFalse(AttendanceApprovalRules.isOpen(siteApproved, AccountType.SITE_SUPERVISOR))
         assertTrue(AttendanceApprovalRules.isOpen(siteApproved, AccountType.COMPANY_ROLE))
+        assertTrue(AttendanceApprovalRules.isOpen(waiting.copy(siteStatus = 3), AccountType.COMPANY))
+        assertTrue(AttendanceApprovalRules.isOpen(waiting.copy(siteStatus = 4), AccountType.COMPANY))
         assertFalse(AttendanceApprovalRules.isOpen(siteApproved.copy(companyStatus = 2), AccountType.COMPANY))
         assertFalse(AttendanceApprovalRules.isOpen(waiting, AccountType.GUARD))
+        // The server answers Site_approval_required while the site still waits: read-only for the company.
+        assertFalse(AttendanceApprovalRules.isOpen(waiting, AccountType.COMPANY))
+        assertFalse(AttendanceApprovalRules.isOpen(waiting.copy(siteStatus = 1), AccountType.COMPANY_ROLE))
     }
 
     @Test

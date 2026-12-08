@@ -129,7 +129,13 @@ internal fun StaffListScreen(
                 key = { member -> member.id ?: member.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
-                empty = { EmptyState(title = stringResource(R.string.no_supervisor_list_found), icon = painterResource(R.drawable.ic_multi_person)) },
+                empty = {
+                    EmptyState(
+                        title = stringResource(R.string.no_supervisor_list_found),
+                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
+                        icon = painterResource(R.drawable.ic_multi_person),
+                    )
+                },
             ) { member ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     StaffCard(

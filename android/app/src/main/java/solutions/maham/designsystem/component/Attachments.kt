@@ -55,6 +55,7 @@ import java.io.File
 import solutions.maham.R
 import solutions.maham.core.task.AttachmentKind
 import solutions.maham.core.task.extensionOf
+import solutions.maham.designsystem.message.MessageLayer
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.openFileExternally
@@ -193,6 +194,7 @@ fun PhotoViewerDialog(model: Any, description: String, onDismiss: () -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        MessageLayer()
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f))) {
             AsyncImage(
                 model = model,
@@ -225,6 +227,7 @@ private fun VideoDialog(item: AttachmentItem, onDismiss: () -> Unit, onUnavailab
     val failed by rememberUpdatedState(onUnavailable)
     val dismiss by rememberUpdatedState(onDismiss)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        MessageLayer()
         Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 factory = { context ->

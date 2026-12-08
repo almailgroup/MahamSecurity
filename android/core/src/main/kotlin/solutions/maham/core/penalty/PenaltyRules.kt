@@ -5,7 +5,6 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import solutions.maham.core.model.ACTIVE_STATUS
 import solutions.maham.core.model.AccountType
@@ -338,8 +337,9 @@ val PenaltyOption.isActiveOption: Boolean
 /**
  * The penalties and options the lists last showed, so that a details screen or a form starts
  * from the same record, as the Flutter screens receive the record itself. A change made
- * elsewhere is counted in [version], so that the list behind loads again. Cleared when the
- * session ends.
+ * elsewhere is counted in [version]; a penalty decided on its own screen is kept with its
+ * version, so that the list behind replaces that row instead of loading again
+ * ([changesAfter]). Cleared when the session ends.
  */
 class PenaltyRecords : SessionEndListener {
 
@@ -348,6 +348,10 @@ class PenaltyRecords : SessionEndListener {
 
     @Volatile
     private var options: List<PenaltyOption> = emptyList()
+
+    // Each change with its version; a null penalty is a change a list can only load again for.
+    @Volatile
+    private var log: List<Pair<Int, Penalty?>> = emptyList()
 
     private val changes = MutableStateFlow(0)
 
@@ -367,11 +371,35 @@ class PenaltyRecords : SessionEndListener {
 
     fun option(id: String): PenaltyOption? = options.firstOrNull { it.id == id }
 
-    fun markChanged() = changes.update { it + 1 }
+    /** Something changed that a list cannot patch in, such as a new penalty: the lists load again. */
+    fun markChanged() = record(null)
+
+    /** [penalty] was approved, rejected or revoked: the lists replace its row and keep their place. */
+    fun markChanged(penalty: Penalty) = record(penalty)
+
+    @Synchronized
+    private fun record(penalty: Penalty?) {
+        val next = changes.value + 1
+        log = (log + (next to penalty)).takeLast(KEPT)
+        changes.value = next
+    }
+
+    /**
+     * The penalties changed after the version [seen], oldest first; null when one of the
+     * changes cannot be patched in, or is no longer kept, and the list must load again.
+     */
+    @Synchronized
+    fun changesAfter(seen: Int): List<Penalty>? {
+        if (seen >= changes.value) return emptyList()
+        val newer = log.filter { it.first > seen }
+        if (newer.size != changes.value - seen) return null
+        return newer.map { it.second ?: return null }
+    }
 
     override suspend fun onSessionEnded() {
         penalties = emptyList()
         options = emptyList()
+        log = emptyList()
     }
 
     private companion object {

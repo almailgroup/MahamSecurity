@@ -248,7 +248,7 @@ class BulletinFormViewModelTest {
         assertEquals(5, request.targetType)
         assertNull(request.roleCodes)
         assertEquals("Holiday ur", request.title["ur"])
-        assertEquals(listOf(BulletinFileBody("announcement/rota.pdf", "rota.pdf", "document", 2048)), request.documents)
+        assertEquals(listOf(BulletinFileBody("announcement/rota.pdf", "rota.pdf", "application/pdf", 2048)), request.documents)
         assertEquals(BulletinFormEvent.Saved, viewModel.events.first())
         assertEquals(listOf(AppMessage(uiText(R.string.announcement_added), MessageKind.SUCCESS)), shown)
     }

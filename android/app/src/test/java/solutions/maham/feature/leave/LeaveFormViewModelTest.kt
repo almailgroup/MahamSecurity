@@ -164,7 +164,7 @@ class LeaveFormViewModelTest {
 
         viewModel.choosePerson(state.people.first())
 
-        assertTrue(server.calls.containsAll(listOf("employee(g-1)", "balances(g-1)", "leaveTypes(p-9, null)")))
+        assertTrue(server.calls.containsAll(listOf("employee(g-1)", "balances(g-1)", "leaveTypes(p-9, g-1)")))
         assertEquals(listOf(0), viewModel.state.value.facts.weekOffDays)
         // The employee joined on the 10th: the window starts there.
         assertEquals(LocalDate.of(2026, 12, 10), viewModel.state.value.check.dateWindow.start)
@@ -190,7 +190,7 @@ class LeaveFormViewModelTest {
 
         viewModel.choosePerson(viewModel.state.value.people.single())
 
-        assertTrue(server.calls.containsAll(listOf("siteSupervisor(ss-1)", "balances(ss-1)", "leaveTypes(p-2, null)")))
+        assertTrue(server.calls.containsAll(listOf("siteSupervisor(ss-1)", "balances(ss-1)", "leaveTypes(p-2, ss-1)")))
         assertEquals(LeaveWorkforce.SITE_SUPERVISORS, viewModel.state.value.draft.workforce)
     }
 

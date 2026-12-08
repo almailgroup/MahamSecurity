@@ -157,26 +157,26 @@ data class BulletinDraft(
 }
 
 /**
- * A file of the save request, as the Flutter `NewsDocumentRequest` writes it. Null members are
- * left out.
+ * A file of the save request. Null members are left out. The news and announcement validators
+ * read only `type` and `size` and drop any other key, so the Flutter `fileType` and `fileSize`
+ * would never be stored.
  *
  * @property fileUrl the stored path.
+ * @property type the file's MIME type.
+ * @property size the file's size in bytes.
  */
 @Serializable
 data class BulletinFileBody(
     val fileUrl: String,
     val name: String? = null,
-    val fileType: String? = null,
-    val fileSize: Long? = null,
+    val type: String? = null,
+    val size: Long? = null,
     val thumbnail: String? = null,
 ) {
     companion object {
-        /** What the Flutter forms call a file they have just uploaded. */
-        const val UPLOADED_TYPE = "document"
-
         /** A file uploaded just now to [path]. */
         fun uploaded(path: String, file: LocalFile) =
-            BulletinFileBody(fileUrl = path, name = file.name, fileType = UPLOADED_TYPE, fileSize = file.size)
+            BulletinFileBody(fileUrl = path, name = file.name, type = file.mimeType, size = file.size)
 
         /** A stored file that is kept, sent again with what the server knows of it; null without a path. */
         fun kept(file: AttachedFile): BulletinFileBody? {
@@ -184,8 +184,8 @@ data class BulletinFileBody(
             return BulletinFileBody(
                 fileUrl = path,
                 name = file.name,
-                fileType = file.fileType,
-                fileSize = file.fileSize?.toLong(),
+                type = file.mediaType,
+                size = file.bytes?.toLong(),
                 thumbnail = file.thumbnail,
             )
         }

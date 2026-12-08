@@ -55,6 +55,7 @@ import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.TopBarAction
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -138,7 +139,7 @@ internal fun VisitorListScreen(
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_visitor_found),
-                        message = stringResource(if (rights.isGuard) R.string.add_visitor_using_bottom_right_button else R.string.show_visitor_list_desc),
+                        message = stringResource(if (rights.isGuard) R.string.add_with_bottom_button else R.string.show_visitor_list_desc),
                         icon = painterResource(R.drawable.ic_visitor_log),
                     )
                 },
@@ -199,7 +200,7 @@ private fun VisitorCard(
             val mobile = visitor.mobile?.takeIf { it.isNotEmpty() }
             val email = visitor.email?.takeIf { it.isNotEmpty() }
             when {
-                mobile != null -> VisitorInfoLine(R.drawable.ic_support, stringResource(R.string.mobile), mobile)
+                mobile != null -> VisitorInfoLine(R.drawable.ic_support, stringResource(R.string.mobile), mobile.leftToRight())
                 email != null -> VisitorInfoLine(R.drawable.ic_email, stringResource(R.string.email_label), email)
             }
             VisitorInfoLine(R.drawable.ic_arrow_down_left, stringResource(R.string.checkin), formats.dateTime(visitor.checkIn))

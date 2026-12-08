@@ -136,7 +136,13 @@ internal fun RoleListScreen(viewModel: RoleListViewModel, onBack: () -> Unit, on
                 key = { role -> role.id ?: role.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
-                empty = { EmptyState(title = stringResource(R.string.no_role_list_found), icon = painterResource(R.drawable.ic_privacy_policy)) },
+                empty = {
+                    EmptyState(
+                        title = stringResource(R.string.no_role_list_found),
+                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
+                        icon = painterResource(R.drawable.ic_privacy_policy),
+                    )
+                },
             ) { role ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     RoleCard(

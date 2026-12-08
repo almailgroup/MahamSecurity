@@ -228,6 +228,8 @@ class PenaltyAssetFlowTest : ScreenTest() {
 
         compose.onAllNodesWithText(string(R.string.add_penalty)).onFirst().assertIsDisplayed()
         compose.onNodeWithText(string(R.string.select_assignee_type)).assertIsDisplayed()
+        // The person is picked from a site, and the empty person field says so.
+        compose.onNodeWithText(string(R.string.please_select_site_first)).performScrollTo().assertIsDisplayed()
         tap(string(R.string.submit))
         compose.onNodeWithText(string(R.string.please_select_site)).performScrollTo().assertIsDisplayed()
     }

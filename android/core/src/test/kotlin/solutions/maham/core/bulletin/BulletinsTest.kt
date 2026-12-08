@@ -98,7 +98,7 @@ class BulletinsTest {
     @Test
     fun theRequestSendsEveryLanguageTheRoleCodesAndTheFiles() {
         val roles = listOf(RoleTemplate(id = "r-1", roleName = "Supervisor", roleCode = "SUPERVISOR"), RoleTemplate(id = "r-2", roleName = "HR"))
-        val stored = AttachedFile(id = "d-1", name = "old.pdf", fileUrl = "news/old.pdf", fileType = "document", fileSize = 20, thumbnail = "thumb")
+        val stored = AttachedFile(id = "d-1", name = "old.pdf", fileUrl = "news/old.pdf", type = "application/pdf", size = 20, thumbnail = "thumb")
         val draft = filled().copy(
             id = "n-1",
             audience = PolicyAudience.COMPANY,
@@ -116,8 +116,9 @@ class BulletinsTest {
         assertEquals("Title ar", request.title["ar"])
         assertEquals(
             listOf(
-                BulletinFileBody("news/old.pdf", "old.pdf", "document", 20, "thumb"),
-                BulletinFileBody("news/new.png", "new.png", "document", 99),
+                // A kept file keeps its stored type; a new one is sent with its MIME type.
+                BulletinFileBody("news/old.pdf", "old.pdf", "application/pdf", 20, "thumb"),
+                BulletinFileBody("news/new.png", "new.png", "image/png", 99),
             ),
             request.documents,
         )

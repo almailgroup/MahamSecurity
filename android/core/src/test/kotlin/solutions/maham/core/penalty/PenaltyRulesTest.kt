@@ -293,4 +293,30 @@ class PenaltyRulesTest {
         assertNull(records.penalty("p-1"))
         assertNull(records.option("o-1"))
     }
+
+    @Test
+    fun aDecidedPenalty_isHandedToTheList_whileAnyOtherChangeLoadsItAgain() {
+        val records = PenaltyRecords()
+        val approved = Penalty(id = "p-1", status = 2)
+        val revoked = Penalty(id = "p-2", status = 4)
+        assertEquals(emptyList<Penalty>(), records.changesAfter(0))
+
+        records.markChanged(approved)
+        records.markChanged(revoked)
+        assertEquals(2, records.version.value)
+        assertEquals(listOf(approved, revoked), records.changesAfter(0))
+        assertEquals(listOf(revoked), records.changesAfter(1))
+        assertEquals(emptyList<Penalty>(), records.changesAfter(2))
+
+        // A new penalty cannot be patched in.
+        records.markChanged()
+        assertNull(records.changesAfter(1))
+        records.markChanged(approved)
+        assertEquals(listOf(approved), records.changesAfter(3))
+
+        // Changes older than those kept cannot be told apart: the list loads again.
+        repeat(25) { records.markChanged(approved) }
+        assertNull(records.changesAfter(3))
+        assertEquals(listOf(approved), records.changesAfter(records.version.value - 1))
+    }
 }

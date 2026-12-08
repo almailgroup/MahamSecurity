@@ -26,15 +26,29 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -82,9 +96,49 @@ fun MessageEffect(messages: Flow<AppMessage>, hostState: SnackbarHostState) {
 const val MESSAGE_BANNER_TAG = "message-banner"
 
 /**
+ * The app's message queue and the windows that can show it. A modal bottom sheet or a dialog
+ * opens a window of its own over the screens, and the screens' banner would be drawn under its
+ * scrim, dimmed and partly hidden. While one is open, the top-most of them draws the banner
+ * instead ([MessageLayer]), so that each message is shown once, above everything.
+ */
+@Stable
+class MessageHosts internal constructor(val hostState: SnackbarHostState) {
+
+    // The open sheets and dialogs, the top-most last.
+    private val layers = mutableStateListOf<Any>()
+
+    internal val coversScreens: Boolean
+        get() = layers.isNotEmpty()
+
+    internal fun isTop(layer: Any): Boolean = layers.lastOrNull() === layer
+
+    internal fun open(layer: Any) {
+        layers.add(layer)
+    }
+
+    internal fun close(layer: Any) {
+        layers.remove(layer)
+    }
+}
+
+/** The message windows of the screens being shown; null outside [ProvideMessageHosts]. */
+val LocalMessageHosts = staticCompositionLocalOf<MessageHosts?> { null }
+
+/**
+ * Lets the sheets and dialogs of [content] show the messages of [hostState] over themselves.
+ * Wrap the screens and their [MessageBannerHost] in it.
+ */
+@Composable
+fun ProvideMessageHosts(hostState: SnackbarHostState, content: @Composable () -> Unit) {
+    val hosts = remember(hostState) { MessageHosts(hostState) }
+    CompositionLocalProvider(LocalMessageHosts provides hosts, content = content)
+}
+
+/**
  * Shows the messages of [hostState] at the top of the screen, just under the top bar, as the
  * iOS app does. A message at the foot would lie over the screen's main button, such as Submit
- * on the attendance selfie, and a guard could not tap it until the message went.
+ * on the attendance selfie, and a guard could not tap it until the message went. While a
+ * sheet or a dialog is open it shows them instead (see [MessageHosts]).
  *
  * Call it as the last child of the [androidx.compose.foundation.layout.Box] that holds the
  * screens, so that it is drawn over them. The banner announces itself to TalkBack and is
@@ -92,6 +146,8 @@ const val MESSAGE_BANNER_TAG = "message-banner"
  */
 @Composable
 fun BoxScope.MessageBannerHost(hostState: SnackbarHostState) {
+    val hosts = LocalMessageHosts.current
+    if (hosts != null && hosts.hostState === hostState && hosts.coversScreens) return
     SnackbarHost(
         hostState = hostState,
         modifier = Modifier
@@ -102,6 +158,47 @@ fun BoxScope.MessageBannerHost(hostState: SnackbarHostState) {
             .widthIn(max = Sizes.contentMaxWidth)
             .fillMaxWidth(),
     ) { data -> MessageBanner(data) }
+}
+
+/**
+ * Call inside the window of a sheet or a dialog. While it is the top-most one open, the app's
+ * messages are drawn over it, in a window of their own at the top of the sheet's or dialog's
+ * window, so that they are neither dimmed nor hidden by it.
+ */
+@Composable
+fun MessageLayer() {
+    val hosts = LocalMessageHosts.current ?: return
+    val layer = remember { Any() }
+    DisposableEffect(hosts, layer) {
+        hosts.open(layer)
+        onDispose { hosts.close(layer) }
+    }
+    if (!hosts.isTop(layer) || hosts.hostState.currentSnackbarData == null) return
+    val density = LocalDensity.current
+    val top = WindowInsets.safeDrawing.getTop(density) + with(density) { Spacing.small.roundToPx() }
+    Popup(
+        popupPositionProvider = remember(top) { TopBannerPosition(top) },
+        // Taps outside the banner still reach the sheet or dialog under it.
+        properties = PopupProperties(focusable = false),
+    ) {
+        SnackbarHost(
+            hostState = hosts.hostState,
+            modifier = Modifier
+                .padding(horizontal = Spacing.normal)
+                .widthIn(max = Sizes.contentMaxWidth)
+                .fillMaxWidth(),
+        ) { data -> MessageBanner(data) }
+    }
+}
+
+/** The banner's window: centred across, [top] pixels below the top of the window it opens over. */
+private class TopBannerPosition(private val top: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset = IntOffset(((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0), top)
 }
 
 /** One message on a solid card, so that it stays readable over any screen, with the icon of its kind. */

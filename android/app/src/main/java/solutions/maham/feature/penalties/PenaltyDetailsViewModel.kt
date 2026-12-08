@@ -73,7 +73,7 @@ class PenaltyDetailsViewModel @AssistedInject constructor(
     val review = PenaltyReviewForm(repository, messenger, viewModelScope) { updated ->
         show(updated)
         records.remember(updated)
-        records.markChanged()
+        records.markChanged(updated)
         pendingCounts.refresh()
     }
 

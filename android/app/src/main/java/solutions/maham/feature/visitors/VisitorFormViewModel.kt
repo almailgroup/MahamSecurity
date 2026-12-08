@@ -235,6 +235,7 @@ class VisitorFormViewModel @AssistedInject constructor(
         viewModelScope.launch {
             snapshotFlow { passportNumber.text.toString() }.drop(1).collect { edit { it.copy(passportTouched = true) } }
         }
+        viewModelScope.launch { snapshotFlow { notes.text.toString() }.drop(1).collect { edit { it.copy(notesTouched = true) } } }
     }
 
     // The visitor with its pages and vehicle photos, which the log does not send.

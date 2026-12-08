@@ -50,6 +50,8 @@ class ScriptedPenaltyRepository : PenaltyRepository {
     val savedOptions = mutableListOf<Triple<String?, Map<String, String>, Double?>>()
     val toggledOptions = mutableListOf<String>()
     val peopleCalls = mutableListOf<Triple<TaskWorkforce, String?, Boolean>>()
+    val siteSearches = mutableListOf<String?>()
+    val peopleSearches = mutableListOf<String?>()
 
     private fun fail() = failure?.let { throw it }
 
@@ -106,10 +108,14 @@ class ScriptedPenaltyRepository : PenaltyRepository {
         toggledOptions += optionId
     }
 
-    override suspend fun sites(): List<SiteOption> = sites
+    override suspend fun sites(search: String?): List<SiteOption> {
+        siteSearches += search
+        return sites
+    }
 
-    override suspend fun people(workforce: TaskWorkforce, siteId: String?, forNewPenalty: Boolean): List<PenaltyPerson> {
+    override suspend fun people(workforce: TaskWorkforce, siteId: String?, forNewPenalty: Boolean, search: String?): List<PenaltyPerson> {
         peopleCalls += Triple(workforce, siteId, forNewPenalty)
+        peopleSearches += search
         return people
     }
 }

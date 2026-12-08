@@ -218,7 +218,8 @@ internal fun CompanyBulletinsContent(
                 empty = {
                     EmptyState(
                         title = stringResource(kind.emptyTitle),
-                        message = stringResource(kind.emptyAddHint),
+                        // The add button is at the bottom of the screen, not in the corner the Flutter hints name.
+                        message = stringResource(R.string.add_with_bottom_button).takeIf { rights.canAdd },
                         icon = painterResource(R.drawable.ic_bell),
                     )
                 },

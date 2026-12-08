@@ -143,12 +143,18 @@ class AssetRulesTest {
         assertEquals(AssetCondition.DAMAGED, draft.condition)
         assertTrue(draft.isValid)
         assertEquals(1, draft.pickedFiles.size)
-        val body = draft.body(listOf(UploadedAssetPhoto(name = "new.png", fileUrl = "asset/new.png", fileType = "image/png", fileSize = 9)))
+        val body = draft.body(
+            listOf(
+                UploadedAssetPhoto(name = "new.png", fileUrl = "asset/new.png", fileType = "image/png", fileSize = 9, thumbnail = "asset/thumbnail/new.png"),
+                UploadedAssetPhoto(name = "scan.pdf", fileUrl = "asset/scan.pdf", fileType = "application/pdf", fileSize = 7),
+            ),
+        )
         assertEquals(
             Json.parseToJsonElement(
                 """{"name":"Radio","serialNumber":"SN-1","category":"c-1","condition":3,"description":null,
                     "photos":[{"name":"old.jpg","fileUrl":"asset/old.jpg","fileType":"image/jpeg","fileSize":3},
-                              {"name":"new.png","fileUrl":"asset/new.png","fileType":"image/png","fileSize":9}]}""",
+                              {"name":"new.png","fileUrl":"asset/new.png","fileType":"image/png","fileSize":9,"thumbnail":"asset/thumbnail/new.png"},
+                              {"name":"scan.pdf","fileUrl":"asset/scan.pdf","fileType":"application/pdf","fileSize":7}]}""",
             ),
             body,
         )

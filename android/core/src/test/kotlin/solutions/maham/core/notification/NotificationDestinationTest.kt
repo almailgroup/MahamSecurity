@@ -233,15 +233,14 @@ class NotificationDestinationTest {
     }
 
     @Test
-    fun `penalties open the penalties, and for a guard the own attendance`() {
+    fun `penalties open the penalties list, a guard's own included`() {
         listOf(
             NotificationType.PENALTY_ISSUED,
             NotificationType.PENALTY_APPROVED,
             NotificationType.PENALTY_REJECTED,
             NotificationType.PENALTY_REVOKED,
         ).forEach { type ->
-            assertFor(NotificationDestination.Penalties, notification(type), company, role, supervisor)
-            assertFor(NotificationDestination.MyAttendancePenalties, notification(type), guard)
+            assertFor(NotificationDestination.Penalties, notification(type), company, role, supervisor, guard)
         }
     }
 

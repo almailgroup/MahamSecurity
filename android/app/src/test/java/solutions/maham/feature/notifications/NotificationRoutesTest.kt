@@ -7,7 +7,6 @@ import solutions.maham.core.notification.NotificationDestination
 import solutions.maham.navigation.AccountDeleteRequestsRoute
 import solutions.maham.navigation.AssignedTaskListRoute
 import solutions.maham.navigation.AttendanceApprovalRoute
-import solutions.maham.navigation.AttendanceInfoRoute
 import solutions.maham.navigation.ChatRoute
 import solutions.maham.navigation.ComplaintDetailsRoute
 import solutions.maham.navigation.ComplaintRoute
@@ -87,7 +86,6 @@ class NotificationRoutesTest {
             NotificationDestination.ManagePolicies to ManagePoliciesRoute,
             NotificationDestination.MyPolicies to MyPolicyRoute,
             NotificationDestination.Penalties to PenaltiesRoute,
-            NotificationDestination.MyAttendancePenalties to AttendanceInfoRoute(initialTab = 0),
             NotificationDestination.PeerVerifications to PeerVerificationsRoute,
             NotificationDestination.Deliveries to DeliveryRoute,
             NotificationDestination.Chat() to ChatRoute(),

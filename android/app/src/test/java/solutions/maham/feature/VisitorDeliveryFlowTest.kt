@@ -221,7 +221,7 @@ class VisitorDeliveryFlowTest : ScreenTest() {
         open(AccountType.GUARD)
 
         tap("to visitors")
-        compose.onNodeWithText(string(R.string.add_visitor_using_bottom_right_button)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.add_with_bottom_button)).assertIsDisplayed()
         compose.onNode(hasContentDescription(string(R.string.add_visitor_entry)) and hasClickAction()).performClick()
 
         compose.onAllNodesWithText(string(R.string.add_visitor_entry)).onFirst().assertIsDisplayed()

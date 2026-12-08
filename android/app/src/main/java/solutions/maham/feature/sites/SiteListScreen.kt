@@ -109,8 +109,11 @@ internal fun SiteListScreen(
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
                 empty = {
-                    // The Flutter hint points at a corner button; the labelled button under the list speaks for itself.
-                    EmptyState(title = stringResource(R.string.no_site_yet), icon = painterResource(R.drawable.ic_site))
+                    EmptyState(
+                        title = stringResource(R.string.no_site_yet),
+                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
+                        icon = painterResource(R.drawable.ic_site),
+                    )
                 },
             ) { site ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

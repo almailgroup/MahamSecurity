@@ -25,13 +25,14 @@ class VisitorFormTest {
     private val photo = LocalFile(path = "/cache/picked/a.jpg", name = "a.jpg", mimeType = "image/jpeg", size = 10)
     private val page = VisitorFile(fileUrl = "document/civil.jpg", fileSize = 10)
 
-    /** A new visitor that can be sent: a name, a mobile number, a purpose and a civil ID with a page. */
+    /** A new visitor that can be sent: a name, a mobile number, a purpose, a civil ID with a page and notes. */
     private fun ready() = VisitorDraft.add(siteId = "s-1").copy(
         name = "Sara Ali",
         mobile = "55512345",
         purpose = VisitorPurpose.MEETING,
         civilId = "123456789012",
         newCivilIdFiles = listOf(photo),
+        notes = "At gate",
     )
 
     private fun json(request: VisitorRequest): JsonObject =
@@ -89,6 +90,27 @@ class VisitorFormTest {
         assertEquals("Audit", other.reason)
         assertTrue(other.isValid)
         assertEquals("", other.withPurpose(VisitorPurpose.VISITOR, "Audit").reason)
+    }
+
+    @Test
+    fun aNewVisitor_needsNotesOfTwoCharacters_aChangeMayLeaveThemEmpty() {
+        assertTrue(ready().notesRequired)
+        assertEquals(VisitorTextError.NOTES_REQUIRED, ready().copy(notes = "   ").notesError)
+        assertFalse(ready().copy(notes = "").isValid)
+        assertEquals(VisitorTextError.NOTES_TOO_SHORT, ready().copy(notes = " a ").notesError)
+        assertFalse(ready().copy(notes = " a ").isValid)
+        assertNull(ready().copy(notes = " ab ").notesError)
+        assertTrue(ready().copy(notes = " ab ").isValid)
+
+        val changed = VisitorDraft.edit(
+            Visitor(id = "v-1", name = "Sara Ali", mobile = "+965 55512345", purpose = 1, checkIn = Instant.parse("2026-12-02T05:00:00Z"), passportNumber = "A1234567"),
+            kuwait,
+        ).copy(passportFiles = listOf(page))
+        assertFalse(changed.notesRequired)
+        assertNull(changed.copy(notes = "").notesError)
+        assertTrue(changed.copy(notes = "").isValid)
+        assertEquals(VisitorTextError.NOTES_TOO_SHORT, changed.copy(notes = "a").notesError)
+        assertFalse(changed.copy(notes = "a").isValid)
     }
 
     @Test

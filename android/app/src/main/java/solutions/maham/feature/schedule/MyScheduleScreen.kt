@@ -53,6 +53,7 @@ import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -170,7 +171,7 @@ private fun ScheduleCard(schedule: AssignedShift, zone: ZoneId, onViewInfo: () -
                 DetailRow(stringResource(R.string.shift), shiftTimes(schedule.shift))
                 DetailRow(stringResource(R.string.name), schedule.site?.name.orEmpty())
                 DetailRow(stringResource(R.string.email), schedule.site?.email.orEmpty())
-                DetailRow(stringResource(R.string.mobile), schedule.site?.mobile.orEmpty())
+                DetailRow(stringResource(R.string.mobile), schedule.site?.mobile.orEmpty().leftToRight())
                 DetailRow(stringResource(R.string.from_date), schedule.fromDate.scheduleDay(zone))
                 DetailRow(stringResource(R.string.to_date), schedule.toDate.scheduleDay(zone))
                 DetailRow(stringResource(R.string.address), schedule.site?.address?.fullAddress.orEmpty())

@@ -4,6 +4,8 @@ import java.time.LocalDate
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -254,6 +256,30 @@ class PenaltiesViewModelTest {
     }
 
     @Test
+    fun `a penalty decided on its details screen replaces its row, and the list is not loaded again`() = runTest {
+        server.rows = listOf(pending, approved)
+        val viewModel = viewModel(AccountType.COMPANY)
+        val loads = server.queries.size
+
+        records.markChanged(pending.copy(status = 2, companyPenaltyAmount = 12.0))
+
+        assertEquals(loads, server.queries.size)
+        assertEquals(listOf("p-1", "p-2"), viewModel.state.value.list.items.map { it.id })
+        assertEquals(12.0, viewModel.state.value.list.items.first().companyPenaltyAmount!!, 0.0)
+
+        // In a list of pending penalties, a decided one leaves.
+        server.rows = listOf(pending)
+        viewModel.openFilter()
+        viewModel.chooseStatus(PenaltyStatus.PENDING)
+        viewModel.applyFilter()
+        assertEquals(listOf("p-1"), viewModel.state.value.list.items.map { it.id })
+        val filtered = server.queries.size
+        records.markChanged(pending.copy(status = 3))
+        assertEquals(filtered, server.queries.size)
+        assertTrue(viewModel.state.value.list.items.isEmpty())
+    }
+
+    @Test
     fun `a penalty added elsewhere loads the list again`() = runTest {
         val viewModel = viewModel(AccountType.COMPANY)
         val before = server.queries.size
@@ -295,7 +321,7 @@ class PenaltyDetailsViewModelTest {
     }
 
     @Test
-    fun `a decision here makes the list load again`() = runTest {
+    fun `a decision here hands the decided penalty to the list`() = runTest {
         records.remember(pending)
         server.details = mapOf("p-1" to pending)
         val viewModel = viewModel(AccountType.COMPANY, "p-1")
@@ -307,6 +333,7 @@ class PenaltyDetailsViewModelTest {
 
         assertEquals(3, viewModel.state.value.penalty?.status)
         assertEquals(1, records.version.value)
+        assertEquals(listOf(3), records.changesAfter(0)?.map { it.status })
     }
 
     @Test
@@ -426,6 +453,43 @@ class PenaltyFormViewModelTest {
         assertEquals(5, body.assigneeUserType)
         assertEquals("image", uploads.uploads.single().folder)
         assertEquals("image/proof.jpg", body.attachments?.single()?.path)
+    }
+
+    @Test
+    fun `the site and person lists search on the server once the typing stops`() = runTest {
+        val viewModel = viewModel(AccountType.COMPANY, TaskWorkforce.EMPLOYEES, FakeDeviceLocator())
+
+        viewModel.openPicker(PenaltyFormPicker.SITE)
+        assertEquals(listOf<String?>(null), server.siteSearches)
+        viewModel.pickerSearch.type(" Tow")
+        viewModel.pickerSearch.type(" Tower ")
+        advanceTimeBy(400)
+        runCurrent()
+        assertEquals("nothing is asked while the guard types", listOf<String?>(null), server.siteSearches)
+        advanceTimeBy(200)
+        runCurrent()
+        assertEquals(listOf(null, "Tower"), server.siteSearches)
+        assertFalse(viewModel.state.value.pickerSearching)
+        viewModel.chooseSite(server.sites.single())
+
+        // The person list opens with an empty search and asks for the chosen site's people.
+        viewModel.openPicker(PenaltyFormPicker.PERSON)
+        assertEquals("", viewModel.pickerSearch.text.toString())
+        viewModel.pickerSearch.type("Ali ")
+        advanceTimeBy(600)
+        runCurrent()
+        assertEquals(listOf(null, "Ali"), server.peopleSearches)
+        assertEquals(Triple(TaskWorkforce.EMPLOYEES, "s-1", true), server.peopleCalls.last())
+
+        // Clearing the search lists everyone again; the same text is not asked twice.
+        viewModel.pickerSearch.type("")
+        advanceTimeBy(600)
+        runCurrent()
+        assertEquals(listOf(null, "Ali", null), server.peopleSearches)
+        viewModel.pickerSearch.type("  ")
+        advanceTimeBy(600)
+        runCurrent()
+        assertEquals(3, server.peopleSearches.size)
     }
 
     @Test

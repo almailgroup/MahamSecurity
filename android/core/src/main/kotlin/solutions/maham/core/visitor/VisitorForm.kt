@@ -34,6 +34,12 @@ enum class VisitorTextError {
     PASSPORT_TOO_LONG,
     INVALID_MOBILE,
     INVALID_EMAIL,
+
+    /** A new visitor needs notes. */
+    NOTES_REQUIRED,
+
+    /** Notes that are filled need at least [VisitorDraft.NOTES_MIN] characters. */
+    NOTES_TOO_SHORT,
 }
 
 /**
@@ -127,6 +133,7 @@ data class VisitorDraft(
     val mobileTouched: Boolean = false,
     val emailTouched: Boolean = false,
     val passportTouched: Boolean = false,
+    val notesTouched: Boolean = false,
 ) {
     // Texts
 
@@ -157,6 +164,23 @@ data class VisitorDraft(
                 else -> null
             }
         }
+
+    /**
+     * The server trims the notes and wants at least [NOTES_MIN] characters once they are filled;
+     * a new visitor needs them, a change may leave them empty (`visitorValidator.ts`).
+     */
+    val notesError: VisitorTextError?
+        get() {
+            val length = notes.trim().length
+            return when {
+                length == 0 -> VisitorTextError.NOTES_REQUIRED.takeIf { notesRequired }
+                length < NOTES_MIN -> VisitorTextError.NOTES_TOO_SHORT
+                else -> null
+            }
+        }
+
+    val notesRequired: Boolean
+        get() = mode == VisitorFormMode.ADD
 
     /** "Please enter either a mobile number or an email address." shows while both are empty. */
     val hasMobileOrEmail: Boolean
@@ -220,7 +244,7 @@ data class VisitorDraft(
 
     val isValid: Boolean
         get() = nameError == null && purpose != null && reasonValid && legacyVehicleNoValid &&
-            civilIdError == null && passportError == null && checkInValid &&
+            civilIdError == null && passportError == null && notesError == null && checkInValid &&
             mobileOrEmailValid && civilIdOrPassportValid && documentsValid && vehiclesValid && checkOutConsistent
 
     // Changes
@@ -335,6 +359,7 @@ data class VisitorDraft(
         const val PASSPORT_MAX = 10
         const val REASON_MIN = 2
         const val REASON_MAX = 255
+        const val NOTES_MIN = 2
         const val NOTES_MAX = 225
         const val MAX_FILES_PER_DOCUMENT = 2
 

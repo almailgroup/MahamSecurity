@@ -134,7 +134,7 @@ class ProfileContentRepositoriesTest {
             description = mapOf("en" to "<p>Text</p>"),
             targetType = 3,
             roleCodes = listOf("all"),
-            documents = listOf(BulletinFileBody(fileUrl = "news/a.pdf", name = "a.pdf", fileType = "document", fileSize = 10)),
+            documents = listOf(BulletinFileBody(fileUrl = "news/a.pdf", name = "a.pdf", type = "application/pdf", size = 10)),
         )
 
         bulletins.save(BulletinKind.NEWS, request)
@@ -144,7 +144,7 @@ class ProfileContentRepositoriesTest {
             assertCall("POST", "/api/news/add-update-news")
             assertBody(
                 """{"_id":"n-1","title":{"en":"Title"},"description":{"en":"<p>Text</p>"},"targetType":3,"roleCodes":["all"],
-                   "document":[{"fileUrl":"news/a.pdf","name":"a.pdf","fileType":"document","fileSize":10}]}""",
+                   "document":[{"fileUrl":"news/a.pdf","name":"a.pdf","type":"application/pdf","size":10}]}""",
             )
         }
         server.takeRequest().run {

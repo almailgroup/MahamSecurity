@@ -218,7 +218,7 @@ private fun LeaveListContent(state: LeaveListUiState, viewModel: LeaveListViewMo
             empty = {
                 EmptyState(
                     title = stringResource(R.string.no_leave_list_found),
-                    message = stringResource(R.string.add_leave_using_the_bottom_right_button).takeIf { state.canAdd },
+                    message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                     icon = painterResource(R.drawable.ic_leave),
                 )
             },

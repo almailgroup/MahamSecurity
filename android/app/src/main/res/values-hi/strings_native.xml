@@ -110,4 +110,5 @@
     <string name="manual_entry_no_reason">कोई कारण नहीं</string>
     <string name="holiday_day_taken">यह दिन पहले से ही छुट्टी है। कोई दूसरा दिन चुनें।</string>
     <string name="selfie_verification_not_checked_in">सेल्फ़ी सत्यापन भेजने के लिए, कृपया सुनिश्चित करें कि आपने पहले चेक इन कर लिया है।</string>
+    <string name="add_with_bottom_button">जोड़ने के लिए स्क्रीन के नीचे दिए गए बटन का उपयोग करें।</string>
 </resources>

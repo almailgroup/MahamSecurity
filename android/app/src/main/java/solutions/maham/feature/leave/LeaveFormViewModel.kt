@@ -307,12 +307,12 @@ class LeaveFormViewModel @AssistedInject constructor(
         } catch (failure: Exception) {
             messenger.showError(failure)
         }
-        // A site supervisor's request for an employee asks for that employee's copy of the policy.
-        val bySupervisor = accountType == AccountType.SITE_SUPERVISOR
+        // A request on someone's behalf asks for that person's copy of the policy: without it the
+        // server offers every type of the policy, including types the person was never given.
         loadPolicy(
             personId,
             policyId = if (workforce == LeaveWorkforce.SITE_SUPERVISORS) policyId else null,
-            typesFor = personId.takeIf { bySupervisor },
+            typesFor = personId,
             fallbackPolicyId = policyId,
         )
         if (form.value.draft.checksSchedules && form.value.draft.mode == LeaveFormMode.ADD) loadSchedules(personId)
@@ -331,7 +331,8 @@ class LeaveFormViewModel @AssistedInject constructor(
      * policy's own list has been read, as in the Flutter form.
      *
      * @param policyId the policy to read the types of; else the one of the balances, else [fallbackPolicyId].
-     * @param typesFor the person a site supervisor applies for, whose copy of the policy is asked for.
+     * @param typesFor the person applied for on their behalf, whose copy of the policy is asked for;
+     *   null for one's own leave.
      */
     private suspend fun loadPolicy(personId: String, policyId: String?, typesFor: String?, fallbackPolicyId: String?) {
         facts { it.copy(typesLoading = true, types = emptyList(), balances = null) }

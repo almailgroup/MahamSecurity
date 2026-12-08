@@ -48,6 +48,7 @@ import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.time.TimeSource
 import solutions.maham.core.time.dayAt
+import solutions.maham.designsystem.component.onSearchSettled
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.message.reportPick
@@ -60,6 +61,8 @@ enum class PenaltyFormPicker { WORKFORCE, SITE, PERSON, OPTION }
 /**
  * @property canAdd false for an account that may not raise penalties; the form is then refused.
  * @property address where the phone is, as it names the place.
+ * @property pickerLoading the open pick list is read for the first time.
+ * @property pickerSearching the site or person list is searched on the server.
  */
 data class PenaltyFormUiState(
     val draft: PenaltyDraft,
@@ -71,6 +74,7 @@ data class PenaltyFormUiState(
     val people: List<PenaltyPerson> = emptyList(),
     val options: List<PenaltyOption> = emptyList(),
     val pickerLoading: Boolean = false,
+    val pickerSearching: Boolean = false,
     val pickingDate: Boolean = false,
     val choosingFileSource: Boolean = false,
     val isSaving: Boolean = false,
@@ -115,6 +119,9 @@ class PenaltyFormViewModel @AssistedInject constructor(
     val amount = TextFieldState()
     val comments = TextFieldState()
 
+    /** The search of the site and person lists, which ask the server, as the Flutter pickers do. */
+    val pickerSearch = TextFieldState()
+
     private val local = MutableStateFlow(
         Local(
             draft = PenaltyDraft(
@@ -137,7 +144,14 @@ class PenaltyFormViewModel @AssistedInject constructor(
 
     private var pickerJob: Job? = null
 
+    // Tells the answer of the latest pick-list request from those it replaced.
+    private var pickerGeneration = 0
+
+    // The search the open list shows, so a settled text that is already shown is not asked again.
+    private var searchedFor = ""
+
     init {
+        viewModelScope.launch { pickerSearch.onSearchSettled { text -> searchPicker(text.trim()) } }
         if (canAdd && local.value.draft.requiresLocation) {
             if (locator.hasPermission()) locate() else eventChannel.trySend(PenaltyFormEvent.AskLocationPermission)
         }
@@ -153,6 +167,7 @@ class PenaltyFormViewModel @AssistedInject constructor(
         people = local.people,
         options = local.options,
         pickerLoading = local.pickerLoading,
+        pickerSearching = local.pickerSearching,
         pickingDate = local.pickingDate,
         choosingFileSource = local.choosingFileSource,
         isSaving = local.isSaving,
@@ -201,19 +216,48 @@ class PenaltyFormViewModel @AssistedInject constructor(
         }
         local.update { it.copy(picker = picker) }
         when (picker) {
-            PenaltyFormPicker.SITE -> load { local.update { now -> now.copy(sites = repository.sites()) } }
-            PenaltyFormPicker.PERSON -> load {
-                val people = repository.people(draft.workforce, draft.site?.id, forNewPenalty = true)
-                local.update { it.copy(people = people) }
+            PenaltyFormPicker.SITE, PenaltyFormPicker.PERSON -> {
+                pickerSearch.clearText()
+                searchedFor = ""
+                loadList(picker, search = "", first = true)
             }
-            PenaltyFormPicker.OPTION -> load { local.update { now -> now.copy(options = repository.activeOptions()) } }
+            PenaltyFormPicker.OPTION -> load(first = true) { local.update { now -> now.copy(options = repository.activeOptions()) } }
             PenaltyFormPicker.WORKFORCE -> Unit
         }
     }
 
-    private fun load(block: suspend () -> Unit) {
+    // The site and person lists are searched on the server once the typing stops.
+    private fun searchPicker(text: String) {
+        val picker = local.value.picker ?: return
+        if (picker != PenaltyFormPicker.SITE && picker != PenaltyFormPicker.PERSON) return
+        if (text == searchedFor) return
+        searchedFor = text
+        loadList(picker, text, first = false)
+    }
+
+    private fun loadList(picker: PenaltyFormPicker, search: String, first: Boolean) {
+        val draft = local.value.draft
+        val query = search.ifEmpty { null }
+        load(first) {
+            when (picker) {
+                PenaltyFormPicker.SITE -> {
+                    val sites = repository.sites(query)
+                    local.update { it.copy(sites = sites) }
+                }
+                PenaltyFormPicker.PERSON -> {
+                    val people = repository.people(draft.workforce, draft.site?.id, forNewPenalty = true, search = query)
+                    local.update { it.copy(people = people) }
+                }
+                PenaltyFormPicker.OPTION, PenaltyFormPicker.WORKFORCE -> Unit
+            }
+        }
+    }
+
+    /** @param first the list is read as it opens, behind a spinner over the whole sheet; a search keeps the field. */
+    private fun load(first: Boolean, block: suspend () -> Unit) {
         pickerJob?.cancel()
-        local.update { it.copy(pickerLoading = true) }
+        val mine = ++pickerGeneration
+        local.update { if (first) it.copy(pickerLoading = true) else it.copy(pickerSearching = true) }
         pickerJob = viewModelScope.launch {
             try {
                 block()
@@ -222,14 +266,15 @@ class PenaltyFormViewModel @AssistedInject constructor(
             } catch (failure: Exception) {
                 messenger.showError(failure)
             } finally {
-                local.update { it.copy(pickerLoading = false) }
+                if (mine == pickerGeneration) local.update { it.copy(pickerLoading = false, pickerSearching = false) }
             }
         }
     }
 
     fun closePicker() {
         pickerJob?.cancel()
-        local.update { it.copy(picker = null, pickerLoading = false) }
+        pickerGeneration++
+        local.update { it.copy(picker = null, pickerLoading = false, pickerSearching = false) }
     }
 
     fun chooseWorkforce(workforce: TaskWorkforce) {
@@ -328,6 +373,7 @@ class PenaltyFormViewModel @AssistedInject constructor(
         val people: List<PenaltyPerson> = emptyList(),
         val options: List<PenaltyOption> = emptyList(),
         val pickerLoading: Boolean = false,
+        val pickerSearching: Boolean = false,
         val pickingDate: Boolean = false,
         val choosingFileSource: Boolean = false,
         val isSaving: Boolean = false,

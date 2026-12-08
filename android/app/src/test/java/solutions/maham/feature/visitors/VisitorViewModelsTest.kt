@@ -33,6 +33,7 @@ import solutions.maham.core.task.LocalFile
 import solutions.maham.core.visitor.VisitorFormMode
 import solutions.maham.core.visitor.VisitorPurpose
 import solutions.maham.core.visitor.VisitorRecords
+import solutions.maham.core.visitor.VisitorTextError
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -286,11 +287,19 @@ class VisitorFormViewModelTest {
         viewModel.addFile(VisitorFileTarget.CivilId)
         viewModel.closeFileSource()
         viewModel.onFilesPicked(listOf(photo))
+        // The server needs notes on a new visitor, two characters at least.
+        assertFalse(viewModel.state.value.canSave)
+        viewModel.notes.type("a")
+        assertEquals(VisitorTextError.NOTES_TOO_SHORT, viewModel.state.value.draft.notesError)
+        assertTrue(viewModel.state.value.draft.notesTouched)
+        assertFalse(viewModel.state.value.canSave)
+        viewModel.notes.type("At gate")
         assertTrue(viewModel.state.value.canSave)
 
         viewModel.save()
 
         val request = server.added.single()
+        assertEquals("At gate", request.notes)
         assertEquals("s-1", request.site)
         assertEquals("+965 55512345", request.mobile)
         assertEquals(VisitorPurpose.OTHER.value, request.purpose)

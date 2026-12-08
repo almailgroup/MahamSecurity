@@ -93,8 +93,11 @@ internal fun EmployeeTypesScreen(viewModel: EmployeeTypesViewModel, onBack: () -
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
                 empty = {
-                    // The Flutter hint points at a corner button; the labelled button under the list speaks for itself.
-                    EmptyState(title = stringResource(R.string.no_employee_type_yet), icon = painterResource(R.drawable.ic_multi_person))
+                    EmptyState(
+                        title = stringResource(R.string.no_employee_type_yet),
+                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
+                        icon = painterResource(R.drawable.ic_multi_person),
+                    )
                 },
             ) { type ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

@@ -19,7 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +61,7 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
 import solutions.maham.R
+import solutions.maham.designsystem.message.MessageLayer
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -72,6 +75,7 @@ private const val LIST_HEIGHT_FRACTION = 0.55f
  *
  * @param onClear null for a field that always has a value.
  * @param error shown under the field in the error colour.
+ * @param placeholder shown in place of an empty [value], such as what must be done first.
  */
 @Composable
 fun PickerField(
@@ -82,6 +86,7 @@ fun PickerField(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int = R.drawable.ic_arrow_down,
     error: String? = null,
+    placeholder: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val outline = if (error != null) colors.error else colors.outline
@@ -107,6 +112,8 @@ fun PickerField(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                } else if (placeholder != null) {
+                    Text(text = placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                 }
             }
             if (value != null && onClear != null) {
@@ -140,6 +147,12 @@ fun PickerField(
  * The page of a sheet that lists the options of a [PickerField], with a back arrow to the form
  * and, when [searchable], a search field. Call it inside a [MahamBottomSheet] that does not
  * scroll its content; it adds its parts to the sheet's column.
+ *
+ * @param serverSearch the search field of a list the ViewModel searches on the server, such as
+ *   with [onSearchSettled]; the page then shows [options] as they come instead of filtering them
+ *   itself. Null for a list filtered here.
+ * @param searching the server is being asked: a spinner takes the list's place and the search
+ *   field stays, so the keyboard does not close.
  */
 @Composable
 fun <T> OptionPage(
@@ -151,12 +164,16 @@ fun <T> OptionPage(
     searchable: Boolean,
     onPick: (T) -> Unit,
     onBack: () -> Unit,
+    serverSearch: TextFieldState? = null,
+    searching: Boolean = false,
 ) {
-    val search = rememberTextFieldState()
-    val matches by remember(options) {
+    val localSearch = rememberTextFieldState()
+    val search = serverSearch ?: localSearch
+    val filtersHere = serverSearch == null
+    val matches by remember(options, filtersHere) {
         derivedStateOf {
             val wanted = search.text.toString().trim().lowercase(Locale.ROOT)
-            if (wanted.isEmpty()) options else options.filter { label(it).lowercase(Locale.ROOT).contains(wanted) }
+            if (!filtersHere || wanted.isEmpty()) options else options.filter { label(it).lowercase(Locale.ROOT).contains(wanted) }
         }
     }
     val listHeight = with(LocalDensity.current) {
@@ -171,7 +188,7 @@ fun <T> OptionPage(
             style = MaterialTheme.typography.titleLarge,
         )
     }
-    if (searchable) {
+    if (searchable || serverSearch != null) {
         MahamTextField(
             state = search,
             label = stringResource(R.string.search),
@@ -181,7 +198,9 @@ fun <T> OptionPage(
         )
     }
     Box(modifier = Modifier.fillMaxWidth().height(listHeight)) {
-        if (matches.isEmpty()) {
+        if (searching) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        } else if (matches.isEmpty()) {
             EmptyState(title = emptyText, icon = painterResource(R.drawable.ic_search))
         } else {
             LazyColumn(modifier = Modifier.selectableGroup()) {
@@ -329,6 +348,7 @@ private fun CalendarDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        MessageLayer()
         Surface(
             modifier = Modifier.requiredWidth(CalendarWidth).heightIn(max = CalendarMaxHeight),
             shape = MaterialTheme.shapes.large,

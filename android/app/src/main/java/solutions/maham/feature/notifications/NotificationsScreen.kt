@@ -68,6 +68,7 @@ import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MenuItem
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.TopBarAction
+import solutions.maham.designsystem.message.MessageLayer
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.rememberNow
@@ -411,6 +412,7 @@ private fun ExpandableText(text: String, onExpand: () -> Unit) {
 private fun BlockingProgress() {
     val description = stringResource(R.string.loading)
     Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
+        MessageLayer()
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             CircularProgressIndicator(modifier = Modifier.padding(Spacing.xLarge).semantics { contentDescription = description })
         }

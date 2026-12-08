@@ -56,6 +56,7 @@ import solutions.maham.designsystem.component.RichTextEditor
 import solutions.maham.designsystem.component.RichTextView
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.text.message
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -168,7 +169,7 @@ private fun InstructionCard(
             }
             instruction.description.filled()?.let { RichTextView(html = it) }
             site?.name.filled()?.let { IconLine(R.drawable.ic_site, it) }
-            site?.mobile.filled()?.let { IconLine(R.drawable.ic_support, it) }
+            site?.mobile.filled()?.let { IconLine(R.drawable.ic_support, it.leftToRight()) }
             site?.email.filled()?.let { IconLine(R.drawable.ic_email, it) }
             site?.address?.fullAddress.filled()?.let { IconLine(R.drawable.ic_location, it, maxLines = 3) }
             if (actions.isNotEmpty()) {

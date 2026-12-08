@@ -578,14 +578,33 @@ class PeriodChangeViewModelTest {
     }
 
     @Test
-    fun `opened from a site, the site is chosen even when it is no longer active`() = runTest {
+    fun `opened from an inactive site, no site is chosen and only the active ones are offered`() = runTest {
         val viewModel = viewModel(PeriodChangeStart(Workforce.EMPLOYEES, "s-3", "Old Yard"))
 
         val state = viewModel.state.value
+        assertNull(state.siteId)
+        assertNull(state.siteLabel)
+        assertEquals(listOf("s-1", "s-2"), state.sites.map { it.id })
+        assertTrue(shiftings.calls.none { it.startsWith("activeShiftings") })
+    }
+
+    @Test
+    fun `opened from an active site, that site starts chosen`() = runTest {
+        val viewModel = viewModel(PeriodChangeStart(Workforce.EMPLOYEES, "s-1", "North Gate"))
+
+        val state = viewModel.state.value
+        assertEquals("s-1", state.siteId)
+        assertEquals(listOf("s-1", "s-2"), state.sites.map { it.id })
+        assertTrue("activeShiftings(s-1)" in shiftings.calls)
+    }
+
+    @Test
+    fun `a schedule keeps its own site, even one that is no longer active`() = runTest {
+        val viewModel = viewModel(PeriodChangeStart(Workforce.EMPLOYEES, "s-3", "Old Yard", coming.copy(siteManagementId = "s-3")))
+
+        val state = viewModel.state.value
         assertEquals("s-3", state.siteId)
-        assertEquals("Old Yard", state.siteLabel)
         assertEquals(listOf("s-3", "s-1", "s-2"), state.sites.map { it.id })
-        assertTrue("activeShiftings(s-3)" in shiftings.calls)
     }
 
     @Test

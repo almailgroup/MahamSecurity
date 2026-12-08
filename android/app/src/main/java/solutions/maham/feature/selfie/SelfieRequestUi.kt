@@ -69,6 +69,7 @@ import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.statusText
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.penalties.RevokePenaltyDialog
@@ -143,8 +144,8 @@ internal fun DayFinalOwnership.Badge() {
 
 @Composable
 internal fun decisionLabel(decision: Int?): String = when (SelfieReviewDecision.of(decision)) {
-    SelfieReviewDecision.APPROVED -> stringResource(R.string.approve)
-    SelfieReviewDecision.REJECTED -> stringResource(R.string.reject)
+    SelfieReviewDecision.APPROVED -> statusText(R.string.approved)
+    SelfieReviewDecision.REJECTED -> statusText(R.string.rejected)
     null -> "-"
 }
 

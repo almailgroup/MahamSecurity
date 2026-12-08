@@ -226,6 +226,24 @@ class PenaltyAssetRepositoriesTest {
         assertEquals("sv-2", forFilter.single().id)
     }
 
+    @Test
+    fun theAddFormPickers_sendTheTrimmedSearch_andLeaveABlankOneOut() = runBlocking {
+        server.enqueue(ok("""[{"_id":"s-1","name":"Tower"}]"""))
+        server.enqueue(ok("""[{"_id":"g-1","name":"Ali"}]"""))
+        server.enqueue(ok("""[{"_id":"sv-1","name":"Sam"}]"""))
+
+        penalties.sites(search = " Tow ")
+        penalties.people(TaskWorkforce.EMPLOYEES, "s-1", forNewPenalty = true, search = " Ali ")
+        penalties.people(TaskWorkforce.SITE_SUPERVISORS, "s-1", forNewPenalty = true, search = "  ")
+
+        server.takeRequest().assertCall("GET", "/api/site/site-list?isPermission=true&isActive=1&search=Tow")
+        server.takeRequest().run {
+            assertEquals("/api/gaurd/guard-list", url.encodedPath)
+            assertEquals(mapOf("isPermission" to "true", "isActive" to "1", "siteId" to "s-1", "search" to "Ali"), url.parameters())
+        }
+        assertEquals(mapOf("isActive" to "1", "siteId" to "s-1", "isPermission" to "true"), server.takeRequest().url.parameters())
+    }
+
     // Assets
 
     @Test
@@ -330,7 +348,7 @@ class PenaltyAssetRepositoriesTest {
 
         server.takeRequest().run {
             assertEquals("/api/site-supervisor/list", url.encodedPath)
-            assertEquals(mapOf("page" to "1", "limit" to "500", "isActive" to "1", "siteId" to "s-1"), url.parameters())
+            assertEquals(mapOf("page" to "1", "limit" to "500", "isActive" to "1", "siteId" to "s-1", "isPermission" to "true"), url.parameters())
         }
         assertEquals(listOf("Sam (SS-7)", "Lee"), supervisors.map { it.label })
         server.takeRequest().run {
@@ -361,7 +379,10 @@ class PenaltyAssetRepositoriesTest {
 
             override suspend fun uploadImage(file: File, contentType: String, folder: String): String = error("not used")
 
-            override suspend fun uploadWithThumbnail(file: File, contentType: String, folder: String): StoredFile = error("not used")
+            override suspend fun uploadWithThumbnail(file: File, contentType: String, folder: String): StoredFile {
+                folders += folder
+                return StoredFile("$folder/${file.name}", "$folder/thumbnail/${file.name}")
+            }
 
             override suspend fun delete(keys: List<String>) = error("not used")
 
@@ -380,5 +401,7 @@ class PenaltyAssetRepositoriesTest {
         assertEquals("image/a.jpg", penaltyImages.single().fileUrl)
         assertEquals("asset/a.jpg", assetPhotos.single().fileUrl)
         assertEquals(4L, assetPhotos.single().fileSize)
+        // An asset photo carries its thumbnail, which the lists show.
+        assertEquals("asset/thumbnail/a.jpg", assetPhotos.single().thumbnail)
     }
 }

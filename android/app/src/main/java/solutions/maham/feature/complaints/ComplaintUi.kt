@@ -48,6 +48,7 @@ import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
 
@@ -310,7 +311,7 @@ private fun ComplaintAuthor(complaint: Complaint, fileUrl: (String) -> String?) 
         Column(modifier = Modifier.weight(1f)) {
             Text(person?.name ?: "-", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(person?.email ?: "-", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(person?.mobile ?: "-", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(person?.mobile?.leftToRight() ?: "-", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

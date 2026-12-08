@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import solutions.maham.R
+import solutions.maham.designsystem.message.MessageLayer
 import solutions.maham.designsystem.theme.Spacing
 
 /**
@@ -40,6 +41,8 @@ fun MahamDialog(
     content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+        // Messages raised while the dialog is open are drawn over it, not under its scrim.
+        MessageLayer()
         Surface(
             modifier = modifier.sizeIn(minWidth = DialogMinWidth, maxWidth = DialogMaxWidth),
             shape = MaterialTheme.shapes.large,

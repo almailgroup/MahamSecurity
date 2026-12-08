@@ -96,7 +96,13 @@ internal fun HolidayListScreen(viewModel: HolidayListViewModel, onBack: () -> Un
             key = { holiday -> holiday.id ?: holiday.hashCode() },
             contentPadding = PaddingValues(Spacing.normal),
             itemSpacing = Spacing.normal,
-            empty = { EmptyState(title = stringResource(R.string.no_holiday_list_found), icon = painterResource(R.drawable.ic_calendar)) },
+            empty = {
+                EmptyState(
+                    title = stringResource(R.string.no_holiday_list_found),
+                    message = stringResource(R.string.add_with_bottom_button).takeIf { state.canChange },
+                    icon = painterResource(R.drawable.ic_calendar),
+                )
+            },
         ) { holiday ->
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 HolidayCard(

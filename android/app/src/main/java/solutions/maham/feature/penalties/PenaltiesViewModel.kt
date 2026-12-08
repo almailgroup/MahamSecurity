@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -138,12 +137,12 @@ class PenaltiesViewModel @Inject constructor(
     val events: Flow<PenaltiesEvent> = eventChannel.receiveAsFlow()
 
     val review = PenaltyReviewForm(repository, messenger, viewModelScope) { updated ->
-        val filter = local.value.filter
-        pager.edit { rows ->
-            if (filter.keeps(updated)) rows.map { if (it.id == updated.id) updated else it } else rows.filterNot { it.id == updated.id }
-        }
+        replaceRow(updated)
         pendingCounts.refresh()
     }
+
+    // The version of the penalty records this list reflects.
+    private var seenVersion = records.version.value
 
     val state: StateFlow<PenaltiesUiState> = combine(pager.state, sessionManager.state, local, pendingCounts.summary, ::describe)
         .stateIn(
@@ -164,12 +163,29 @@ class PenaltiesViewModel @Inject constructor(
             }
         }
         viewModelScope.launch { search.onSearchSettled { if (state.value.rights.canView) pager.refresh() } }
-        viewModelScope.launch { records.version.drop(1).collect { refresh() } }
+        // A penalty decided on its details screen replaces its row, so the list keeps its place;
+        // the tab counts follow through the dashboard summary the details screen refreshes.
+        viewModelScope.launch {
+            records.version.collect { version ->
+                if (version == seenVersion) return@collect
+                val changed = records.changesAfter(seenVersion)
+                seenVersion = version
+                if (changed == null) refresh() else changed.forEach(::replaceRow)
+            }
+        }
         // The tabs follow the dashboard: every new summary is a moment to count again.
         viewModelScope.launch { pendingCounts.summary.collect { loadCounts() } }
     }
 
     private fun rights(session: SessionState = sessionManager.state.value) = PenaltyRights.of(Access.of(session))
+
+    // A row the filter no longer keeps, such as an approved one in a list of pending ones, leaves.
+    private fun replaceRow(updated: Penalty) {
+        val filter = local.value.filter
+        pager.edit { rows ->
+            if (filter.keeps(updated)) rows.map { if (it.id == updated.id) updated else it } else rows.filterNot { it.id == updated.id }
+        }
+    }
 
     private fun query(): PenaltyListQuery {
         val local = local.value

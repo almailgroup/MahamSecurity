@@ -32,6 +32,7 @@ import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.RichTextView
 import solutions.maham.designsystem.text.currentLocale
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -78,12 +79,12 @@ private fun ScheduleDetails(schedule: AssignedShift, zone: ZoneId, modifier: Mod
         DetailCard(title = stringResource(R.string.employee_details), iconRes = R.drawable.ic_profile) {
             DetailRow(stringResource(R.string.name), schedule.guard?.name?.trim()?.capitalized(locale).orEmpty())
             DetailRow(stringResource(R.string.email), schedule.guard?.email.orEmpty())
-            DetailRow(stringResource(R.string.mobile), schedule.guard?.mobile.orEmpty())
+            DetailRow(stringResource(R.string.mobile), schedule.guard?.mobile.orEmpty().leftToRight())
         }
         DetailCard(title = stringResource(R.string.site_details), iconRes = R.drawable.ic_site) {
             DetailRow(stringResource(R.string.name), schedule.site?.name?.trim()?.capitalized(locale).orEmpty())
             DetailRow(stringResource(R.string.email), schedule.site?.email.orEmpty())
-            DetailRow(stringResource(R.string.mobile), schedule.site?.mobile.orEmpty())
+            DetailRow(stringResource(R.string.mobile), schedule.site?.mobile.orEmpty().leftToRight())
         }
         if (schedule.instructions.isNotEmpty()) {
             DetailCard(title = stringResource(R.string.instruction), iconRes = R.drawable.ic_instruction) {

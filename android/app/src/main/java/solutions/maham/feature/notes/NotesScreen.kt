@@ -117,7 +117,7 @@ fun NotesScreen(viewModel: NotesViewModel, messenger: AppMessenger, onBack: () -
                     EmptyState(
                         title = stringResource(R.string.no_notes_found),
                         message = stringResource(
-                            if (state.rules.invitesToAdd(state.tab)) R.string.tap_plus_to_create_note else R.string.no_complaint_list_found_desc,
+                            if (state.rules.invitesToAdd(state.tab)) R.string.add_with_bottom_button else R.string.no_complaint_list_found_desc,
                         ),
                         icon = painterResource(R.drawable.ic_note),
                     )

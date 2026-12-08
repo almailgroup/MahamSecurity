@@ -98,11 +98,11 @@ class SiteFormTest {
     }
 
     @Test
-    fun theStateAndCityNames_alwaysGo_emptyWithoutTheirIds() {
+    fun aStateOrCityWithoutAnId_isLeftOut_neverSentEmpty() {
         val monaco = valid.copy(address = EmployeeAddress(line = "Main road", countryId = "c-9", countryName = "Monaco", stateName = "Old", cityName = "Old", states = emptyList()))
         val body = monaco.draft(isEditing = true).body(siteId = "s-1")
-        assertEquals("\"\"", body["state"].toString())
-        assertEquals("\"\"", body["city"].toString())
+        assertFalse(body.containsKey("state"))
+        assertFalse(body.containsKey("city"))
         assertFalse(body.containsKey("stateId"))
         assertFalse(body.containsKey("cityId"))
     }

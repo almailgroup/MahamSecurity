@@ -86,10 +86,8 @@ sealed interface NotificationDestination {
 
     data object MyPolicies : NotificationDestination
 
+    /** The penalties list; a guard's lists their own. */
     data object Penalties : NotificationDestination
-
-    /** The user's own attendance details, opened on the penalties. */
-    data object MyAttendancePenalties : NotificationDestination
 
     data object PeerVerifications : NotificationDestination
 
@@ -225,11 +223,7 @@ sealed interface NotificationDestination {
                 NotificationType.PENALTY_APPROVED,
                 NotificationType.PENALTY_REJECTED,
                 NotificationType.PENALTY_REVOKED,
-                -> when {
-                    managesPeople -> Penalties
-                    isGuard -> MyAttendancePenalties
-                    else -> None
-                }
+                -> if (managesPeople || isGuard) Penalties else None
 
                 NotificationType.PEER_VERIFICATION_ASSIGNED,
                 NotificationType.PEER_VERIFICATION_VERIFIED,
