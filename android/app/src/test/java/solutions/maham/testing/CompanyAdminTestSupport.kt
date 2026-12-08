@@ -7,10 +7,17 @@ import solutions.maham.core.broadcast.NotificationDraft
 import solutions.maham.core.broadcast.SentEmail
 import solutions.maham.core.broadcast.SentEmailQuery
 import solutions.maham.core.broadcast.SentNotification
+import solutions.maham.core.companysettings.CommonSettings
+import solutions.maham.core.companysettings.CommonSettingsDraft
+import solutions.maham.core.companysettings.CompanySettings
+import solutions.maham.core.companysettings.CompanySettingsDraft
+import solutions.maham.core.companysettings.SelfieReminderConfiguration
 import solutions.maham.core.model.Holiday
 import solutions.maham.core.model.RoleTemplate
+import solutions.maham.core.model.SiteOption
 import solutions.maham.core.paging.Page
 import solutions.maham.core.repository.BroadcastRepository
+import solutions.maham.core.repository.CompanySettingsRepository
 import solutions.maham.core.repository.HolidayRepository
 
 /** A holiday repository that answers what the test tells it to and remembers what it was asked. */
@@ -108,5 +115,60 @@ class ScriptedBroadcastRepository : BroadcastRepository {
     override suspend fun sendEmail(draft: EmailDraft) {
         change("sendEmail")
         sentEmails += draft
+    }
+}
+
+/** A company settings server that answers what the test tells it to and remembers what it was asked. */
+class ScriptedCompanySettingsRepository : CompanySettingsRepository {
+
+    val calls = mutableListOf<String>()
+    val savedCompany = mutableListOf<CompanySettingsDraft>()
+    val savedCommon = mutableListOf<CommonSettingsDraft>()
+    val savedSelfie = mutableListOf<SelfieReminderConfiguration>()
+
+    var company: suspend () -> CompanySettings = { CompanySettings() }
+    var common: suspend () -> CommonSettings = { CommonSettings() }
+    var selfie: suspend () -> SelfieReminderConfiguration = { SelfieReminderConfiguration() }
+    var siteRows: suspend () -> List<SiteOption> = { emptyList() }
+
+    /** Thrown by every save while set. */
+    var changeFailure: Exception? = null
+
+    override suspend fun companySettings(): CompanySettings {
+        calls += "companySettings"
+        return company()
+    }
+
+    override suspend fun saveCompanySettings(draft: CompanySettingsDraft) {
+        calls += "saveCompanySettings"
+        changeFailure?.let { throw it }
+        savedCompany += draft
+    }
+
+    override suspend fun commonSettings(): CommonSettings {
+        calls += "commonSettings"
+        return common()
+    }
+
+    override suspend fun saveCommonSettings(draft: CommonSettingsDraft) {
+        calls += "saveCommonSettings"
+        changeFailure?.let { throw it }
+        savedCommon += draft
+    }
+
+    override suspend fun selfieReminders(): SelfieReminderConfiguration {
+        calls += "selfieReminders"
+        return selfie()
+    }
+
+    override suspend fun saveSelfieReminders(configuration: SelfieReminderConfiguration) {
+        calls += "saveSelfieReminders"
+        changeFailure?.let { throw it }
+        savedSelfie += configuration
+    }
+
+    override suspend fun sites(): List<SiteOption> {
+        calls += "sites"
+        return siteRows()
     }
 }
