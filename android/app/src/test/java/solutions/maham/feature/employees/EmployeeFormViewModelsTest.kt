@@ -239,6 +239,17 @@ class EmployeeFormViewModelTest {
     }
 
     @Test
+    fun `a wrong field under Optional keeps the fold open, and an empty one does not`() = runTest {
+        val viewModel = viewModel()
+        viewModel.showAllErrors()
+        assertFalse("empty optional fields ask for nothing", viewModel.state.value.hasOptionalError)
+
+        viewModel.input(EmployeeFormField.HEIGHT).type("301")
+
+        assertTrue(viewModel.state.value.hasOptionalError)
+    }
+
+    @Test
     fun `a tap on the unfinished form shows every field's and picker's message and saves nothing`() = runTest {
         val viewModel = viewModel()
         assertTrue(viewModel.state.value.canAskForMissing)

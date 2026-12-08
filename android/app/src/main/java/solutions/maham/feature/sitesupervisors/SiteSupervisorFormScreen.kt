@@ -76,6 +76,8 @@ import solutions.maham.feature.employees.PersonDatePicker
 import solutions.maham.feature.employees.PersonFilesField
 import solutions.maham.feature.employees.PersonFormSheet
 import solutions.maham.feature.employees.PersonIdentityFields
+import solutions.maham.feature.employees.PersonLicenceFields
+import solutions.maham.feature.employees.PersonMeasureFields
 import solutions.maham.feature.employees.PersonNotesField
 import solutions.maham.feature.employees.PersonPhotoHeader
 import solutions.maham.feature.employees.PersonQualificationFields
@@ -147,10 +149,12 @@ internal fun SiteSupervisorFormScreen(viewModel: SiteSupervisorFormViewModel, me
                         SectionTitle(R.string.personal_details)
                         PersonContactFields(state, viewModel, namePlaceholder = stringResource(R.string.enter_full_name))
                         PersonBodyFields(state, viewModel, locked = false)
+                        PersonMeasureFields(state, viewModel, locked = false)
                         PersonAddressFields(EmployeeAddressKind.PERMANENT, state, viewModel)
                         PersonAddressFields(EmployeeAddressKind.PRESENT, state, viewModel)
                         WorkFields(state, viewModel)
                         PersonIdentityFields(state, viewModel)
+                        PersonLicenceFields(state, viewModel)
                         PersonQualificationFields(state, viewModel)
                         WeekOffField(
                             selected = state.person.weekOffDays,

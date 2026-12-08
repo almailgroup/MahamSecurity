@@ -3,6 +3,7 @@ package solutions.maham.feature.profile
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertCountEquals
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.menu.ProfileMenu
@@ -111,6 +113,19 @@ class ProfileScreenTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.logout)).performScrollTo().performClick()
 
         assertEquals(listOf(ProfileMenuItem.PAYSLIPS, ProfileMenuItem.LOGOUT), opened)
+    }
+
+    @Test
+    fun `Support sits right under Complaints in the guard's menu`() {
+        show { Profile(state(AccountType.GUARD)) }
+
+        val complaints = compose.onNodeWithText(string(R.string.complaints)).performScrollTo().fetchSemanticsNode().positionInRoot.y
+        val support = compose.onNodeWithText(string(R.string.support)).fetchSemanticsNode().positionInRoot.y
+        val incidents = compose.onNodeWithText(string(R.string.incident_reports)).fetchSemanticsNode().positionInRoot.y
+        assertTrue(complaints < support && support < incidents)
+
+        compose.onNodeWithText(string(R.string.support)).performScrollTo().performClick()
+        assertEquals(listOf(ProfileMenuItem.SUPPORT), opened)
     }
 
     @Test

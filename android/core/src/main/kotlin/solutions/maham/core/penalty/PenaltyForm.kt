@@ -64,6 +64,10 @@ data class PenaltyDraft(
     val commentError: PenaltyCommentError?
         get() = TaskPenaltyRules.commentError(comments)
 
+    /** Every field the form asks for is filled in and right; the location is checked apart. */
+    val fieldsComplete: Boolean
+        get() = !siteMissing && !personMissing && !optionMissing && amountError == null && commentError == null
+
     val canAddFiles: Boolean
         get() = PENALTY_FILE_RULES.hasRoom(files.size)
 
@@ -84,7 +88,7 @@ data class PenaltyDraft(
      * fields, then the location.
      */
     fun problem(): PenaltyFormProblem? = when {
-        siteMissing || personMissing || optionMissing || amountError != null || commentError != null -> PenaltyFormProblem.FIELDS
+        !fieldsComplete -> PenaltyFormProblem.FIELDS
         requiresLocation && position == null -> PenaltyFormProblem.LOCATION
         else -> null
     }

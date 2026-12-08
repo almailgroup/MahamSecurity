@@ -26,6 +26,7 @@ import solutions.maham.navigation.MyAttendanceRoute
 import solutions.maham.navigation.PenaltiesRoute
 import solutions.maham.navigation.ProfileUpdateRequestsRoute
 import solutions.maham.navigation.SosRoute
+import solutions.maham.navigation.SupportTicketsRoute
 
 class ProfileMenuUiTest {
 
@@ -94,6 +95,7 @@ class ProfileMenuUiTest {
         assertEquals(EmployeeNotesRoute(), routeOf(ProfileMenuItem.MARK_OR_NOTE))
         assertEquals(DeliveryRoute, routeOf(ProfileMenuItem.DELIVERY))
         assertEquals(DeliveryRoute, routeOf(ProfileMenuItem.DELIVERIES))
+        assertEquals("the support tickets of Settings", SupportTicketsRoute, routeOf(ProfileMenuItem.SUPPORT))
     }
 
     @Test

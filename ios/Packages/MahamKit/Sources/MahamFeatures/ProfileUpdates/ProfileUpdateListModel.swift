@@ -34,6 +34,14 @@ public struct ProfileUpdateFilters: Sendable, Hashable {
     public var isApplied: Bool {
         companyStatus != nil || siteStatus != nil || site != nil || fromDate != nil || toDate != nil
     }
+
+    /// The requests that wait for the viewer's own step: the site's for a site supervisor,
+    /// the company's for everyone else.
+    public static func pending(for viewer: AccountType) -> ProfileUpdateFilters {
+        viewer == .siteSupervisor
+            ? ProfileUpdateFilters(siteStatus: ProfileUpdateRequest.pendingStatus)
+            : ProfileUpdateFilters(companyStatus: ProfileUpdateRequest.pendingStatus)
+    }
 }
 
 /// The filter sheet while the user is still choosing (Flutter `showRequestsFilterDialog`).
@@ -111,6 +119,8 @@ public final class ProfileUpdateListModel {
     @ObservationIgnored private let navigation: NavigationState
     @ObservationIgnored private let directory: any DirectoryRepository
     @ObservationIgnored private let changes: ProfileUpdateChangeLog
+    /// Opened from a count: the general list's remembered filters are left alone.
+    @ObservationIgnored private let opensOnPending: Bool
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private let criteria: SharedValue<ProfileUpdateQuery>
     @ObservationIgnored private let searchField: ListSearch
@@ -123,17 +133,21 @@ public final class ProfileUpdateListModel {
         requests: any ProfileUpdateRepository,
         directory: any DirectoryRepository,
         changes: ProfileUpdateChangeLog,
+        opensOnPending: Bool = false,
         timekeeper: Timekeeper = .system
     ) {
         self.session = session
         self.navigation = navigation
         self.directory = directory
         self.changes = changes
+        self.opensOnPending = opensOnPending
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let criteria = SharedValue(ProfileUpdateQuery())
-        let remembered = session.filterMemory.recall(ProfileUpdateFilters.self, in: ProfileUpdateListModel.self)
-            ?? ProfileUpdateFilters()
+        // Opened from a count, the list shows the requests that wait for the viewer's step.
+        let remembered = opensOnPending
+            ? ProfileUpdateFilters.pending(for: session.accountType)
+            : session.filterMemory.recall(ProfileUpdateFilters.self, in: ProfileUpdateListModel.self) ?? ProfileUpdateFilters()
         Self.copy(remembered, into: criteria)
         self.filters = remembered
         self.criteria = criteria
@@ -195,7 +209,9 @@ public final class ProfileUpdateListModel {
 
     public func apply(_ filters: ProfileUpdateFilters) async {
         self.filters = filters
-        session.filterMemory.remember(filters, in: ProfileUpdateListModel.self, unfiltered: ProfileUpdateFilters())
+        if !opensOnPending {
+            session.filterMemory.remember(filters, in: ProfileUpdateListModel.self, unfiltered: ProfileUpdateFilters())
+        }
         Self.copy(filters, into: criteria)
         await list.reload()
     }
@@ -210,6 +226,14 @@ public final class ProfileUpdateListModel {
 
     public func clearFilters() async {
         await apply(ProfileUpdateFilters())
+    }
+
+    /// The viewer's step status the list is narrowed to, said above the list with its "Clear".
+    public var statusFilterTitle: LKey? {
+        if session.accountType == .siteSupervisor {
+            return filters.siteStatus.map(ProfileUpdateFilterDraft.siteTitle)
+        }
+        return filters.companyStatus.map(ProfileUpdateFilterDraft.companyTitle)
     }
 
     // MARK: Rows

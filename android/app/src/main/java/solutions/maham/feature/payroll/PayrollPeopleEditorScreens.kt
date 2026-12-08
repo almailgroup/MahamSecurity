@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.KeyActionButton
+import solutions.maham.designsystem.component.LocalFormErrorFields
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
@@ -214,13 +216,18 @@ private fun <D> PayrollPeopleEditor(
         bottomBar = {
             if (state.canUse && state.selectedIds.isNotEmpty()) {
                 BottomActionBar {
-                    KeyActionButton(
-                        text = stringResource(R.string.save),
-                        icon = painterResource(R.drawable.ic_tick),
-                        onClick = onSave,
-                        enabled = state.canSave,
-                        loading = state.isSaving,
-                    )
+                    // The rows are a lazy list, so the view model brings the first wrong row into
+                    // view itself; the form's own scroll would only find the rows on screen.
+                    CompositionLocalProvider(LocalFormErrorFields provides null) {
+                        KeyActionButton(
+                            text = stringResource(R.string.save),
+                            icon = painterResource(R.drawable.ic_tick),
+                            onClick = onSave,
+                            enabled = state.canSave && !viewModel.hasMistakes,
+                            loading = state.isSaving,
+                            onIncomplete = viewModel::showMistakes,
+                        )
+                    }
                 }
             }
         },

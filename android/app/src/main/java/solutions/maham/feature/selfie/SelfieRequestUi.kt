@@ -64,6 +64,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PhotoViewerDialog
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.RecentReasonChips
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
@@ -272,6 +273,7 @@ internal fun SelfieReviewSheet(dialog: SelfieReviewDialog, form: SelfieReviewFor
                         )
                     }
                 }
+                if (!dialog.approve) RecentReasonChips(dialog.recentReasons, form.notes, enabled = !dialog.isWorking)
                 MahamTextField(
                     state = form.notes,
                     label = "${stringResource(if (dialog.approve) R.string.selfie_reminder_reason_label else R.string.notes)} *",

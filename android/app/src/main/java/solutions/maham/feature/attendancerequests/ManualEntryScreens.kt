@@ -57,6 +57,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.RecentReasonChips
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StackedButtons
@@ -500,6 +501,7 @@ private fun ManualApproveSheetView(sheet: ManualApproveSheet, form: ManualApprov
 private fun ManualRejectSheetView(sheet: ManualRejectSheet, form: ManualRejectForm) {
     MahamBottomSheet(onDismiss = form::dismiss, title = stringResource(R.string.rejection_reason)) {
         Column(modifier = Modifier.padding(horizontal = Spacing.normal), verticalArrangement = Arrangement.spacedBy(Spacing.normal)) {
+            RecentReasonChips(sheet.recentReasons, form.reason, enabled = !sheet.isWorking)
             ReasonField(
                 state = form.reason,
                 problem = form.reasonProblem(sheet),

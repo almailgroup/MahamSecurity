@@ -191,10 +191,13 @@ class AssetFormViewModel @AssistedInject constructor(
 
     // Save
 
+    /** Turns on the message of every field that is missing or wrong, as a tap on the unfinished form does. */
+    fun showAllErrors() = editDraft { it.copy(submitted = true) }
+
     /** Checks the fields, uploads the new photos and sends the asset. */
     fun save() {
         if (!allowed || missing || local.value.isSaving) return
-        editDraft { it.copy(submitted = true) }
+        showAllErrors()
         val draft = state.value.draft
         if (!draft.isValid) return
         local.update { it.copy(isSaving = true) }

@@ -290,15 +290,14 @@ internal fun PersonContactFields(state: PersonFormState, actions: PersonFormActi
 }
 
 /**
- * Gender, date of birth, height and weight.
+ * Gender and date of birth.
  *
- * @param locked a change of an employee keeps the gender, the height and the weight, as the Flutter form does.
+ * @param locked a change of an employee keeps the gender, as the Flutter form does.
  */
 @Composable
 internal fun PersonBodyFields(state: PersonFormState, actions: PersonFormActions, locked: Boolean) {
     val values = state.person
     val dayFormat = rememberFormDayFormat()
-    val measureInput = remember { FilteredInput(EmployeeRules::measureInput) }
     if (locked) {
         LockedField(requiredLabel(stringResource(R.string.gender)), values.gender?.let { stringResource(it.titleRes) })
     } else {
@@ -318,6 +317,16 @@ internal fun PersonBodyFields(state: PersonFormState, actions: PersonFormActions
         iconRes = R.drawable.ic_calendar,
         error = state.choiceError(EmployeeChoice.BIRTH_DATE),
     )
+}
+
+/**
+ * Height and weight, side by side.
+ *
+ * @param locked a change of an employee keeps them, as the Flutter form does.
+ */
+@Composable
+internal fun PersonMeasureFields(state: PersonFormState, actions: PersonFormActions, locked: Boolean) {
+    val measureInput = remember { FilteredInput(EmployeeRules::measureInput) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         MahamTextField(
             state = actions.input(EmployeeFormField.HEIGHT),
@@ -441,12 +450,11 @@ internal fun PlaceFields(
     )
 }
 
-/** Passport, civil ID and driving licence with their expiry dates. */
+/** Passport and civil ID with their expiry dates; one of the two is required. */
 @Composable
 internal fun PersonIdentityFields(state: PersonFormState, actions: PersonFormActions) {
     val values = state.person
     val passportInput = remember { FilteredInput(EmployeeRules::passportInput) }
-    val licenceInput = remember { FilteredInput(EmployeeRules::drivingLicenceInput) }
     SectionTitle(R.string.identification_documents)
     MahamTextField(
         state = actions.input(EmployeeFormField.PASSPORT_NUMBER),
@@ -482,6 +490,12 @@ internal fun PersonIdentityFields(state: PersonFormState, actions: PersonFormAct
         error = state.errorText(EmployeeFormField.CIVIL_ID_EXPIRY),
     )
     if (values.needsCivilIdOrPassport) FormWarning(stringResource(R.string.civil_id_or_passport_required_error))
+}
+
+/** The driving licence with its expiry date. */
+@Composable
+internal fun PersonLicenceFields(state: PersonFormState, actions: PersonFormActions) {
+    val licenceInput = remember { FilteredInput(EmployeeRules::drivingLicenceInput) }
     MahamTextField(
         state = actions.input(EmployeeFormField.DRIVING_LICENCE),
         label = stringResource(R.string.driving_licence_number),

@@ -228,6 +228,25 @@ class AttendanceApprovalsViewModelTest {
     }
 
     @Test
+    fun `a rejection offers the last reasons typed, and an approval offers none`() = runTest {
+        h.server.approvals = { listOf(pendingLate("a-1"), pendingLate("a-2")) }
+        h.server.approvalDetail = { AttendanceApprovalDetail(pendingLate(it)) }
+        val viewModel = viewModel()
+        val (first, second) = viewModel.state.value.list.items
+
+        viewModel.reject(first)
+        assertTrue(viewModel.decision.decision.value!!.recentReasons.isEmpty())
+        viewModel.decision.reason.type("Left early")
+        viewModel.decision.submit()
+
+        viewModel.reject(second)
+        assertEquals(listOf("Left early"), viewModel.decision.decision.value!!.recentReasons)
+        viewModel.decision.dismiss()
+        viewModel.approve(second)
+        assertTrue(viewModel.decision.decision.value!!.recentReasons.isEmpty())
+    }
+
+    @Test
     fun `a rejection without a penalty sends neither option nor amount`() = runTest {
         h.server.approvals = { listOf(pendingLate("a-1")) }
         h.server.approvalDetail = { AttendanceApprovalDetail(pendingLate(it)) }
@@ -467,6 +486,21 @@ class ManualEntriesViewModelTest {
         assertEquals(listOf<Any>(ManualRejectBody("m-1", "No proof")), h.server.sent)
         assertEquals(uiText(R.string.attendance_approval_rejected_success), shown.last().text)
         assertEquals(2, h.server.manualQueries.size)
+    }
+
+    @Test
+    fun `a manual rejection offers the reason sent last`() = runTest {
+        h.server.manualEntries = { listOf(manual("m-1", 2)) }
+        val viewModel = viewModel()
+        val row = viewModel.state.value.list.items.single()
+
+        viewModel.reject(row)
+        assertTrue(viewModel.reject.sheet.value!!.recentReasons.isEmpty())
+        viewModel.reject.reason.type("No proof")
+        viewModel.reject.submit()
+        viewModel.reject(row)
+
+        assertEquals(listOf("No proof"), viewModel.reject.sheet.value!!.recentReasons)
     }
 
     @Test

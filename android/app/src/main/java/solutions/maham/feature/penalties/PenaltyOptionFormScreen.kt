@@ -67,9 +67,10 @@ internal fun PenaltyOptionFormScreen(viewModel: PenaltyOptionFormViewModel, onBa
             if (state.allowed && !state.missing && !state.readOnly) {
                 FormSubmitBar(
                     text = stringResource(if (state.mode == PenaltyOptionFormMode.EDIT) R.string.update else R.string.submit),
-                    enabled = true,
+                    enabled = state.isComplete,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },

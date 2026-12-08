@@ -52,6 +52,14 @@ class ProfileContentRulesTest {
     }
 
     @Test
+    fun `a country is found by its name in any letter case, and an empty name finds none`() {
+        val oman = Nationality("c-2", "Oman", "Omani")
+        assertEquals(oman, listOf(Nationality("c-1", "Kuwait", "Kuwaiti"), oman).named(" OMAN"))
+        assertNull(listOf(oman).named("Qatar"))
+        assertNull(listOf(Nationality("c-9", "", "")).named(""))
+    }
+
+    @Test
     fun feedbackNeedsATopicARatingAndAFewWords() {
         assertFalse(FeedbackDraft().isValid)
         assertFalse(FeedbackDraft(FeedbackTopic.BUG, FeedbackRating.SAD, "   ").isValid)

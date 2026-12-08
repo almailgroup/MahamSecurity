@@ -273,6 +273,7 @@ extension MenuIcon {
         case .legal: return "building.columns"
         case .setting: return "gearshape"
         case .email: return "envelope"
+        case .more: return "ellipsis.circle"
         }
     }
 }

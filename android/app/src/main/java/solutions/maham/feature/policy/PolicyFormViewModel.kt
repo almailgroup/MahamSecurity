@@ -74,6 +74,10 @@ data class PolicyFormUiState(
     val showsRolesError: Boolean
         get() = showsErrors && !draft.hasRoles
 
+    /** Every field passes, so the policy can be saved. */
+    val canSave: Boolean
+        get() = draft.isValid
+
     /** The role names of the choice, for the roles field. */
     val roleSummary: List<String>
         get() = when {
@@ -256,6 +260,15 @@ class PolicyFormViewModel @AssistedInject constructor(
     }
 
     /**
+     * Turns on every refused field's message and brings the first language with a refused text
+     * on screen, as a tap on the unfinished form does.
+     */
+    fun showAllErrors() {
+        val first = state.value.draft.firstInvalidLanguage
+        form.update { it.copy(showsErrors = true, language = first ?: it.language) }
+    }
+
+    /**
      * Saves the policy when every field passes. Otherwise every refused field shows why, and
      * the first language with a refused text is brought on screen.
      */
@@ -264,7 +277,7 @@ class PolicyFormViewModel @AssistedInject constructor(
         if (now.isSaving) return
         val draft = now.draft
         if (!draft.isValid) {
-            form.update { it.copy(showsErrors = true, language = draft.firstInvalidLanguage ?: it.language) }
+            showAllErrors()
             return
         }
         form.update { it.copy(isSaving = true) }

@@ -2,6 +2,7 @@ package solutions.maham.core.home
 
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Permission
+import solutions.maham.core.payroll.PayrollAccess
 import solutions.maham.core.session.Access
 
 /** A card of the "Main Features" grid on the dashboard. */
@@ -18,6 +19,12 @@ enum class HomeShortcut {
     VISITORS,
     DELIVERY,
     DELIVERY_TYPES,
+
+    /** The month dashboard of the payroll, so that it is not a search through the menu. */
+    PAYROLL,
+
+    /** "Create News", for whoever writes the news. */
+    NEWS,
 }
 
 /**
@@ -43,17 +50,24 @@ enum class GuardShortcut {
  */
 object HomeDashboard {
 
-    private val COMPANY_SHORTCUTS: List<Pair<HomeShortcut, Permission>> = listOf(
-        HomeShortcut.SITE to Permission.SITE_LIST,
-        HomeShortcut.SITE_SUPERVISORS to Permission.SITE_SUPERVISOR_LIST,
-        HomeShortcut.EMPLOYEES to Permission.EMPLOYEE_LIST,
-        HomeShortcut.SHIFTING to Permission.SHIFTING_LIST,
-        HomeShortcut.SCHEDULING to Permission.SCHEDULING_LIST,
-        HomeShortcut.TASKS to Permission.TASK_MAIN_LIST,
-        HomeShortcut.PENALTIES to Permission.PENALTY_LIST,
-        HomeShortcut.LEAVE to Permission.LEAVE_LIST,
-        HomeShortcut.DELIVERY to Permission.DELIVERY_LIST,
-        HomeShortcut.DELIVERY_TYPES to Permission.DELIVERY_TYPE_LIST,
+    /**
+     * The Flutter cards first, then "Payroll" and "News" for those who run the payroll and
+     * write the news; their menu rows stay. Each card needs every key listed beside it.
+     */
+    private val COMPANY_SHORTCUTS: List<Pair<HomeShortcut, List<Permission>>> = listOf(
+        HomeShortcut.SITE to listOf(Permission.SITE_LIST),
+        HomeShortcut.SITE_SUPERVISORS to listOf(Permission.SITE_SUPERVISOR_LIST),
+        HomeShortcut.EMPLOYEES to listOf(Permission.EMPLOYEE_LIST),
+        HomeShortcut.SHIFTING to listOf(Permission.SHIFTING_LIST),
+        HomeShortcut.SCHEDULING to listOf(Permission.SCHEDULING_LIST),
+        HomeShortcut.TASKS to listOf(Permission.TASK_MAIN_LIST),
+        HomeShortcut.PENALTIES to listOf(Permission.PENALTY_LIST),
+        HomeShortcut.LEAVE to listOf(Permission.LEAVE_LIST),
+        HomeShortcut.DELIVERY to listOf(Permission.DELIVERY_LIST),
+        HomeShortcut.DELIVERY_TYPES to listOf(Permission.DELIVERY_TYPE_LIST),
+        // The month dashboard needs what its server routes need.
+        HomeShortcut.PAYROLL to PayrollAccess.MANAGE.permissions,
+        HomeShortcut.NEWS to listOf(Permission.NEWS_CREATE_LIST),
     )
 
     private val SITE_SUPERVISOR_SHORTCUTS = listOf(
@@ -80,7 +94,7 @@ object HomeDashboard {
 
     fun shortcuts(access: Access): List<HomeShortcut> = when (access.accountType) {
         AccountType.COMPANY, AccountType.COMPANY_ROLE ->
-            COMPANY_SHORTCUTS.filter { (_, permission) -> access.allows(permission) }.map { it.first }
+            COMPANY_SHORTCUTS.filter { (_, permissions) -> access.allowsAll(permissions) }.map { it.first }
         AccountType.SITE_SUPERVISOR -> SITE_SUPERVISOR_SHORTCUTS
         else -> emptyList()
     }

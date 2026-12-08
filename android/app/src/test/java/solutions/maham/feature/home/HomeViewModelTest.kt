@@ -172,7 +172,8 @@ class HomeViewModelTest {
         val body = viewModel.dashboard
         assertEquals(CountCardUi(total = 12, today = 1), body.sites)
         assertEquals(CountCardUi(total = 80, today = 2), body.employees)
-        assertEquals(10, body.shortcuts.size)
+        // The ten Flutter cards, then Payroll and News.
+        assertEquals(12, body.shortcuts.size)
         assertNull(body.attendance)
         assertNull(body.schedule)
         assertFalse(body.showsCeoWarning)

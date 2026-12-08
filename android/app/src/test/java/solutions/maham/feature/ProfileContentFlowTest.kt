@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -23,6 +24,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.bulletin.BulletinKind
@@ -35,6 +37,7 @@ import solutions.maham.core.model.ProfileUpdateRequest
 import solutions.maham.core.model.User
 import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
+import solutions.maham.core.policy.PolicyListType
 import solutions.maham.core.profile.AccountProfileBody
 import solutions.maham.core.session.SessionManager
 import solutions.maham.designsystem.message.AppMessenger
@@ -280,6 +283,26 @@ class ProfileContentFlowTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.my_announcements)).assertIsDisplayed()
         compose.onNodeWithText("Eid holiday").assertIsDisplayed()
         compose.onNodeWithText("Maham Co").assertIsDisplayed()
+    }
+
+    @Test
+    fun `My Announcements opens the reader on its tab, and the News tab beside it keeps each list`() {
+        bulletins.rows = listOf(Bulletin(id = "a-1", title = LocalizedText(mapOf("en" to "Eid holiday")), targetType = 5))
+        open(testUser(AccountType.GUARD))
+
+        tap("to announcements")
+        compose.onNodeWithText(string(R.string.my_announcements)).assertIsDisplayed()
+        compose.onNode(hasText(string(R.string.announcements_tab)) and hasClickAction()).assertIsSelected()
+
+        tap(string(R.string.news_title))
+        compose.onNodeWithText(string(R.string.my_news)).assertIsDisplayed()
+        compose.onNodeWithText("Eid holiday").assertIsDisplayed()
+        tap(string(R.string.announcements_tab))
+        compose.onNodeWithText(string(R.string.my_announcements)).assertIsDisplayed()
+
+        compose.waitForIdle()
+        assertEquals("each tab reads its list once", listOf(BulletinKind.ANNOUNCEMENT, BulletinKind.NEWS), bulletins.queries.map { it.first })
+        assertTrue(bulletins.queries.all { it.second.type == PolicyListType.ASSIGNED })
     }
 
     @Test

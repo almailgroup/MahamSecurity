@@ -272,6 +272,21 @@ class LeaveListViewModelTest {
     }
 
     @Test
+    fun `the reason of the last rejection is offered on the next one`() = runTest {
+        server.leaves = { listOf(testLeave("l-1", TODAY.plusDays(3)), testLeave("l-2", TODAY.plusDays(4))) }
+        val viewModel = viewModel(AccountType.SITE_SUPERVISOR)
+        val (first, second) = viewModel.state.value.list.items
+
+        viewModel.askToReject(first)
+        assertEquals(LeaveConfirmation.Reject("l-1"), viewModel.state.value.confirmation)
+        viewModel.rejectReason.type("Short staffed")
+        viewModel.confirm()
+        viewModel.askToReject(second)
+
+        assertEquals(LeaveConfirmation.Reject("l-2", recentReasons = listOf("Short staffed")), viewModel.state.value.confirmation)
+    }
+
+    @Test
     fun `an action that is not offered is not asked, and a refusal is shown`() = runTest {
         server.leaves = { listOf(testLeave("l-1", TODAY.plusDays(3))) }
         val shown = record(messenger)

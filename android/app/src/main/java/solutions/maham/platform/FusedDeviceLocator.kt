@@ -215,4 +215,5 @@ private fun Address.toPlaceAddress(): PlaceAddress = PlaceAddress.of(
     state = adminArea,
     postalCode = postalCode,
     country = countryName,
+    countryCode = countryCode,
 )

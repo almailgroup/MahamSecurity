@@ -76,7 +76,7 @@ private struct Rows {
                     ),
                     builder.row(
                         "leave", .leave, badge: summary?.pendingLeaveRequestsCount,
-                        needs: .key(.leaveList), opens: .leaves
+                        needs: .key(.leaveList), opens: PendingList.leaves.route(count: summary?.pendingLeaveRequestsCount)
                     ),
                 ]
             ),
@@ -103,7 +103,8 @@ private struct Rows {
             builder.row(
                 "incidentReports", .incidentReports, icon: .note,
                 badge: summary?.pendingIncidentReportsMenuCount,
-                needs: .key(.incidentReportList), opens: .incidentReports
+                needs: .key(.incidentReportList),
+                opens: PendingList.incidentReports.route(count: summary?.pendingIncidentReportsMenuCount)
             ),
             builder.group(
                 "deliveryModule", .deliveryMenu, icon: .uploadDocument,
@@ -131,13 +132,17 @@ private struct Rows {
                 children: [
                     builder.row(
                         "employee", .employee, badge: summary?[.pendingEmployeeComplaints],
-                        opens: .complaintList(ComplaintListArguments(subject: .employee))
+                        opens: .complaintList(
+                            ComplaintListArguments(subject: .employee)
+                                .onPending(when: summary?[.pendingEmployeeComplaints])
+                        )
                     ),
                     builder.row(
                         "siteManagement", .sitesManagement,
                         badge: summary?.pendingSiteManagementComplaintsCount,
                         opens: .complaintList(
                             ComplaintListArguments(subject: .siteManagement, creator: .siteManagement)
+                                .onPending(when: summary?.pendingSiteManagementComplaintsCount)
                         )
                     ),
                     builder.row(
@@ -145,6 +150,7 @@ private struct Rows {
                         badge: summary?.pendingSiteSupervisorComplaintsCount,
                         opens: .complaintList(
                             ComplaintListArguments(subject: .siteSupervisor, creator: .siteSupervisor)
+                                .onPending(when: summary?.pendingSiteSupervisorComplaintsCount)
                         )
                     ),
                 ]
@@ -219,7 +225,8 @@ private struct Rows {
             visitor(),
             builder.row(
                 "incidentReports", .incidentReports, icon: .note,
-                badge: summary?.pendingSupervisedIncidentReportsCount, opens: .incidentReports
+                badge: summary?.pendingSupervisedIncidentReportsCount,
+                opens: PendingList.incidentReports.route(count: summary?.pendingSupervisedIncidentReportsCount)
             ),
             builder.group(
                 "complaint", .complaints, icon: .info,
@@ -231,7 +238,10 @@ private struct Rows {
                     ),
                     builder.row(
                         "employee", .employee, badge: summary?[.pendingEmployeeComplaints],
-                        opens: .complaintList(ComplaintListArguments(subject: .employee, scope: .assigned))
+                        opens: .complaintList(
+                            ComplaintListArguments(subject: .employee, scope: .assigned)
+                                .onPending(when: summary?[.pendingEmployeeComplaints])
+                        )
                     ),
                 ]
             ),
@@ -263,7 +273,8 @@ private struct Rows {
             builder.row("complaint", .complaints, icon: .info, opens: .complaints),
             builder.row(
                 "incidentReports", .incidentReports, icon: .note,
-                badge: summary?.pendingIncidentReportsMenuCount, opens: .incidentReports
+                badge: summary?.pendingIncidentReportsMenuCount,
+                opens: PendingList.incidentReports.route(count: summary?.pendingIncidentReportsMenuCount)
             ),
             delivery,
             assets,
@@ -296,7 +307,7 @@ private struct Rows {
     }
 
     func leave(badge: Int?) -> MenuEntry? {
-        builder.row("leave", .leave, icon: .leave, badge: badge, opens: .leaves)
+        builder.row("leave", .leave, icon: .leave, badge: badge, opens: PendingList.leaves.route(count: badge))
     }
 
     func penalties(needs requirement: PermissionRequirement = .none) -> MenuEntry? {
@@ -313,7 +324,8 @@ private struct Rows {
     func missedSelfieActions(needs requirement: PermissionRequirement = .none) -> MenuEntry? {
         builder.row(
             "missedSelfieActions", .missedSelfieActions, icon: .camera,
-            badge: summary?[.pendingMissedSelfieActions], needs: requirement, opens: .missedSelfieActions
+            badge: summary?[.pendingMissedSelfieActions], needs: requirement,
+            opens: PendingList.missedSelfieActions.route(count: summary?[.pendingMissedSelfieActions])
         )
     }
 
@@ -338,7 +350,8 @@ private struct Rows {
     func profileUpdateRequests(needs requirement: PermissionRequirement = .none) -> MenuEntry? {
         builder.row(
             "profileUpdateRequests", .profileUpdateRequests, icon: .profile,
-            badge: summary?[.pendingProfileRequests], needs: requirement, opens: .profileUpdateRequests
+            badge: summary?[.pendingProfileRequests], needs: requirement,
+            opens: PendingList.profileUpdateRequests.route(count: summary?[.pendingProfileRequests])
         )
     }
 
@@ -362,12 +375,14 @@ private struct Rows {
                 builder.row(
                     "attendanceApproval", .attendanceApproval,
                     badge: summary?.pendingApprovalsCount,
-                    needs: .key(.attendanceApprovalList), opens: .attendanceApproval
+                    needs: .key(.attendanceApprovalList),
+                    opens: PendingList.attendanceApproval.route(count: summary?.pendingApprovalsCount)
                 ),
                 builder.row(
                     "manualEntryList", .attendanceApprovalManualEntry,
                     badge: summary?.pendingManualEntriesCount,
-                    needs: .key(.manualEntryList), opens: .manualEntries
+                    needs: .key(.manualEntryList),
+                    opens: Route.manualEntryList(pendingCount: summary?.pendingManualEntriesCount)
                 ),
             ]
         )

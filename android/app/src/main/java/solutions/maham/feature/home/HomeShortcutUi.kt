@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import solutions.maham.R
 import solutions.maham.core.home.GuardShortcut
 import solutions.maham.core.home.HomeShortcut
+import solutions.maham.core.task.TaskWorkforce
+import solutions.maham.feature.payroll.ManagePayslipsRoute
 import solutions.maham.feature.profile.ProfileRoute
 import solutions.maham.navigation.AssetsRoute
 import solutions.maham.navigation.ChatRoute
@@ -13,6 +15,7 @@ import solutions.maham.navigation.DeliveryTypesRoute
 import solutions.maham.navigation.EmployeeListRoute
 import solutions.maham.navigation.IncidentReportsRoute
 import solutions.maham.navigation.LeaveListRoute
+import solutions.maham.navigation.ManageNewsRoute
 import solutions.maham.navigation.MyNewsRoute
 import solutions.maham.navigation.PayslipsRoute
 import solutions.maham.navigation.PenaltiesRoute
@@ -39,6 +42,8 @@ internal val HomeShortcut.route: Any
         HomeShortcut.VISITORS -> VisitorLogRoute()
         HomeShortcut.DELIVERY -> DeliveryRoute
         HomeShortcut.DELIVERY_TYPES -> DeliveryTypesRoute
+        HomeShortcut.PAYROLL -> ManagePayslipsRoute(TaskWorkforce.EMPLOYEES.userType)
+        HomeShortcut.NEWS -> ManageNewsRoute
     }
 
 @get:StringRes
@@ -56,6 +61,8 @@ internal val HomeShortcut.labelRes: Int
         HomeShortcut.VISITORS -> R.string.visitor_log
         HomeShortcut.DELIVERY -> R.string.delivery_title
         HomeShortcut.DELIVERY_TYPES -> R.string.delivery_types
+        HomeShortcut.PAYROLL -> R.string.payroll
+        HomeShortcut.NEWS -> R.string.news_title
     }
 
 @get:DrawableRes
@@ -65,10 +72,11 @@ internal val HomeShortcut.iconRes: Int
         HomeShortcut.SITE_SUPERVISORS, HomeShortcut.EMPLOYEES, HomeShortcut.SCHEDULING -> R.drawable.ic_multi_person
         HomeShortcut.SHIFTING -> R.drawable.ic_shift
         HomeShortcut.TASKS, HomeShortcut.TASK_PENALTIES -> R.drawable.ic_task
-        HomeShortcut.PENALTIES -> R.drawable.ic_pay
+        HomeShortcut.PENALTIES, HomeShortcut.PAYROLL -> R.drawable.ic_pay
         HomeShortcut.LEAVE -> R.drawable.ic_leave
         HomeShortcut.VISITORS -> R.drawable.ic_visitor_log
         HomeShortcut.DELIVERY, HomeShortcut.DELIVERY_TYPES -> R.drawable.ic_upload_document
+        HomeShortcut.NEWS -> R.drawable.ic_bell
     }
 
 /** The screen a guard's button opens. */

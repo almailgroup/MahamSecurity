@@ -115,6 +115,16 @@ private fun errorOf(state: SiteFormUiState, field: SiteFormField): String? = sta
 private fun SiteFields(state: SiteFormUiState, viewModel: SiteFormViewModel) {
     val values = state.values
     val radiusInput = remember { FilteredInput(SiteRules::radiusInput) }
+    // The map first: its point fills the address and the country while they are empty.
+    // The address, or the coordinates of a point the phone could not name.
+    PickerField(
+        label = requiredLabel(stringResource(R.string.location)),
+        value = values.place?.let { place -> place.address.ifBlank { SiteLocationRules.coordinatesText(place.position) } },
+        onClick = viewModel::pickLocation,
+        onClear = null,
+        iconRes = R.drawable.ic_location,
+        error = stringResource(R.string.please_select_location).takeIf { state.locationMissing },
+    )
     MahamTextField(
         state = viewModel.input(SiteFormField.NAME),
         label = requiredLabel(stringResource(R.string.site_name)),
@@ -165,15 +175,6 @@ private fun SiteFields(state: SiteFormUiState, viewModel: SiteFormViewModel) {
         missing = state.missingPlace,
         onOpen = { level -> viewModel.openSheet(SiteFormSheet.Place(level)) },
         onExplain = viewModel::explainPlace,
-    )
-    // The address, or the coordinates of a point the phone could not name.
-    PickerField(
-        label = requiredLabel(stringResource(R.string.location)),
-        value = values.place?.let { place -> place.address.ifBlank { SiteLocationRules.coordinatesText(place.position) } },
-        onClick = viewModel::pickLocation,
-        onClear = null,
-        iconRes = R.drawable.ic_location,
-        error = stringResource(R.string.please_select_location).takeIf { state.locationMissing },
     )
     MahamTextField(
         state = viewModel.input(SiteFormField.RADIUS),

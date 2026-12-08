@@ -44,6 +44,7 @@ import solutions.maham.navigation.SiteListRoute
 import solutions.maham.navigation.SiteSupervisorListRoute
 import solutions.maham.navigation.SosAlertHistoryRoute
 import solutions.maham.navigation.SosRoute
+import solutions.maham.navigation.SupportTicketsRoute
 import solutions.maham.navigation.TaskListRoute
 import solutions.maham.navigation.TaskPenaltiesRoute
 import solutions.maham.navigation.VisitorLogRoute
@@ -152,6 +153,7 @@ internal fun ProfileMenuItem.action(pending: Boolean): ProfileMenuAction = when 
         open(ComplaintListRoute(complainType = COMPLAINTS_OF_SITE_SUPERVISORS, listScope = SCOPE_OWN))
     ProfileMenuItem.COMPLAINT_ASSIGNED_EMPLOYEES ->
         open(ComplaintListRoute(complainType = COMPLAINTS_OF_EMPLOYEES, listScope = SCOPE_ASSIGNED, pending = pending))
+    ProfileMenuItem.SUPPORT -> open(SupportTicketsRoute)
     ProfileMenuItem.SOS -> open(SosRoute)
     ProfileMenuItem.SOS_ALERTS -> open(SosAlertHistoryRoute)
     ProfileMenuItem.NOTES, ProfileMenuItem.MARK_OR_NOTE -> open(EmployeeNotesRoute())
@@ -227,6 +229,7 @@ private val ProfileMenuItem.labelRes: Int
         ProfileMenuItem.COMPLAINT_OWN,
         ProfileMenuItem.ACCOUNT_DELETE_SITE_SUPERVISOR,
         -> R.string.site_supervisor
+        ProfileMenuItem.SUPPORT -> R.string.support
         ProfileMenuItem.SOS -> R.string.sos
         ProfileMenuItem.SOS_ALERTS -> R.string.sos_alerts_title
         ProfileMenuItem.NOTES -> R.string.notes
@@ -278,6 +281,7 @@ internal val ProfileMenuItem.iconRes: Int?
         ProfileMenuItem.VISITOR -> R.drawable.ic_visitor_log
         ProfileMenuItem.SELFIE_REQUEST, ProfileMenuItem.PEER_VERIFICATION -> R.drawable.ic_camera
         ProfileMenuItem.COMPLAINT_GROUP, ProfileMenuItem.COMPLAINT, ProfileMenuItem.ANNOUNCEMENT -> R.drawable.ic_info
+        ProfileMenuItem.SUPPORT -> R.drawable.ic_support
         ProfileMenuItem.SOS -> R.drawable.ic_sos
         ProfileMenuItem.SOS_ALERTS, ProfileMenuItem.MY_NEWS, ProfileMenuItem.MY_ANNOUNCEMENTS -> R.drawable.ic_bell
         ProfileMenuItem.PROFILE_UPDATE_REQUESTS -> R.drawable.ic_profile

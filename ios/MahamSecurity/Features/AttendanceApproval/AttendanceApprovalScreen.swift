@@ -6,6 +6,9 @@ import SwiftUI
 /// site supervisors, with a search and a filter. The reviewer whose turn it is approves or
 /// rejects on the card; the company revokes the rejection that decides a day.
 struct AttendanceApprovalScreen: View {
+    /// Opened from a count: the list starts on the requests that wait for the viewer.
+    var opensOnPending = false
+
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
     @State private var model: AttendanceApprovalListModel?
@@ -24,7 +27,7 @@ struct AttendanceApprovalScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if model == nil {
-                model = app.makeAttendanceApprovalListModel()
+                model = app.makeAttendanceApprovalListModel(opensOnPending: opensOnPending)
             }
         }
     }
@@ -104,6 +107,13 @@ private struct AttendanceApprovalList: View {
                         }
                     }
                 )
+            }
+            if let status = model.statusFilterTitle {
+                AppliedFilterBar(title: localizer(status)) {
+                    Task {
+                        await model.clearFilters()
+                    }
+                }
             }
             PaginatedListView(
                 model.list,

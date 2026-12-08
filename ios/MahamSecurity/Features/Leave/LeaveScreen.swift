@@ -7,6 +7,8 @@ import SwiftUI
 /// that site.
 struct LeaveScreen: View {
     var initialSite: SiteOption?
+    /// Opened from a count: the employees' list starts on the pending leaves.
+    var opensOnPending = false
 
     @Environment(SessionStore.self) private var session
     @Environment(NavigationState.self) private var navigation
@@ -28,11 +30,11 @@ struct LeaveScreen: View {
     private var content: some View {
         switch kind {
         case .company?:
-            CompanyLeaveScreen(initialSite: initialSite)
+            CompanyLeaveScreen(initialSite: initialSite, opensOnPending: opensOnPending)
         case .own?:
             OwnLeaveScreen()
         case .siteSupervisor?:
-            SiteSupervisorLeaveScreen()
+            SiteSupervisorLeaveScreen(opensOnPending: opensOnPending)
         case nil:
             AccessDeniedView(goBack: { navigation.pop() })
         }
@@ -42,6 +44,7 @@ struct LeaveScreen: View {
 /// The owner's and the staff's "Leave list".
 private struct CompanyLeaveScreen: View {
     let initialSite: SiteOption?
+    let opensOnPending: Bool
 
     @Environment(AppEnvironment.self) private var app
     @State private var model: LeaveListModel?
@@ -56,7 +59,7 @@ private struct CompanyLeaveScreen: View {
         }
         .task {
             if model == nil {
-                model = app.makeLeaveListModel(initialSite: initialSite)
+                model = app.makeLeaveListModel(initialSite: initialSite, opensOnPending: opensOnPending)
             }
         }
     }
@@ -71,6 +74,8 @@ private enum SupervisorLeaveTab: Hashable {
 /// "Employee Leave": the leaves of the employees at the supervisor's sites. "Site
 /// Supervisor Leave": the supervisor's own.
 private struct SiteSupervisorLeaveScreen: View {
+    let opensOnPending: Bool
+
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
     @State private var employees: LeaveListModel?
@@ -94,7 +99,7 @@ private struct SiteSupervisorLeaveScreen: View {
         }
         .task {
             if employees == nil {
-                employees = app.makeLeaveListModel(initialSite: nil)
+                employees = app.makeLeaveListModel(initialSite: nil, opensOnPending: opensOnPending)
                 own = app.makeOwnLeaveListModel(kind: .pending)
             }
         }
@@ -211,6 +216,13 @@ struct LeaveListTab: View {
             VStack(spacing: 0) {
                 if model.showsWorkforceTabs {
                     LeaveTabBar(items: workforceItems, selection: workforce)
+                }
+                if let status = model.statusFilterTitle {
+                    AppliedFilterBar(title: localizer(status)) {
+                        Task {
+                            await model.clearFilters()
+                        }
+                    }
                 }
                 list
             }

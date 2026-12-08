@@ -216,6 +216,15 @@ private struct ComplaintListContent: View {
     }
 
     private var list: some View {
+        VStack(spacing: 0) {
+            if let status = model.statusFilterTitle {
+                AppliedFilterBar(title: localizer(status), clear: clear)
+            }
+            items
+        }
+    }
+
+    private var items: some View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noComplaintListFound),

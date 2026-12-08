@@ -65,6 +65,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.RecentReasonChips
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SegmentedChoice
@@ -718,6 +719,7 @@ private fun RejectFields(decision: ApprovalDecision, form: ApprovalDecisionForm,
             enabled = decision.isAmountEnabled && !decision.isWorking,
         )
     }
+    RecentReasonChips(decision.recentReasons, form.reason, enabled = !decision.isWorking)
     ReasonField(
         state = form.reason,
         problem = form.reasonProblem(decision),

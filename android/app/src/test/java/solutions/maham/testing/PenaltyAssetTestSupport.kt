@@ -241,11 +241,11 @@ class ScriptedAssetRepository : AssetRepository {
 }
 
 /** Names every place as the test says. */
-class FakePlaceNamer(var address: String? = null) : PlaceNamer {
+class FakePlaceNamer(var address: String? = null, var countryCode: String = "") : PlaceNamer {
     val asked = mutableListOf<DevicePosition>()
 
     override suspend fun addressOf(position: DevicePosition): PlaceAddress? {
         asked += position
-        return address?.let { PlaceAddress(fullAddress = it, street = "", city = "", state = "", country = "", postalCode = "") }
+        return address?.let { PlaceAddress(fullAddress = it, street = "", city = "", state = "", country = "", postalCode = "", countryCode = countryCode) }
     }
 }

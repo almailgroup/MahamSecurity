@@ -17,12 +17,25 @@ enum class SiteFormField { NAME, EMAIL, MOBILE, PASSWORD, ADDRESS, RADIUS }
 /**
  * The map point of a site with the address shown for it (`displayAddress`), as the location
  * picker hands it back to the form.
+ *
+ * @property country the English name of the point's country, which fills an empty country of
+ *   the form; empty when the phone could not name it. It is not sent.
  */
 @Serializable
-data class SitePlace(val latitude: Double, val longitude: Double, val address: String) {
+data class SitePlace(val latitude: Double, val longitude: Double, val address: String, val country: String = "") {
 
     val position: DevicePosition
         get() = DevicePosition(latitude, longitude)
+
+    /**
+     * What the point gives an empty address line: its address, cut to the line's limit; nothing
+     * for a point the phone could only give the coordinates of.
+     */
+    val addressLine: String?
+        get() = address.trim()
+            .takeIf { it.isNotEmpty() && it != SiteLocationRules.coordinatesText(position) }
+            ?.take(EmployeeRules.ADDRESS_LIMIT)
+            ?.trim()
 }
 
 /**

@@ -58,7 +58,19 @@ public final class SupportTicketCategoriesModel {
         [.company, .companyRole, .siteSupervisor].contains(session.accountType)
     }
 
+    /// A kind with tickets waiting opens on them, as its count promises.
     public var categories: [SupportTicketCategory] {
+        kinds.map { (category: SupportTicketCategory) -> SupportTicketCategory in
+            SupportTicketCategory(
+                id: category.id,
+                title: category.title,
+                badge: category.badge,
+                arguments: category.arguments.onPending(when: category.badge)
+            )
+        }
+    }
+
+    private var kinds: [SupportTicketCategory] {
         let summary = counts.summary
         switch session.accountType {
         case .company, .companyRole:
@@ -234,11 +246,14 @@ public final class SupportTicketListModel {
             userType: Self.userTypeQuery(arguments),
             listScope: arguments?.listScope
         ))
-        let remembered = session.filterMemory.recall(
-            SupportTicketFilters.self,
-            in: SupportTicketListModel.self,
-            context: Self.memoryContext(arguments)
-        ) ?? SupportTicketFilters()
+        // Opened from a count, the list starts on the tickets that wait for an answer.
+        let remembered = arguments?.opensOnPending == true
+            ? SupportTicketFilters(status: .pending)
+            : session.filterMemory.recall(
+                SupportTicketFilters.self,
+                in: SupportTicketListModel.self,
+                context: Self.memoryContext(arguments)
+            ) ?? SupportTicketFilters()
         criteria.current.status = remembered.status
         criteria.current.reviewStatus = remembered.reviewStatus
         self.filters = remembered
@@ -252,7 +267,8 @@ public final class SupportTicketListModel {
 
     /// Each list of tickets (own, assigned, by creator) keeps its own filters.
     private nonisolated static func memoryContext(_ arguments: SupportTicketListArguments?) -> String {
-        arguments.map { String(describing: $0) } ?? ""
+        guard let arguments else { return "" }
+        return String(describing: arguments.onPending(when: 0))
     }
 
     /// The creators asked for: the company's own tickets (`3,4`) for the admin list and a
@@ -378,14 +394,20 @@ public final class SupportTicketListModel {
         await setFilters(SupportTicketFilters())
     }
 
+    /// The status the list is narrowed to, said above the list with its "Clear".
+    public var statusFilterTitle: LKey? { filters.status?.title }
+
     private func setFilters(_ new: SupportTicketFilters) async {
         filters = new
-        session.filterMemory.remember(
-            new,
-            in: SupportTicketListModel.self,
-            context: Self.memoryContext(arguments),
-            unfiltered: SupportTicketFilters()
-        )
+        // A list opened from a count leaves the general list's filters alone.
+        if arguments?.opensOnPending != true {
+            session.filterMemory.remember(
+                new,
+                in: SupportTicketListModel.self,
+                context: Self.memoryContext(arguments),
+                unfiltered: SupportTicketFilters()
+            )
+        }
         criteria.current.status = new.status
         criteria.current.reviewStatus = new.reviewStatus
         await list.reload()

@@ -15,14 +15,18 @@ public struct HomeShortcut: Sendable, Hashable, Identifiable {
     public let target: Target
     /// What a Company role needs to see the tile. Other account types see every tile of
     /// their Home.
-    let permission: PermissionKey?
+    let requirement: PermissionRequirement
 
     init(_ id: String, _ title: LKey, _ icon: MenuIcon, _ route: Route, needs permission: PermissionKey? = nil) {
+        self.init(id, title, icon, route, needing: permission.map(PermissionRequirement.key) ?? .none)
+    }
+
+    init(_ id: String, _ title: LKey, _ icon: MenuIcon, _ route: Route, needing requirement: PermissionRequirement) {
         self.id = id
         self.title = title
         self.icon = icon
         self.target = .route(route)
-        self.permission = permission
+        self.requirement = requirement
     }
 
     init(_ id: String, _ title: LKey, _ icon: MenuIcon, destination: MainDestination) {
@@ -30,14 +34,16 @@ public struct HomeShortcut: Sendable, Hashable, Identifiable {
         self.title = title
         self.icon = icon
         self.target = .destination(destination)
-        self.permission = nil
+        self.requirement = .none
     }
 }
 
 /// The tiles of each account type's Home, in the Flutter app's order.
 public enum HomeShortcuts {
     /// "Main Features" of a company and its staff. A staff member sees the modules their
-    /// role may list.
+    /// role may list. The Flutter tiles come first; "Payroll" and "News" follow, for those
+    /// who run the payroll and write the news, so that neither is a search through the
+    /// menu. Their menu rows stay.
     public static func company(for access: AccessControl) -> [HomeShortcut] {
         let all: [HomeShortcut] = [
             HomeShortcut("site", .site, .site, .sites, needs: .siteList),
@@ -50,10 +56,12 @@ public enum HomeShortcuts {
             HomeShortcut("leave", .leave, .leave, .leaves, needs: .leaveList),
             HomeShortcut("delivery", .deliveryTitle, .uploadDocument, .deliveries, needs: .deliveryList),
             HomeShortcut("deliveryTypes", .deliveryTypes, .uploadDocument, .deliveryTypes, needs: .deliveryTypeList),
+            // The month dashboard of the payroll, which needs what releasing payslips needs.
+            HomeShortcut("payroll", .payroll, .pay, .managePayslips(.employees), needing: PayrollRules.manage.requirement),
+            HomeShortcut("news", .newsTitle, .notification, .manageNews, needs: .newsCreateList),
         ]
-        return all.filter { shortcut in
-            guard let permission = shortcut.permission else { return true }
-            return access.allows(permission)
+        return all.filter { (shortcut: HomeShortcut) -> Bool in
+            access.allows(shortcut.requirement)
         }
     }
 
@@ -68,14 +76,19 @@ public enum HomeShortcuts {
         HomeShortcut("scheduling", .schedulingListTitle, .calendar, .schedules),
     ]
 
-    /// The six buttons of a guard's Home, three to a row.
+    /// The nine buttons of a guard's Home, by how often a guard needs them. The tasks are
+    /// the Tasks tab, so they have no button; "More" opens the profile menu, where every
+    /// row stays.
     public static let `guard`: [HomeShortcut] = [
-        HomeShortcut("tasks", .tasksAndnlogs, .task, destination: .tasks),
+        HomeShortcut("leave", .leave, .leave, .leaves),
+        HomeShortcut("payslips", .payslips, .pay, .payslips),
+        HomeShortcut("news", .newsTitle, .notification, .myNews),
+        HomeShortcut("visitorLog", .visitornlog, .visitorLog, .visitorLog),
+        HomeShortcut("delivery", .deliveryTitle, .uploadDocument, .deliveries),
         HomeShortcut("incidentReports", .incidentReport, .note, .incidentReports),
-        HomeShortcut("visitorLog", .visitornlog, .profile, .visitorLog),
         HomeShortcut("chat", .chat, .chat, .chat),
         HomeShortcut("assets", .assets, .task, .assets),
-        HomeShortcut("delivery", .deliveryTitle, .uploadDocument, .deliveries),
+        HomeShortcut("more", .moreActions, .more, .profileMenu),
     ]
 
     /// A tile's label on one line: some catalog texts carry a line break, written as a

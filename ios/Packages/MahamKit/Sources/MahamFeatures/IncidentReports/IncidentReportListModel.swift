@@ -12,6 +12,8 @@ import MahamCore
 public final class IncidentReportListModel {
     public let list: PagedList<IncidentReport>
     public let initialSite: SiteOption?
+    /// Opened from a count: the list starts on the pending reports.
+    public let opensOnPending: Bool
     public private(set) var selectedTab: IncidentReportTab
     public private(set) var filters: IncidentReportFilters
     public private(set) var sites: [SiteOption] = []
@@ -45,6 +47,7 @@ public final class IncidentReportListModel {
         counts: PendingCounts,
         changes: IncidentReportChangeLog,
         initialSite: SiteOption? = nil,
+        opensOnPending: Bool = false,
         files: any ExportFileStore = TemporaryExportFileStore(),
         timekeeper: Timekeeper = .system
     ) {
@@ -56,15 +59,21 @@ public final class IncidentReportListModel {
         self.counts = counts
         self.changes = changes
         self.initialSite = initialSite
+        self.opensOnPending = opensOnPending
         self.files = files
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         self.selectedTab = session.accountType == .siteSupervisor ? .siteSupervisor : .siteManagement
-        // A list opened for one site starts on that site; the general list on the filters
-        // used last in this session.
-        self.filters = initialSite == nil
-            ? session.filterMemory.recall(IncidentReportFilters.self, in: IncidentReportListModel.self) ?? IncidentReportFilters()
-            : IncidentReportFilters(site: initialSite)
+        // A list opened for one site starts on that site, one opened from a count on the
+        // pending reports; the general list on the filters used last in this session.
+        if opensOnPending {
+            self.filters = IncidentReportFilters(status: .pending, site: initialSite)
+        } else if initialSite == nil {
+            self.filters = session.filterMemory.recall(IncidentReportFilters.self, in: IncidentReportListModel.self)
+                ?? IncidentReportFilters()
+        } else {
+            self.filters = IncidentReportFilters(site: initialSite)
+        }
         let criteria = SharedValue(IncidentReportQuery())
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
@@ -199,8 +208,14 @@ public final class IncidentReportListModel {
         await list.reload()
     }
 
+    /// The status the list is narrowed to, said above the list with its "Clear". A guard's
+    /// own list has no status filter.
+    public var statusFilterTitle: LKey? {
+        showsSearchAndFilter ? filters.status?.title : nil
+    }
+
     private func reload() async {
-        if initialSite == nil {
+        if initialSite == nil, !opensOnPending {
             // The list reopens on its first tab, where no employee is chosen.
             var kept = filters
             kept.employee = nil

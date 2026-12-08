@@ -253,6 +253,24 @@ class PayrollBonusesViewModelTest {
     }
 
     @Test
+    fun `Save shows a mistake while a changed bonus has no note, and a tap on it lists the person`() = runTest {
+        server.people = { listOf(omar, sara) }
+        val viewModel = viewModel()
+        viewModel.toggle(omar)
+        assertFalse("nothing changed is not a mistake", viewModel.hasMistakes)
+
+        viewModel.draft(omar)!!.bonus.type("50")
+        assertTrue(viewModel.hasMistakes)
+        viewModel.showMistakes()
+
+        assertEquals(listOf("a"), viewModel.bonusState.value.issues.map { it.id })
+        assertEquals("a", viewModel.scrollRequests.first())
+        assertTrue(server.bonusUpdates.isEmpty())
+        viewModel.draft(omar)!!.note.type("Night cover")
+        assertFalse(viewModel.hasMistakes)
+    }
+
+    @Test
     fun `a bonus with its note is sent with the penalties as they were`() = runTest {
         val shown = record(messenger)
         server.people = { listOf(omar, sara) }
@@ -311,6 +329,31 @@ class PayrollBankDetailsViewModelTest {
         )
         assertTrue(viewModel.checkedIds.value.isEmpty())
         assertEquals(1, records.version.value)
+    }
+
+    @Test
+    fun `Save shows a mistake while a chosen row is wrong, and a tap on it marks the rows and sends nothing`() = runTest {
+        val omar = testPayrollPerson("a", name = "Omar")
+        val sara = testPayrollPerson("b", name = "Sara")
+        server.people = { listOf(omar, sara) }
+        val session = signedInSession(companyUser())
+        val viewModel = PayrollBankDetailsViewModel(PayrollBankDetailsRoute(11, 2026, EMPLOYEES), server, records, session, testMediaUrls, messenger)
+        assertFalse(viewModel.hasMistakes)
+
+        viewModel.toggle(sara)
+        assertTrue(viewModel.hasMistakes)
+        assertTrue("the rows start quiet", viewModel.checkedIds.value.isEmpty())
+        viewModel.showMistakes()
+
+        assertEquals(setOf("b"), viewModel.checkedIds.value)
+        assertEquals("b", viewModel.scrollRequests.first())
+        assertTrue(server.bankUpdates.isEmpty())
+        val fields = viewModel.draft(sara)!!.fields
+        fields.getValue(PayrollBankField.ACCOUNT_HOLDER_NAME).type("Sara Ali")
+        fields.getValue(PayrollBankField.ACCOUNT_NUMBER).type("1234567890123456")
+        fields.getValue(PayrollBankField.BANK_NAME).type("Gulf Bank")
+        fields.getValue(PayrollBankField.SWIFT_CODE).type("GULFKWKW")
+        assertFalse(viewModel.hasMistakes)
     }
 }
 

@@ -34,6 +34,7 @@ import solutions.maham.core.site.RegeneratedSiteQr
 import solutions.maham.core.site.Site
 import solutions.maham.core.site.SiteAction
 import solutions.maham.core.site.SiteFormField
+import solutions.maham.core.site.SiteLocationRules
 import solutions.maham.core.site.SiteModule
 import solutions.maham.core.site.SitePlace
 import solutions.maham.core.site.SiteQuery
@@ -409,6 +410,26 @@ class SiteFormViewModelTest {
     }
 
     @Test
+    fun `the map point fills an empty address and country, and leaves what was given`() = runTest {
+        profiles.nationalities = listOf(Nationality("c-2", "Oman", "Omani"), Nationality("c-3", "United Arab Emirates", "Emirati"))
+        val viewModel = viewModel()
+        assertNull(viewModel.state.value.values.address.countryId)
+
+        viewModel.setPlace(SitePlace(29.33, 48.08, SiteLocationRules.coordinatesText(DevicePosition(29.33, 48.08)), country = "Kuwait"))
+        assertEquals("a point named by its coordinates fills nothing", "", viewModel.input(SiteFormField.ADDRESS).text.toString())
+        assertNull("a country the list lacks is not chosen", viewModel.state.value.values.address.countryId)
+
+        viewModel.setPlace(SitePlace(25.08, 55.14, "Dubai Marina, Dubai", country = "United Arab Emirates"))
+        assertEquals("Dubai Marina, Dubai", viewModel.input(SiteFormField.ADDRESS).text.toString())
+        assertEquals("c-3", viewModel.state.value.values.address.countryId)
+
+        viewModel.setPlace(SitePlace(23.6, 58.4, "Muttrah, Muscat", country = "Oman"))
+        assertEquals("Dubai Marina, Dubai", viewModel.input(SiteFormField.ADDRESS).text.toString())
+        assertEquals("c-3", viewModel.state.value.values.address.countryId)
+        assertEquals("Muttrah, Muscat", viewModel.state.value.values.place?.address)
+    }
+
+    @Test
     fun `a tap on the unfinished form shows every field's message, the state and the map point`() = runTest {
         employees.states = { listOf(PlaceOption("st-1", "Hawalli")) }
         val viewModel = viewModel()
@@ -686,6 +707,16 @@ class SiteLocationPickerViewModelTest {
         viewModel.onLocationPermission(true)
         assertTrue(viewModel.state.value.showsPhone)
         assertTrue(viewModel(SitePlace(29.33, 48.08, "Gate 3")).state.value.showsPhone)
+    }
+
+    @Test
+    fun `the point's country goes back in English with the point`() = runTest {
+        namer.countryCode = "KW"
+        val viewModel = viewModel(SitePlace(29.33, 48.08, ""))
+
+        viewModel.save()
+
+        assertEquals(SiteLocationEvent.Chosen(SitePlace(29.33, 48.08, "Salmiya, Kuwait", country = "Kuwait")), viewModel.events.first())
     }
 
     @Test

@@ -220,6 +220,7 @@ class PayrollPenaltyListViewModel @AssistedInject constructor(
         approvalRepository,
         requestChanges,
         messenger,
+        sessionManager.recentReasons,
         viewModelScope,
         canAnswer = { state.value.access.approvals.canAnswer(it) },
         onDone = {},
@@ -229,7 +230,7 @@ class PayrollPenaltyListViewModel @AssistedInject constructor(
 
     val manualApprove = ManualApproveForm(approvalRepository, requestChanges, messenger, viewModelScope, onDone = {})
 
-    val manualReject = ManualRejectForm(approvalRepository, requestChanges, messenger, viewModelScope, onDone = {})
+    val manualReject = ManualRejectForm(approvalRepository, requestChanges, messenger, sessionManager.recentReasons, viewModelScope, onDone = {})
 
     /** A company account never withdraws a request; the form is there because the overlays take one. */
     val manualCancel = ManualCancelForm(approvalRepository, requestChanges, messenger, viewModelScope, onDone = {})

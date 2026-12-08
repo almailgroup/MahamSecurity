@@ -5,9 +5,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -22,6 +27,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.asset.AssetRecords
@@ -37,6 +44,7 @@ import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
 import solutions.maham.core.penalty.PenaltyRecords
 import solutions.maham.core.session.SessionManager
+import solutions.maham.core.settings.AppLanguage
 import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageEffect
@@ -94,6 +102,12 @@ class PenaltyAssetFlowTest : ScreenTest() {
     private val penaltyRecords = PenaltyRecords()
     private val assetRecords = AssetRecords()
     private lateinit var sessionManager: SessionManager
+    private val felt = mutableListOf<HapticFeedbackType>()
+    private val haptics = object : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            felt += hapticFeedbackType
+        }
+    }
 
     private val penaltyViewModels = object : PenaltyViewModels {
         @Composable
@@ -177,10 +191,12 @@ class PenaltyAssetFlowTest : ScreenTest() {
         sessionManager = runBlocking { signedInSession(testUser(type).copy(attendanceTimezone = "Asia/Kuwait")) }
         val navigation = MainNavigationState(MainDestination.forAccountType(type), MainDestination.HOME)
         compose.setContent {
-            MahamTheme {
-                val messages = remember { SnackbarHostState() }
-                MessageEffect(messenger.messages, messages)
-                SignedInNavHost(navigation = navigation, features = features, onSelectTab = { false }, onBackOnShell = {}, messages = messages)
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                MahamTheme {
+                    val messages = remember { SnackbarHostState() }
+                    MessageEffect(messenger.messages, messages)
+                    SignedInNavHost(navigation = navigation, features = features, onSelectTab = { false }, onBackOnShell = {}, messages = messages)
+                }
             }
         }
     }
@@ -232,6 +248,52 @@ class PenaltyAssetFlowTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.please_select_site_first)).performScrollTo().assertIsDisplayed()
         tap(string(R.string.submit))
         compose.onNodeWithText(string(R.string.please_select_site)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `Submit on the unfinished penalty buzzes and brings the first missing field back into view`() {
+        open(AccountType.COMPANY)
+        tap("to penalties")
+        compose.onNode(hasContentDescription(string(R.string.add_penalty)) and hasClickAction()).performClick()
+        compose.onNode(hasText(string(R.string.documents_attachments), substring = true)).performScrollTo()
+        compose.onNodeWithText("${string(R.string.select)} ${string(R.string.sites_management)} *").assertIsNotDisplayed()
+
+        tap(string(R.string.submit))
+        compose.waitForIdle()
+
+        compose.onNodeWithText(string(R.string.please_select_site)).assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Reject), felt)
+        assertTrue(penalties.created.isEmpty())
+    }
+
+    @Test
+    fun `Submit on an unfinished penalty option buzzes and names the language that is missing`() {
+        open(AccountType.COMPANY)
+        tap("to penalty options")
+        compose.onNode(hasContentDescription(string(R.string.add_penalty_option)) and hasClickAction()).performClick()
+
+        tap(string(R.string.submit))
+
+        compose.onNodeWithText(string(R.string.penalty_option_name_required, AppLanguage.ENGLISH.nativeName)).assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Reject), felt)
+        assertTrue(penalties.savedOptions.isEmpty())
+    }
+
+    @Test
+    fun `Submit on the unfinished asset buzzes and brings the name back into view`() {
+        assets.categories = listOf(AssetCategory(id = "c-1", title = "Radios", isActive = 1))
+        open(AccountType.COMPANY)
+        tap("to assets")
+        tap(string(R.string.add_asset))
+        compose.onNodeWithText(string(R.string.asset_photos)).performScrollTo()
+        compose.onNodeWithText("${string(R.string.asset_name)} *").assertIsNotDisplayed()
+
+        tap(string(R.string.submit))
+        compose.waitForIdle()
+
+        compose.onNodeWithText(string(R.string.asset_name_required)).assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Reject), felt)
+        assertTrue(assets.saved.isEmpty())
     }
 
     @Test

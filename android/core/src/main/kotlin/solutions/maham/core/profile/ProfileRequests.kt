@@ -31,8 +31,13 @@ fun List<Nationality>.nameOf(id: String?): String? = id?.let { wanted -> firstOr
  * Kuwait in the server's country list, which a new address starts with because the companies
  * work there. It is found by its English name; a list without it presets nothing.
  */
-fun List<Nationality>.homeCountry(): Nationality? =
-    firstOrNull { it.name?.trim().equals(HOME_COUNTRY_NAME, ignoreCase = true) && !it.id.isNullOrBlank() }
+fun List<Nationality>.homeCountry(): Nationality? = named(HOME_COUNTRY_NAME)
+
+/** The country called [name], in any letter case; null for an empty name or one the list lacks. */
+fun List<Nationality>.named(name: String): Nationality? =
+    name.trim().takeIf { it.isNotEmpty() }?.let { wanted ->
+        firstOrNull { it.name?.trim().equals(wanted, ignoreCase = true) && !it.id.isNullOrBlank() }
+    }
 
 private const val HOME_COUNTRY_NAME = "Kuwait"
 

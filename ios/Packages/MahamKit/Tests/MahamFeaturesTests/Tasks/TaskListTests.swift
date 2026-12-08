@@ -183,6 +183,51 @@ struct AssignedTasksTests {
         #expect(company.tasks.assignedQueries.get().isEmpty)
     }
 
+    @Test("before the check-in the empty tab says why and offers the check-in; after it the list loads again")
+    func checkInFirst() async {
+        let harness = await TaskHarness(.guard)
+        var checkedIn: Bool? = false
+        var checkIns = 0
+        let model = AssignedTasksModel(
+            session: harness.session,
+            navigation: harness.navigation,
+            tasks: harness.tasks,
+            changes: harness.changes,
+            checkInState: { checkedIn },
+            checkIn: { checkIns += 1 }
+        )
+        await model.start()
+        #expect(model.needsCheckIn)
+        #expect(model.emptyTitle == .tasksCheckInFirst)
+        #expect(model.offersCheckIn)
+        model.startCheckIn()
+        #expect(checkIns == 1)
+
+        checkedIn = true
+        harness.tasks.assignedPages.update { $0[1] = TaskSample.days([TaskSample.day()]) }
+        await model.reappeared()
+        #expect(model.needsCheckIn == false)
+        #expect(model.emptyTitle == .noTasksListFound)
+        #expect(model.list.items.map(\.id) == ["d-1"])
+        #expect(harness.tasks.assignedQueries.get().count == 2)
+    }
+
+    @Test("while the check-in is unknown, and on the supervisor's Site tab, the empty list keeps its own words")
+    func checkInUnknown() async {
+        let harness = await TaskHarness(.guard)
+        let unknown = AssignedTasksModel(
+            session: harness.session,
+            navigation: harness.navigation,
+            tasks: harness.tasks,
+            changes: harness.changes,
+            checkInState: { nil },
+            checkIn: {}
+        )
+        #expect(unknown.needsCheckIn == false)
+        #expect(unknown.offersCheckIn == false)
+        #expect(harness.assigned(remembersFilters: true).emptyTitle == .noTasksListFound)
+    }
+
     @Test("a row opens the day")
     func open() async {
         let harness = await TaskHarness(.guard)
@@ -264,6 +309,69 @@ struct AssignedTaskDayTests {
 
         harness.assignedDay(TaskSample.day(), checkedIn: true).update()
         #expect(harness.pushed == [.updateTaskDay(TaskSample.day())])
+    }
+
+    @Test("In Progress is offered on a day not started yet; Complete on every day that can be updated")
+    func stepButtons() async {
+        let harness = await TaskHarness(.guard)
+        let pending = harness.assignedDay(TaskSample.day(status: .pending))
+        #expect(pending.showsStartButton)
+        #expect(pending.showsCompleteButton)
+        #expect(harness.assignedDay(TaskSample.day(status: .rescheduled)).showsStartButton)
+
+        let started = harness.assignedDay(TaskSample.day(status: .inProgress))
+        #expect(started.showsStartButton == false)
+        #expect(started.showsCompleteButton)
+
+        let done = harness.assignedDay(TaskSample.day(status: .completed))
+        #expect(done.showsStartButton == false)
+        #expect(done.showsCompleteButton == false)
+    }
+
+    @Test("In Progress sends the status alone at once and shows the day as the server has it")
+    func start() async {
+        let harness = await TaskHarness(.guard)
+        let refreshed = TaskSample.day(status: .inProgress)
+        harness.tasks.dayOutcome.set(.success(refreshed))
+        let model = harness.assignedDay(TaskSample.day(status: .pending))
+
+        await model.start()
+
+        #expect(harness.tasks.updates.get() == [
+            TaskDayUpdate(dayID: "d-1", kind: .status, status: .inProgress, note: nil, files: []),
+        ])
+        #expect(harness.tasks.dayReads.get() == ["d-1"])
+        #expect(model.day.status == .inProgress)
+        #expect(harness.changes.updatedDays["d-1"] == refreshed)
+        #expect(harness.menu.successText == .key(.taskUpdatedSuccessfully))
+        #expect(harness.pushed.isEmpty)
+        #expect(model.showsStartButton == false)
+    }
+
+    @Test("In Progress and Complete need the check-in too; Complete opens the form on Complete")
+    func stepsNeedCheckIn() async {
+        let harness = await TaskHarness(.guard)
+        let away = harness.assignedDay(TaskSample.day(status: .pending), checkedIn: false)
+        await away.start()
+        away.complete()
+        #expect(harness.tasks.updates.get().isEmpty)
+        #expect(harness.pushed.isEmpty)
+        #expect(harness.menu.errorText == .key(.toChangeTaskStatusPleaseEnsureYouHaveCheckedIn))
+
+        harness.assignedDay(TaskSample.day(status: .pending)).complete()
+        #expect(harness.pushed == [.completeTaskDay(TaskSample.day(status: .pending))])
+    }
+
+    @Test("a refused In Progress is said and leaves the day as it was")
+    func startRefused() async {
+        let harness = await TaskHarness(.guard)
+        harness.tasks.updateOutcome.set(.failure(.noConnection))
+        let model = harness.assignedDay(TaskSample.day(status: .pending))
+
+        await model.start()
+
+        #expect(model.day.status == .pending)
+        #expect(harness.menu.errorText != nil)
     }
 
     @Test("the day opens on its latest attempt and shows an update saved above it")

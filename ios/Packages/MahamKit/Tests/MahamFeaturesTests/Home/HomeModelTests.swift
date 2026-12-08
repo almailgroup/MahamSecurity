@@ -18,11 +18,11 @@ struct HomeLayoutTests {
         #expect(home.showsSOS == false)
         #expect(home.shortcuts.map(\.id) == [
             "site", "siteSupervisor", "employee", "shifting", "scheduling", "task", "penalties", "leave",
-            "delivery", "deliveryTypes",
+            "delivery", "deliveryTypes", "payroll", "news",
         ])
         #expect(home.shortcuts.map(\.title) == [
             .site, .siteSupervisorList, .employee, .shifting, .schedulingListTitle, .task, .penalties, .leave,
-            .deliveryTitle, .deliveryTypes,
+            .deliveryTitle, .deliveryTypes, .payroll, .newsTitle,
         ])
     }
 
@@ -32,6 +32,9 @@ struct HomeLayoutTests {
         ([.companyDashboard, .siteSupervisorList, .employeeList, .shiftingList, .schedulingList, .taskMainList,
           .penaltyList, .deliveryList],
          ["siteSupervisor", "employee", "shifting", "scheduling", "task", "penalties", "delivery"]),
+        // "Payroll" needs what the month dashboard needs; "News" the right to create news.
+        ([.companyDashboard, .payrollSettingList], [String]()),
+        ([.companyDashboard, .payrollSettingList, .payrollRelease, .newsCreateList], ["payroll", "news"]),
     ])
     func staffTiles(permissions: [PermissionKey], expected: [String]) async {
         let harness = await HomeHarness.signedIn(as: .companyRole, permissions: permissions)
@@ -63,7 +66,7 @@ struct HomeLayoutTests {
         ])
     }
 
-    @Test("a guard sees the attendance card and six buttons, the first of which is the Tasks tab")
+    @Test("a guard sees the attendance card and nine buttons by daily use, the last of which opens the menu")
     func guardHome() async {
         let harness = await HomeHarness.signedIn(as: .guard)
         let home = harness.home
@@ -72,17 +75,16 @@ struct HomeLayoutTests {
         #expect(home.phase == .ready)
         #expect(home.showsAttendanceCard)
         #expect(home.showsSOS)
+        // "Tasks And Logs" is the Tasks tab already, so it left the grid.
         #expect(home.shortcuts.map(\.title) == [
-            .tasksAndnlogs, .incidentReport, .visitornlog, .chat, .assets, .deliveryTitle,
+            .leave, .payslips, .newsTitle, .visitornlog, .deliveryTitle, .incidentReport, .chat, .assets, .moreActions,
         ])
 
-        home.open(home.shortcuts[0])
-        #expect(harness.menu.navigation.selection == .tasks)
-        #expect(harness.pushed.isEmpty)
-
-        harness.menu.navigation.select(.home)
-        for shortcut in home.shortcuts.dropFirst() { home.open(shortcut) }
-        #expect(harness.pushed == [.incidentReports, .visitorLog, .chat, .assets, .deliveries])
+        for shortcut in home.shortcuts { home.open(shortcut) }
+        #expect(harness.menu.navigation.selection == .home)
+        #expect(harness.pushed == [
+            .leaves, .payslips, .myNews, .visitorLog, .deliveries, .incidentReports, .chat, .assets, .profileMenu,
+        ])
     }
 
     @Test("every tile of the owner and of a site supervisor leads to its module")
@@ -91,7 +93,7 @@ struct HomeLayoutTests {
         for shortcut in owner.home.shortcuts { owner.home.open(shortcut) }
         #expect(owner.pushed == [
             .sites, .siteSupervisors, .employees, .shiftings, .schedules, .taskList, .penalties, .leaves,
-            .deliveries, .deliveryTypes,
+            .deliveries, .deliveryTypes, .managePayslips(.employees), .manageNews,
         ])
 
         let supervisor = await HomeHarness.signedIn(as: .siteSupervisor)

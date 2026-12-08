@@ -137,7 +137,9 @@ class AttendanceApprovalsViewModel @AssistedInject constructor(
     val events: Flow<AttendanceApprovalsEvent> = eventChannel.receiveAsFlow()
 
     // The list loads again through the records' version once an answer went through.
-    val decision = ApprovalDecisionForm(repository, changes, messenger, viewModelScope, canAnswer = { state.value.rights.canAnswer(it) }, onDone = {})
+    val decision = ApprovalDecisionForm(
+        repository, changes, messenger, sessionManager.recentReasons, viewModelScope, canAnswer = { state.value.rights.canAnswer(it) }, onDone = {},
+    )
 
     val revoke = RequestRevokeForm(changes, messenger, viewModelScope, send = repository::revokeApproval, onDone = {})
 
@@ -333,7 +335,9 @@ class AttendanceApprovalDetailsViewModel @AssistedInject constructor(
 
     private val close: () -> Unit = { eventChannel.trySend(RequestDetailsEvent.Close) }
 
-    val decision = ApprovalDecisionForm(repository, changes, messenger, viewModelScope, canAnswer = { state.value.rights.canAnswer(it) }, onDone = close)
+    val decision = ApprovalDecisionForm(
+        repository, changes, messenger, sessionManager.recentReasons, viewModelScope, canAnswer = { state.value.rights.canAnswer(it) }, onDone = close,
+    )
 
     val revoke = RequestRevokeForm(changes, messenger, viewModelScope, send = repository::revokeApproval, onDone = close)
 
@@ -433,6 +437,7 @@ class AttendanceApprovalDecisionViewModel @AssistedInject constructor(
         repository,
         changes,
         messenger,
+        sessionManager.recentReasons,
         viewModelScope,
         canAnswer = { AttendanceApprovalRights.of(Access.of(sessionManager.state.value)).canAnswer(it) },
         onDone = { eventChannel.trySend(RequestDetailsEvent.Close) },

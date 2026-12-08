@@ -42,6 +42,9 @@ object PreferenceKeys {
     /** A push token issued during the session that the server has not confirmed yet. */
     const val PENDING_PUSH_TOKEN = "pending_push_token"
 
+    /** The last reasons the signed-in person typed to reject a request; the Flutter app has none. */
+    const val RECENT_REJECT_REASONS = "recent_reject_reasons"
+
     /**
      * What a sign-out leaves in place. The Flutter app keeps the first three and loses the
      * theme, which its specification marks as unintended; the theme is a setting of the device,

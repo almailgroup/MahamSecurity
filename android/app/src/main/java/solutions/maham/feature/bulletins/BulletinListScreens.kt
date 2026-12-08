@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
+import solutions.maham.core.bulletin.BulletinKind
 import solutions.maham.core.model.Bulletin
 import solutions.maham.core.policy.PolicyAudience
 import solutions.maham.core.policy.PolicyFilter
@@ -43,14 +46,23 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.policy.labelRes
 
-/** "My News" and "My Announcements": the items addressed to the signed-in user. */
+/**
+ * The reader of the items addressed to the signed-in user: one screen with two tabs, News and
+ * Announcements, each with its own list and search. "My News" and "My Announcements" open it
+ * on their tab.
+ *
+ * @param viewModelOf the list of a tab; each tab keeps its own while the screen is open.
+ */
 @Composable
-fun MyBulletinsScreen(viewModel: MyBulletinsViewModel, onBack: () -> Unit) {
+internal fun BulletinReaderScreen(initial: BulletinKind, viewModelOf: @Composable (BulletinKind) -> MyBulletinsViewModel, onBack: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf(initial) }
+    val viewModel = viewModelOf(selected)
     val state by viewModel.state.collectAsStateWithLifecycle()
     MyBulletinsContent(
         state = state,
@@ -61,8 +73,21 @@ fun MyBulletinsScreen(viewModel: MyBulletinsViewModel, onBack: () -> Unit) {
         onRetry = viewModel::retry,
         fileUrl = viewModel::fileUrl,
         onFileUnavailable = viewModel::fileUnavailable,
+        tabs = { BulletinTabs(selected = selected, onSelect = { selected = it }) },
     )
 }
+
+/** News and Announcements, side by side above the search. */
+@Composable
+private fun BulletinTabs(selected: BulletinKind, onSelect: (BulletinKind) -> Unit) {
+    PrimaryTabRow(selectedTabIndex = READER_TABS.indexOf(selected), containerColor = MaterialTheme.colorScheme.surface) {
+        READER_TABS.forEach { kind ->
+            Tab(selected = kind == selected, onClick = { onSelect(kind) }, text = { TabLabel(stringResource(kind.tabTitle)) })
+        }
+    }
+}
+
+private val READER_TABS = listOf(BulletinKind.NEWS, BulletinKind.ANNOUNCEMENT)
 
 @Composable
 internal fun MyBulletinsContent(
@@ -75,11 +100,13 @@ internal fun MyBulletinsContent(
     fileUrl: (String?) -> String?,
     onFileUnavailable: () -> Unit,
     modifier: Modifier = Modifier,
+    tabs: @Composable () -> Unit = {},
 ) {
     // Kept by id: the list may be loaded again while the sheet is open.
     var shownId by rememberSaveable { mutableStateOf<String?>(null) }
     MahamScreen(title = stringResource(state.kind.myTitle), modifier = modifier, onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            tabs()
             SearchField(state = search, modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small))
             PaginatedList(
                 list = state.list,

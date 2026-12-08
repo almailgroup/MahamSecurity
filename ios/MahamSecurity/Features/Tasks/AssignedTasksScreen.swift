@@ -77,8 +77,9 @@ struct AssignedTaskList: View {
     var body: some View {
         PaginatedListView(
             model.list,
-            emptyTitle: localizer(.noTasksListFound),
+            emptyTitle: localizer(model.emptyTitle),
             emptySystemImage: "checklist",
+            emptyAction: checkInAction,
             filtering: filtering
         ) { (entry: TaskDayEntry) in
             Button {
@@ -88,6 +89,16 @@ struct AssignedTaskList: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    /// Before the check-in the empty list offers it, since a day appears only after it.
+    private var checkInAction: EmptyStateAction? {
+        guard model.offersCheckIn else { return nil }
+        return EmptyStateAction(
+            title: localizer(.attendanceCheckIn),
+            systemImage: "clock.badge.checkmark",
+            perform: { model.startCheckIn() }
+        )
     }
 }
 
@@ -136,11 +147,12 @@ private struct AssignedTaskDayContent: View {
         }
         .safeAreaInset(edge: .bottom) {
             if model.showsUpdateButton {
-                MahamButton(localizer(.updateTask), systemImage: "square.and.pencil", size: .key) {
-                    model.update()
-                }
-                .padding(.horizontal, MahamSpacing.normal)
-                .padding(.vertical, MahamSpacing.small)
+                AssignedTaskDayActions(model: model)
+            }
+        }
+        .overlay {
+            if model.isStarting {
+                BlockingLoaderView()
             }
         }
         .fullScreenCover(item: $attachment) { (request: AttachmentRequest) in
@@ -149,6 +161,45 @@ private struct AssignedTaskDayContent: View {
         .onAppear {
             model.reappeared()
         }
+    }
+}
+
+/// The everyday steps of a day as buttons: "In Progress" sends the status at once and
+/// "Complete" opens the form on Complete with the photo first. "Update Task" stays for a
+/// note or files alone.
+private struct AssignedTaskDayActions: View {
+    let model: AssignedTaskDayModel
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        VStack(spacing: MahamSpacing.betweenButtons) {
+            MahamButtonRow {
+                if model.showsStartButton {
+                    MahamButton(
+                        localizer(.inprogress),
+                        systemImage: "clock",
+                        kind: .secondary,
+                        size: .key,
+                        isLoading: model.isStarting
+                    ) {
+                        Task {
+                            await model.start()
+                        }
+                    }
+                }
+                if model.showsCompleteButton {
+                    MahamButton(localizer(.complete), systemImage: "checkmark", size: .key) {
+                        model.complete()
+                    }
+                }
+            }
+            MahamButton(localizer(.updateTask), systemImage: "square.and.pencil", kind: .text) {
+                model.update()
+            }
+        }
+        .padding(.horizontal, MahamSpacing.normal)
+        .padding(.vertical, MahamSpacing.small)
     }
 }
 

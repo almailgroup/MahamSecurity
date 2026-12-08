@@ -31,6 +31,14 @@ class SessionStorage(
         store.putString(PreferenceKeys.ROLE_PERMISSION_LIST, json.encodeToString(KEY_LIST, keys.toList()))
     }
 
+    /** The last reasons typed to reject a request, newest first; none when nothing can be read. */
+    suspend fun recentReasons(): List<String> =
+        decode(PreferenceKeys.RECENT_REJECT_REASONS) { json.decodeFromString(KEY_LIST, it) }.orEmpty()
+
+    suspend fun saveRecentReasons(reasons: List<String>) {
+        store.putString(PreferenceKeys.RECENT_REJECT_REASONS, json.encodeToString(KEY_LIST, reasons))
+    }
+
     /**
      * Removes everything that belongs to the signed-in user, also what later features store
      * under their own keys. The device settings in [PreferenceKeys.KEPT_AT_SIGN_OUT] stay.

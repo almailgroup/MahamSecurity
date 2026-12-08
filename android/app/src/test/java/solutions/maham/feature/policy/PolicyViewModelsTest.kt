@@ -277,6 +277,24 @@ class PolicyFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished form shows the errors and the first language missing, and a full one can be saved`() = runTest {
+        server.rolesAnswer = { roles }
+        val viewModel = viewModel()
+        viewModel.fill(AppLanguage.ENGLISH, "Uniform rules", "Wear the uniform on every shift.")
+        assertFalse(viewModel.state.value.canSave)
+
+        viewModel.showAllErrors()
+
+        assertTrue(viewModel.state.value.showsErrors)
+        assertEquals(AppLanguage.ARABIC, viewModel.state.value.language)
+        assertTrue(server.saved.isEmpty())
+        viewModel.fillAll()
+        viewModel.toggleRole("r-2")
+        Snapshot.sendApplyNotifications()
+        assertTrue(viewModel.state.value.canSave)
+    }
+
+    @Test
     fun `a title shows its error once it is typed in`() = runTest {
         val viewModel = viewModel()
 

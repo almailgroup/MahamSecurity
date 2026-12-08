@@ -457,6 +457,19 @@ class SessionManagerTest {
     }
 
     @Test
+    fun `the last three reasons are kept on the device, newest first and once each, until sign-out`() = runTest {
+        startSignedOut()
+        signInAs(AccountType.SITE_SUPERVISOR)
+
+        listOf("Late", "No photo", " late ", "Wrong site", "Outside the shift", "  ").forEach { manager.recentReasons.remember(it) }
+
+        assertEquals(listOf("Outside the shift", "Wrong site", "late"), manager.recentReasons.all())
+        assertEquals("kept on the device", listOf("Outside the shift", "Wrong site", "late"), SessionStorage(store).recentReasons())
+        manager.signOut()
+        assertTrue(manager.recentReasons.all().isEmpty())
+    }
+
+    @Test
     fun `a sign-out the server does not confirm keeps the filters of the lists`() = runTest {
         startSignedOut()
         signInAs(AccountType.GUARD)

@@ -8,13 +8,16 @@ import UIKit
 /// day in full. Opened from a site's details, it is fixed to that site.
 struct EmployeeAttendanceScreen: View {
     let initialSite: SiteOption?
+    /// Opened from a figure of the Home "Today" card: today, on that status.
+    let todayStatus: AttendanceListFilter?
 
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
     @State private var model: EmployeeAttendanceModel?
 
-    init(initialSite: SiteOption? = nil) {
+    init(initialSite: SiteOption? = nil, todayStatus: AttendanceListFilter? = nil) {
         self.initialSite = initialSite
+        self.todayStatus = todayStatus
     }
 
     var body: some View {
@@ -25,7 +28,7 @@ struct EmployeeAttendanceScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 if model == nil {
-                    model = app.makeEmployeeAttendanceModel(initialSite: initialSite)
+                    model = app.makeEmployeeAttendanceModel(initialSite: initialSite, todayStatus: todayStatus)
                 }
             }
     }
@@ -103,6 +106,9 @@ private struct EmployeeAttendanceContent: View {
             VStack(spacing: 0) {
                 if model.showsWorkforceTabs {
                     workforcePicker
+                }
+                if let status = model.statusFilterTitle {
+                    AppliedFilterBar(title: localizer(status), clear: clear)
                 }
                 list
             }

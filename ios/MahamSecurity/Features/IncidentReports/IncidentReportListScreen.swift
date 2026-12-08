@@ -7,6 +7,8 @@ import SwiftUI
 /// one site, the list keeps to that site.
 struct IncidentReportListScreen: View {
     var initialSite: SiteOption?
+    /// Opened from a count: the list starts on the pending reports.
+    var opensOnPending = false
 
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
@@ -26,7 +28,7 @@ struct IncidentReportListScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if model == nil {
-                model = app.makeIncidentReportListModel(initialSite: initialSite)
+                model = app.makeIncidentReportListModel(initialSite: initialSite, opensOnPending: opensOnPending)
             }
         }
     }
@@ -158,6 +160,15 @@ private struct IncidentReportListContent: View {
     }
 
     private var list: some View {
+        VStack(spacing: 0) {
+            if let status = model.statusFilterTitle {
+                AppliedFilterBar(title: localizer(status), clear: clear)
+            }
+            items
+        }
+    }
+
+    private var items: some View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noIncidentReportsFound),

@@ -67,9 +67,10 @@ internal fun AssetFormScreen(viewModel: AssetFormViewModel, messenger: AppMessen
             if (state.allowed && !state.missing) {
                 FormSubmitBar(
                     text = stringResource(if (editing) R.string.update else R.string.submit),
-                    enabled = true,
+                    enabled = state.draft.isValid,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },

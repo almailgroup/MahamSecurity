@@ -37,7 +37,7 @@ import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
-/** One schedule: the shift, the person, the site and the instructions attached to it. */
+/** One schedule: the shift, the site, the instructions attached to it, and last the person. */
 @Composable
 fun ShiftDetailsScreen(viewModel: ShiftDetailsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -81,15 +81,6 @@ private fun ScheduleDetails(schedule: AssignedShift, zone: ZoneId, modifier: Mod
                 link = ContactLink.map(schedule.site?.location),
             )
         }
-        DetailCard(title = stringResource(R.string.employee_details), iconRes = R.drawable.ic_profile) {
-            DetailRow(stringResource(R.string.name), schedule.guard?.name?.trim()?.capitalized(locale).orEmpty())
-            DetailRow(stringResource(R.string.email), schedule.guard?.email.orEmpty())
-            DetailRow(
-                stringResource(R.string.mobile),
-                schedule.guard?.mobile.orEmpty().leftToRight(),
-                link = ContactLink.call(schedule.guard?.mobile),
-            )
-        }
         DetailCard(title = stringResource(R.string.site_details), iconRes = R.drawable.ic_site) {
             DetailRow(stringResource(R.string.name), schedule.site?.name?.trim()?.capitalized(locale).orEmpty())
             DetailRow(stringResource(R.string.email), schedule.site?.email.orEmpty())
@@ -105,6 +96,16 @@ private fun ScheduleDetails(schedule: AssignedShift, zone: ZoneId, modifier: Mod
                     schedule.instructions.forEach { instruction -> InstructionItem(instruction) }
                 }
             }
+        }
+        // The guard's own details last: the shift, the site and what to do come first.
+        DetailCard(title = stringResource(R.string.employee_details), iconRes = R.drawable.ic_profile) {
+            DetailRow(stringResource(R.string.name), schedule.guard?.name?.trim()?.capitalized(locale).orEmpty())
+            DetailRow(stringResource(R.string.email), schedule.guard?.email.orEmpty())
+            DetailRow(
+                stringResource(R.string.mobile),
+                schedule.guard?.mobile.orEmpty().leftToRight(),
+                link = ContactLink.call(schedule.guard?.mobile),
+            )
         }
     }
 }

@@ -305,6 +305,24 @@ class AssetFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished asset turns on every message and sends nothing`() = runTest {
+        val viewModel = viewModel(AccountType.COMPANY, null)
+        assertFalse(viewModel.state.value.draft.isValid)
+        assertFalse("the form starts quiet", viewModel.state.value.draft.submitted)
+
+        viewModel.showAllErrors()
+
+        assertTrue(viewModel.state.value.draft.submitted)
+        assertEquals(AssetTextError.REQUIRED, viewModel.state.value.draft.nameError)
+        assertTrue(viewModel.state.value.draft.categoryMissing)
+        assertTrue(server.saved.isEmpty())
+        viewModel.name.type("Radio")
+        viewModel.serialNumber.type("SN-1")
+        viewModel.chooseCategory(viewModel.state.value.categories.single())
+        assertTrue(viewModel.state.value.draft.isValid)
+    }
+
+    @Test
     fun `an asset is edited from what the list showed, keeping its own category`() = runTest {
         records.remember(
             Asset(

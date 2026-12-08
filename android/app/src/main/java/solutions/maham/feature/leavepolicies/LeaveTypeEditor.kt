@@ -119,6 +119,15 @@ class LeaveTypeEditor(val original: CompanyLeaveType? = null) {
     val errors: Set<LeaveTypeFormError>
         get() = if (isSubmitted) values().errors else emptySet()
 
+    /** The name and the days are right, so the type can be handed back. */
+    val isComplete: Boolean
+        get() = values().errors.isEmpty()
+
+    /** Turns on every message, as a tap on the unfinished form does. */
+    fun showErrors() {
+        isSubmitted = true
+    }
+
     fun addRule() {
         rules += NoticeRuleFields(nextKey++)
     }
@@ -143,7 +152,7 @@ class LeaveTypeEditor(val original: CompanyLeaveType? = null) {
 
     /** The finished type, or null with the messages shown. A new type gets an id of its own until the server stores it. */
     fun submit(): CompanyLeaveType? {
-        isSubmitted = true
+        showErrors()
         return values().build(original) { "new-${UUID.randomUUID()}" }
     }
 }
@@ -180,9 +189,10 @@ internal fun LeaveTypeEditorPage(editor: LeaveTypeEditor, isSaving: Boolean, onB
         bottomBar = {
             FormSubmitBar(
                 text = stringResource(if (editor.isEditing) R.string.save_type else R.string.add_type),
-                enabled = !isSaving,
+                enabled = !isSaving && editor.isComplete,
                 loading = isSaving,
                 onClick = onSubmit,
+                onIncomplete = editor::showErrors,
             )
         },
     ) { padding ->

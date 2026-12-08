@@ -146,6 +146,10 @@ data class EmployeeFormUiState(
 
     override fun missing(choice: EmployeeChoice): Boolean = choice in missingChoices
 
+    /** A field folded under "Optional" says it is wrong, so the fold stays open. */
+    val hasOptionalError: Boolean
+        get() = errors.keys.any { it in OPTIONAL_FIELDS }
+
     /** The form is read and idle, so a tap on its unfinished button can say what is missing. */
     val canAskForMissing: Boolean
         get() = canUse && isLoaded && optionsLoaded && !isBusy
@@ -194,6 +198,18 @@ data class EmployeeFormUiState(
     override fun range(field: EmployeeDateField): ClosedRange<LocalDate> = values.dateRange(field, today)
 
     override fun dateOf(field: EmployeeDateField): LocalDate? = values.dateOf(field)
+
+    companion object {
+        /** The typed fields the server does not need, which the form folds under "Optional". */
+        val OPTIONAL_FIELDS: Set<EmployeeFormField> = setOf(
+            EmployeeFormField.HEIGHT,
+            EmployeeFormField.WEIGHT,
+            EmployeeFormField.DRIVING_LICENCE,
+            EmployeeFormField.QUALIFICATION,
+            EmployeeFormField.EXPERIENCE,
+            EmployeeFormField.NOTES,
+        )
+    }
 }
 
 /**

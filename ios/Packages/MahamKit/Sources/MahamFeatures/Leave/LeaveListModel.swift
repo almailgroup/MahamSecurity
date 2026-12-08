@@ -23,6 +23,8 @@ public final class LeaveListModel {
 
     /// The site the list was opened for, from a site's own screen.
     public let initialSite: SiteOption?
+    /// Opened from a count ("Leave 3"): the list starts on the pending leaves.
+    public let opensOnPending: Bool
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -44,6 +46,7 @@ public final class LeaveListModel {
         counts: PendingCounts,
         changes: LeaveChangeLog,
         initialSite: SiteOption? = nil,
+        opensOnPending: Bool = false,
         files: any ExportFileStore = TemporaryExportFileStore(),
         timekeeper: Timekeeper = .system
     ) {
@@ -54,15 +57,21 @@ public final class LeaveListModel {
         self.counts = counts
         self.changes = changes
         self.initialSite = initialSite
+        self.opensOnPending = opensOnPending
         self.files = files
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let isSiteSupervisor = session.accountType == .siteSupervisor
-        // A list opened for one site starts on that site; the general list on the filters
-        // used last in this session.
-        let initialFilters = initialSite == nil
-            ? session.filterMemory.recall(LeaveFilters.self, in: LeaveListModel.self) ?? LeaveFilters()
-            : LeaveFilters()
+        // A list opened for one site starts on that site, one opened from a count on what
+        // waits; the general list on the filters used last in this session.
+        let initialFilters: LeaveFilters
+        if opensOnPending {
+            initialFilters = LeaveFilters(status: .pending)
+        } else if initialSite == nil {
+            initialFilters = session.filterMemory.recall(LeaveFilters.self, in: LeaveListModel.self) ?? LeaveFilters()
+        } else {
+            initialFilters = LeaveFilters()
+        }
         self.filters = initialFilters
         let criteria = SharedValue(Self.query(
             filters: initialFilters,
@@ -187,8 +196,12 @@ public final class LeaveListModel {
         await reload()
     }
 
+    /// The status the list is narrowed to, said above the list with its "Clear".
+    public var statusFilterTitle: LKey? { filters.status?.title }
+
     private func rememberFilters() {
-        guard initialSite == nil else { return }
+        // A list opened for a site or from a count leaves the general list's filters alone.
+        guard initialSite == nil, !opensOnPending else { return }
         session.filterMemory.remember(filters, in: LeaveListModel.self, unfiltered: LeaveFilters())
     }
 

@@ -5,6 +5,9 @@ import MahamCore
 /// The assignee's update of a day ("Update Task"): a new status, a note and files
 /// (Flutter `AttachNotesDocumentsView`). A day can only move forward: to in progress, then
 /// to complete, which needs a note and at least one file picked on this screen.
+///
+/// Opened by the day's "Complete" button, the form starts on Complete with the photo
+/// first: the camera opens by itself, and the note follows.
 @MainActor
 @Observable
 public final class TaskDayUpdateModel {
@@ -15,6 +18,8 @@ public final class TaskDayUpdateModel {
     public static let noteMaximum = 255
 
     public let day: TaskDay
+    /// Opened by "Complete": the photo comes first and the camera opens by itself.
+    public let opensCameraFirst: Bool
     public private(set) var status: TaskDayStatus
     public private(set) var note: String
     public private(set) var files: [PickedFile] = []
@@ -44,11 +49,14 @@ public final class TaskDayUpdateModel {
         messages: MessageCenter,
         tasks: any TaskRepository,
         uploads: any UploadRepository,
-        changes: TaskChangeLog
+        changes: TaskChangeLog,
+        completes: Bool = false
     ) {
         self.day = day
         self.originalStatus = day.status
-        self.status = day.status ?? .pending
+        let startsOnComplete = completes && day.status != .completed
+        self.opensCameraFirst = startsOnComplete
+        self.status = startsOnComplete ? .completed : (day.status ?? .pending)
         self.note = day.note ?? ""
         self.navigation = navigation
         self.messages = messages
@@ -154,10 +162,8 @@ public final class TaskDayUpdateModel {
     public func submit() async {
         guard !isSubmitting, let dayID = day.id else { return }
         isNoteChecked = true
+        // A missing file is said under the file field, as every form says what is missing.
         guard check.attempt(FormCheck.failing((.note, noteFailure != nil), (.files, filesError != nil))) else {
-            if filesError != nil {
-                messages.show(.key(.pleaseSelectDocument), kind: .error)
-            }
             return
         }
 

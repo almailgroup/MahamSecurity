@@ -147,7 +147,7 @@ class ManualEntriesViewModel @AssistedInject constructor(
     // The list loads again through the records' version once a change went through.
     val approve = ManualApproveForm(repository, changes, messenger, viewModelScope, onDone = {})
 
-    val reject = ManualRejectForm(repository, changes, messenger, viewModelScope, onDone = {})
+    val reject = ManualRejectForm(repository, changes, messenger, sessionManager.recentReasons, viewModelScope, onDone = {})
 
     val cancel = ManualCancelForm(repository, changes, messenger, viewModelScope, onDone = {})
 
@@ -329,7 +329,7 @@ class ManualEntryDetailsViewModel @AssistedInject constructor(
 
     val approve = ManualApproveForm(repository, changes, messenger, viewModelScope, onDone = close)
 
-    val reject = ManualRejectForm(repository, changes, messenger, viewModelScope, onDone = close)
+    val reject = ManualRejectForm(repository, changes, messenger, sessionManager.recentReasons, viewModelScope, onDone = close)
 
     val cancel = ManualCancelForm(repository, changes, messenger, viewModelScope, onDone = close)
 

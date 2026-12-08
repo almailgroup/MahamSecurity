@@ -61,6 +61,9 @@ public final class EmployeeAttendanceModel {
     /// The site the list was opened for (from a site's own screen). It cannot be changed
     /// in the filter and does not count as one.
     public let initialSite: SiteOption?
+    /// Opened from a figure of the Home "Today" card: the list starts on today and that
+    /// status.
+    public let todayStatus: AttendanceListFilter?
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -98,6 +101,7 @@ public final class EmployeeAttendanceModel {
         directory: any DirectoryRepository,
         changes: AttendanceChangeLog,
         initialSite: SiteOption? = nil,
+        todayStatus: AttendanceListFilter? = nil,
         files: any ExportFileStore = TemporaryExportFileStore(),
         timekeeper: Timekeeper = .system
     ) {
@@ -108,14 +112,22 @@ public final class EmployeeAttendanceModel {
         self.directory = directory
         self.changes = changes
         self.initialSite = initialSite
+        self.todayStatus = todayStatus
         self.files = files
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
-        // A list opened for one site starts on that site; the general list on the filters
-        // used last in this session.
-        let filters = initialSite == nil
-            ? session.filterMemory.recall(AttendanceFilters.self, in: EmployeeAttendanceModel.self) ?? AttendanceFilters()
-            : AttendanceFilters(site: initialSite)
+        // A list opened for one site starts on that site, one opened from a figure of the
+        // "Today" card on today and its status; the general list on the filters used last
+        // in this session.
+        let filters: AttendanceFilters
+        if let todayStatus {
+            let today = session.companyClock(now: timekeeper.now).today
+            filters = AttendanceFilters(site: initialSite, status: todayStatus, fromDate: today, toDate: today)
+        } else if initialSite == nil {
+            filters = session.filterMemory.recall(AttendanceFilters.self, in: EmployeeAttendanceModel.self) ?? AttendanceFilters()
+        } else {
+            filters = AttendanceFilters(site: initialSite)
+        }
         self.filters = filters
         let criteria = Criteria(Self.query(for: filters, workforce: .employees))
         self.criteria = criteria
@@ -196,8 +208,11 @@ public final class EmployeeAttendanceModel {
         await list.refresh()
     }
 
+    /// The status the list is narrowed to, said above the list with its "Clear".
+    public var statusFilterTitle: LKey? { filters.status?.title }
+
     private func reload() async {
-        if initialSite == nil {
+        if initialSite == nil, todayStatus == nil {
             // The list reopens on the employees' tab, so a site supervisor chosen on the
             // other tab is not kept.
             var kept = filters

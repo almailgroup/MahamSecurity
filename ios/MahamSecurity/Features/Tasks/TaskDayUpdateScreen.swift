@@ -2,9 +2,11 @@ import MahamCore
 import MahamFeatures
 import SwiftUI
 
-/// The assignee's "Update Task": the day's new status, a note and files.
+/// The assignee's "Update Task": the day's new status, a note and files. Opened by the
+/// day's "Complete" button, it starts on Complete with the photo first.
 struct TaskDayUpdateScreen: View {
     let day: TaskDay
+    var completes = false
 
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
@@ -18,7 +20,7 @@ struct TaskDayUpdateScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 if model == nil {
-                    model = app.makeTaskDayUpdateModel(day: day)
+                    model = app.makeTaskDayUpdateModel(day: day, completes: completes)
                 }
             }
     }
@@ -39,21 +41,19 @@ private struct TaskDayUpdateForm: View {
     @Environment(Localizer.self) private var localizer
     @Environment(MessageCenter.self) private var messages
     @State private var pickRequest: FilePickRequest?
+    /// The camera opens by itself once, when "Complete" opened the form.
+    @State private var hasOpenedCamera = false
 
     var body: some View {
         MahamScreen {
             TaskStatusField(model: model)
-            MahamTextArea(
-                localizer(.notes),
-                text: note,
-                prompt: localizer(.pleaseAddNotes),
-                error: localizer.text(model.noteError),
-                maxLength: TaskDayUpdateModel.noteMaximum,
-                isRequired: model.requiresCompletionDetails
-            )
-            .formField(TaskDayUpdateModel.Field.note)
-            TaskDayUpdateFiles(model: model, onAdd: askForFiles)
-                .formField(TaskDayUpdateModel.Field.files)
+            if model.opensCameraFirst {
+                files
+                noteField
+            } else {
+                noteField
+                files
+            }
         }
         .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
@@ -73,6 +73,34 @@ private struct TaskDayUpdateForm: View {
         .filePicker($pickRequest) { (files: [PickedFile]) in
             model.addFiles(files)
         }
+        .task {
+            openCameraFirst()
+        }
+    }
+
+    private var noteField: some View {
+        MahamTextArea(
+            localizer(.notes),
+            text: note,
+            prompt: localizer(.pleaseAddNotes),
+            error: localizer.text(model.noteError),
+            maxLength: TaskDayUpdateModel.noteMaximum,
+            isRequired: model.requiresCompletionDetails
+        )
+        .formField(TaskDayUpdateModel.Field.note)
+    }
+
+    private var files: some View {
+        TaskDayUpdateFiles(model: model, onAdd: askForFiles)
+            .formField(TaskDayUpdateModel.Field.files)
+    }
+
+    /// "Complete" leads straight to the shutter; the library stays a tap away on the
+    /// files field.
+    private func openCameraFirst() {
+        guard model.opensCameraFirst, !hasOpenedCamera, model.files.isEmpty else { return }
+        hasOpenedCamera = true
+        pickRequest = FilePickRequest(sources: [.camera], allowsPDF: false, selectionLimit: 1, asksForSource: false)
     }
 
     private var note: Binding<String> {

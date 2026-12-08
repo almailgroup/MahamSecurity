@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -17,7 +18,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -238,6 +238,20 @@ class MyWorkFlowTest : ScreenTest() {
     }
 
     @Test
+    fun `shift details lead with the shift, the site and the instructions, and end with the guard's own details`() {
+        schedules.stored = { listOf(schedule) }
+        open(testUser(AccountType.GUARD), tab = MainDestination.SHIFT)
+        tap(string(R.string.view_info))
+
+        // The details scroll as a whole, so every card is laid out, on screen or not.
+        fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
+        val site = top(string(R.string.site_details))
+        val instructions = top(string(R.string.instruction))
+        val employee = top(string(R.string.employee_details))
+        assertTrue(site < instructions && instructions < employee)
+    }
+
+    @Test
     fun `shift details offer Call under each phone and View on map under a placed address`() {
         val placed = schedule.site?.copy(mobile = "+965 2222 3333", location = GeoPoint(coordinates = listOf(47.9776, 29.3763)))
         schedules.stored = { listOf(schedule.copy(site = placed)) }
@@ -247,7 +261,8 @@ class MyWorkFlowTest : ScreenTest() {
         compose.onNode(hasText(string(R.string.site_location_view_on_map)) and hasClickAction()).performScrollTo().assertIsDisplayed()
         compose.onAllNodes(hasText(string(R.string.contact_call)) and hasClickAction()).assertCountEquals(2)
 
-        compose.onAllNodes(hasText(string(R.string.contact_call)) and hasClickAction()).onLast().performScrollTo().performClick()
+        // The site comes before the guard's own details, so its Call is the first.
+        compose.onAllNodes(hasText(string(R.string.contact_call)) and hasClickAction()).onFirst().performScrollTo().performClick()
 
         val dialled = shadowOf(compose.activity).nextStartedActivity
         assertEquals(Intent.ACTION_DIAL, dialled.action)

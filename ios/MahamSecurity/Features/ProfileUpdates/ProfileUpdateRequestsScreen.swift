@@ -5,6 +5,9 @@ import SwiftUI
 /// "Profile Update Requests": the employees' requests the signed-in user reviews, with a
 /// search and a filter by step, site and days. A row opens the request in full.
 struct ProfileUpdateRequestsScreen: View {
+    /// Opened from a count: the list starts on the requests that wait for the viewer.
+    var opensOnPending = false
+
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
     @State private var model: ProfileUpdateListModel?
@@ -17,7 +20,7 @@ struct ProfileUpdateRequestsScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .task {
                 if model == nil {
-                    model = app.makeProfileUpdateListModel()
+                    model = app.makeProfileUpdateListModel(opensOnPending: opensOnPending)
                 }
             }
     }
@@ -97,6 +100,15 @@ private struct ProfileUpdateListContent: View {
     }
 
     private var list: some View {
+        VStack(spacing: 0) {
+            if let status = model.statusFilterTitle {
+                AppliedFilterBar(title: localizer(status), clear: clear)
+            }
+            items
+        }
+    }
+
+    private var items: some View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noRequestsFoundTitle),

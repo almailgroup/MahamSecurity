@@ -31,6 +31,7 @@ import solutions.maham.core.payroll.PayrollAmountText
 import solutions.maham.core.payroll.PayrollBankField
 import solutions.maham.core.payroll.PayrollBankUpdate
 import solutions.maham.core.payroll.PayrollBonusRules
+import solutions.maham.core.payroll.PayrollBonusUpdate
 import solutions.maham.core.payroll.PayrollMonth
 import solutions.maham.core.payroll.PayrollRecords
 import solutions.maham.core.repository.PayrollRepository
@@ -202,6 +203,15 @@ abstract class PayrollPeopleEditorViewModel<D>(
     }
 
     protected open fun afterSaved() = Unit
+
+    /**
+     * Whether a chosen row would be refused on save. It reads the typed texts, so a composition
+     * that asks follows the typing.
+     */
+    abstract val hasMistakes: Boolean
+
+    /** Marks the chosen rows with a mistake and brings the first into view, as a tap on "Save" before they are right does. */
+    abstract fun showMistakes()
 }
 
 /** One chosen person's bank details as typed. */
@@ -268,15 +278,25 @@ class PayrollBankDetailsViewModel @AssistedInject constructor(
         checked.value = emptySet()
     }
 
+    private fun invalidRows(): List<String> = chosenInOrder().filter { drafts[it]?.hasError == true }
+
+    override val hasMistakes: Boolean
+        get() = selection.value.any { drafts[it]?.hasError == true }
+
+    override fun showMistakes() {
+        val invalid = invalidRows()
+        if (invalid.isEmpty()) return
+        checked.value = invalid.toSet()
+        scrollTo(invalid.first())
+    }
+
     fun save() {
         if (!people.value.canSave) return
-        val ordered = chosenInOrder()
-        val invalid = ordered.filter { drafts[it]?.hasError == true }
-        if (invalid.isNotEmpty()) {
-            checked.value = invalid.toSet()
-            scrollTo(invalid.first())
+        if (hasMistakes) {
+            showMistakes()
             return
         }
+        val ordered = chosenInOrder()
         val updates = ordered.mapNotNull { id ->
             val draft = drafts[id] ?: return@mapNotNull null
             PayrollBankUpdate(
@@ -399,24 +419,37 @@ class PayrollBonusesViewModel @AssistedInject constructor(
         )
     }
 
+    /** The changed bonuses of the chosen people, in list order. */
+    private fun changes(ids: Collection<String> = chosenInOrder()): List<PayrollBonusUpdate> = ids.mapNotNull { id ->
+        val draft = drafts[id] ?: return@mapNotNull null
+        PayrollBonusRules.change(id, draft.bonus.text.toString(), draft.note.text.toString(), draft.original)
+    }
+
+    private fun PayrollBonusUpdate.lacksNote(): Boolean = !PayrollBonusRules.hasNote(bonus, bonusNote)
+
+    override val hasMistakes: Boolean
+        get() = changes(selection.value).any { it.lacksNote() }
+
+    /** Lists the people whose bonus has no note and brings the first into view. */
+    override fun showMistakes() {
+        val issues = changes().filter { it.lacksNote() }.map { change ->
+            val draft = drafts[change.personId]
+            PayrollBonusIssue(change.personId, draft?.name?.ifEmpty { null } ?: change.personId, draft?.email.orEmpty())
+        }
+        if (issues.isEmpty()) return
+        local.value = PayrollBonusUiState(issues = issues, noteErrorIds = issues.map { it.id }.toSet())
+        focus(issues.first())
+    }
+
     fun save() {
         if (!people.value.canSave) return
-        val changes = chosenInOrder().mapNotNull { id ->
-            val draft = drafts[id] ?: return@mapNotNull null
-            PayrollBonusRules.change(id, draft.bonus.text.toString(), draft.note.text.toString(), draft.original)
-        }
+        val changes = changes()
         if (changes.isEmpty()) {
             messenger.show(uiText(R.string.nothing_changed), MessageKind.INFO)
             return
         }
-        val missing = changes.filter { !PayrollBonusRules.hasNote(it.bonus, it.bonusNote) }
-        if (missing.isNotEmpty()) {
-            val issues = missing.map { change ->
-                val draft = drafts[change.personId]
-                PayrollBonusIssue(change.personId, draft?.name?.ifEmpty { null } ?: change.personId, draft?.email.orEmpty())
-            }
-            local.value = PayrollBonusUiState(issues = issues, noteErrorIds = issues.map { it.id }.toSet())
-            focus(issues.first())
+        if (changes.any { it.lacksNote() }) {
+            showMistakes()
             return
         }
         launchSave(R.string.bonus_updated_successfully) { repository.updateBonuses(period.month, period.year, changes) }

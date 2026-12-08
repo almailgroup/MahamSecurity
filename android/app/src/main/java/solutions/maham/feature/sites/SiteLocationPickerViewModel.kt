@@ -23,6 +23,7 @@ import solutions.maham.R
 import solutions.maham.core.location.DeviceLocator
 import solutions.maham.core.location.DevicePosition
 import solutions.maham.core.location.FoundPlace
+import solutions.maham.core.location.PlaceAddress
 import solutions.maham.core.location.PlaceFinder
 import solutions.maham.core.location.PlaceNamer
 import solutions.maham.core.site.SiteLocationRules
@@ -123,7 +124,9 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         val allowed = locator.hasPermission()
         local.update { it.copy(showsPhone = allowed) }
         if (start != null) {
-            local.update { it.copy(position = start.position, address = start.address.trim(), mapFocus = MapFocus(start.position, 0)) }
+            local.update {
+                it.copy(position = start.position, address = start.address.trim(), country = start.country, mapFocus = MapFocus(start.position, 0))
+            }
             if (start.address.isBlank()) lookUp(start.position, fallback = null)
         } else if (allowed) {
             // The Flutter picker puts the point where the phone is at once.
@@ -203,7 +206,7 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         searchJob?.cancel()
         search.clearText()
         local.update { it.copy(results = emptyList(), searchedNothing = false, isSearching = false) }
-        moveTo(result.position, fallback = result.address?.fullAddress, focus = true)
+        moveTo(result.position, fallback = result.address, focus = true)
     }
 
     // The point
@@ -213,7 +216,7 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         moveTo(position, fallback = null, focus = false)
     }
 
-    private fun moveTo(position: DevicePosition, fallback: String?, focus: Boolean) {
+    private fun moveTo(position: DevicePosition, fallback: PlaceAddress?, focus: Boolean) {
         local.update { now ->
             val mapFocus = if (focus) MapFocus(position, (now.mapFocus?.move ?: -1) + 1) else now.mapFocus
             now.copy(position = position, mapFocus = mapFocus)
@@ -221,14 +224,19 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         lookUp(position, fallback)
     }
 
-    /** Finds the point's address; a point moved again in the meantime drops the answer. */
-    private fun lookUp(position: DevicePosition, fallback: String?) {
+    /**
+     * Finds the point's address and country; a point moved again in the meantime drops the
+     * answer. Where the phone cannot name the point, [fallback] (the search result) does.
+     */
+    private fun lookUp(position: DevicePosition, fallback: PlaceAddress?) {
         lookupJob?.cancel()
         local.update { it.copy(isFinding = true) }
         lookupJob = viewModelScope.launch {
-            val found = namer.addressOf(position)?.fullAddress?.trim().orEmpty()
-            val address = found.ifEmpty { fallback?.trim().orEmpty() }.ifEmpty { SiteLocationRules.coordinatesText(position) }
-            local.update { it.copy(address = address, isFinding = false) }
+            val named = namer.addressOf(position)
+            val found = named?.fullAddress?.trim().orEmpty()
+            val address = found.ifEmpty { fallback?.fullAddress?.trim().orEmpty() }.ifEmpty { SiteLocationRules.coordinatesText(position) }
+            val country = named?.countryInEnglish.orEmpty().ifEmpty { fallback?.countryInEnglish.orEmpty() }
+            local.update { it.copy(address = address, country = country, isFinding = false) }
         }
     }
 
@@ -244,12 +252,13 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         if (!state.value.canSave) return
         val position = local.value.position ?: return
         val address = SiteLocationRules.displayAddress(details.text.toString(), local.value.address)
-        eventChannel.trySend(SiteLocationEvent.Chosen(SitePlace(position.latitude, position.longitude, address)))
+        eventChannel.trySend(SiteLocationEvent.Chosen(SitePlace(position.latitude, position.longitude, address, local.value.country)))
     }
 
     private data class Local(
         val position: DevicePosition? = null,
         val address: String = "",
+        val country: String = "",
         val isFinding: Boolean = false,
         val isLocating: Boolean = false,
         val isSearching: Boolean = false,

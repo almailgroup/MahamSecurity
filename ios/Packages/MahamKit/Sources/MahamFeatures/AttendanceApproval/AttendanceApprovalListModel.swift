@@ -28,6 +28,12 @@ public struct AttendanceApprovalFilters: Sendable, Hashable {
     public var isApplied: Bool {
         type != nil || siteStatus != nil || companyStatus != nil || fromDate != nil || toDate != nil
     }
+
+    /// The requests that wait for the viewer's own step: the site's for a site supervisor,
+    /// the company's for everyone else.
+    public static func pending(isSiteSide: Bool) -> AttendanceApprovalFilters {
+        isSiteSide ? AttendanceApprovalFilters(siteStatus: .pending) : AttendanceApprovalFilters(companyStatus: .pending)
+    }
 }
 
 /// The approval filter sheet while the user is still choosing.
@@ -99,6 +105,8 @@ public final class AttendanceApprovalListModel {
     @ObservationIgnored private let approvals: any AttendanceApprovalRepository
     @ObservationIgnored private let changes: ApprovalChangeLog
     @ObservationIgnored private let counts: PendingCounts
+    /// Opened from a count: the general list's remembered filters are left alone.
+    @ObservationIgnored private let opensOnPending: Bool
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private let criteria: SharedValue<AttendanceApprovalQuery>
     @ObservationIgnored private let searchField: ListSearch
@@ -110,6 +118,7 @@ public final class AttendanceApprovalListModel {
         approvals: any AttendanceApprovalRepository,
         changes: ApprovalChangeLog,
         counts: PendingCounts,
+        opensOnPending: Bool = false,
         timekeeper: Timekeeper = .system
     ) {
         self.session = session
@@ -117,18 +126,23 @@ public final class AttendanceApprovalListModel {
         self.approvals = approvals
         self.changes = changes
         self.counts = counts
+        self.opensOnPending = opensOnPending
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let accountType = session.accountType
+        let isSiteSide = AttendanceApprovalRules.isSiteSide(accountType)
         let criteria = SharedValue(AttendanceApprovalQuery(
             workforce: AttendanceApprovalRules.showsWorkforceTabs(accountType) ? .employees : nil,
-            isSiteSide: AttendanceApprovalRules.isSiteSide(accountType)
+            isSiteSide: isSiteSide
         ))
-        let remembered = session.filterMemory.recall(AttendanceApprovalFilters.self, in: AttendanceApprovalListModel.self)
-        if let remembered {
-            Self.copy(remembered, into: criteria)
+        // Opened from a count, the list shows the requests that wait for the viewer's step.
+        let initial = opensOnPending
+            ? AttendanceApprovalFilters.pending(isSiteSide: isSiteSide)
+            : session.filterMemory.recall(AttendanceApprovalFilters.self, in: AttendanceApprovalListModel.self)
+        if let initial {
+            Self.copy(initial, into: criteria)
         }
-        self.filters = remembered ?? AttendanceApprovalFilters()
+        self.filters = initial ?? AttendanceApprovalFilters()
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<AttendanceApproval> { page, limit in
@@ -212,8 +226,15 @@ public final class AttendanceApprovalListModel {
         await reloadWithFilters()
     }
 
+    /// The step status the list is narrowed to, said above the list with its "Clear".
+    public var statusFilterTitle: LKey? {
+        (AttendanceApprovalRules.isSiteSide(session.accountType) ? filters.siteStatus : filters.companyStatus)?.title
+    }
+
     private func reloadWithFilters() async {
-        session.filterMemory.remember(filters, in: AttendanceApprovalListModel.self, unfiltered: AttendanceApprovalFilters())
+        if !opensOnPending {
+            session.filterMemory.remember(filters, in: AttendanceApprovalListModel.self, unfiltered: AttendanceApprovalFilters())
+        }
         Self.copy(filters, into: criteria)
         await list.reload()
     }

@@ -107,6 +107,8 @@ public final class SelfieRequestListModel {
     @ObservationIgnored private let requests: any SelfieRequestRepository
     @ObservationIgnored private let directory: any DirectoryRepository
     @ObservationIgnored private let changes: SelfieRequestChangeLog
+    /// Opened from a count: the general list's remembered filters are left alone.
+    @ObservationIgnored private let opensOnPending: Bool
     @ObservationIgnored private let files: any ExportFileStore
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private let criteria: SharedValue<SelfieRequestQuery>
@@ -120,6 +122,7 @@ public final class SelfieRequestListModel {
         requests: any SelfieRequestRepository,
         directory: any DirectoryRepository,
         changes: SelfieRequestChangeLog,
+        opensOnPending: Bool = false,
         files: any ExportFileStore = TemporaryExportFileStore(),
         timekeeper: Timekeeper = .system
     ) {
@@ -129,11 +132,16 @@ public final class SelfieRequestListModel {
         self.requests = requests
         self.directory = directory
         self.changes = changes
+        self.opensOnPending = opensOnPending
         self.files = files
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let criteria = SharedValue(SelfieRequestQuery())
-        let remembered = session.filterMemory.recall(SelfieRequestFilters.self, in: SelfieRequestListModel.self)
+        // The list always opens on the missed selfies, the ones that wait. Opened from a
+        // count it shows all of them, not the site and days used last.
+        let remembered = opensOnPending
+            ? nil
+            : session.filterMemory.recall(SelfieRequestFilters.self, in: SelfieRequestListModel.self)
         if let remembered {
             Self.copy(remembered, into: criteria)
         }
@@ -229,7 +237,9 @@ public final class SelfieRequestListModel {
     }
 
     private func reloadWithFilters() async {
-        session.filterMemory.remember(filters, in: SelfieRequestListModel.self, unfiltered: SelfieRequestFilters())
+        if !opensOnPending {
+            session.filterMemory.remember(filters, in: SelfieRequestListModel.self, unfiltered: SelfieRequestFilters())
+        }
         Self.copy(filters, into: criteria)
         await list.reload()
     }

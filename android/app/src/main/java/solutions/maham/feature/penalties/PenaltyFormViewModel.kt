@@ -351,10 +351,13 @@ class PenaltyFormViewModel @AssistedInject constructor(
 
     // Submit
 
+    /** Turns on the message of every field that is missing or wrong, as a tap on the unfinished form does. */
+    fun showAllErrors() = editDraft { it.copy(submitted = true) }
+
     /** Checks the fields, then the location; uploads the images and raises the penalty. */
     fun submit() {
         if (!canAdd || local.value.isSaving) return
-        editDraft { it.copy(submitted = true) }
+        showAllErrors()
         val draft = state.value.draft
         when (draft.problem()) {
             PenaltyFormProblem.FIELDS -> return

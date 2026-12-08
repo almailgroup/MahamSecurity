@@ -6,6 +6,9 @@ import SwiftUI
 /// the export, and sending a reminder by hand. Reviewers approve or reject on the Missed tab
 /// and the company revokes a final action on the Resolved tab.
 struct SelfieRequestsScreen: View {
+    /// Opened from a count: the missed selfies without the filters used last.
+    var opensOnPending = false
+
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer
     @State private var model: SelfieRequestListModel?
@@ -24,7 +27,7 @@ struct SelfieRequestsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if model == nil {
-                model = app.makeSelfieRequestListModel()
+                model = app.makeSelfieRequestListModel(opensOnPending: opensOnPending)
             }
         }
     }

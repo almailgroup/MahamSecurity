@@ -93,6 +93,9 @@ public extension LKey {
     /// Under "Assign To Users" when "Assign" is tapped with nobody ticked. The Flutter
     /// sheet only keeps its button grey.
     static let incidentSelectAtLeastOneUser = LKey("incidentSelectAtLeastOneUser", table: nativeTable)
+    /// The empty Tasks tab before the check-in: a day appears only once its assignee has
+    /// checked in. The same words as on Android.
+    static let tasksCheckInFirst = LKey("tasksCheckInFirst", table: nativeTable)
 
     /// The employee list's filter of employees with an expired document. The Flutter app
     /// shows the English word in every language.
@@ -245,5 +248,6 @@ public extension LKey {
         .emptyListNoMatches,
         .roleSelectAtLeastOnePermission,
         .incidentSelectAtLeastOneUser,
+        .tasksCheckInFirst,
     ]
 }

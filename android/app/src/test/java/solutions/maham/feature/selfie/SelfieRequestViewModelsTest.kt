@@ -226,6 +226,23 @@ class SelfieRequestsViewModelTest {
     }
 
     @Test
+    fun `a rejection offers the last reasons typed, and an approval offers none`() = runTest {
+        server.rows = { listOf(missed("r-1")) }
+        val viewModel = viewModel()
+        val row = viewModel.state.value.list.items.single()
+
+        viewModel.reject(row)
+        viewModel.review.notes.type("Not on site")
+        viewModel.review.submit()
+        viewModel.reject(row)
+        assertEquals(listOf("Not on site"), viewModel.review.dialog.value!!.recentReasons)
+
+        viewModel.review.dismiss()
+        viewModel.approve(row)
+        assertTrue(viewModel.review.dialog.value!!.recentReasons.isEmpty())
+    }
+
+    @Test
     fun `review is offered only where the rules allow it`() = runTest {
         server.rows = { listOf(missed("r-1", site = ApprovalStep.PENDING)) }
         val company = viewModel()

@@ -8,6 +8,7 @@ import org.junit.Test
 import solutions.maham.core.country.Countries
 import solutions.maham.core.employee.EmployeeAddress
 import solutions.maham.core.employee.EmployeeFieldError
+import solutions.maham.core.employee.EmployeeRules
 import solutions.maham.core.employee.PlaceOption
 import solutions.maham.core.location.DevicePosition
 import solutions.maham.core.model.Address
@@ -160,5 +161,13 @@ class SiteFormTest {
         assertFalse(SiteLocationRules.canSave(point, "Salmiya", isFinding = true))
         assertFalse(SiteLocationRules.canSave(point, " ", isFinding = false))
         assertFalse(SiteLocationRules.canSave(null, "Salmiya", isFinding = false))
+    }
+
+    @Test
+    fun `a map point gives its address to the line, cut to the line's limit, but not its coordinates`() {
+        assertEquals("Gate 3, Salmiya", SitePlace(29.33, 48.08, " Gate 3, Salmiya ").addressLine)
+        assertEquals(EmployeeRules.ADDRESS_LIMIT, SitePlace(29.33, 48.08, "a".repeat(300)).addressLine?.length)
+        assertNull(SitePlace(29.33, 48.08, SiteLocationRules.coordinatesText(DevicePosition(29.33, 48.08))).addressLine)
+        assertNull(SitePlace(29.33, 48.08, " ").addressLine)
     }
 }

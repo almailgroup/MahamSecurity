@@ -414,6 +414,26 @@ struct TaskDayUpdateTests {
         #expect(done.statusChoices == [.completed])
     }
 
+    @Test("opened by Complete, the form starts on Complete with the photo first; a completed day stays as it is")
+    func completesFirst() async {
+        let harness = await TaskHarness(.guard)
+        let model = harness.update(TaskSample.day(status: .pending), completes: true)
+        #expect(model.status == .completed)
+        #expect(model.selectedStatus == .completed)
+        #expect(model.opensCameraFirst)
+        #expect(model.requiresCompletionDetails)
+        // Nothing is marked wrong before the first try.
+        #expect(model.noteError == nil)
+
+        let plain = harness.update(TaskSample.day(status: .pending))
+        #expect(plain.opensCameraFirst == false)
+        #expect(plain.selectedStatus == nil)
+
+        let done = harness.update(TaskSample.day(status: .completed), completes: true)
+        #expect(done.opensCameraFirst == false)
+        #expect(done.status == .completed)
+    }
+
     @Test("the server's update type follows what changed")
     func updateKind() {
         #expect(TaskDayUpdateModel.updateKind(status: .completed, statusChanged: true, hasNote: false, hasFiles: false) == .both)
@@ -433,7 +453,8 @@ struct TaskDayUpdateTests {
         #expect(model.filesError == .key(.pleaseSelectDocument))
         await model.submit()
         #expect(harness.tasks.updates.get().isEmpty)
-        #expect(harness.menu.errorText == .key(.pleaseSelectDocument))
+        // The missing file is said under its field only, as on every other form.
+        #expect(harness.menu.errorText == nil)
         #expect(model.check.firstInvalidField == .note)
 
         model.setNote("x")

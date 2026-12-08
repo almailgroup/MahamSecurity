@@ -123,7 +123,7 @@ class SelfieRequestsViewModel @AssistedInject constructor(
 
     val events: Flow<SelfieRequestsEvent> = eventChannel.receiveAsFlow()
 
-    val review = SelfieReviewForm(repository, penalties, records, messenger, viewModelScope, onReviewed = ::afterChange)
+    val review = SelfieReviewForm(repository, penalties, records, messenger, sessionManager.recentReasons, viewModelScope, onReviewed = ::afterChange)
 
     val revoke = SelfieRevokeForm(repository, records, messenger, viewModelScope, onRevoked = ::afterChange)
 

@@ -175,7 +175,7 @@ class ProfileMenuTest {
             listOf(
                 Item.EMPLOYEE, Item.SHIFTING, Item.SCHEDULING_LIST, Item.INSTRUCTION, Item.LEAVE, Item.ATTENDANCE_GROUP,
                 Item.SELFIE_REQUEST, Item.PENALTIES, Item.PEER_VERIFICATION, Item.ASSETS, Item.DELIVERY, Item.TASK,
-                Item.VISITOR, Item.INCIDENT_REPORTS, Item.COMPLAINT_GROUP, Item.SOS, Item.SOS_ALERTS, Item.NOTES,
+                Item.VISITOR, Item.INCIDENT_REPORTS, Item.COMPLAINT_GROUP, Item.SUPPORT, Item.SOS, Item.SOS_ALERTS, Item.NOTES,
                 Item.PROFILE_UPDATE_REQUESTS, Item.ACCOUNT_DELETE_REQUESTS, Item.MY_NEWS, Item.MY_ANNOUNCEMENTS,
                 Item.CHAT, Item.PAYSLIPS, Item.DELETE_ACCOUNT, Item.LOGOUT,
             ),
@@ -199,7 +199,7 @@ class ProfileMenuTest {
 
         assertEquals(
             listOf(
-                Item.ATTENDANCE, Item.PEER_VERIFICATION, Item.PENALTIES, Item.LEAVE, Item.COMPLAINT,
+                Item.ATTENDANCE, Item.PEER_VERIFICATION, Item.PENALTIES, Item.LEAVE, Item.COMPLAINT, Item.SUPPORT,
                 Item.INCIDENT_REPORTS, Item.DELIVERY, Item.ASSETS, Item.VISITOR, Item.SOS, Item.SOS_ALERTS,
                 Item.PAYSLIPS, Item.MARK_OR_NOTE, Item.MY_NEWS, Item.MY_ANNOUNCEMENTS, Item.CHAT,
                 Item.DELETE_ACCOUNT, Item.LOGOUT,
@@ -251,6 +251,7 @@ class ProfileMenuTest {
         pendingGuardIncidentReports = 22,
         pendingSiteTasks = 23,
         pendingEmployeeTasks = 24,
+        pendingEmployeeSupportTickets = 25,
     )
 
     @Test
@@ -317,6 +318,7 @@ class ProfileMenuTest {
         assertEquals(8 + 9 + 10, badge(Item.COMPLAINT_GROUP))
         assertEquals(0, childBadge(Item.COMPLAINT_GROUP, Item.COMPLAINT_OWN))
         assertEquals(8, childBadge(Item.COMPLAINT_GROUP, Item.COMPLAINT_ASSIGNED_EMPLOYEES))
+        assertEquals("the same count as Support in Settings", 25, badge(Item.SUPPORT))
         assertEquals(7, badge(Item.PROFILE_UPDATE_REQUESTS))
         assertEquals("the combined count, not the split", 100, badge(Item.ACCOUNT_DELETE_REQUESTS))
         assertEquals(2, badge(Item.CHAT))

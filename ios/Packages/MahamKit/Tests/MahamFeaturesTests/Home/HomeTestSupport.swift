@@ -323,6 +323,8 @@ struct HomeHarness {
     let attendance = StubAttendanceRepository()
     let scheduling = StubSchedulingRepository()
     let notifications = StubNotificationRepository()
+    let location = FakeLocation()
+    let addresses = FakeAddresses()
     let time = TestTime()
     let home: HomeModel
 
@@ -346,6 +348,9 @@ struct HomeHarness {
             scheduling: scheduling,
             notifications: notifications,
             preferences: menu.base.preferences,
+            counts: menu.counts,
+            location: location,
+            addresses: addresses,
             timekeeper: time.frozen
         )
     }

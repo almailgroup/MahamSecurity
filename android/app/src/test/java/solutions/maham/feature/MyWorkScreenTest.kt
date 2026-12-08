@@ -6,9 +6,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -282,5 +286,33 @@ class MyWorkScreenTest : ScreenTest() {
         state = company.copy(draft = PolicyDraft().withAudience(PolicyAudience.EMPLOYEE))
         compose.onNodeWithText("${string(R.string.roles)} *").assertDoesNotExist()
         compose.onNodeWithText(string(R.string.save)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Save on the unfinished policy buzzes and asks for what is missing, and saves nothing`() {
+        val felt = mutableListOf<HapticFeedbackType>()
+        val haptics = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                felt += hapticFeedbackType
+            }
+        }
+        val titles = AppLanguage.entries.associateWith { TextFieldState() }
+        val descriptions = AppLanguage.entries.associateWith { RichTextFieldState() }
+        var state by mutableStateOf(PolicyFormUiState(draft = PolicyDraft()))
+        var saved = 0
+        val actions = PolicyFormActions(onSave = { saved++ }, onShowErrors = { state = state.copy(showsErrors = true) })
+        compose.setContent {
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                MahamTheme { PolicyFormContent(state = state, titles = titles, descriptions = descriptions, onBack = {}, actions = actions) }
+            }
+        }
+        compose.onNodeWithText(string(R.string.role_is_required)).assertDoesNotExist()
+
+        compose.onNode(hasText(string(R.string.save)) and hasClickAction()).assertIsEnabled().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText(string(R.string.role_is_required)).assertIsDisplayed()
+        assertEquals(listOf(HapticFeedbackType.Reject), felt)
+        assertEquals(0, saved)
     }
 }

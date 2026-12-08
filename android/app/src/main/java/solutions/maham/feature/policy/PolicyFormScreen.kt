@@ -83,6 +83,7 @@ fun PolicyFormScreen(viewModel: PolicyFormViewModel, onBack: () -> Unit, onSaved
             onChooseAudience = viewModel::chooseAudience,
             onToggleRole = viewModel::toggleRole,
             onSave = viewModel::save,
+            onShowErrors = viewModel::showAllErrors,
         ),
     )
 }
@@ -95,6 +96,7 @@ internal class PolicyFormActions(
     val onChooseAudience: (PolicyAudience) -> Unit = {},
     val onToggleRole: (String) -> Unit = {},
     val onSave: () -> Unit = {},
+    val onShowErrors: () -> Unit = {},
 )
 
 @Composable
@@ -125,7 +127,9 @@ internal fun PolicyFormContent(
                     text = stringResource(if (state.isEditing) R.string.update else R.string.save),
                     onClick = actions.onSave,
                     modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
+                    enabled = state.canSave,
                     loading = state.isSaving,
+                    onIncomplete = actions.onShowErrors,
                 )
             }
         },

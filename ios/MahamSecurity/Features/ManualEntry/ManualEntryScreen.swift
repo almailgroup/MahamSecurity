@@ -133,6 +133,9 @@ private struct ManualEntryList: View {
                     }
                 )
             }
+            if let status = model.statusFilterTitle {
+                AppliedFilterBar(title: localizer(status), clear: clear)
+            }
             PaginatedListView(
                 model.list,
                 emptyTitle: localizer(.attendanceApprovalManualEntry),

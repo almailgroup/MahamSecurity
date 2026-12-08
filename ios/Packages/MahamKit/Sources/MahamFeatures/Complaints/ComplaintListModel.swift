@@ -78,6 +78,9 @@ public final class ComplaintListModel {
         if remembersFilters, let remembered = session.filterMemory.recall([ComplaintKind: ComplaintFilters].self, in: ComplaintListModel.self) {
             byKind = remembered
         }
+        if resolved?.opensOnPending == true {
+            byKind[kind] = ComplaintFilters(status: .pending, site: kind == .siteManagement ? initialSite : nil)
+        }
         self.filtersByKind = byKind
         let current = byKind[kind] ?? ComplaintFilters()
         self.filters = current
@@ -291,6 +294,9 @@ public final class ComplaintListModel {
         await reload()
     }
 
+    /// The status the tab is narrowed to, said above the list with its "Clear".
+    public var statusFilterTitle: LKey? { filters.status?.title }
+
     private func setFilters(_ new: ComplaintFilters) {
         filters = new
         filtersByKind[selectedKind] = new
@@ -418,7 +424,19 @@ public final class ComplaintCategoriesModel {
         session.access.allows(.key(.complaintList))
     }
 
+    /// A kind with complaints waiting opens on them, as its count promises.
     public var categories: [ComplaintCategory] {
+        kinds.map { (category: ComplaintCategory) -> ComplaintCategory in
+            ComplaintCategory(
+                id: category.id,
+                title: category.title,
+                badge: category.badge,
+                arguments: category.arguments.onPending(when: category.badge)
+            )
+        }
+    }
+
+    private var kinds: [ComplaintCategory] {
         let summary = counts.summary
         switch session.accountType {
         case .company, .companyRole:

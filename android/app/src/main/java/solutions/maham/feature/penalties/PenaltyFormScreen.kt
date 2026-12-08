@@ -75,7 +75,15 @@ internal fun PenaltyFormScreen(viewModel: PenaltyFormViewModel, messenger: AppMe
         title = stringResource(R.string.add_penalty),
         onBack = onBack,
         bottomBar = {
-            if (state.canAdd) FormSubmitBar(text = stringResource(R.string.submit), enabled = true, loading = state.isSaving, onClick = viewModel::submit)
+            if (state.canAdd) {
+                FormSubmitBar(
+                    text = stringResource(R.string.submit),
+                    enabled = state.draft.fieldsComplete,
+                    loading = state.isSaving,
+                    onClick = viewModel::submit,
+                    onIncomplete = viewModel::showAllErrors,
+                )
+            }
         },
     ) { padding ->
         val area = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)

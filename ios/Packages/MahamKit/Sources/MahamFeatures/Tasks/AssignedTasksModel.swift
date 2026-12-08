@@ -21,9 +21,19 @@ public final class AssignedTasksModel {
     @ObservationIgnored private var seenDayRevision: Int
     @ObservationIgnored private var seenListRevision: Int
     @ObservationIgnored private let remembersFilters: Bool
+    /// Whether the user is checked in, as Home last read it; nil while unknown.
+    @ObservationIgnored private let checkInState: (@MainActor () -> Bool?)?
+    /// Starts the check-in, as the button of Home's attendance card does.
+    @ObservationIgnored private let checkIn: (@MainActor () -> Void)?
+    /// The list was read while the user was not checked in.
+    @ObservationIgnored private var loadedBeforeCheckIn = false
 
-    /// - Parameter remembersFilters: true for the site supervisor's "Site" tab, the one place
-    ///   with a filter button; the Tasks/Logs tab must not open on a filter it cannot show.
+    /// - Parameters:
+    ///   - remembersFilters: true for the site supervisor's "Site" tab, the one place with a
+    ///     filter button; the Tasks/Logs tab must not open on a filter it cannot show.
+    ///   - checkInState: Whether the user is checked in, nil while unknown. The Tasks tab
+    ///     passes it, so that its empty list says why it is empty.
+    ///   - checkIn: Starts the check-in from the empty list.
     public init(
         session: SessionStore,
         navigation: NavigationState,
@@ -31,8 +41,12 @@ public final class AssignedTasksModel {
         changes: TaskChangeLog,
         configuration: AppConfiguration? = nil,
         timekeeper: Timekeeper = .system,
-        remembersFilters: Bool = false
+        remembersFilters: Bool = false,
+        checkInState: (@MainActor () -> Bool?)? = nil,
+        checkIn: (@MainActor () -> Void)? = nil
     ) {
+        self.checkInState = checkInState
+        self.checkIn = checkIn
         self.session = session
         self.navigation = navigation
         self.changes = changes
@@ -68,16 +82,42 @@ public final class AssignedTasksModel {
 
     public var isFilterApplied: Bool { filters.isApplied }
 
+    /// The user is known not to be checked in, which is why the list is empty: a day
+    /// appears only once its assignee has checked in.
+    public var needsCheckIn: Bool {
+        guard canView, let checkedIn = checkInState?() else { return false }
+        return !checkedIn
+    }
+
+    /// The words of the empty list: "Check in to see your tasks." before the check-in.
+    public var emptyTitle: LKey { needsCheckIn ? .tasksCheckInFirst : .noTasksListFound }
+
+    /// The empty list offers "Check-in" while the user is not checked in.
+    public var offersCheckIn: Bool { needsCheckIn && checkIn != nil }
+
+    /// The empty list's "Check-in": Home, and the check-in its attendance card starts.
+    public func startCheckIn() {
+        guard offersCheckIn else { return }
+        checkIn?()
+    }
+
     public func start() async {
         guard canView else { return }
         await list.loadIfNeeded()
+        loadedBeforeCheckIn = needsCheckIn
     }
 
     /// Call when the screen comes back to the front. A day updated on its detail replaces
     /// its row, keeping the assignee and the task's files the detail's answer lacks; when
-    /// the new state could not be read, the list loads again.
+    /// the new state could not be read, the list loads again. A list read before the
+    /// check-in loads again once the user has checked in, since the days appear with it.
     public func reappeared() async {
         guard canView else { return }
+        if loadedBeforeCheckIn, !needsCheckIn, checkInState?() == true {
+            loadedBeforeCheckIn = false
+            await list.refresh()
+            return
+        }
         if changes.dayListRevision != seenListRevision {
             seenListRevision = changes.dayListRevision
             seenDayRevision = changes.dayRevision

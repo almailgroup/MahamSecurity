@@ -236,6 +236,14 @@ class PenaltyRulesTest {
     }
 
     @Test
+    fun theFieldsAreCompleteWithoutTheLocation_soSubmitTriesToSendAndAsksForIt() {
+        assertFalse(draft().fieldsComplete)
+        assertFalse(complete(draft()).copy(comments = "late").fieldsComplete)
+        assertFalse(complete(draft()).copy(person = null).fieldsComplete)
+        assertTrue("the location is checked once the form is sent", complete(draft()).fieldsComplete)
+    }
+
+    @Test
     fun theRequestCarriesTheDayTheKindAndTheImages_andTheLocationForAllButTheCompany() {
         val located = complete(draft()).copy(position = DevicePosition(29.37, 47.97))
         val image = PenaltyAttachmentBody(path = "image/a.jpg", fileUrl = "image/a.jpg", name = "a.jpg", size = 10, type = "image/jpeg")

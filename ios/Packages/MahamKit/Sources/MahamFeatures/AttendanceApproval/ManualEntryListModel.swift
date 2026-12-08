@@ -195,6 +195,9 @@ public final class ManualEntryListModel {
         await reloadWithFilters()
     }
 
+    /// The status the list is narrowed to, said above the list with its "Clear".
+    public var statusFilterTitle: LKey? { filters.status?.title }
+
     public func clearFilters() async {
         filters = ManualEntryFilters()
         await reloadWithFilters()

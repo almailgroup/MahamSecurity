@@ -2002,6 +2002,35 @@
         }
       }
     },
+    "tasksCheckInFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check in to see your tasks."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الحضور لترى مهامك."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने कार्य देखने के लिए चेक इन करें।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اپنے کام دیکھنے کے لیے چیک ان کریں۔"
+          }
+        }
+      }
+    },
     "themeAccentGreen" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -7,6 +7,8 @@ import java.util.Locale
  * part is an empty text.
  *
  * @property street the first part of the phone's address line.
+ * @property country the country in the phone's language.
+ * @property countryCode the country's two-letter ISO code, when the phone gives it.
  */
 data class PlaceAddress(
     val fullAddress: String,
@@ -15,7 +17,15 @@ data class PlaceAddress(
     val state: String,
     val country: String,
     val postalCode: String,
+    val countryCode: String = "",
 ) {
+    /** The country's English name, as the server's country list has it; else as the phone names it. */
+    val countryInEnglish: String
+        get() = countryCode.trim().takeIf { it.length == 2 }
+            ?.let { code -> Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.ENGLISH) }
+            ?.takeIf { it.isNotBlank() }
+            ?: country
+
     companion object {
         /**
          * Builds the address from the parts the phone's geocoder gives, in the order the
@@ -29,6 +39,7 @@ data class PlaceAddress(
             state: String?,
             postalCode: String?,
             country: String?,
+            countryCode: String? = null,
         ): PlaceAddress = PlaceAddress(
             fullAddress = listOf(name, street, district, city, state, postalCode, country)
                 .filterNot { it.isNullOrEmpty() }
@@ -38,6 +49,7 @@ data class PlaceAddress(
             state = state.orEmpty(),
             country = country.orEmpty(),
             postalCode = postalCode.orEmpty(),
+            countryCode = countryCode.orEmpty(),
         )
     }
 }

@@ -256,6 +256,25 @@ class LeavePolicyFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished type turns on its messages, and it is complete with a name and its days`() = runTest {
+        val viewModel = viewModel()
+        viewModel.openAddType()
+        val editor = viewModel.state.value.editor!!
+        assertFalse(editor.isComplete)
+
+        editor.showErrors()
+
+        assertEquals(setOf(LeaveTypeFormError.NAME_REQUIRED, LeaveTypeFormError.DAYS_INVALID), editor.errors)
+        assertEquals("nothing is handed back", editor, viewModel.state.value.editor)
+        assertTrue(viewModel.state.value.leaveTypes.isEmpty())
+        editor.name.type("Sick")
+        assertFalse(editor.isComplete)
+        editor.daysPerYear.type("12")
+        assertTrue(editor.isComplete)
+        assertTrue(editor.errors.isEmpty())
+    }
+
+    @Test
     fun `a role needs both keys to open the form`() = runTest {
         val reader = viewModel(role, Permission.LEAVE_POLICY_LIST)
         assertFalse(reader.state.value.canOpen)

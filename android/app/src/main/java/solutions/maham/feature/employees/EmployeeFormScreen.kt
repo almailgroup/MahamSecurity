@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +40,9 @@ import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.ErrorState
+import solutions.maham.designsystem.component.ExpandableListRow
 import solutions.maham.designsystem.component.LoadingState
+import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
@@ -106,12 +109,12 @@ internal fun EmployeeFormScreen(viewModel: EmployeeFormViewModel, messenger: App
                                 footer = stringResource(if (state.isEditing) R.string.guard_prerequisite_banner_footer_edit else R.string.guard_prerequisite_banner_footer),
                             )
                         }
+                        // What the server needs first; the rest folded under "Optional".
                         AccountFields(state, viewModel)
                         PersonAddressFields(EmployeeAddressKind.PERMANENT, state, viewModel)
-                        PersonAddressFields(EmployeeAddressKind.PRESENT, state, viewModel)
                         WorkFields(state, viewModel)
                         PersonIdentityFields(state, viewModel)
-                        ExtraFields(state, viewModel, onOpenFile = { shownFile = it })
+                        OptionalFields(state, viewModel, onOpenFile = { shownFile = it })
                     }
                 }
             }
@@ -138,7 +141,7 @@ private val EmployeePrerequisite.labelRes: Int
         EmployeePrerequisite.INACTIVE_SITE -> R.string.guard_prerequisite_inactive_site
     }
 
-/** Name, how to reach the employee, password, type and personal details. */
+/** Name, how to reach the employee, password, type, gender and date of birth. */
 @Composable
 private fun AccountFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewModel) {
     SectionTitle(R.string.personal_details)
@@ -212,10 +215,31 @@ private fun WorkFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewMo
     }
 }
 
-/** Qualification, experience, days off, asset returns, notes and files. */
+/**
+ * What the server does not need, folded under "Optional": height and weight, the present
+ * address, the driving licence, qualification, experience, days off, asset returns, notes and
+ * files. It starts open on a change, and stays open while one of its fields says it is wrong.
+ */
+@Composable
+private fun OptionalFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewModel, onOpenFile: (AttachmentItem) -> Unit) {
+    var opened by rememberSaveable { mutableStateOf(state.isEditing) }
+    val expanded = opened || state.hasOptionalError
+    MahamCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues()) {
+        ExpandableListRow(title = stringResource(R.string.optional), expanded = expanded, onToggle = { opened = !expanded }) {
+            Column(modifier = Modifier.padding(Spacing.normal), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+                PersonMeasureFields(state, viewModel, locked = state.locksPersonalDetails)
+                PersonAddressFields(EmployeeAddressKind.PRESENT, state, viewModel)
+                PersonLicenceFields(state, viewModel)
+                PersonQualificationFields(state, viewModel)
+                ExtraFields(state, viewModel, onOpenFile)
+            }
+        }
+    }
+}
+
+/** Days off, asset returns, notes and files. */
 @Composable
 private fun ExtraFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewModel, onOpenFile: (AttachmentItem) -> Unit) {
-    PersonQualificationFields(state, viewModel)
     WeekOffField(selected = state.values.weekOffDays, hint = stringResource(R.string.employee_week_off_hint), onToggle = viewModel::toggleWeekOff)
     SwitchRow(
         label = stringResource(R.string.can_return_assets),

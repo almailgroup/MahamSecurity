@@ -32,6 +32,7 @@ import solutions.maham.core.model.PenaltyOption
 import solutions.maham.core.repository.AttendanceApprovalRepository
 import solutions.maham.core.selfie.RevokeAttendanceAction
 import solutions.maham.core.selfie.RevokeChoices
+import solutions.maham.core.session.RecentReasons
 import solutions.maham.core.task.RevokeReasonError
 import solutions.maham.core.task.TaskPenaltyRules
 import solutions.maham.designsystem.message.AppMessenger
@@ -52,6 +53,7 @@ import solutions.maham.designsystem.text.uiText
  * @property canAnswer it is the viewer's turn on the request as loaded.
  * @property options the active penalty options, loaded when "Penalty" is first chosen.
  * @property showsErrors "Approve" or "Reject" was pressed; problems show under the fields.
+ * @property recentReasons the last reasons this person typed, offered as choices for a rejection.
  */
 data class ApprovalDecision(
     val requestId: String,
@@ -67,6 +69,7 @@ data class ApprovalDecision(
     val option: PenaltyOption? = null,
     val showsErrors: Boolean = false,
     val isWorking: Boolean = false,
+    val recentReasons: List<String> = emptyList(),
 ) {
     /** The answer also reaches the shift's other requests. */
     val showsScopeNote: Boolean
@@ -87,6 +90,7 @@ class ApprovalDecisionForm(
     private val repository: AttendanceApprovalRepository,
     private val changes: AttendanceRequestChanges,
     private val messenger: AppMessenger,
+    private val recent: RecentReasons,
     private val scope: CoroutineScope,
     /** Whether the viewer may answer the request as it was loaded. */
     private val canAnswer: (AttendanceApproval) -> Boolean,
@@ -108,6 +112,7 @@ class ApprovalDecisionForm(
         amount.clearText()
         current.value = ApprovalDecision(requestId = requestId, approves = approves, approval = row)
         load()
+        if (!approves) scope.launch { recent.all().let { reasons -> current.update { it?.copy(recentReasons = reasons) } } }
     }
 
     fun retry() {
@@ -203,6 +208,7 @@ class ApprovalDecisionForm(
         scope.launch {
             try {
                 if (body == null) repository.approve(ApprovalRequestBody(decision.requestId)) else repository.reject(body)
+                if (body != null) recent.remember(text)
                 messenger.showSuccess(uiText(if (decision.approves) R.string.attendance_approval_approved_success else R.string.attendance_approval_rejected_success))
                 current.value = null
                 changes.record()
@@ -398,13 +404,23 @@ class ManualApproveForm(
     }
 }
 
-/** "Rejection Reason" of a manual entry. */
-data class ManualRejectSheet(val request: ManualEntryRequest, val showsErrors: Boolean = false, val isWorking: Boolean = false)
+/**
+ * "Rejection Reason" of a manual entry.
+ *
+ * @property recentReasons the last reasons this person typed, offered as choices.
+ */
+data class ManualRejectSheet(
+    val request: ManualEntryRequest,
+    val showsErrors: Boolean = false,
+    val isWorking: Boolean = false,
+    val recentReasons: List<String> = emptyList(),
+)
 
 class ManualRejectForm(
     private val repository: AttendanceApprovalRepository,
     private val changes: AttendanceRequestChanges,
     private val messenger: AppMessenger,
+    private val recent: RecentReasons,
     private val scope: CoroutineScope,
     private val onDone: () -> Unit,
 ) {
@@ -417,6 +433,7 @@ class ManualRejectForm(
     fun open(request: ManualEntryRequest) {
         reason.clearText()
         current.value = ManualRejectSheet(request)
+        scope.launch { recent.all().let { reasons -> current.update { it?.copy(recentReasons = reasons) } } }
     }
 
     fun dismiss() = current.update { if (it?.isWorking == true) it else null }
@@ -437,6 +454,7 @@ class ManualRejectForm(
         scope.launch {
             try {
                 repository.rejectManualEntry(ManualRejectBody(id, text.trim()))
+                recent.remember(text)
                 messenger.showSuccess(uiText(R.string.attendance_approval_rejected_success))
                 current.value = null
                 changes.record()

@@ -56,6 +56,9 @@ class SessionManager(
     /** The lists' filters for this session; forgotten at every sign-in and sign-out. */
     val filterMemory = FilterMemory()
 
+    /** The last reasons this person typed to reject a request, kept on the device until sign-out. */
+    val recentReasons = RecentReasons(storage)
+
     /**
      * Decides the state at process start. Without tokens nobody is signed in. With tokens and a
      * stored user the app is signed in at once and the profile is refreshed behind it; a

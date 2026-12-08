@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,6 +50,7 @@ import solutions.maham.designsystem.component.NoticeDialog
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.RecentReasonChips
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.ThemeModePicker
 import solutions.maham.designsystem.component.ThemeModePickerSheet
@@ -401,5 +403,32 @@ class ComponentScreenTest : ScreenTest() {
 
         compose.onNodeWithText(string(R.string.retry)).performClick()
         assertTrue(retryCalls == 1 && loadMoreCalls == 0)
+    }
+
+    @Test
+    fun `a recent reason fills the field on a tap and shows as chosen while it matches`() {
+        val field = TextFieldState()
+        show {
+            Column {
+                RecentReasonChips(reasons = listOf("Left early", "No proof"), field = field)
+                MahamTextField(state = field, label = "Reason")
+            }
+        }
+
+        compose.onNodeWithText(string(R.string.recent_reasons)).assertIsDisplayed()
+        compose.onNode(hasText("No proof") and isSelectable()).performClick()
+        assertEquals("No proof", field.text.toString())
+        compose.onNode(hasText("No proof") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("Left early") and isSelectable()).assertIsNotSelected()
+
+        compose.onNode(hasSetTextAction()).performTextInput(" today")
+        compose.onNode(hasText("No proof") and isSelectable()).assertIsNotSelected()
+    }
+
+    @Test
+    fun `recent reasons draw nothing while there are none`() {
+        show { RecentReasonChips(reasons = emptyList(), field = TextFieldState()) }
+
+        compose.onNodeWithText(string(R.string.recent_reasons)).assertDoesNotExist()
     }
 }

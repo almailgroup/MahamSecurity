@@ -28,6 +28,7 @@ import solutions.maham.core.selfie.SelfieReviewRules
 import solutions.maham.core.selfie.RevokeChoices
 import solutions.maham.core.selfie.SelfieSendBody
 import solutions.maham.core.selfie.SelfieSendTarget
+import solutions.maham.core.session.RecentReasons
 import solutions.maham.core.task.RevokeReasonError
 import solutions.maham.core.task.TaskPenaltyRules
 import solutions.maham.designsystem.message.AppMessenger
@@ -114,6 +115,7 @@ class SelfieRevokeForm(
  *
  * @property options the active penalty options, loaded when "Penalty" is first chosen.
  * @property showsErrors "Submit" was pressed; the reason's problem shows under the field.
+ * @property recentReasons the last reasons this person typed, offered as choices for a rejection.
  */
 data class SelfieReviewDialog(
     val row: SelfieRequest,
@@ -124,6 +126,7 @@ data class SelfieReviewDialog(
     val option: PenaltyOption? = null,
     val showsErrors: Boolean = false,
     val isWorking: Boolean = false,
+    val recentReasons: List<String> = emptyList(),
 )
 
 class SelfieReviewForm(
@@ -131,6 +134,7 @@ class SelfieReviewForm(
     private val penalties: TaskRepository,
     private val records: SelfieReminderRecords,
     private val messenger: AppMessenger,
+    private val recent: RecentReasons,
     private val scope: CoroutineScope,
     private val onReviewed: () -> Unit,
 ) {
@@ -145,7 +149,10 @@ class SelfieReviewForm(
 
     fun openApprove(row: SelfieRequest) = open(SelfieReviewDialog(row, approve = true))
 
-    fun openReject(row: SelfieRequest) = open(SelfieReviewDialog(row, approve = false))
+    fun openReject(row: SelfieRequest) {
+        open(SelfieReviewDialog(row, approve = false))
+        scope.launch { recent.all().let { reasons -> current.update { it?.copy(recentReasons = reasons) } } }
+    }
 
     private fun open(dialog: SelfieReviewDialog) {
         notes.clearText()
@@ -229,6 +236,7 @@ class SelfieReviewForm(
         scope.launch {
             try {
                 repository.review(id, body)
+                if (!dialog.approve) recent.remember(text)
                 messenger.showSuccess(uiText(R.string.selfie_reminder_reviewed_successfully))
                 current.value = null
                 records.markChanged()

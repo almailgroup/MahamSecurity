@@ -528,6 +528,21 @@ class PenaltyFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished form turns on every message and sends nothing, and a filled one is complete`() = runTest {
+        val viewModel = viewModel(AccountType.COMPANY, TaskWorkforce.EMPLOYEES, FakeDeviceLocator())
+        assertFalse(viewModel.state.value.draft.fieldsComplete)
+        assertFalse("the form starts quiet", viewModel.state.value.draft.submitted)
+
+        viewModel.showAllErrors()
+
+        assertTrue(viewModel.state.value.draft.submitted)
+        assertTrue(server.created.isEmpty())
+        viewModel.fill()
+        viewModel.amount.type("15")
+        assertTrue(viewModel.state.value.draft.fieldsComplete)
+    }
+
+    @Test
     fun `a guard, and a company role without penalty_add, cannot add`() = runTest {
         assertFalse(viewModel(AccountType.GUARD, TaskWorkforce.EMPLOYEES, FakeDeviceLocator()).state.value.canAdd)
         assertFalse(viewModel(AccountType.COMPANY_ROLE, TaskWorkforce.EMPLOYEES, FakeDeviceLocator(), Permission.PENALTY_LIST).state.value.canAdd)
@@ -621,6 +636,25 @@ class PenaltyOptionViewModelsTest {
         assertEquals("Sleeping on duty", title["en"])
         assertEquals(25.0, amount!!, 0.0)
         assertEquals(1, records.version.value)
+    }
+
+    @Test
+    fun `a tap on an unfinished option opens the first language that is missing and sends nothing`() = runTest {
+        val viewModel = form(AccountType.COMPANY, null, false)
+        assertFalse(viewModel.state.value.isComplete)
+        viewModel.titles.getValue(AppLanguage.ENGLISH).type("Sleeping on duty")
+        viewModel.titles.getValue(AppLanguage.ARABIC).type("النوم أثناء العمل")
+
+        viewModel.showAllErrors()
+
+        assertEquals(AppLanguage.HINDI, viewModel.state.value.language)
+        assertEquals(setOf(AppLanguage.HINDI, AppLanguage.URDU), viewModel.state.value.invalidLanguages)
+        assertTrue(server.savedOptions.isEmpty())
+        viewModel.titles.getValue(AppLanguage.HINDI).type("ड्यूटी पर सोना")
+        viewModel.titles.getValue(AppLanguage.URDU).type("ڈیوٹی پر سونا")
+        assertTrue("the amount may stay empty", viewModel.state.value.isComplete)
+        viewModel.amount.type("0")
+        assertFalse(viewModel.state.value.isComplete)
     }
 
     @Test

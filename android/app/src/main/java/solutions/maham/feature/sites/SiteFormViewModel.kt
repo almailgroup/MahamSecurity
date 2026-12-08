@@ -29,6 +29,7 @@ import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.profile.Nationality
 import solutions.maham.core.profile.homeCountry
+import solutions.maham.core.profile.named
 import solutions.maham.core.repository.EmployeeRepository
 import solutions.maham.core.repository.ProfileRepository
 import solutions.maham.core.repository.SiteRepository
@@ -287,8 +288,18 @@ class SiteFormViewModel @AssistedInject constructor(
         eventChannel.trySend(SiteFormEvent.PickLocation(local.value.choices.place))
     }
 
-    /** The point and address the location picker handed back. */
-    fun setPlace(place: SitePlace) = choose { it.copy(place = place) }
+    /**
+     * The point and address the location picker handed back. They fill what is still empty: the
+     * address line with the point's address, and the country with the point's country.
+     */
+    fun setPlace(place: SitePlace) {
+        choose { it.copy(place = place) }
+        val line = input(SiteFormField.ADDRESS)
+        place.addressLine?.let { address -> if (line.text.isBlank()) line.setTextAndPlaceCursorAtEnd(address) }
+        if (local.value.choices.address.countryId == null) {
+            local.value.countries.named(place.country)?.let { places.chooseCountry(EmployeeAddressKind.PERMANENT, it) }
+        }
+    }
 
     private fun choose(change: (SiteFormValues) -> SiteFormValues) = local.update { it.copy(choices = change(it.choices)) }
 

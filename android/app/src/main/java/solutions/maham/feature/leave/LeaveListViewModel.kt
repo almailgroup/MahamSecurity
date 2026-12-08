@@ -275,6 +275,12 @@ class LeaveListViewModel @AssistedInject constructor(
     fun askToReject(leave: Leave) {
         rejectReason.clearText()
         ask(leave) { LeaveConfirmation.Reject(it) }
+        if (local.value.confirmation is LeaveConfirmation.Reject) {
+            viewModelScope.launch {
+                val reasons = sessionManager.recentReasons.all()
+                local.update { it.copy(confirmation = (it.confirmation as? LeaveConfirmation.Reject)?.copy(recentReasons = reasons) ?: it.confirmation) }
+            }
+        }
     }
 
     fun askToCancel(leave: Leave) = ask(leave) { LeaveConfirmation.Cancel(it) }
@@ -313,6 +319,7 @@ class LeaveListViewModel @AssistedInject constructor(
                     }
                     is LeaveConfirmation.Reject -> {
                         repository.decide(id, LeaveDecision.REJECT, reason)
+                        sessionManager.recentReasons.remember(reason)
                         pager.edit { list -> list.map { if (it.id == id) it.afterDecision(LeaveDecision.REJECT, bySite, reason) else it } }
                     }
                     is LeaveConfirmation.Cancel -> {

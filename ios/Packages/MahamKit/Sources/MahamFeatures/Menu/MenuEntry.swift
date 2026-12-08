@@ -32,6 +32,8 @@ public enum MenuIcon: String, Sendable, Hashable, CaseIterable {
     case legal
     case setting
     case email
+    /// "More": the rest of the menu.
+    case more
 }
 
 /// The text of a menu row: one catalog string, or several joined by a space where the

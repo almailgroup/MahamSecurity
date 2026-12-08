@@ -45,6 +45,7 @@ enum class PenaltyOptionFormMode { ADD, EDIT, VIEW }
  * @property titleError the problem of the selected language's title, once it was typed in or
  *   "Submit" was pressed.
  * @property invalidLanguages the languages whose title is refused, marked on their tabs.
+ * @property isComplete every title and the amount are right, so the option can be sent.
  */
 data class PenaltyOptionFormUiState(
     val mode: PenaltyOptionFormMode,
@@ -54,6 +55,7 @@ data class PenaltyOptionFormUiState(
     val titleError: PenaltyOptionTitleError? = null,
     val invalidLanguages: Set<AppLanguage> = emptySet(),
     val amountInvalid: Boolean = false,
+    val isComplete: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     val readOnly: Boolean
@@ -140,21 +142,28 @@ class PenaltyOptionFormViewModel @AssistedInject constructor(
             titleError = errors[local.language]?.takeIf { shows(local.language) && mode != PenaltyOptionFormMode.VIEW },
             invalidLanguages = if (mode == PenaltyOptionFormMode.VIEW) emptySet() else errors.filter { it.value != null && shows(it.key) }.keys,
             amountInvalid = local.submitted && !PenaltyOptionRules.amountValid(amountText),
+            isComplete = errors.values.all { it == null } && PenaltyOptionRules.amountValid(amountText),
             isSaving = local.isSaving,
         )
     }
 
     fun selectLanguage(language: AppLanguage) = local.update { it.copy(language = language) }
 
+    /**
+     * Turns on every message and opens the first language, in tab order, whose title is
+     * refused, as a tap on the unfinished form does.
+     */
+    fun showAllErrors() {
+        val invalid = PenaltyOptionRules.firstInvalid(currentTitles())
+        local.update { it.copy(submitted = true, language = invalid ?: it.language) }
+    }
+
     /** Checks every language in tab order and opens the first refused one; then the amount. */
     fun save() {
         if (mode == PenaltyOptionFormMode.VIEW || !allowed || missing || local.value.isSaving) return
         val texts = currentTitles()
-        local.update { it.copy(submitted = true) }
-        PenaltyOptionRules.firstInvalid(texts)?.let { invalid ->
-            local.update { it.copy(language = invalid) }
-            return
-        }
+        showAllErrors()
+        if (PenaltyOptionRules.firstInvalid(texts) != null) return
         val amountText = amount.text.toString()
         if (!PenaltyOptionRules.amountValid(amountText)) return
         local.update { it.copy(isSaving = true) }

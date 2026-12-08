@@ -72,6 +72,10 @@ internal val BulletinKind.companyTitle: Int
 internal val BulletinKind.myTitle: Int
     @StringRes get() = if (this == BulletinKind.NEWS) R.string.my_news else R.string.my_announcements
 
+/** The tab of the reader: "News" or "Announcements". */
+internal val BulletinKind.tabTitle: Int
+    @StringRes get() = if (this == BulletinKind.NEWS) R.string.news_title else R.string.announcements_tab
+
 internal val BulletinKind.emptyTitle: Int
     @StringRes get() = if (this == BulletinKind.NEWS) R.string.no_news_found else R.string.no_announcements_found
 

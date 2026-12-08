@@ -19,7 +19,7 @@ class HomeDashboardTest {
     private val guard = Access(AccountType.GUARD, emptySet())
 
     @Test
-    fun `the company sees every card, in the Flutter order`() {
+    fun `the company sees every card, in the Flutter order, then Payroll and News`() {
         assertEquals(
             listOf(
                 HomeShortcut.SITE,
@@ -32,6 +32,8 @@ class HomeDashboardTest {
                 HomeShortcut.LEAVE,
                 HomeShortcut.DELIVERY,
                 HomeShortcut.DELIVERY_TYPES,
+                HomeShortcut.PAYROLL,
+                HomeShortcut.NEWS,
             ),
             HomeDashboard.shortcuts(company),
         )
@@ -59,11 +61,22 @@ class HomeDashboardTest {
             HomeShortcut.LEAVE to Permission.LEAVE_LIST,
             HomeShortcut.DELIVERY to Permission.DELIVERY_LIST,
             HomeShortcut.DELIVERY_TYPES to Permission.DELIVERY_TYPE_LIST,
+            HomeShortcut.NEWS to Permission.NEWS_CREATE_LIST,
         )
 
         needed.forEach { (shortcut, permission) ->
             assertEquals(listOf(shortcut), HomeDashboard.shortcuts(role(permission)))
         }
+    }
+
+    @Test
+    fun `Payroll shows to a role that may both list the payroll and release it`() {
+        assertEquals(emptyList<HomeShortcut>(), HomeDashboard.shortcuts(role(Permission.PAYROLL_SETTING_LIST)))
+        assertEquals(emptyList<HomeShortcut>(), HomeDashboard.shortcuts(role(Permission.PAYROLL_RELEASE)))
+        assertEquals(
+            listOf(HomeShortcut.PAYROLL),
+            HomeDashboard.shortcuts(role(Permission.PAYROLL_SETTING_LIST, Permission.PAYROLL_RELEASE)),
+        )
     }
 
     @Test

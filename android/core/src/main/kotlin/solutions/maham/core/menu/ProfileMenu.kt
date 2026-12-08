@@ -90,6 +90,12 @@ enum class ProfileMenuItem {
 
     /** Site supervisor: the complaints of the employees assigned to the supervisor. */
     COMPLAINT_ASSIGNED_EMPLOYEES,
+
+    /**
+     * The guard's and the site supervisor's support tickets, under the complaints, so that the
+     * two ways to ask for help sit together. Settings keeps its own line.
+     */
+    SUPPORT,
     SOS,
     SOS_ALERTS,
     NOTES,
@@ -290,6 +296,7 @@ object ProfileMenu {
             row(ProfileMenuItem.COMPLAINT_ASSIGNED_EMPLOYEES, counts.pendingEmployeeComplaints.orZero()),
             badge = counts.pendingComplaintsMenuCount,
         ),
+        row(ProfileMenuItem.SUPPORT, counts.pendingSupportTicketsMenuCount),
         row(ProfileMenuItem.SOS),
         row(ProfileMenuItem.SOS_ALERTS),
         row(ProfileMenuItem.NOTES),
@@ -311,6 +318,7 @@ object ProfileMenu {
         row(ProfileMenuItem.PENALTIES, counts.pendingPenaltiesMenuCount),
         row(ProfileMenuItem.LEAVE, counts.pendingLeaveRequestsCount),
         row(ProfileMenuItem.COMPLAINT, counts.pendingComplaintsMenuCount),
+        row(ProfileMenuItem.SUPPORT, counts.pendingSupportTicketsMenuCount),
         row(ProfileMenuItem.INCIDENT_REPORTS, counts.pendingIncidentReportsMenuCount),
         row(ProfileMenuItem.DELIVERY),
         row(ProfileMenuItem.ASSETS),

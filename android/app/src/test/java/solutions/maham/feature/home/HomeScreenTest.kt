@@ -50,6 +50,7 @@ import solutions.maham.core.repository.Workforce
 import solutions.maham.core.session.Access
 import solutions.maham.designsystem.text.LocalTimeSource
 import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.feature.payroll.ManagePayslipsRoute
 import solutions.maham.feature.profile.ProfileRoute
 import solutions.maham.navigation.AssetsRoute
 import solutions.maham.navigation.AttendanceInfoRoute
@@ -61,6 +62,7 @@ import solutions.maham.navigation.EmployeeAvailabilityRoute
 import solutions.maham.navigation.EmployeeListRoute
 import solutions.maham.navigation.IncidentReportsRoute
 import solutions.maham.navigation.LeaveListRoute
+import solutions.maham.navigation.ManageNewsRoute
 import solutions.maham.navigation.ManualEntryRoute
 import solutions.maham.navigation.MissedSelfieActionsRoute
 import solutions.maham.navigation.MyNewsRoute
@@ -416,7 +418,7 @@ class HomeScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `the company's dashboard shows the counts and every card, each opening its screen`() {
+    fun `the company's dashboard shows the counts and every card, each opening its screen, Payroll and News last`() {
         show(state(dashboard(AccountType.COMPANY)))
 
         compose.onNodeWithText("12").assertIsDisplayed()
@@ -430,13 +432,14 @@ class HomeScreenTest : ScreenTest() {
         listOf(
             R.string.site, R.string.site_supervisor_list, R.string.employee, R.string.shifting,
             R.string.scheduling_list_title, R.string.task, R.string.penalties, R.string.leave,
-            R.string.delivery_title, R.string.delivery_types,
+            R.string.delivery_title, R.string.delivery_types, R.string.payroll, R.string.news_title,
         ).forEach { tap(it) }
 
         assertEquals(
             listOf(
                 SiteListRoute, SiteSupervisorListRoute, EmployeeListRoute, ShiftingListRoute, ScheduleListRoute,
                 TaskListRoute(), PenaltiesRoute, LeaveListRoute(), DeliveryRoute, DeliveryTypesRoute,
+                ManagePayslipsRoute(AccountType.GUARD.value), ManageNewsRoute,
             ),
             opened,
         )

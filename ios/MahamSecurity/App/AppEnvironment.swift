@@ -369,7 +369,10 @@ final class AppEnvironment {
             attendances: attendanceRepository,
             scheduling: schedulingRepository,
             notifications: notificationRepository,
-            preferences: settings.preferences
+            preferences: settings.preferences,
+            counts: pendingCounts,
+            location: services.location,
+            addresses: services.addresses
         )
         self.home = home
         self.profileMenu = ProfileMenuModel(
@@ -476,7 +479,10 @@ final class AppEnvironment {
     }
 
     /// - Parameter initialSite: the site the list is fixed to, when opened from a site.
-    func makeEmployeeAttendanceModel(initialSite: SiteOption? = nil) -> EmployeeAttendanceModel {
+    func makeEmployeeAttendanceModel(
+        initialSite: SiteOption? = nil,
+        todayStatus: AttendanceListFilter? = nil
+    ) -> EmployeeAttendanceModel {
         EmployeeAttendanceModel(
             session: session,
             navigation: navigation,
@@ -484,7 +490,8 @@ final class AppEnvironment {
             attendances: attendanceRepository,
             directory: directoryRepository,
             changes: attendanceChanges,
-            initialSite: initialSite
+            initialSite: initialSite,
+            todayStatus: todayStatus
         )
     }
 
@@ -547,13 +554,22 @@ final class AppEnvironment {
     /// The user's own task days: the Tasks/Logs tab, and a site supervisor's "Site" tab,
     /// which alone has a filter and so alone remembers it.
     func makeAssignedTasksModel(remembersFilters: Bool = false) -> AssignedTasksModel {
-        AssignedTasksModel(
+        let home: HomeModel = self.home
+        // The Tasks tab says why it is empty before the check-in; the site supervisor's
+        // "Site" tab, a filtered list, does not.
+        let checkInState: (@MainActor () -> Bool?)? = remembersFilters
+            ? nil
+            : { home.hasLoadedAttendance ? home.isCheckedIn : nil }
+        let checkIn: (@MainActor () -> Void)? = remembersFilters ? nil : { home.checkInFromAnywhere() }
+        return AssignedTasksModel(
             session: session,
             navigation: navigation,
             tasks: taskRepository,
             changes: taskChanges,
             configuration: configuration,
-            remembersFilters: remembersFilters
+            remembersFilters: remembersFilters,
+            checkInState: checkInState,
+            checkIn: checkIn
         )
     }
 
@@ -565,19 +581,21 @@ final class AppEnvironment {
             navigation: navigation,
             messages: messages,
             changes: taskChanges,
+            tasks: taskRepository,
             isCheckedIn: { home.isCheckedIn },
             configuration: configuration
         )
     }
 
-    func makeTaskDayUpdateModel(day: TaskDay) -> TaskDayUpdateModel {
+    func makeTaskDayUpdateModel(day: TaskDay, completes: Bool = false) -> TaskDayUpdateModel {
         TaskDayUpdateModel(
             day: day,
             navigation: navigation,
             messages: messages,
             tasks: taskRepository,
             uploads: uploadRepository,
-            changes: taskChanges
+            changes: taskChanges,
+            completes: completes
         )
     }
 
@@ -643,7 +661,7 @@ final class AppEnvironment {
     // MARK: Leave
 
     /// The company's leaves, or a site supervisor's employees' leaves.
-    func makeLeaveListModel(initialSite: SiteOption?) -> LeaveListModel {
+    func makeLeaveListModel(initialSite: SiteOption?, opensOnPending: Bool = false) -> LeaveListModel {
         LeaveListModel(
             session: session,
             navigation: navigation,
@@ -651,7 +669,8 @@ final class AppEnvironment {
             leaves: leaveRepository,
             counts: pendingCounts,
             changes: leaveChanges,
-            initialSite: initialSite
+            initialSite: initialSite,
+            opensOnPending: opensOnPending
         )
     }
 
@@ -766,14 +785,15 @@ final class AppEnvironment {
 
     // MARK: Selfie requests
 
-    func makeSelfieRequestListModel() -> SelfieRequestListModel {
+    func makeSelfieRequestListModel(opensOnPending: Bool = false) -> SelfieRequestListModel {
         SelfieRequestListModel(
             session: session,
             navigation: navigation,
             messages: messages,
             requests: selfieRequestRepository,
             directory: directoryRepository,
-            changes: selfieRequestChanges
+            changes: selfieRequestChanges,
+            opensOnPending: opensOnPending
         )
     }
 
@@ -808,13 +828,14 @@ final class AppEnvironment {
         AttendanceRequestChanges(approvals: approvalChanges, attendance: attendanceChanges, counts: pendingCounts)
     }
 
-    func makeAttendanceApprovalListModel() -> AttendanceApprovalListModel {
+    func makeAttendanceApprovalListModel(opensOnPending: Bool = false) -> AttendanceApprovalListModel {
         AttendanceApprovalListModel(
             session: session,
             navigation: navigation,
             approvals: attendanceApprovalRepository,
             changes: approvalChanges,
-            counts: pendingCounts
+            counts: pendingCounts,
+            opensOnPending: opensOnPending
         )
     }
 
@@ -1086,7 +1107,7 @@ final class AppEnvironment {
 
     // MARK: Incident reports
 
-    func makeIncidentReportListModel(initialSite: SiteOption?) -> IncidentReportListModel {
+    func makeIncidentReportListModel(initialSite: SiteOption?, opensOnPending: Bool = false) -> IncidentReportListModel {
         IncidentReportListModel(
             session: session,
             navigation: navigation,
@@ -1095,7 +1116,8 @@ final class AppEnvironment {
             directory: directoryRepository,
             counts: pendingCounts,
             changes: incidentReportChanges,
-            initialSite: initialSite
+            initialSite: initialSite,
+            opensOnPending: opensOnPending
         )
     }
 
@@ -1588,13 +1610,14 @@ final class AppEnvironment {
 
     // MARK: Profile update requests
 
-    func makeProfileUpdateListModel() -> ProfileUpdateListModel {
+    func makeProfileUpdateListModel(opensOnPending: Bool = false) -> ProfileUpdateListModel {
         ProfileUpdateListModel(
             session: session,
             navigation: navigation,
             requests: profileUpdateRepository,
             directory: directoryRepository,
-            changes: profileUpdateChanges
+            changes: profileUpdateChanges,
+            opensOnPending: opensOnPending
         )
     }
 

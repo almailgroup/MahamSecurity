@@ -179,6 +179,10 @@ class LeaveDetailsViewModel @AssistedInject constructor(
         if (!state.value.rights.canDecide) return
         rejectReason.clearText()
         local.update { it.copy(confirmation = LeaveConfirmation.Reject(leaveId), reasonMissing = false) }
+        viewModelScope.launch {
+            val reasons = sessionManager.recentReasons.all()
+            local.update { it.copy(confirmation = (it.confirmation as? LeaveConfirmation.Reject)?.copy(recentReasons = reasons) ?: it.confirmation) }
+        }
     }
 
     fun askToCancel() {
@@ -212,6 +216,7 @@ class LeaveDetailsViewModel @AssistedInject constructor(
                     }
                     is LeaveConfirmation.Reject -> {
                         repository.decide(leaveId, LeaveDecision.REJECT, reason)
+                        sessionManager.recentReasons.remember(reason)
                         local.update { it.copy(leave = it.leave?.afterDecision(LeaveDecision.REJECT, bySite, reason)) }
                         messenger.showSuccess(uiText(R.string.leave_rejected_successfully))
                     }

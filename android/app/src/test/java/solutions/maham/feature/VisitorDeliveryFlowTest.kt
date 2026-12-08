@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
@@ -212,6 +214,26 @@ class VisitorDeliveryFlowTest : ScreenTest() {
         compose.onNode(hasContentDescription(string(R.string.edit)) and hasClickAction()).performClick()
         compose.onNodeWithText(string(R.string.update_visitor_entry)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.has_vehicle_label)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `Check-out on a visitor's card saves at once, and the visitor shows as left`() {
+        var stored = sara
+        visitors.rows = listOf(sara)
+        visitors.history = { VisitorHistory(stored, emptyList()) }
+        open(AccountType.GUARD)
+
+        tap("to visitors")
+        compose.onNodeWithText("Sara Ali").assertIsDisplayed()
+        stored = sara.copy(checkOut = Instant.parse("2026-12-02T10:00:00Z"))
+        visitors.rows = listOf(stored)
+        tapInList(string(R.string.attendance_check_out))
+
+        compose.waitUntil { visitors.updated.isNotEmpty() }
+        assertEquals("2026-12-02T13:00:00.000", visitors.updated.single().checkOut)
+        // The chip says the visitor left, and the card's button is gone.
+        compose.onNodeWithText(string(R.string.checkout).uppercase()).assertIsDisplayed()
+        compose.onNode(hasText(string(R.string.attendance_check_out)) and hasClickAction() and hasAnyAncestor(hasClickAction())).assertDoesNotExist()
     }
 
     @Test

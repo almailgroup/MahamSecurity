@@ -4,10 +4,12 @@ import MahamCore
 
 /// The Home destination of every account type.
 ///
-/// A company and its staff see the dashboard counts, the module tiles and the availability
-/// overview. A site supervisor sees their attendance card, the running schedule, the
-/// employee count and their tiles. A guard sees the attendance card, six buttons and
-/// today's assignments. All of them see the active SOS alerts above everything else.
+/// A company and its staff see the dashboard counts, what waits for them, today's
+/// attendance, the module tiles and the availability overview. A site supervisor sees their
+/// attendance card, the running schedule, what waits, today's attendance, the employee
+/// count and their tiles. A guard sees the attendance card, today's assignments and nine
+/// buttons. All of them see the active SOS alerts above everything else, under a header
+/// with their name and the phone's address.
 ///
 /// One instance lives for the whole run of the app, so the last answers stay on screen
 /// while Home is not shown; they are emptied when the session ends.
@@ -68,6 +70,9 @@ public final class HomeModel {
     /// An unread selfie reminder of today from the first page of notifications. Home shows
     /// it as a card, for a guard who missed the push.
     public private(set) var selfieReminder: AppNotification?
+    /// Where the phone is now, in one line under the user's name. Empty until it is found,
+    /// and when location may not be used.
+    public private(set) var currentAddress = ""
 
     public let sosAlerts: ActiveSOSAlerts
     public let availability: EmployeeAvailabilityOverview
@@ -85,7 +90,14 @@ public final class HomeModel {
     @ObservationIgnored private let scheduling: any SchedulingRepository
     @ObservationIgnored private let notifications: any NotificationRepository
     @ObservationIgnored private let preferences: any PreferencesStore
+    /// The counts the profile menu's badges show; the "Pending" and "Today" cards read
+    /// them too, so that Home and the menu never disagree.
+    @ObservationIgnored private let counts: PendingCounts?
+    @ObservationIgnored private let location: (any LocationService)?
+    @ObservationIgnored private let addresses: (any AddressLookup)?
     @ObservationIgnored private let timekeeper: Timekeeper
+    /// The search for the header's address that is under way.
+    @ObservationIgnored private(set) var locating: Task<Void, Never>?
     /// Counts sessions, so that an answer for an earlier one is dropped.
     @ObservationIgnored private var generation = 0
     /// Starts a check-in as the attendance card's button does. `AttendanceFlow` sets it.
@@ -102,6 +114,9 @@ public final class HomeModel {
         scheduling: any SchedulingRepository,
         notifications: any NotificationRepository,
         preferences: any PreferencesStore,
+        counts: PendingCounts? = nil,
+        location: (any LocationService)? = nil,
+        addresses: (any AddressLookup)? = nil,
         timekeeper: Timekeeper = .system
     ) {
         self.session = session
@@ -114,6 +129,9 @@ public final class HomeModel {
         self.scheduling = scheduling
         self.notifications = notifications
         self.preferences = preferences
+        self.counts = counts
+        self.location = location
+        self.addresses = addresses
         self.timekeeper = timekeeper
         self.sosAlerts = ActiveSOSAlerts(realtime: realtime, session: session, timekeeper: timekeeper)
         self.availability = EmployeeAvailabilityOverview(scheduling: scheduling)
@@ -165,6 +183,12 @@ public final class HomeModel {
               !path.isEmpty
         else { return nil }
         return path
+    }
+
+    /// The words under the user's name: the phone's address, as on Android.
+    public var headerSubtitle: String? {
+        let text = currentAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
     }
 
     /// The number on the bell: nothing at zero, `99+` above 99.
@@ -231,6 +255,27 @@ public final class HomeModel {
     /// A guard is shown the alerts of the people responsible for the site only.
     public var visibleAlerts: [SOSAlert] {
         layout == .guard ? sosAlerts.visible(from: [.siteSupervisor, .siteManagement]) : sosAlerts.visible()
+    }
+
+    /// The "Pending" card: what waits for the viewer, kind by kind, with the menu's rules.
+    /// Empty for a guard, and while nothing waits.
+    public var pendingRows: [PendingRow] {
+        PendingWork.rows(accountType: session.accountType, access: session.access, summary: counts?.summary)
+    }
+
+    /// The "Today" card: today's attendance of the employees, for those who may open it.
+    public var todayCounts: [TodayCount]? {
+        PendingWork.today(accountType: session.accountType, access: session.access, summary: counts?.summary)
+    }
+
+    /// A row of the "Pending" card opens its list on what waits.
+    public func openPending(_ row: PendingRow) {
+        navigation.push(row.kind.route)
+    }
+
+    /// A figure of the "Today" card opens the employees' attendance of today on its status.
+    public func openToday(_ count: TodayCount) {
+        navigation.push(count.route)
     }
 
     public var todaySchedule: TodaySchedule {
@@ -400,6 +445,7 @@ public final class HomeModel {
         guard session.state == .signedIn else { return }
         await realtime.connect()
         sosAlerts.start()
+        locate()
         await load()
     }
 
@@ -415,6 +461,7 @@ public final class HomeModel {
         }
         guard startedIn == generation, session.state == .signedIn else { return }
         sosAlerts.requestSnapshot()
+        locate()
         await load()
     }
 
@@ -443,16 +490,18 @@ public final class HomeModel {
         switch layout {
         case .company:
             guard session.access.allows(.companyDashboard) else { return }
-            async let counts: Void = loadDashboard()
+            async let totals: Void = loadDashboard()
+            async let waiting: Void = loadPendingCounts()
             async let overview: Void = loadAvailability()
-            _ = await (counts, overview)
+            _ = await (totals, waiting, overview)
         case .siteSupervisor:
-            async let counts: Void = loadDashboard()
+            async let totals: Void = loadDashboard()
+            async let waiting: Void = loadPendingCounts()
             async let schedule: Void = loadRunningSchedule()
             async let attendance: Void = loadAttendance()
             async let assignments: Void = loadShifts()
             async let reminder: Void = loadSelfieReminder()
-            _ = await (counts, schedule, attendance, assignments, reminder)
+            _ = await (totals, waiting, schedule, attendance, assignments, reminder)
         case .guard:
             async let schedule: Void = loadRunningSchedule()
             async let attendance: Void = loadAttendance()
@@ -461,6 +510,30 @@ public final class HomeModel {
             _ = await (schedule, attendance, assignments, reminder)
         case .none:
             return
+        }
+    }
+
+    /// The summary behind the "Pending" and "Today" cards, shared with the menu's badges.
+    private func loadPendingCounts() async {
+        await counts?.refresh()
+    }
+
+    /// Looks for the phone's address for the header, asking for the location permission the
+    /// first time, as the Flutter app does when Home opens. It runs beside the loading of
+    /// the cards, so a slow position never holds them up.
+    private func locate() {
+        guard let location, let addresses, locating == nil else { return }
+        let startedIn = generation
+        locating = Task { [weak self] in
+            let position: DevicePosition? = try? await DeviceLocator(service: location).locate()
+            var found: String?
+            if let position {
+                found = await addresses.address(at: position)?.fullAddress
+            }
+            guard let self else { return }
+            self.locating = nil
+            guard startedIn == self.generation, let found, !found.isEmpty else { return }
+            self.currentAddress = found
         }
     }
 
@@ -576,6 +649,7 @@ public final class HomeModel {
         attendance = []
         hasLoadedAttendance = false
         selfieReminder = nil
+        currentAddress = ""
         isCheckedIn = false
         lastCheckIn = nil
         shifts = nil

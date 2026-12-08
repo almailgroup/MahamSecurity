@@ -42,4 +42,15 @@ class PlaceAddressTest {
         assertEquals("", address.state)
         assertEquals("", address.postalCode)
     }
+
+    @Test
+    fun `the country's English name comes from its code, else as the phone names it`() {
+        fun named(country: String, code: String?) =
+            PlaceAddress.of(name = null, street = null, district = null, city = null, state = null, postalCode = null, country = country, countryCode = code)
+
+        assertEquals("Kuwait", named("الكويت", "KW").countryInEnglish)
+        assertEquals("United Arab Emirates", named("الإمارات", "ae").countryInEnglish)
+        assertEquals("الكويت", named("الكويت", null).countryInEnglish)
+        assertEquals("الكويت", named("الكويت", "K").countryInEnglish)
+    }
 }

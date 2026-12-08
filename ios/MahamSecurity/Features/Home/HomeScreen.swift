@@ -3,8 +3,11 @@ import MahamFeatures
 import SwiftUI
 
 /// The Home destination. `HomeModel` decides what the signed-in account sees; this view
-/// draws it under a header with the user, the notification bell and, for field staff, the
-/// SOS button.
+/// draws it under a header with the user, the phone's address and the notification bell
+/// and, for field staff, the SOS button.
+///
+/// The header sits in the content, not in the navigation bar, which would give the name
+/// almost no width; the bar stays empty on Home.
 ///
 /// Everything is fetched again each time Home appears, which includes every return from a
 /// screen it opened, and by pulling down.
@@ -16,24 +19,19 @@ struct HomeScreen: View {
         let model: HomeModel = app.home
         HomeContent(model: model)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    HomeProfileButton(
-                        name: model.userName,
-                        imageURL: app.configuration.mediaURL(forPath: model.profileImagePath),
-                        action: { model.openProfile() }
-                    )
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    HomeHeaderActions(model: model)
-                }
-            }
             .safeAreaInset(edge: .top, spacing: 0) {
-                // Under the bar rather than in the list, so that it is there whatever the
-                // dashboard shows, even while it loads or after it failed.
-                if model.showsSOS {
-                    HomeSOSButton(action: { model.openSOS() })
+                // Above the content rather than in the list, so that it is there whatever
+                // the dashboard shows, even while it loads or after it failed.
+                VStack(spacing: 0) {
+                    HomeHeader(
+                        model: model,
+                        imageURL: app.configuration.mediaURL(forPath: model.profileImagePath)
+                    )
+                    if model.showsSOS {
+                        HomeSOSButton(action: { model.openSOS() })
+                    }
                 }
+                .background(MahamColor.backgroundTop)
             }
             .task {
                 await model.appear()
@@ -48,9 +46,33 @@ struct HomeScreen: View {
     }
 }
 
-/// The user's picture and name; opens the profile menu.
+/// The user and the phone's address on one side, the bell on the other.
+private struct HomeHeader: View {
+    let model: HomeModel
+    let imageURL: URL?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: MahamSpacing.medium) {
+            HomeProfileButton(
+                name: model.userName,
+                subtitle: model.headerSubtitle,
+                imageURL: imageURL,
+                action: { model.openProfile() }
+            )
+            HomeHeaderActions(model: model)
+        }
+        .padding(.horizontal, MahamSpacing.normal)
+        .padding(.top, MahamSpacing.xSmall)
+        .frame(maxWidth: MahamSize.readableWidth)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// The user's picture, full name and, under it, where the phone is; one button that opens
+/// the profile menu. The name wraps to a second line rather than being cut.
 private struct HomeProfileButton: View {
     let name: String
+    let subtitle: String?
     let imageURL: URL?
     let action: () -> Void
 
@@ -58,27 +80,38 @@ private struct HomeProfileButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: MahamSpacing.small) {
-                AvatarView(name: name, imageURL: imageURL, size: MahamSize.avatarSmall)
-                Text(name)
-                    .font(MahamFont.bodyStrong)
-                    .foregroundStyle(MahamColor.textPrimary)
-                    .lineLimit(1)
+            HStack(spacing: MahamSpacing.medium) {
+                AvatarView(name: name, imageURL: imageURL, size: MahamSize.avatar)
+                VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+                    Text(name)
+                        .font(MahamFont.heading)
+                        .foregroundStyle(MahamColor.textPrimary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(MahamFont.caption)
+                            .foregroundStyle(MahamColor.textSecondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minWidth: MahamSize.iconButton, minHeight: 44)
+            .frame(minHeight: MahamSize.iconButton)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(name)
+        .accessibilityLabel(subtitle.map { (text: String) in name + ", " + text } ?? name)
         .accessibilityHint(localizer(.userProfile))
         .accessibilityAddTraits(.isButton)
     }
 }
 
-/// The bell with the unread count. The bell is the one symbol everyone knows, and the bar
-/// has no room for a long word beside the user's name, so it stands alone with its spoken
-/// label.
+/// The bell with the unread count. The bell is the one symbol everyone knows, and the
+/// header keeps its width for the user's name, so it stands alone with its spoken label.
 private struct HomeHeaderActions: View {
     let model: HomeModel
 
@@ -86,26 +119,24 @@ private struct HomeHeaderActions: View {
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 100
 
     var body: some View {
-        HStack(spacing: MahamSpacing.betweenButtons) {
-            Button {
-                model.openNotifications()
-            } label: {
-                Image(systemName: "bell")
-                    .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.toolbar))
-                    .foregroundStyle(MahamColor.brandText)
-                    .overlay(alignment: .topTrailing) {
-                        if let badge = model.unreadBadge {
-                            CountBadge(badge)
-                                .scaleEffect(0.75)
-                                .offset(x: 12, y: -10)
-                        }
+        Button {
+            model.openNotifications()
+        } label: {
+            Image(systemName: "bell")
+                .font(MahamControlMetrics(textScale: textScale).symbolFont(MahamIconSize.toolbar))
+                .foregroundStyle(MahamColor.brandText)
+                .overlay(alignment: .topTrailing) {
+                    if let badge = model.unreadBadge {
+                        CountBadge(badge)
+                            .scaleEffect(0.75)
+                            .offset(x: 12, y: -10)
                     }
-                    .frame(minWidth: MahamSize.iconButton, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(localizer(.notificationScreenTitle))
-            .accessibilityValue(model.unreadBadge ?? "")
+                }
+                .frame(minWidth: MahamSize.iconButton, minHeight: MahamSize.iconButton)
+                .contentShape(Rectangle())
         }
+        .accessibilityLabel(localizer(.notificationScreenTitle))
+        .accessibilityValue(model.unreadBadge ?? "")
     }
 }
 
@@ -130,7 +161,6 @@ private struct HomeSOSButton: View {
         .padding(.bottom, MahamSpacing.small)
         .frame(maxWidth: MahamSize.readableWidth)
         .frame(maxWidth: .infinity)
-        .background(MahamColor.backgroundTop)
     }
 }
 
@@ -171,7 +201,7 @@ private struct HomeContent: View {
     }
 }
 
-/// The sections of each account type's Home, in the Flutter app's order.
+/// The sections of each account type's Home: what is used every day first.
 private struct HomeSections: View {
     let model: HomeModel
 
@@ -185,6 +215,9 @@ private struct HomeSections: View {
                 CEOAssignmentBanner()
             }
             HomeCountCards(model: model)
+            // What waits, under the counts.
+            HomePendingCard(model: model)
+            HomeTodayCard(model: model)
             HomeShortcutGrid(model: model, title: localizer(.mainFeatures))
             if model.showsAvailability {
                 EmployeeAvailabilitySection(model: model)
@@ -194,6 +227,9 @@ private struct HomeSections: View {
                 SelfieReminderCard(model: model, reminder: reminder)
             }
             HomeAttendanceCard(model: model)
+            // What waits, right under the attendance.
+            HomePendingCard(model: model)
+            HomeTodayCard(model: model)
             TodayScheduleCard(model: model)
             HomeCountCards(model: model)
             HomeShortcutGrid(model: model, title: localizer(.mainFeatures))
@@ -202,8 +238,10 @@ private struct HomeSections: View {
                 SelfieReminderCard(model: model, reminder: reminder)
             }
             HomeAttendanceCard(model: model)
-            HomeShortcutGrid(model: model, title: nil)
+            // Today's shift right under the attendance, as on the site supervisor's Home:
+            // a guard reads it at every start of a shift.
             TodayScheduleCard(model: model)
+            HomeShortcutGrid(model: model, title: nil)
         case .none:
             EmptyView()
         }

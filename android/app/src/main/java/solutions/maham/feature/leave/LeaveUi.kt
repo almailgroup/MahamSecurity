@@ -47,6 +47,7 @@ import solutions.maham.designsystem.component.DialogMessage
 import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.RecentReasonChips
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
@@ -279,7 +280,8 @@ sealed interface LeaveConfirmation {
 
     data class Approve(override val leaveId: String) : LeaveConfirmation
 
-    data class Reject(override val leaveId: String) : LeaveConfirmation
+    /** @property recentReasons the last reasons this person typed, offered as choices. */
+    data class Reject(override val leaveId: String, val recentReasons: List<String> = emptyList()) : LeaveConfirmation
 
     data class Cancel(override val leaveId: String) : LeaveConfirmation
 }
@@ -318,12 +320,19 @@ internal fun LeaveConfirmationDialog(
             destructive = true,
             confirmLoading = isWorking,
         )
-        is LeaveConfirmation.Reject -> RejectDialog(reason, reasonMissing, isWorking, onConfirm, onDismiss)
+        is LeaveConfirmation.Reject -> RejectDialog(reason, confirmation.recentReasons, reasonMissing, isWorking, onConfirm, onDismiss)
     }
 }
 
 @Composable
-private fun RejectDialog(reason: TextFieldState, reasonMissing: Boolean, isWorking: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun RejectDialog(
+    reason: TextFieldState,
+    recentReasons: List<String>,
+    reasonMissing: Boolean,
+    isWorking: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     MahamDialog(
         title = stringResource(R.string.reject),
         onDismissRequest = { if (!isWorking) onDismiss() },
@@ -334,6 +343,7 @@ private fun RejectDialog(reason: TextFieldState, reasonMissing: Boolean, isWorki
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             DialogMessage(stringResource(R.string.are_you_sure_you_want_to_reject_the_leave_if))
+            RecentReasonChips(recentReasons, reason, enabled = !isWorking)
             MahamTextField(
                 state = reason,
                 label = stringResource(R.string.reject_reason),

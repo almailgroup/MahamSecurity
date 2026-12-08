@@ -140,6 +140,9 @@ public enum Route: Sendable, Hashable {
     case leavePolicyForm
     /// `/home/profile/leave`
     case leaves
+    /// A list opened from a count ("Leave 3", on Home or in a menu): it starts on what
+    /// waits for the viewer, under a "Pending" filter that "Clear" removes.
+    case pendingList(PendingList)
     /// The company's leaves at one site, opened from the site's own screen
     /// (`/home/profile/leave` with the site as its extra).
     case siteLeaves(SiteOption)
@@ -221,6 +224,9 @@ public enum Route: Sendable, Hashable {
     case ownAttendance
     /// `/home/profile/attendance`
     case attendance
+    /// The employees' attendance of today on one status, from a figure of the Home
+    /// "Today" card.
+    case todayAttendance(AttendanceListFilter)
     /// One day of one person in full (`/home/profile/attendance/view-attendance-info`).
     /// It opens on the list's record and fetches the day again behind it.
     case attendanceDay(DailyAttendance)
@@ -270,6 +276,8 @@ public enum Route: Sendable, Hashable {
     /// The assignee's update of a day: status, note and files. The Flutter app pushes it
     /// without a route name.
     case updateTaskDay(TaskDay)
+    /// The same form opened by the day's "Complete" button: on Complete, photo first.
+    case completeTaskDay(TaskDay)
     /// `/home/profile/task-penalties`
     case taskPenalties
     /// `/home/profile/complaint`: a guard's own complaints; for the owner, company staff
@@ -406,11 +414,24 @@ public struct SupportTicketListArguments: Sendable, Hashable {
     public let listScope: String?
     /// The company's own tickets to the admin.
     public let adminTickets: Bool
+    /// Opened from a count: the list starts on the tickets that wait for an answer.
+    public let opensOnPending: Bool
 
-    public init(filterUserType: Int? = nil, listScope: String? = nil, adminTickets: Bool = false) {
+    public init(filterUserType: Int? = nil, listScope: String? = nil, adminTickets: Bool = false, opensOnPending: Bool = false) {
         self.filterUserType = filterUserType
         self.listScope = listScope
         self.adminTickets = adminTickets
+        self.opensOnPending = opensOnPending
+    }
+
+    /// The same list, opened on what waits when its count is above zero.
+    public func onPending(when count: Int?) -> SupportTicketListArguments {
+        SupportTicketListArguments(
+            filterUserType: filterUserType,
+            listScope: listScope,
+            adminTickets: adminTickets,
+            opensOnPending: (count ?? 0) > 0
+        )
     }
 
     public var isOwnList: Bool { listScope == "own" }
@@ -585,11 +606,52 @@ public struct ComplaintListArguments: Sendable, Hashable {
     /// The account type of whoever raised the complaints (`creatorUserType`).
     public let creator: AccountType?
     public let scope: Scope?
+    /// Opened from a count: the list starts on the pending complaints.
+    public let opensOnPending: Bool
 
-    public init(subject: Subject, creator: AccountType? = nil, scope: Scope? = nil) {
+    public init(subject: Subject, creator: AccountType? = nil, scope: Scope? = nil, opensOnPending: Bool = false) {
         self.subject = subject
         self.creator = creator
         self.scope = scope
+        self.opensOnPending = opensOnPending
+    }
+
+    /// The same list, opened on what waits when its count is above zero.
+    public func onPending(when count: Int?) -> ComplaintListArguments {
+        ComplaintListArguments(subject: subject, creator: creator, scope: scope, opensOnPending: (count ?? 0) > 0)
+    }
+}
+
+/// A request list that a count opens on what waits ("Leave 3"). The manual entries,
+/// complaints and support tickets carry the same wish in their own list arguments.
+public enum PendingList: String, Sendable, Hashable, CaseIterable {
+    case leaves
+    case attendanceApproval
+    case missedSelfieActions
+    case profileUpdateRequests
+    case incidentReports
+
+    /// The same list as the menus open it without a count.
+    public var plainRoute: Route {
+        switch self {
+        case .leaves: return .leaves
+        case .attendanceApproval: return .attendanceApproval
+        case .missedSelfieActions: return .missedSelfieActions
+        case .profileUpdateRequests: return .profileUpdateRequests
+        case .incidentReports: return .incidentReports
+        }
+    }
+
+    /// The list on what waits when its count is above zero, else the plain list.
+    public func route(count: Int?) -> Route {
+        (count ?? 0) > 0 ? .pendingList(self) : plainRoute
+    }
+}
+
+public extension Route {
+    /// The manual entry list, on the pending requests when its count is above zero.
+    static func manualEntryList(pendingCount count: Int?) -> Route {
+        (count ?? 0) > 0 ? .manualEntryReview(ManualEntryListArguments(status: .pending)) : .manualEntries
     }
 }
 
@@ -646,6 +708,7 @@ public extension Route {
         case .leavePolicyDetails: return .leavePolicyDetails
         case .leavePolicyForm: return .addLeavePolicy
         case .leaves: return .leave
+        case .pendingList(let list): return list.plainRoute.title
         case .siteLeaves: return .leaveList
         case .leaveForm(let arguments):
             if case .edit = arguments { return .editLeave }
@@ -684,7 +747,7 @@ public extension Route {
             return .addVisitorEntry
         case .visitorScan: return .visitorQrScanTitle
         case .delivery: return .deliveryDetails
-        case .ownAttendance, .attendance: return .attendance
+        case .ownAttendance, .attendance, .todayAttendance: return .attendance
         case .attendanceDay: return .viewAttendanceInfo
         case .manualAttendance(let arguments):
             return arguments.purpose == .edit ? .editAttendance : .addAttendance
@@ -702,7 +765,7 @@ public extension Route {
             if case .edit = arguments { return .editTask }
             return .addTask
         case .assignedTaskDay: return .taskDetails
-        case .updateTaskDay: return .updateTask
+        case .updateTaskDay, .completeTaskDay: return .updateTask
         case .taskPenalties: return .taskPenalties
         case .complaints, .complaintList, .siteComplaints: return .complaintList
         case .complaintForm(let complaint): return complaint == nil ? .complaints : .updateComplaint

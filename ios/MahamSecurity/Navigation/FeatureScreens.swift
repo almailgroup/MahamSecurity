@@ -89,6 +89,8 @@ struct RouteScreen: View {
             OwnAttendanceScreen()
         case .attendance:
             AttendanceScreen()
+        case .todayAttendance(let status):
+            EmployeeAttendanceScreen(todayStatus: status)
         case .attendanceDay(let day):
             AttendanceDayScreen(day: day)
         case .ownShifts:
@@ -119,10 +121,14 @@ struct RouteScreen: View {
             AssignedTaskDayScreen(day: day)
         case .updateTaskDay(let day):
             TaskDayUpdateScreen(day: day)
+        case .completeTaskDay(let day):
+            TaskDayUpdateScreen(day: day, completes: true)
         case .taskPenalties:
             TaskPenaltiesScreen()
         case .leaves:
             LeaveScreen()
+        case .pendingList(let list):
+            PendingListScreen(list: list)
         case .siteLeaves(let site):
             LeaveScreen(initialSite: site)
         case .leaveDetails(let id):
@@ -371,6 +377,27 @@ struct RouteScreen: View {
             AttendanceGraceSettingsScreen()
         case .legalDocumentEditor(let type):
             LegalDocumentEditorScreen(type: type)
+        }
+    }
+}
+
+/// A request list opened from a count: the same screen the menu opens, started on what
+/// waits for the viewer.
+private struct PendingListScreen: View {
+    let list: PendingList
+
+    var body: some View {
+        switch list {
+        case .leaves:
+            LeaveScreen(opensOnPending: true)
+        case .attendanceApproval:
+            AttendanceApprovalScreen(opensOnPending: true)
+        case .missedSelfieActions:
+            SelfieRequestsScreen(opensOnPending: true)
+        case .profileUpdateRequests:
+            ProfileUpdateRequestsScreen(opensOnPending: true)
+        case .incidentReports:
+            IncidentReportListScreen(opensOnPending: true)
         }
     }
 }

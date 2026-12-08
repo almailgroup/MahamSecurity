@@ -38,8 +38,9 @@ data class BulletinFormRoute(val isAnnouncement: Boolean, val bulletinJson: Stri
 internal const val BULLETIN_SAVED = "solutions.maham.bulletin.saved"
 
 /**
- * News and announcements: "My News" and "My Announcements" for every account type, from the
- * profile menu and an "announcement created" notification; for a company and its roles also
+ * News and announcements: one reader with the tabs "News" and "Announcements" for every account
+ * type, from the profile menu ("My News", "My Announcements"), the guard's Home and an
+ * "announcement created" notification; for a company and its roles also
  * the company's own items ("Create News", "Create Announcement") with the form that makes and
  * changes them.
  */
@@ -49,11 +50,12 @@ class BulletinFeature @Inject constructor(private val messenger: AppMessenger) :
 
     internal fun register(app: FeatureRegistry, viewModels: BulletinViewModels) {
         app.signedInScreens {
+            // One reader with two tabs; each way in opens it on its own tab.
             screen<MyNewsRoute> {
-                MyBulletinsScreen(viewModel = viewModels.mine(BulletinKind.NEWS), onBack = { navigator.back() })
+                BulletinReaderScreen(initial = BulletinKind.NEWS, viewModelOf = { viewModels.mine(it) }, onBack = { navigator.back() })
             }
             screen<MyAnnouncementsRoute> {
-                MyBulletinsScreen(viewModel = viewModels.mine(BulletinKind.ANNOUNCEMENT), onBack = { navigator.back() })
+                BulletinReaderScreen(initial = BulletinKind.ANNOUNCEMENT, viewModelOf = { viewModels.mine(it) }, onBack = { navigator.back() })
             }
             screen<ManageNewsRoute> { CompanyList(BulletinKind.NEWS, viewModels) }
             screen<ManageAnnouncementsRoute> { CompanyList(BulletinKind.ANNOUNCEMENT, viewModels) }
@@ -90,9 +92,10 @@ internal interface BulletinViewModels {
 }
 
 private object HiltBulletinViewModels : BulletinViewModels {
+    // Keyed by the kind: the reader keeps the lists of both tabs.
     @Composable
     override fun mine(kind: BulletinKind): MyBulletinsViewModel =
-        hiltViewModel<MyBulletinsViewModel, MyBulletinsViewModel.Factory> { it.create(kind) }
+        hiltViewModel<MyBulletinsViewModel, MyBulletinsViewModel.Factory>(key = "mine-$kind") { it.create(kind) }
 
     @Composable
     override fun company(kind: BulletinKind): CompanyBulletinsViewModel =

@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -39,6 +40,7 @@ import solutions.maham.feature.employees.EmployeePasswordViewModel
 import solutions.maham.feature.employees.EmployeeTypesViewModel
 import solutions.maham.feature.employees.EmployeeViewModels
 import solutions.maham.feature.employees.EmployeesFeature
+import solutions.maham.feature.employees.requiredLabel
 import solutions.maham.navigation.AppFeature
 import solutions.maham.navigation.EmployeeDetailsRoute
 import solutions.maham.navigation.EmployeeListRoute
@@ -163,6 +165,25 @@ class EmployeesFlowTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.add_employee)).assertIsDisplayed()
         pressBack()
         compose.onNodeWithText(string(R.string.employee_list_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the new employee's form asks for what is required first, and folds the rest under Optional`() {
+        open(testUser(AccountType.COMPANY))
+
+        tap("to employees")
+        tap(string(R.string.add_employee))
+
+        val joinDate = compose.onNodeWithText(requiredLabel(string(R.string.join_date))).performScrollTo()
+        val optional = compose.onNode(hasText(string(R.string.optional)) and hasClickAction()).performScrollTo()
+        assertTrue(optional.fetchSemanticsNode().positionInRoot.y > joinDate.fetchSemanticsNode().positionInRoot.y)
+        compose.onNodeWithText(string(R.string.qualification)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.present_address_label)).assertDoesNotExist()
+
+        optional.performClick()
+
+        compose.onNodeWithText(string(R.string.present_address_label)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.qualification)).performScrollTo().assertIsDisplayed()
     }
 
     @Test

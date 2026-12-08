@@ -279,19 +279,21 @@ struct TaskHarness {
             navigation: navigation,
             messages: menu.messages,
             changes: changes,
+            tasks: tasks,
             isCheckedIn: { checkedIn },
             timekeeper: time.running
         )
     }
 
-    func update(_ day: TaskDay) -> TaskDayUpdateModel {
+    func update(_ day: TaskDay, completes: Bool = false) -> TaskDayUpdateModel {
         TaskDayUpdateModel(
             day: day,
             navigation: navigation,
             messages: menu.messages,
             tasks: tasks,
             uploads: uploads,
-            changes: changes
+            changes: changes,
+            completes: completes
         )
     }
 
