@@ -164,7 +164,7 @@ class AttendanceGraceViewModel @Inject constructor(
 
     /** Shows the other workforce: everything is read again for it, and the preview starts over. */
     fun selectWorkforce(workforce: GraceWorkforce) {
-        if (!canView || workforce == local.value.workforce || local.value.sheet != null) return
+        if (!canView || workforce == local.value.workforce || local.value.sheet != null || local.value.isWorking) return
         baselineGeneration++
         previewOptionsJob?.cancel()
         previewJob?.cancel()
@@ -651,5 +651,3 @@ class AttendanceGraceViewModel @Inject constructor(
         val question: GraceQuestion? = null,
     )
 }
-
-private fun String?.filled(): String? = this?.trim()?.takeIf { it.isNotEmpty() }

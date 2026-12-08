@@ -23,13 +23,16 @@ val SEARCH_DELAY = 500.milliseconds
 /**
  * The search box above a list. The ViewModel holds [state] and follows it with
  * [onSearchSettled].
+ *
+ * @param placeholder what can be searched for, such as "Search sites".
  */
 @Composable
-fun SearchField(state: TextFieldState, modifier: Modifier = Modifier) {
+fun SearchField(state: TextFieldState, modifier: Modifier = Modifier, placeholder: String? = null) {
     MahamTextField(
         state = state,
         label = stringResource(R.string.search),
         modifier = modifier,
+        placeholder = placeholder,
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
         trailingIcon = if (state.text.isNotEmpty()) {
             {

@@ -1,5 +1,7 @@
 package solutions.maham.feature.grace
 
+import androidx.annotation.StringRes
+import solutions.maham.R
 import solutions.maham.core.grace.AttendanceGraceRules
 import solutions.maham.core.grace.CompanyGraceBaseline
 import solutions.maham.core.grace.GraceConfig
@@ -11,6 +13,8 @@ import solutions.maham.core.grace.GraceSection
 import solutions.maham.core.grace.GraceWorkforce
 import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.PagingPhase
+import solutions.maham.designsystem.text.UiText
+import solutions.maham.designsystem.text.uiText
 
 /** A site with its own rule, if it has one. */
 data class SiteGraceRow(val id: String, val name: String, val email: String? = null, val grace: GraceConfig? = null)
@@ -228,3 +232,36 @@ data class AttendanceGraceUiState(
         }
     }
 }
+
+/** One sentence of the preview's explanation; each argument is a name, or a word in place of a missing one. */
+data class GraceSentence(@StringRes val id: Int, val args: List<UiText> = emptyList())
+
+/** Where the rule of a preview comes from, which site was used and the person's group, in the Flutter wording. */
+fun GracePreview.explanation(siteSupervisors: Boolean): List<GraceSentence> {
+    val site = siteName.filled()?.let(::uiText) ?: uiText(R.string.unknown_site)
+    val group = groupName.filled()?.let(::uiText) ?: uiText(R.string.grace_group)
+    val source = when (sourceType) {
+        GraceScope.PERSON.value -> GraceSentence(if (siteSupervisors) R.string.grace_explain_guard_site_supervisor else R.string.grace_explain_guard)
+        GraceScope.GROUP.value -> GraceSentence(R.string.grace_explain_group, listOf(group, site))
+        GraceScope.SITE.value -> GraceSentence(R.string.grace_explain_site, listOf(site))
+        LEGACY_SOURCE -> GraceSentence(R.string.grace_explain_legacy)
+        else -> GraceSentence(R.string.grace_explain_company)
+    }
+    val siteSource = when (this.siteSource) {
+        "SCHEDULE" -> GraceSentence(R.string.grace_site_from_schedule, listOf(site))
+        "PROFILE" -> GraceSentence(R.string.grace_site_from_profile, listOf(site))
+        else -> GraceSentence(R.string.grace_site_from_none)
+    }
+    val groupLine = groupName.filled()?.let { GraceSentence(R.string.grace_group_used, listOf(uiText(it))) }
+        ?: GraceSentence(if (siteSupervisors) R.string.grace_no_group_site_supervisor else R.string.grace_no_group)
+    return listOf(source, siteSource, groupLine)
+}
+
+/** The source of a preview in words: the server's name for it, else its kind. */
+val GracePreview.sourceLabel: String
+    get() = sourceName.filled() ?: sourceType
+
+private const val LEGACY_SOURCE = "LEGACY_SETTING"
+
+/** The text without its outer spaces; null when nothing is left. */
+internal fun String?.filled(): String? = this?.trim()?.takeIf { it.isNotEmpty() }

@@ -217,9 +217,11 @@ public final class LeaveFormModel {
 
     public var saveTitle: LKey { isEditing ? .update : .apply }
 
-    /// A staff member needs `leave_add`, for a change as well, as the Flutter form asks.
+    /// A staff member needs `leave_add` to create a leave and `leave_update` to change one:
+    /// the server asks for `leave_update` whenever the leave's id is sent.
     public var canUse: Bool {
-        session.access.allows(AccessRule(accountTypes: AccessRule.everyone.accountTypes, requirement: .key(.leaveAdd)))
+        let key: PermissionKey = isEditing ? .leaveUpdate : .leaveAdd
+        return session.access.allows(AccessRule(accountTypes: AccessRule.everyone.accountTypes, requirement: .key(key)))
     }
 
     /// A change of someone else's leave changes the leave type only.
