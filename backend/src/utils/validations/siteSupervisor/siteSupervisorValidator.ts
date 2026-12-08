@@ -29,7 +29,7 @@ import {
 } from "../../helper/userHelper";
 import { checkValidPhoneNumber } from "../../helper/commonHelper";
 import {
-    areActiveCompanySites,
+    areAssignableCompanySites,
     isSiteLeavePolicyForCompany,
     supervisorNumberExistsInCompany,
 } from "../../helper/siteSupervisorHelper";
@@ -223,7 +223,7 @@ const refineSiteSupervisor = async (
 
     if (
         data.siteManagementIds?.length &&
-        !(await areActiveCompanySites(companyId, data.siteManagementIds))
+        !(await areAssignableCompanySites(companyId, data.siteManagementIds, siteSupervisorId))
     ) {
         ctx.addIssue({
             path: ["siteManagementIds"],

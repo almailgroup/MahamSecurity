@@ -63,22 +63,39 @@ export async function generateUniqueSupervisorNumber(
     );
 }
 
-/** True when every id is an active, non-deleted Site Management user of the company. */
-export async function areActiveCompanySites(
+/**
+ * True when every id is a non-deleted Site Management user of the company that may be in the
+ * supervisor's list: active, or inactive but already assigned to this supervisor. A site
+ * switched off after it was assigned therefore stays on the supervisor when the company
+ * saves them, while an inactive site still cannot be newly added.
+ */
+export async function areAssignableCompanySites(
     companyId: string | Types.ObjectId,
-    siteIds: string[]
+    siteIds: string[],
+    siteSupervisorUserId?: string
 ): Promise<boolean> {
     const uniqueIds = [...new Set(siteIds)];
     if (uniqueIds.length === 0 || !uniqueIds.every((id) => Types.ObjectId.isValid(id))) return false;
 
-    const count = await User.countDocuments({
+    const assignedIds = new Set<string>();
+    if (siteSupervisorUserId && Types.ObjectId.isValid(siteSupervisorUserId)) {
+        const profile = await SiteSupervisor.findOne({ user: new Types.ObjectId(siteSupervisorUserId) })
+            .select("siteManagementIds")
+            .lean();
+        for (const id of profile?.siteManagementIds ?? []) assignedIds.add(String(id));
+    }
+
+    const sites = await User.find({
         _id: { $in: uniqueIds.map((id) => new Types.ObjectId(id)) },
         companyId: toObjectId(companyId),
         userType: UserType.SITE_MANAGEMENT,
-        isActive: 1,
         isDeleted: 0,
-    });
-    return count === uniqueIds.length;
+    })
+        .select("_id isActive")
+        .lean();
+    if (sites.length !== uniqueIds.length) return false;
+
+    return sites.every((site) => site.isActive === 1 || assignedIds.has(String(site._id)));
 }
 
 export async function isSiteLeavePolicyForCompany(
