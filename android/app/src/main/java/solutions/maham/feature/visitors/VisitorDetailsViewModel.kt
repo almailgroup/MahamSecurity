@@ -102,7 +102,7 @@ class VisitorDetailsViewModel @AssistedInject constructor(
 
     fun retry() = load()
 
-    /** "Check-out": saved at once, through the update the form sends, with no question. */
+    /** "Check-out": saved at once, with no question. Only the check-out time is sent. */
     fun checkOut() {
         if (!state.value.canCheckOut || local.value.isCheckingOut) return
         local.update { it.copy(isCheckingOut = true) }

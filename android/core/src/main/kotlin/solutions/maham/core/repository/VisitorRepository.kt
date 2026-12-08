@@ -63,13 +63,14 @@ interface VisitorRepository {
 }
 
 /**
- * "Check-out" on a visitor still inside: the visitor is read again, for the pages and vehicle
- * photos the log does not send, and saved with the check-out at [now] on the company's clock
- * [zone]. False, with nothing sent, when the server no longer has the visitor.
+ * "Check-out" on a visitor still inside: the visitor is read again, to make sure the server still
+ * has it, then the update sends only its id and the check-out at [now] on the company's clock
+ * [zone] ([VisitorDraft.checkOutRequest]). False, with nothing sent, when the server no longer
+ * has the visitor.
  */
 suspend fun VisitorRepository.checkOut(visitorId: String, now: Instant, zone: ZoneId): Boolean {
     val stored = history(visitorId).visitor ?: return false
-    update(VisitorDraft.checkOutRequest(stored, now, zone))
+    update(VisitorDraft.checkOutRequest(stored.id, now, zone))
     return true
 }
 

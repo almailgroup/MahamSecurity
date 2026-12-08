@@ -2,6 +2,7 @@ package solutions.maham.core.repository
 
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -11,6 +12,8 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import solutions.maham.core.delivery.DeliveryFilter
@@ -132,6 +135,33 @@ class VisitorDeliveryRepositoriesTest {
         assertEquals("v-1", scanned.visitor?.id)
         server.takeRequest().assertCall("GET", "/api/visitor/scan-history/VS-1")
         assertEquals("v-1", history.visitor?.id)
+    }
+
+    @Test
+    fun checkOut_readsTheVisitorAgain_thenPutsOnlyItsIdAndTheCheckOut() = runBlocking {
+        // A stored record that today's form would refuse: a short civil ID and a one-character vehicle number.
+        server.enqueue(
+            ok(
+                """{"visitor":{"_id":"v-1","name":"Sara","civilId":"12345","vehicleNo":"A","notes":"x",
+                   "civilIdImages":[{"fileUrl":"document/civil.jpg"}],
+                   "vehicles":[{"vehicleNo":"AB12","vehicleImage":"document/car.jpg","_id":"img-1"}]},"movementHistory":[]}""",
+            ),
+        )
+        server.enqueue(ok("{}"))
+        server.enqueue(ok("""{"movementHistory":[]}"""))
+
+        val sent = visitors.checkOut("v-1", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait"))
+        val gone = visitors.checkOut("v-2", Instant.parse("2026-12-02T09:40:31Z"), ZoneId.of("Asia/Kuwait"))
+
+        assertTrue(sent)
+        server.takeRequest().assertCall("GET", "/api/visitor/scan-history/v-1")
+        server.takeRequest().run {
+            assertCall("PUT", "/api/visitor/update-visitor")
+            assertBody("""{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000"}""")
+        }
+        assertFalse(gone)
+        server.takeRequest().assertCall("GET", "/api/visitor/scan-history/v-2")
+        assertEquals(3, server.requestCount)
     }
 
     @Test

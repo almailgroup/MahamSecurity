@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,10 +32,12 @@ import solutions.maham.core.model.VisitorHistory
 import solutions.maham.core.model.VisitorScan
 import solutions.maham.core.model.VisitorVehicle
 import solutions.maham.core.network.ApiConfig
+import solutions.maham.core.network.ApiJson
 import solutions.maham.core.task.LocalFile
 import solutions.maham.core.visitor.VisitorFormMode
 import solutions.maham.core.visitor.VisitorPurpose
 import solutions.maham.core.visitor.VisitorRecords
+import solutions.maham.core.visitor.VisitorRequest
 import solutions.maham.core.visitor.VisitorTextError
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
@@ -189,20 +194,26 @@ class VisitorListViewModelTest {
     }
 
     @Test
-    fun `a guard checks a visitor out in one tap, with the files read again kept`() = runTest {
+    fun `a guard checks a visitor out in one tap, sending only the visitor and the check-out`() = runTest {
         val shown = record(messenger)
         val page = VisitorFile(fileUrl = "document/civil.jpg")
-        server.rows = listOf(Visitor(id = "v-1", name = "Sara", civilId = "123456789012", checkIn = Instant.parse("2026-12-02T06:00:00Z")))
-        server.history = { VisitorHistory(visitor = server.rows.single().copy(civilIdImages = listOf(page)), scans = emptyList()) }
+        // A stored record that today's form would refuse still checks out: nothing but the time is sent.
+        server.rows = listOf(Visitor(id = "v-1", name = "Sara", civilId = "12345", vehicleNo = "A", checkIn = Instant.parse("2026-12-02T06:00:00Z")))
+        server.history = {
+            VisitorHistory(
+                visitor = server.rows.single().copy(civilIdImages = listOf(page), vehicles = listOf(VisitorVehicle("AB12", "document/car.jpg", "img-1"))),
+                scans = emptyList(),
+            )
+        }
         val viewModel = viewModel(AccountType.GUARD)
         val loads = server.queries.size
 
         viewModel.checkOut(viewModel.state.value.list.items.single())
 
-        val sent = server.updated.single()
-        assertEquals("v-1", sent.visitorId)
-        assertEquals("2026-12-02T13:00:00.000", sent.checkOut)
-        assertEquals(listOf(page), sent.civilIdImages)
+        assertEquals(
+            Json.parseToJsonElement("""{"visitorId":"v-1","checkOut":"2026-12-02T13:00:00.000"}"""),
+            ApiJson.encodeToJsonElement(VisitorRequest.serializer(), server.updated.single()),
+        )
         assertEquals(uiText(R.string.visitor_updated_successfully), shown.single().text)
         assertEquals(loads + 1, server.queries.size)
         assertNull(viewModel.state.value.checkingOut)
@@ -289,7 +300,7 @@ class VisitorDetailsViewModelTest {
     }
 
     @Test
-    fun `Check-out saves the visitor read again with the check-out now, and reads it again`() = runTest {
+    fun `Check-out sends only the visitor and the check-out now, and reads it again`() = runTest {
         val shown = record(messenger)
         val inside = Visitor(id = "v-1", name = "Sara", checkIn = Instant.parse("2026-12-02T06:00:00Z"), notes = "At gate")
         var stored = inside
@@ -301,8 +312,10 @@ class VisitorDetailsViewModelTest {
         stored = inside.copy(checkOut = NOW)
         viewModel.checkOut()
 
-        assertEquals("2026-12-02T13:00:00.000", server.updated.single().checkOut)
-        assertEquals("At gate", server.updated.single().notes)
+        assertEquals(
+            Json.parseToJsonElement("""{"visitorId":"v-1","checkOut":"2026-12-02T13:00:00.000"}"""),
+            ApiJson.encodeToJsonElement(VisitorRequest.serializer(), server.updated.single()),
+        )
         assertEquals(listOf("history(v-1)", "history(v-1)", "update", "history(v-1)"), server.calls)
         assertEquals(uiText(R.string.visitor_updated_successfully), shown.single().text)
         assertTrue(records.version.value > versions)
@@ -517,6 +530,32 @@ class VisitorFormViewModelTest {
         assertEquals("2026-12-02T09:00:00.000", request.checkIn)
         assertEquals(listOf("document/car.jpg"), request.vehicles?.map { it.vehicleImage?.fileUrl })
         assertTrue(uploads.uploads.isEmpty())
+    }
+
+    @Test
+    fun `an older record with a one-character vehicle number can be saved, and the number is not sent`() = runTest {
+        records.remember(
+            Visitor(
+                id = "v-1",
+                name = "Sara",
+                mobile = "+965 55512345",
+                checkIn = Instant.parse("2026-12-02T06:00:00Z"),
+                purpose = 2,
+                civilId = "123456789012",
+                civilIdImages = listOf(VisitorFile(fileUrl = "document/civil.jpg")),
+                vehicleNo = "A",
+            ),
+        )
+        val viewModel = viewModel(VisitorFormRoute(visitorId = "v-1"))
+        assertEquals("A", viewModel.state.value.draft.legacyVehicleNo)
+        assertTrue(viewModel.state.value.canSave)
+
+        viewModel.save()
+
+        val body = ApiJson.encodeToJsonElement(VisitorRequest.serializer(), server.updated.single()).jsonObject
+        assertEquals("v-1", body["visitorId"]?.jsonPrimitive?.content)
+        assertFalse(body.containsKey("vehicleNo"))
+        assertEquals(VisitorFormEvent.Saved, viewModel.events.first())
     }
 
     @Test

@@ -244,8 +244,8 @@ class VisitorListViewModel @AssistedInject constructor(
     }
 
     /**
-     * "Check-out" on a visitor still inside: saved at once, through the update the form sends,
-     * with no question.
+     * "Check-out" on a visitor still inside: saved at once, with no question. Only the check-out
+     * time is sent; the server keeps the rest of the visitor as stored.
      */
     fun checkOut(visitor: Visitor) {
         if (!state.value.rights.canEdit || !visitor.isCheckedIn || local.value.checkingOut != null) return

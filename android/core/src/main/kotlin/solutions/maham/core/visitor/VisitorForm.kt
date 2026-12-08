@@ -103,7 +103,8 @@ data class VisitorScanBody(val visitorId: String, val location: String)
  *
  * @property siteId the site of the guard's running schedule, for a new visitor.
  * @property visitorId the visitor being changed.
- * @property legacyVehicleNo the single vehicle number older records keep; it is sent back as it is.
+ * @property legacyVehicleNo the single vehicle number older records keep. It is not shown or
+ *   checked, and a change does not send it, because the server ignores it there.
  */
 data class VisitorDraft(
     val mode: VisitorFormMode,
@@ -198,9 +199,6 @@ data class VisitorDraft(
     private val reasonValid: Boolean
         get() = purpose != VisitorPurpose.OTHER || reason.trim().length in REASON_MIN..REASON_MAX
 
-    private val legacyVehicleNoValid: Boolean
-        get() = legacyVehicleNo.isEmpty() || legacyVehicleNo.trim().length >= LEGACY_VEHICLE_MIN
-
     // Documents
 
     /** The civil ID asks for its pages once a number is typed; the passport likewise. */
@@ -244,7 +242,7 @@ data class VisitorDraft(
         get() = mode == VisitorFormMode.ADD || (checkInDate != null && checkInTime != null)
 
     val isValid: Boolean
-        get() = nameError == null && purpose != null && reasonValid && legacyVehicleNoValid &&
+        get() = nameError == null && purpose != null && reasonValid &&
             civilIdError == null && passportError == null && notesError == null && checkInValid &&
             mobileOrEmailValid && civilIdOrPassportValid && documentsValid && vehiclesValid && checkOutConsistent
 
@@ -331,7 +329,8 @@ data class VisitorDraft(
     /**
      * The body that changes the visitor. The times are the company's wall clock without an
      * offset, which the server reads in the company's time zone. An empty number is sent as
-     * such, which takes it and its pages out.
+     * such, which takes it and its pages out. The [legacyVehicleNo] is left out: the server
+     * drops it on a change.
      */
     fun updateRequest(civilIdFiles: List<VisitorFile>, passportFiles: List<VisitorFile>, vehicles: List<VisitorVehicleEntry>): VisitorRequest =
         VisitorRequest(
@@ -341,7 +340,6 @@ data class VisitorDraft(
             email = emailValue,
             checkIn = wallClock(checkInDate, checkInTime),
             checkOut = wallClock(checkOutDate, checkOutTime),
-            vehicleNo = legacyVehicleNo.trim().takeIf { it.isNotEmpty() },
             purpose = purpose?.value,
             reason = reasonValue,
             notes = notes.trim(),
@@ -356,15 +354,14 @@ data class VisitorDraft(
 
     companion object {
         /**
-         * "Check-out" on the log and the details: [stored] (the visitor read again with its
-         * pages and vehicle photos) sent back as it is, with the check-out at [now] on the
-         * company's clock [zone]. It is the update the form sends, so nothing else changes.
+         * "Check-out" on the log and the details: only [visitorId] and the check-out at [now],
+         * on the company's clock [zone] to the minute, as the form writes it. The server keeps
+         * every field the body leaves out, so a stored record that today's rules would refuse
+         * still checks out, and its pages and vehicles are not sent again.
          */
-        fun checkOutRequest(stored: Visitor, now: Instant, zone: ZoneId): VisitorRequest {
+        fun checkOutRequest(visitorId: String, now: Instant, zone: ZoneId): VisitorRequest {
             val left = now.at(zone)
-            val draft = edit(stored, zone).copy(checkOutDate = left.toLocalDate(), checkOutTime = left.toLocalTime().withSecond(0).withNano(0))
-            val vehicles = if (draft.hasVehicle) draft.vehicles.map { VisitorVehicleEntry(it.vehicleNo, it.storedPhoto) } else emptyList()
-            return draft.updateRequest(draft.civilIdFiles, draft.passportFiles, vehicles)
+            return VisitorRequest(visitorId = visitorId, checkOut = wallClock(left.toLocalDate(), left.toLocalTime()))
         }
 
         const val CIVIL_ID_LENGTH = 12
@@ -378,7 +375,6 @@ data class VisitorDraft(
 
         /** The check-in and check-out days reach this far past the day they start from. */
         const val DAYS_AHEAD = 60L
-        private const val LEGACY_VEHICLE_MIN = 2
 
         private val WALL_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS", Locale.ROOT)
 
