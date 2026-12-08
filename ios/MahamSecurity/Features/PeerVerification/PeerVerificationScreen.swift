@@ -62,12 +62,6 @@ private struct PeerVerificationReviewList: View {
     @State private var searchText: String = ""
     @State private var filter: PeerVerificationFilterRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAssign else { return nil }
-        return EmptyStateAction(title: localizer(.assignPeerVerification), systemImage: "person.badge.plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -140,7 +134,6 @@ private struct PeerVerificationReviewList: View {
             model.list,
             emptyTitle: localizer(.noPeerVerificationsFound),
             emptySystemImage: "person.2.badge.gearshape",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (record: PeerVerification) in
             Button {

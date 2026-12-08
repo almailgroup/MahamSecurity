@@ -136,7 +136,8 @@ class TaskFormViewModel @AssistedInject constructor(
     private val initial: TaskDraft? = when (mode) {
         TaskFormMode.ADD -> TaskDraft.add(
             // A site supervisor assigns to employees only.
-            if (accountType == AccountType.SITE_SUPERVISOR) TaskWorkforce.EMPLOYEES else TaskWorkforce.of(route.workforce) ?: TaskWorkforce.EMPLOYEES,
+            workforce = if (accountType == AccountType.SITE_SUPERVISOR) TaskWorkforce.EMPLOYEES else TaskWorkforce.of(route.workforce) ?: TaskWorkforce.EMPLOYEES,
+            today = time.now().dayAt(zone),
         )
         TaskFormMode.EDIT -> editedTask?.let { TaskDraft.edit(it, zone) }
         TaskFormMode.EXTRA -> route.dayId?.let(records::day)?.let { day ->
@@ -152,7 +153,7 @@ class TaskFormViewModel @AssistedInject constructor(
     /** The description field; it takes at most 500 characters. */
     val description = TextFieldState(initial?.description.orEmpty())
 
-    private val form = MutableStateFlow(Local(draft = initial ?: TaskDraft.add(TaskWorkforce.EMPLOYEES)))
+    private val form = MutableStateFlow(Local(draft = initial ?: TaskDraft.add(TaskWorkforce.EMPLOYEES, time.now().dayAt(zone))))
 
     private val texts = snapshotFlow { title.text.toString() to description.text.toString() }
 

@@ -243,6 +243,16 @@ struct EmptyListContentTests {
         #expect(EmptyListContent.isSearching(" a "))
     }
 
+    @Test("an empty list repeats no bottom button; Clear shows on every list a filter or search empties")
+    func emptyStateButton() {
+        // A list with a bottom button passes no action of its own, so its empty state stays
+        // without a button and the bottom button is the one way to add.
+        #expect(EmptyListContent.nothingYet.button(emptyStateAction: false) == .nothing)
+        #expect(EmptyListContent.nothingYet.button(emptyStateAction: true) == .action)
+        #expect(EmptyListContent.noMatches.button(emptyStateAction: false) == .clear)
+        #expect(EmptyListContent.noMatches.button(emptyStateAction: true) == .clear)
+    }
+
     @Test("nothing matches: one title, one message, and Clear in every language")
     func words() {
         #expect(EmptyListContent.noMatchesTitle == .noDataFound)

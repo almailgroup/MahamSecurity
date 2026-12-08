@@ -44,12 +44,6 @@ private struct PenaltyOptionsContent: View {
     @State private var filter: PenaltyOptionFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addPenaltyOption), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -119,7 +113,6 @@ private struct PenaltyOptionsContent: View {
             emptyTitle: localizer(.noPenaltyOptionsFound),
             emptyMessage: localizer(.noPenaltyOptionsFoundDesc),
             emptySystemImage: "list.bullet.rectangle",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (option: PenaltyOption) in
             PenaltyOptionCardView(

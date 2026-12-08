@@ -1,6 +1,7 @@
 package solutions.maham.feature.support
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -285,6 +286,12 @@ class SupportTicketListViewModel @AssistedInject constructor(
     fun clearFilter() {
         local.update { it.copy(filter = SupportFilter(), draft = null) }
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = SupportFilter(), draft = null) }
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private data class Local(

@@ -142,7 +142,6 @@ internal fun CompanyPoliciesContent(
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_policy_found),
-                        message = stringResource(R.string.add_with_bottom_button).takeIf { rights.canAdd },
                         icon = painterResource(R.drawable.ic_note),
                     )
                 },

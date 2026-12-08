@@ -47,6 +47,7 @@ import solutions.maham.core.model.AttachedFile
 import solutions.maham.core.model.FileBody
 import solutions.maham.core.profile.Gender
 import solutions.maham.core.profile.Nationality
+import solutions.maham.core.profile.homeCountry
 import solutions.maham.core.profile.idOf
 import solutions.maham.core.profile.nameOf
 import solutions.maham.core.profile.pickerNames
@@ -329,8 +330,19 @@ class EmployeeFormViewModel @AssistedInject constructor(
             }
             local.update { it.copy(loading = false, isLoaded = true) }
             readOptions()
-            if (employeeId == null) readDefaults()
+            if (employeeId == null) {
+                readDefaults()
+                prefillNew()
+            }
             places.resolveStored(local.value.countries)
+        }
+    }
+
+    // A new person most often joins today and lives in Kuwait; both stay changeable.
+    private fun prefillNew() {
+        choose { it.copy(joinDate = it.joinDate ?: time.now().dayAt(zone())) }
+        if (local.value.choices.permanent.countryId == null) {
+            local.value.countries.homeCountry()?.let { places.chooseCountry(EmployeeAddressKind.PERMANENT, it) }
         }
     }
 

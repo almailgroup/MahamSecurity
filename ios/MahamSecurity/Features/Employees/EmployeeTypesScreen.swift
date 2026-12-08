@@ -51,12 +51,6 @@ private struct EmployeeTypesContent: View {
     @State private var filter: EmployeeTypeFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.createEmployeeType), systemImage: "plus", perform: { form = EmployeeTypeFormRequest(type: nil) })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -126,7 +120,6 @@ private struct EmployeeTypesContent: View {
             model.list,
             emptyTitle: localizer(.noEmployeeTypeYet),
             emptySystemImage: "person.text.rectangle",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (type: EmployeeType) in
             EmployeeTypeCardView(

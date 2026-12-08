@@ -217,10 +217,10 @@ private fun LeaveListContent(state: LeaveListUiState, viewModel: LeaveListViewMo
             key = { leave -> leave.id ?: leave.hashCode() },
             contentPadding = PaddingValues(start = Spacing.normal, end = Spacing.normal, top = Spacing.normal, bottom = 88.dp),
             itemSpacing = Spacing.normal,
+            onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
             empty = {
                 EmptyState(
                     title = stringResource(R.string.no_leave_list_found),
-                    message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                     icon = painterResource(R.drawable.ic_leave),
                 )
             },

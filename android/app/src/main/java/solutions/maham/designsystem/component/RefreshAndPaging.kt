@@ -76,6 +76,8 @@ fun RefreshBox(
  *
  * @param header rows above the items, such as a search field; they scroll with the list.
  * @param empty what to show when the server has no items.
+ * @param onClearFilters set while a filter or a search is applied: an empty list then says that
+ *   nothing matches and offers "Clear" ([NoMatchesState]) in place of [empty].
  */
 @Composable
 fun <T> PaginatedList(
@@ -90,6 +92,7 @@ fun <T> PaginatedList(
     listState: LazyListState = rememberLazyListState(),
     header: (LazyListScope.() -> Unit)? = null,
     empty: @Composable () -> Unit = { EmptyState(title = stringResource(R.string.no_data_found)) },
+    onClearFilters: (() -> Unit)? = null,
     item: @Composable LazyItemScope.(T) -> Unit,
 ) {
     val error = list.error
@@ -113,7 +116,7 @@ fun <T> PaginatedList(
                 }
             }
             error != null -> ErrorState(error = error, onRetry = onRetry)
-            list.isEmpty -> empty()
+            list.isEmpty -> if (onClearFilters != null) NoMatchesState(onClear = onClearFilters) else empty()
             else -> LoadingState()
         }
     }

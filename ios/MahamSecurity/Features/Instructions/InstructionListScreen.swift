@@ -44,12 +44,6 @@ private struct InstructionListContent: View {
     @State private var filter: InstructionFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addInstruction), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -114,7 +108,6 @@ private struct InstructionListContent: View {
             model.list,
             emptyTitle: localizer(.noInstructionText),
             emptySystemImage: "doc.text",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (instruction: Instruction) in
             InstructionCardView(card: model.card(for: instruction)) { (action: InstructionAction) in

@@ -22,7 +22,7 @@ class TaskFormTest {
     private val start: LocalDate = LocalDate.of(2026, 12, 5)
     private val schedule = ActiveSchedule(scheduleId = "s-1", label = "North | 01-Dec-2026 → 31-Dec-2026")
 
-    private fun filledIn(type: TaskType = TaskType.DAILY) = TaskDraft.add(TaskWorkforce.EMPLOYEES)
+    private fun filledIn(type: TaskType = TaskType.DAILY) = TaskDraft.add(TaskWorkforce.EMPLOYEES, start)
         .withType(type)
         .copy(
             title = "Check gates",
@@ -51,9 +51,20 @@ class TaskFormTest {
     }
 
     @Test
+    fun `a new task starts as one time, of medium priority, today`() {
+        val draft = TaskDraft.add(TaskWorkforce.SITE_SUPERVISORS, start)
+
+        assertEquals(TaskType.ONE_TIME, draft.type)
+        assertEquals(TaskPriority.MEDIUM, draft.priority)
+        assertEquals(start, draft.startDate)
+        assertNull("a one-time task has no end", draft.endDate)
+        assertEquals(TaskWorkforce.SITE_SUPERVISORS, draft.workforce)
+    }
+
+    @Test
     fun `the form is valid once every required field is filled in`() {
         assertTrue(filledIn().isValid)
-        assertFalse(TaskDraft.add(TaskWorkforce.EMPLOYEES).isValid)
+        assertFalse(TaskDraft.add(TaskWorkforce.EMPLOYEES, start).isValid)
         assertFalse(filledIn().copy(schedule = null).isValid)
         assertFalse(filledIn().copy(priority = null).isValid)
         assertFalse(filledIn().copy(endDate = null).isValid)

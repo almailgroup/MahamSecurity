@@ -44,12 +44,6 @@ private struct SiteSupervisorListContent: View {
     @State private var filter: SiteSupervisorFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addSiteSupervisor), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -120,7 +114,6 @@ private struct SiteSupervisorListContent: View {
             emptyTitle: localizer(.noSiteSupervisorListFound),
             emptyMessage: model.canAdd ? localizer(.noSiteSupervisorDesc) : nil,
             emptySystemImage: "person.2",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (supervisor: SiteSupervisor) in
             SiteSupervisorCardView(

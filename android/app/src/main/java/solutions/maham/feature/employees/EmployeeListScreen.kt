@@ -127,7 +127,6 @@ internal fun EmployeeListScreen(
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.empty_employee_title),
-                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                         icon = painterResource(R.drawable.ic_multi_person),
                     )
                 },

@@ -98,12 +98,13 @@ struct StateMessageView: View {
     }
 }
 
-/// "Nothing here": a list without rows, a search without results. It offers the next
-/// step: the list's main action, or "Clear" when a filter or a search empties the list.
+/// "Nothing here": a list without rows, a search without results. It may offer one next
+/// step, such as "Retry" or "Clear". A screen whose main action is a bottom button does not
+/// repeat that action here.
 ///
 /// ```swift
 /// EmptyStateView(title: localizer(.noDataFound))
-/// EmptyStateView(title: localizer(.noSiteYet), action: EmptyStateAction(title: localizer(.addSite)) { model.add() })
+/// EmptyStateView(title: localizer(.noData), action: EmptyStateAction(title: localizer(.retry), systemImage: nil) { retry() })
 /// ```
 struct EmptyStateView: View {
     private let title: String
@@ -135,8 +136,8 @@ struct EmptyStateView: View {
     }
 }
 
-/// The next step an empty state offers: the list's main action with its words and symbol,
-/// or "Retry" without a symbol, as the error state shows it.
+/// The next step an empty state offers, on a screen without a bottom button: an action with
+/// its words and symbol, or "Retry" without a symbol, as the error state shows it.
 struct EmptyStateAction {
     let title: String
     var systemImage: String? = "plus"
@@ -156,8 +157,12 @@ struct ListFiltering {
     }
 }
 
-/// The empty state of a list: its own words and main action while it has nothing yet,
-/// "nothing matches" with "Clear" while a filter or a search empties it.
+/// The empty state of a list: its own words while it has nothing yet, "nothing matches"
+/// with "Clear" while a filter or a search empties it (`EmptyListContent.button`).
+///
+/// `action` is only for a list without a bottom button. A list whose main action is a
+/// `BottomActionButton` passes none: that button stays the one way to add, in one fixed
+/// place, and is not repeated in the empty state.
 struct EmptyListStateView: View {
     let title: String
     var message: String? = nil
@@ -167,8 +172,13 @@ struct EmptyListStateView: View {
 
     @Environment(Localizer.self) private var localizer
 
+    private var content: EmptyListContent {
+        filtering?.isApplied == true ? .noMatches : .nothingYet
+    }
+
     var body: some View {
-        if let filtering, filtering.isApplied {
+        switch content.button(emptyStateAction: action != nil) {
+        case .clear:
             EmptyStateView(
                 title: localizer(EmptyListContent.noMatchesTitle),
                 message: localizer(EmptyListContent.noMatchesMessage),
@@ -176,10 +186,10 @@ struct EmptyListStateView: View {
                 action: EmptyStateAction(
                     title: localizer(EmptyListContent.clearTitle),
                     systemImage: "xmark.circle",
-                    perform: filtering.clear
+                    perform: { filtering?.clear() }
                 )
             )
-        } else {
+        case .action, .nothing:
             EmptyStateView(title: title, message: message, systemImage: systemImage, action: action)
         }
     }

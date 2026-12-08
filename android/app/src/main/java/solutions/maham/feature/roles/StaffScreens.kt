@@ -132,7 +132,6 @@ internal fun StaffListScreen(
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_supervisor_list_found),
-                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                         icon = painterResource(R.drawable.ic_multi_person),
                     )
                 },

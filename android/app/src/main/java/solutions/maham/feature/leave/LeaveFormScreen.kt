@@ -110,7 +110,8 @@ internal fun LeaveFormScreen(viewModel: LeaveFormViewModel, messenger: AppMessen
                     loading = state.isSaving,
                     onClick = viewModel::save,
                     leadingIcon = painterResource(R.drawable.ic_leave),
-                    onIncomplete = viewModel::showAllErrors,
+                    // While the person's leave types are read the button waits, as it does while saving.
+                    onIncomplete = (viewModel::showAllErrors).takeIf { !state.facts.typesLoading && !state.peopleLoading },
                 )
             }
         },

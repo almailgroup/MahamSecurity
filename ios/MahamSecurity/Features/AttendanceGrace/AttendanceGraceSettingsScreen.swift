@@ -108,7 +108,7 @@ private struct AttendanceGraceContent: View {
         case .sites:
             GraceSitesSection(model: model, onAction: handleSite)
         case .groups:
-            GraceGroupsSection(model: model, onAction: handleGroup, onCreate: { perform(.createGroup) })
+            GraceGroupsSection(model: model, onAction: handleGroup)
         case .people:
             GracePeopleSection(model: model, onAction: handlePerson)
         case .preview:

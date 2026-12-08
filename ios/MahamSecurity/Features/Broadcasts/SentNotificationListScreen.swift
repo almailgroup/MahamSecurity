@@ -39,12 +39,6 @@ private struct SentNotificationListContent: View {
     @State private var confirmation: ConfirmationRequest?
     @State private var shownNotification: SentNotification?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canSend else { return nil }
-        return EmptyStateAction(title: localizer(.sendNotification), systemImage: "paperplane", perform: { model.add() })
-    }
-
     /// An empty list says when the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
@@ -95,7 +89,6 @@ private struct SentNotificationListContent: View {
             emptyTitle: localizer(.noSendNotificationsFound),
             emptyMessage: localizer(.noSendNotificationsFoundDesc),
             emptySystemImage: "bell.badge",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (notification: SentNotification) in
             SentNotificationCardView(

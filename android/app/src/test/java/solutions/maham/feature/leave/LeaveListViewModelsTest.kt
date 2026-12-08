@@ -163,6 +163,28 @@ class LeaveListViewModelTest {
     }
 
     @Test
+    fun `Clear on a list that nothing matches takes out the filter and the search and loads the list once`() = runTest {
+        val viewModel = viewModel()
+        viewModel.openFilter()
+        viewModel.chooseStatus(LeaveStatus.CANCELLED)
+        viewModel.applyFilter()
+        viewModel.search.type("nobody")
+        advanceTimeBy(600)
+        runCurrent()
+        val asked = server.queries.size
+
+        viewModel.clearFilterAndSearch()
+        advanceTimeBy(600)
+        runCurrent()
+
+        assertFalse(viewModel.state.value.filter.isApplied)
+        assertEquals("", viewModel.search.text.toString())
+        assertEquals(asked + 1, server.queries.size)
+        assertFalse(server.queries.last().filter.isApplied)
+        assertNull(server.queries.last().search)
+    }
+
+    @Test
     fun `approving changes the card, the counts and the other leave screens`() = runTest {
         server.leaves = { listOf(testLeave("l-1", TODAY.plusDays(3), site = LeaveStepStatus.APPROVED)) }
         val viewModel = viewModel()

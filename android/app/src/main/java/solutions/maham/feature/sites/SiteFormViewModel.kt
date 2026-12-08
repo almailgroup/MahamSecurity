@@ -27,6 +27,7 @@ import solutions.maham.core.employee.EmployeeAddressKind
 import solutions.maham.core.employee.EmployeeChanges
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.profile.Nationality
+import solutions.maham.core.profile.homeCountry
 import solutions.maham.core.repository.EmployeeRepository
 import solutions.maham.core.repository.ProfileRepository
 import solutions.maham.core.repository.SiteRepository
@@ -177,8 +178,15 @@ class SiteFormViewModel @AssistedInject constructor(
                 }
             }
             local.update { it.copy(loading = false, isLoaded = true) }
+            if (siteId == null) prefillCountry()
             places.resolveStored(local.value.countries)
         }
+    }
+
+    // A new site is most often in Kuwait; the country stays changeable. The radius stays empty.
+    private fun prefillCountry() {
+        if (local.value.choices.address.countryId != null) return
+        local.value.countries.homeCountry()?.let { places.chooseCountry(EmployeeAddressKind.PERMANENT, it) }
     }
 
     /** Pull to refresh: the countries are read again. */

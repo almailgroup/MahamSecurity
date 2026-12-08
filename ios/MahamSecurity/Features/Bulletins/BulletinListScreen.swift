@@ -54,12 +54,6 @@ private struct BulletinListContent: View {
     @State private var details: BulletinDetails?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(model.kind.formTitle(isEditing: false)), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -135,7 +129,6 @@ private struct BulletinListContent: View {
             model.list,
             emptyTitle: localizer(model.kind.emptyTitle),
             emptySystemImage: "bell.slash",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (entry: BulletinEntry) in
             BulletinCardView(

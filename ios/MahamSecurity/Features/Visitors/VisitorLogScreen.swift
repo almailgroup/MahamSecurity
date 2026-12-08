@@ -47,12 +47,6 @@ private struct VisitorLogContent: View {
     @State private var filter: VisitorFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addVisitorEntry), systemImage: "plus", perform: { Task { await model.add() } })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -125,7 +119,6 @@ private struct VisitorLogContent: View {
             emptyTitle: localizer(.noVisitorFound),
             emptyMessage: model.emptyMessage.map { (key: LKey) in localizer(key) },
             emptySystemImage: "person.text.rectangle",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (visitor: Visitor) in
             VisitorCardView(

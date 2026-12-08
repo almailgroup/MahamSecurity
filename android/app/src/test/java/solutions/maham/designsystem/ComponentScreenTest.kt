@@ -346,6 +346,31 @@ class ComponentScreenTest : ScreenTest() {
     }
 
     @Test
+    fun `an empty list with a filter says nothing matches and offers Clear, without one it keeps its own empty view`() {
+        var filtered by mutableStateOf(true)
+        var cleared = 0
+        list = PagedList(endReached = true)
+        show {
+            PaginatedList(
+                list = list,
+                onRefresh = {},
+                onLoadMore = {},
+                onRetry = {},
+                empty = { Text("No leave") },
+                onClearFilters = { cleared += 1 }.takeIf { filtered },
+            ) { item -> Text(item) }
+        }
+
+        compose.onNodeWithText(string(R.string.empty_list_no_matches)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.clear)).performClick()
+        assertEquals(1, cleared)
+
+        filtered = false
+        compose.onNodeWithText("No leave").assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.empty_list_no_matches)).assertDoesNotExist()
+    }
+
+    @Test
     fun `a paged list asks for the next page when its end is in view, once per page`() {
         list = PagedList(items = listOf("one", "two"))
         showList()

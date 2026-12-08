@@ -124,12 +124,6 @@ private struct SupportTicketListContent: View {
     @State private var filter: SupportTicketFilterRequest?
     @State private var sheet: SupportTicketSheetRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canCreate else { return nil }
-        return EmptyStateAction(title: localizer(.createNewTicket), systemImage: "plus", perform: { model.create() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -192,7 +186,6 @@ private struct SupportTicketListContent: View {
             emptyTitle: localizer(.noTicketsCreatedYet),
             emptyMessage: model.canCreate ? nil : localizer(.whenSomeoneCreatesANewSupportTicketItWillAppear),
             emptySystemImage: "ticket",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (ticket: SupportTicket) in
             SupportTicketCardView(

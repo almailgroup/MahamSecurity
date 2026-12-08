@@ -137,10 +137,11 @@ internal fun VisitorListScreen(
                 key = { it.id },
                 contentPadding = PaddingValues(start = Spacing.normal, end = Spacing.normal, top = Spacing.normal, bottom = 88.dp),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_visitor_found),
-                        message = stringResource(if (rights.isGuard) R.string.add_with_bottom_button else R.string.show_visitor_list_desc),
+                        message = stringResource(R.string.show_visitor_list_desc).takeUnless { rights.isGuard },
                         icon = painterResource(R.drawable.ic_visitor_log),
                     )
                 },

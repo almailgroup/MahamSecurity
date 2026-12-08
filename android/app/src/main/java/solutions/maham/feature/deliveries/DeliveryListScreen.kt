@@ -109,6 +109,7 @@ internal fun DeliveryListScreen(
                 key = { it.id },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.medium,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.delivery_empty_title),

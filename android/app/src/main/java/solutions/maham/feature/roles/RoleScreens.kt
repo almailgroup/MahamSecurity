@@ -139,7 +139,6 @@ internal fun RoleListScreen(viewModel: RoleListViewModel, onBack: () -> Unit, on
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_role_list_found),
-                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                         icon = painterResource(R.drawable.ic_privacy_policy),
                     )
                 },

@@ -100,7 +100,6 @@ internal fun HolidayListScreen(viewModel: HolidayListViewModel, onBack: () -> Un
             empty = {
                 EmptyState(
                     title = stringResource(R.string.no_holiday_list_found),
-                    message = stringResource(R.string.add_with_bottom_button).takeIf { state.canChange },
                     icon = painterResource(R.drawable.ic_calendar),
                 )
             },

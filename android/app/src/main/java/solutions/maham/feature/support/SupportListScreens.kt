@@ -151,6 +151,7 @@ internal fun SupportTicketListScreen(viewModel: SupportTicketListViewModel, link
                 key = { it.ticketId ?: it.hashCode() },
                 contentPadding = PaddingValues(start = Spacing.normal, end = Spacing.normal, top = Spacing.normal, bottom = 88.dp),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_tickets_created_yet),

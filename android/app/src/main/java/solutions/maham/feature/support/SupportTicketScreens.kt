@@ -125,7 +125,8 @@ internal fun SupportTicketFormScreen(viewModel: SupportTicketFormViewModel, mess
                 enabled = state.canSubmit,
                 loading = state.isSaving,
                 onClick = viewModel::submit,
-                onIncomplete = viewModel::showAllErrors,
+                // While the roles are read the button waits, as it does while saving.
+                onIncomplete = (viewModel::showAllErrors).takeIf { !state.rolesLoading },
             )
         },
     ) { padding ->

@@ -112,7 +112,6 @@
     <string name="manual_entry_no_reason">No reason</string>
     <string name="holiday_day_taken">This day is already a holiday. Choose another day.</string>
     <string name="selfie_verification_not_checked_in">To send a selfie verification, please make sure you have checked in first.</string>
-    <string name="add_with_bottom_button">Use the button at the bottom of the screen to add one.</string>
     <!-- Checking in and out. The catalog's checkin and checkout are, in Arabic, the words of signing in and out of the app;
          these use the attendance words of the catalog's own "are you sure you want to check in" question instead. -->
     <string name="attendance_check_in">Check-in</string>

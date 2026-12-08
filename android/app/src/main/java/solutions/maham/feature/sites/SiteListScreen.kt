@@ -111,7 +111,6 @@ internal fun SiteListScreen(
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_site_yet),
-                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                         icon = painterResource(R.drawable.ic_site),
                     )
                 },

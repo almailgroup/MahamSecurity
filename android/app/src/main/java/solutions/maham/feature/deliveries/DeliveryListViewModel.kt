@@ -1,6 +1,7 @@
 package solutions.maham.feature.deliveries
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -224,6 +225,12 @@ class DeliveryListViewModel @Inject constructor(
     fun clearFilter() {
         local.update { it.copy(filter = DeliveryFilter(), draft = null) }
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = DeliveryFilter(), draft = null) }
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (DeliveryFilter) -> DeliveryFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

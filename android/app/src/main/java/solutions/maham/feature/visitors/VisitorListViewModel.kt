@@ -1,6 +1,7 @@
 package solutions.maham.feature.visitors
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -319,6 +320,12 @@ class VisitorListViewModel @AssistedInject constructor(
     fun clearFilter() {
         local.update { it.copy(filter = VisitorFilter(), draft = null) }
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = VisitorFilter(), draft = null) }
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (VisitorFilter) -> VisitorFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

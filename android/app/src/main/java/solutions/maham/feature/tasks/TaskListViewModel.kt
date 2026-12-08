@@ -1,6 +1,7 @@
 package solutions.maham.feature.tasks
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -354,6 +355,12 @@ class TaskListViewModel @AssistedInject constructor(
     fun clearFilter() {
         local.update { it.copy(filter = TaskListFilter(), draft = null) }
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = TaskListFilter(), draft = null) }
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (TaskListFilter) -> TaskListFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

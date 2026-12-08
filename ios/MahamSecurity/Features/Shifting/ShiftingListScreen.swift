@@ -46,12 +46,6 @@ private struct ShiftingListContent: View {
     @State private var filter: ShiftingFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addShifting), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -114,7 +108,6 @@ private struct ShiftingListContent: View {
             model.list,
             emptyTitle: localizer(.noShiftingListFound),
             emptySystemImage: "clock",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (shifting: Shifting) in
             ShiftingCardView(card: model.card(for: shifting)) { (action: ShiftingAction) in

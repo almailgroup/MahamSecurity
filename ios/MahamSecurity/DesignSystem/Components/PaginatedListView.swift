@@ -18,9 +18,10 @@ import SwiftUI
 /// The view model owns the `PagedList` and calls `reload()` when a filter changes; this
 /// view starts the first load by itself.
 ///
-/// An empty list offers the next step: `emptyAction` is the list's main action ("Add
-/// Complaint"), shown while the list has nothing yet; `filtering` tells whether a filter or
-/// the search empties it, which then says so and offers "Clear".
+/// An empty list offers the next step. `filtering` tells whether a filter or the search
+/// empties it, which then says so and offers "Clear". `emptyAction` is only for a list
+/// without a bottom button: a list whose main action ("Add Complaint") is a
+/// `BottomActionButton` passes none, so that the action is in one fixed place, not twice.
 struct PaginatedListView<Item: Identifiable & Sendable, Row: View>: View where Item.ID: Sendable {
     private let list: PagedList<Item>
     private let emptyTitle: String

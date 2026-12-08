@@ -151,7 +151,10 @@ fun PickerField(
     }
 }
 
-/** The only option of a [PickerField]: its label over the value, as text that opens nothing. */
+/**
+ * The only option of a [PickerField]: the field's shape with its label over the value, in full
+ * colour, without the arrow, and opening nothing.
+ */
 @Composable
 private fun FixedField(label: String, value: String, modifier: Modifier, error: String?) {
     val colors = MaterialTheme.colorScheme
@@ -159,6 +162,7 @@ private fun FixedField(label: String, value: String, modifier: Modifier, error: 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .border(BorderStroke(1.dp, if (error != null) colors.error else colors.outline), MaterialTheme.shapes.small)
                 .heightIn(min = Sizes.touchTarget)
                 .padding(horizontal = Spacing.medium, vertical = Spacing.small)
                 .semantics(mergeDescendants = true) {},

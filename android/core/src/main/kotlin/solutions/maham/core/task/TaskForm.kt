@@ -196,8 +196,17 @@ data class TaskDraft(
         /** The most files a task takes. */
         const val MAX_FILES = 5
 
-        /** The form of a new task for [workforce]. */
-        fun add(workforce: TaskWorkforce) = TaskDraft(mode = TaskFormMode.ADD, workforce = workforce)
+        /**
+         * The form of a new task for [workforce], with what most tasks are: one time, of medium
+         * priority, starting [today] on the company's clock. Each stays changeable.
+         */
+        fun add(workforce: TaskWorkforce, today: LocalDate) = TaskDraft(
+            mode = TaskFormMode.ADD,
+            workforce = workforce,
+            type = TaskType.ONE_TIME,
+            startDate = today,
+            priority = TaskPriority.MEDIUM,
+        )
 
         /** The form filled in with [task], for changing it. Days are read on the company's clock. */
         fun edit(task: Task, zone: ZoneId) = TaskDraft(

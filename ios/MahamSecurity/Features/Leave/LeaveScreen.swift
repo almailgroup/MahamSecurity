@@ -178,12 +178,6 @@ struct LeaveListTab: View {
     @State private var confirmation: ConfirmationRequest?
     @State private var rejection: LeaveRejectRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.applyLeave), systemImage: "calendar.badge.plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -278,7 +272,6 @@ struct LeaveListTab: View {
             model.list,
             emptyTitle: localizer(.noLeaveListFound),
             emptySystemImage: "calendar.badge.exclamationmark",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (entry: LeaveEntry) in
             LeaveCardView(

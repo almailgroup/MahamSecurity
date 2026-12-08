@@ -44,12 +44,6 @@ private struct LeavePolicyListContent: View {
     @State private var searchText: String = ""
     @State private var filter: LeaveYearFilterRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canManage else { return nil }
-        return EmptyStateAction(title: localizer(.addLeavePolicy), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.yearFilter != nil, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -113,7 +107,6 @@ private struct LeavePolicyListContent: View {
             emptyTitle: localizer(.noLeavePolicyFound),
             emptyMessage: model.emptyMessage.map { (key: LKey) in localizer(key) },
             emptySystemImage: "doc.text",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (policy: CompanyLeavePolicy) in
             Button {

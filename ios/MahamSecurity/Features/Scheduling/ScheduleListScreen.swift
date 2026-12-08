@@ -48,12 +48,6 @@ private struct ScheduleListContent: View {
     @State private var confirmation: ConfirmationRequest?
     @State private var periodChange: PeriodChangeArguments?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addSchedule), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -144,7 +138,6 @@ private struct ScheduleListContent: View {
             model.list,
             emptyTitle: localizer(.noScheduleListFound),
             emptySystemImage: "calendar",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (schedule: CompanySchedule) in
             ScheduleCardView(card: model.card(for: schedule)) { (action: ScheduleAction) in

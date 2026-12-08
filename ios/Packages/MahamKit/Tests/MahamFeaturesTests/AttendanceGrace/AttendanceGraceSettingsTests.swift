@@ -51,7 +51,9 @@ struct AttendanceGraceSettingsTests {
         #expect(model.card(for: SiteGraceRow(id: "s-1", name: "Tower A")).actions == [.override])
         #expect(model.card(for: SiteGraceRow(id: "s-2", name: "Tower B", grace: GraceSample.siteRule)).actions == [.edit, .remove])
         #expect(model.card(for: GraceSample.nightTeam).actions == [.members, .editGroupGrace, .resetGroupGrace, .editGroup, .deleteGroup])
-        #expect(model.groupEmptyState.actionTitle == .graceCreateFirstGroup)
+        model.select(.groups)
+        #expect(model.mainAction == .createGroup)
+        model.select(.company)
 
         let minutes = model.minutesForm(for: model.request(for: SiteGraceRow(id: "s-2", name: "Tower B", grace: GraceSample.siteRule)))
         #expect(!minutes.canSave)
@@ -271,21 +273,22 @@ struct AttendanceGraceSettingsTests {
         #expect(request.scope == .group && request.configID == "g-9" && request.lateMinutes == 12)
     }
 
-    @Test("an empty group list invites to create one, and says no match while searching")
+    @Test("an empty group list invites to create one with the bottom button only, and says no match while searching")
     func groupSearch() async throws {
         let harness = await GraceHarness()
         let model = await harness.started()
         model.select(.groups)
         await model.loadVisibleSection()
 
-        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsTitle, message: .graceNoGroupsText, actionTitle: .graceCreateFirstGroup))
+        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsTitle, message: .graceNoGroupsText))
+        #expect(model.mainAction == .createGroup)
 
         model.groupSearchText = "  night "
         await model.searchGroups()
 
         #expect(try #require(harness.grace.groupQueries.get().last).search == "night")
         #expect(model.appliedGroupSearch == "night")
-        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsMatch, message: nil, actionTitle: nil))
+        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsMatch))
     }
 
     @Test("pull to refresh reads the default again and only the visible list")

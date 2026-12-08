@@ -28,6 +28,15 @@ fun List<Nationality>.idOf(name: String): String? = firstOrNull { it.nationality
 fun List<Nationality>.nameOf(id: String?): String? = id?.let { wanted -> firstOrNull { it.id == wanted }?.nationality }
 
 /**
+ * Kuwait in the server's country list, which a new address starts with because the companies
+ * work there. It is found by its English name; a list without it presets nothing.
+ */
+fun List<Nationality>.homeCountry(): Nationality? =
+    firstOrNull { it.name?.trim().equals(HOME_COUNTRY_NAME, ignoreCase = true) && !it.id.isNullOrBlank() }
+
+private const val HOME_COUNTRY_NAME = "Kuwait"
+
+/**
  * The body of `PUT user/update-personal-profile` for a company, a company role and a site
  * supervisor: the members the server changes for them. Null members are left out.
  *

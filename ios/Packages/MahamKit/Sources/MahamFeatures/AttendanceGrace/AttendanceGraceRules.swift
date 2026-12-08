@@ -277,12 +277,16 @@ public struct GraceListHeader: Sendable, Hashable {
     public let searchPrompt: LKey
 }
 
-/// What an empty list says, and the button it may offer, which opens the new group form.
+/// What an empty list says. It offers no button of its own: the screen's bottom button
+/// ("Create group", "Add override") is the one way to add, in one fixed place.
 public struct GraceEmptyState: Sendable, Hashable {
     public let title: LKey
     public let message: LKey?
-    /// "Create First Group"; disabled without `canUpdate`.
-    public let actionTitle: LKey?
+
+    public init(title: LKey, message: LKey? = nil) {
+        self.title = title
+        self.message = message
+    }
 }
 
 /// What the company part of the screen shows.

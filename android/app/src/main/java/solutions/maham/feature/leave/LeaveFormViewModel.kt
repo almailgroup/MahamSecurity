@@ -363,11 +363,13 @@ class LeaveFormViewModel @AssistedInject constructor(
         }
     }
 
-    // A policy with one type leaves nothing to choose, so that type is chosen by itself.
+    // A policy with one type leaves nothing to choose, so a new leave takes that type by itself.
+    // A change keeps the stored type.
     private fun chooseOnlyType() {
         val now = describe(form.value, note.text.toString())
         val only = now.facts.types.singleOrNull() ?: return
-        if (now.draft.leaveTypeId == null && !now.draft.isReadOnly && now.canPickLeaveType) touch { it.withLeaveType(only) }
+        val open = now.draft.mode == LeaveFormMode.ADD && now.draft.leaveTypeId == null && !now.draft.isReadOnly
+        if (open && now.canPickLeaveType) touch { it.withLeaveType(only) }
     }
 
     // The answer of a person who is no longer chosen is dropped.

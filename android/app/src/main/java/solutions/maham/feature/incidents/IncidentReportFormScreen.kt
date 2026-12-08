@@ -87,7 +87,8 @@ internal fun IncidentReportFormScreen(viewModel: IncidentReportFormViewModel, me
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
-                    onIncomplete = viewModel::showAllErrors,
+                    // While the types and sites are read the button waits, as it does while saving.
+                    onIncomplete = (viewModel::showAllErrors).takeIf { !state.typesLoading && !state.sitesLoading },
                 )
             }
         },

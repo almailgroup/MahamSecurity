@@ -349,24 +349,24 @@ public final class AttendanceGraceSettingsModel {
     }
 
     public var siteEmptyState: GraceEmptyState {
-        GraceEmptyState(title: .graceNoSites, message: nil, actionTitle: nil)
+        GraceEmptyState(title: .graceNoSites)
     }
 
-    /// While searching: no match. Otherwise an invitation to create the first group.
+    /// While searching: no match. Otherwise an invitation to create the first group with
+    /// the bottom button.
     public var groupEmptyState: GraceEmptyState {
         if !appliedGroupSearch.isEmpty {
-            return GraceEmptyState(title: .graceNoGroupsMatch, message: nil, actionTitle: nil)
+            return GraceEmptyState(title: .graceNoGroupsMatch)
         }
         let supervisors = isSiteSupervisorTrack
         return GraceEmptyState(
             title: supervisors ? .graceNoGroupsTitleSiteSupervisor : .graceNoGroupsTitle,
-            message: supervisors ? .graceNoGroupsTextSiteSupervisor : .graceNoGroupsText,
-            actionTitle: .graceCreateFirstGroup
+            message: supervisors ? .graceNoGroupsTextSiteSupervisor : .graceNoGroupsText
         )
     }
 
     public var personEmptyState: GraceEmptyState {
-        GraceEmptyState(title: isSiteSupervisorTrack ? .graceNoGuardsSiteSupervisor : .graceNoGuards, message: nil, actionTitle: nil)
+        GraceEmptyState(title: isSiteSupervisorTrack ? .graceNoGuardsSiteSupervisor : .graceNoGuards)
     }
 
     // MARK: Cards

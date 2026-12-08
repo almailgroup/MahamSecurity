@@ -167,6 +167,7 @@ internal fun IncidentReportListScreen(viewModel: IncidentReportListViewModel, li
                 key = { it.id ?: it.hashCode() },
                 contentPadding = PaddingValues(start = Spacing.normal, end = Spacing.normal, top = Spacing.normal, bottom = 88.dp),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilter).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_incident_reports_found),

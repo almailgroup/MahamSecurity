@@ -221,7 +221,9 @@ class VisitorDeliveryFlowTest : ScreenTest() {
         open(AccountType.GUARD)
 
         tap("to visitors")
-        compose.onNodeWithText(string(R.string.add_with_bottom_button)).assertIsDisplayed()
+        // The empty list names nothing but itself; its one add button stays at the foot of the screen.
+        compose.onNodeWithText(string(R.string.no_visitor_found)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.show_visitor_list_desc)).assertDoesNotExist()
         compose.onNode(hasContentDescription(string(R.string.add_visitor_entry)) and hasClickAction()).performClick()
 
         compose.onAllNodesWithText(string(R.string.add_visitor_entry)).onFirst().assertIsDisplayed()

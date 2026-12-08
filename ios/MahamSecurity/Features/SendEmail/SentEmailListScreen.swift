@@ -45,12 +45,6 @@ private struct SentEmailListContent: View {
     @State private var filter: SentEmailFilterRequest?
     @State private var shownEmail: SentEmail?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canSend else { return nil }
-        return EmptyStateAction(title: localizer(.sendEmail), systemImage: "envelope", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -112,7 +106,6 @@ private struct SentEmailListContent: View {
             emptyTitle: localizer(.noSendEmailsFound),
             emptyMessage: localizer(.noSendEmailsFoundDesc),
             emptySystemImage: "envelope",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (email: SentEmail) in
             SentEmailCardView(card: model.card(for: email, languageCode: localizer.language.code)) {

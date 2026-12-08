@@ -364,6 +364,12 @@ class LeaveListViewModel @AssistedInject constructor(
         refresh()
     }
 
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = LeaveListFilter(), draft = null) }
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
+    }
+
     private fun editDraft(change: (LeaveListFilter) -> LeaveListFilter) = local.update { it.copy(draft = it.draft?.let(change)) }
 
     private data class Local(

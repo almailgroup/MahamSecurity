@@ -55,12 +55,6 @@ private struct NotesContent: View {
     @State private var confirmation: ConfirmationRequest?
     @State private var viewer: AttachmentRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addCompanyNoteLabel), systemImage: "plus", perform: { form = NoteFormRequest(note: nil) })
-    }
-
     /// An empty list says when the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: false, searchText: searchText, clear: { searchText = "" })
@@ -131,7 +125,6 @@ private struct NotesContent: View {
             emptyTitle: localizer(.noNotesFound),
             emptyMessage: model.emptyMessage.map { (key: LKey) in localizer(key) },
             emptySystemImage: "note.text",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (entry: NoteEntry) in
             NoteCardView(

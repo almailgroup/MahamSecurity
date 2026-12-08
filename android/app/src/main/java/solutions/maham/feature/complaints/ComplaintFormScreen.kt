@@ -65,7 +65,8 @@ internal fun ComplaintFormScreen(viewModel: ComplaintFormViewModel, messenger: A
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
-                    onIncomplete = viewModel::showAllErrors,
+                    // While the roles are read the button waits, as it does while saving.
+                    onIncomplete = (viewModel::showAllErrors).takeIf { !state.rolesLoading },
                 )
             }
         },

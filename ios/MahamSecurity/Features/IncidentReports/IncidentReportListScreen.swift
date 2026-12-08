@@ -63,12 +63,6 @@ private struct IncidentReportListContent: View {
     @State private var sheet: IncidentReportSheet?
     @State private var confirmation: ConfirmationRequest?
 
-    /// The list's main action, offered again by its empty state.
-    private var emptyListAction: EmptyStateAction? {
-        guard model.canAdd else { return nil }
-        return EmptyStateAction(title: localizer(.addIncidentReport), systemImage: "plus", perform: { model.add() })
-    }
-
     /// An empty list says when the filter or the search empties it, and offers "Clear".
     private var listFiltering: ListFiltering {
         ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
@@ -169,7 +163,6 @@ private struct IncidentReportListContent: View {
             emptyTitle: localizer(.noIncidentReportsFound),
             emptyMessage: localizer(model.emptyMessage),
             emptySystemImage: "exclamationmark.triangle",
-            emptyAction: emptyListAction,
             filtering: listFiltering
         ) { (report: IncidentReport) in
             IncidentReportCardView(card: model.card(for: report, languageCode: localizer.language.code)) { (action: IncidentCardAction) in

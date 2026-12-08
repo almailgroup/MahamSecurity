@@ -96,7 +96,6 @@ internal fun EmployeeTypesScreen(viewModel: EmployeeTypesViewModel, onBack: () -
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_employee_type_yet),
-                        message = stringResource(R.string.add_with_bottom_button).takeIf { state.canAdd },
                         icon = painterResource(R.drawable.ic_multi_person),
                     )
                 },

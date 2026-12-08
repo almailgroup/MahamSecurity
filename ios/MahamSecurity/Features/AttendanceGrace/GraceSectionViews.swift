@@ -230,7 +230,6 @@ struct GracePagedSection<Item: Identifiable & Sendable, Row: View>: View where I
     private let header: GraceListHeader
     private let searchText: Binding<String>
     private let empty: GraceEmptyState
-    private let onEmptyAction: (() -> Void)?
     private let row: (Item) -> Row
 
     @Environment(Localizer.self) private var localizer
@@ -241,7 +240,6 @@ struct GracePagedSection<Item: Identifiable & Sendable, Row: View>: View where I
         header: GraceListHeader,
         searchText: Binding<String>,
         empty: GraceEmptyState,
-        onEmptyAction: (() -> Void)?,
         @ViewBuilder row: @escaping (Item) -> Row
     ) {
         self.model = model
@@ -249,7 +247,6 @@ struct GracePagedSection<Item: Identifiable & Sendable, Row: View>: View where I
         self.header = header
         self.searchText = searchText
         self.empty = empty
-        self.onEmptyAction = onEmptyAction
         self.row = row
     }
 
@@ -293,16 +290,9 @@ struct GracePagedSection<Item: Identifiable & Sendable, Row: View>: View where I
         EmptyStateView(
             title: localizer(empty.title),
             message: empty.message.map { (key: LKey) in localizer(key) },
-            systemImage: "tray",
-            action: emptyAction
+            systemImage: "tray"
         )
-        .disabled(!model.canUpdate && empty.actionTitle != nil)
         .padding(.top, MahamSpacing.large)
-    }
-
-    private var emptyAction: EmptyStateAction? {
-        guard let onEmptyAction, let title = empty.actionTitle else { return nil }
-        return EmptyStateAction(title: localizer(title), systemImage: nil, perform: onEmptyAction)
     }
 
     private var rows: some View {
@@ -346,8 +336,7 @@ struct GraceSitesSection: View {
             list: model.sites,
             header: model.siteHeader,
             searchText: Binding(get: { model.siteSearchText }, set: { (text: String) in model.siteSearchText = text }),
-            empty: model.siteEmptyState,
-            onEmptyAction: nil
+            empty: model.siteEmptyState
         ) { (site: SiteGraceRow) in
             GraceRuleCardView(card: model.card(for: site), isEnabled: model.canUpdate) { (action: GraceCardAction) in
                 onAction(action, site)
@@ -369,8 +358,7 @@ struct GracePeopleSection: View {
             list: model.people,
             header: model.personHeader,
             searchText: Binding(get: { model.personSearchText }, set: { (text: String) in model.personSearchText = text }),
-            empty: model.personEmptyState,
-            onEmptyAction: nil
+            empty: model.personEmptyState
         ) { (person: PersonGraceRow) in
             GraceRuleCardView(card: model.card(for: person), isEnabled: model.canUpdate) { (action: GraceCardAction) in
                 onAction(action, person)
@@ -385,7 +373,6 @@ struct GracePeopleSection: View {
 struct GraceGroupsSection: View {
     let model: AttendanceGraceSettingsModel
     let onAction: (GraceCardAction, GraceGroup) -> Void
-    let onCreate: () -> Void
 
     var body: some View {
         GracePagedSection(
@@ -393,8 +380,7 @@ struct GraceGroupsSection: View {
             list: model.groups,
             header: model.groupHeader,
             searchText: Binding(get: { model.groupSearchText }, set: { (text: String) in model.groupSearchText = text }),
-            empty: model.groupEmptyState,
-            onEmptyAction: onCreate
+            empty: model.groupEmptyState
         ) { (group: GraceGroup) in
             GraceGroupCardView(card: model.card(for: group), isEnabled: model.canUpdate) { (action: GraceCardAction) in
                 onAction(action, group)
