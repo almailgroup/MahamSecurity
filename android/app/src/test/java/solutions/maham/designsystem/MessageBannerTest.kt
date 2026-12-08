@@ -7,13 +7,16 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.message.AppMessenger
@@ -28,6 +32,7 @@ import solutions.maham.designsystem.message.MESSAGE_BANNER_TAG
 import solutions.maham.designsystem.message.MessageBannerHost
 import solutions.maham.designsystem.message.MessageEffect
 import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.message.ProvideMessageHosts
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
@@ -38,6 +43,7 @@ class MessageBannerTest : ScreenTest() {
 
     private val messenger = AppMessenger()
     private var submits by mutableIntStateOf(0)
+    private var sheetOpen by mutableStateOf(true)
 
     private fun showScreen() {
         compose.setContent {
@@ -83,5 +89,38 @@ class MessageBannerTest : ScreenTest() {
         compose.onNodeWithTag(MESSAGE_BANNER_TAG).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Saved").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a message raised while a sheet is open is shown once, over the sheet`() {
+        compose.setContent {
+            MahamTheme {
+                val messages = remember { SnackbarHostState() }
+                MessageEffect(messenger.messages, messages)
+                ProvideMessageHosts(messages) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Text("Sites")
+                        MessageBannerHost(messages)
+                    }
+                    if (sheetOpen) {
+                        MahamBottomSheet(onDismiss = { sheetOpen = false }, title = "Choose a site") { Text("North gate") }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("North gate").assertIsDisplayed()
+
+        messenger.show(uiText("The sites could not be loaded."), MessageKind.ERROR)
+
+        compose.onNodeWithText("The sites could not be loaded.").assertIsDisplayed()
+        compose.onAllNodesWithTag(MESSAGE_BANNER_TAG).assertCountEquals(1)
+        compose.onNodeWithText("North gate").assertIsDisplayed()
+
+        // Once the sheet goes, the message still on show moves back over the screen.
+        sheetOpen = false
+        compose.waitForIdle()
+        compose.onNodeWithText("North gate").assertDoesNotExist()
+        compose.onNodeWithText("The sites could not be loaded.").assertIsDisplayed()
+        compose.onAllNodesWithTag(MESSAGE_BANNER_TAG).assertCountEquals(1)
     }
 }

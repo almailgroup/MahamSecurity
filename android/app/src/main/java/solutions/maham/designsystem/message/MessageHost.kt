@@ -1,5 +1,7 @@
 package solutions.maham.designsystem.message
 
+import android.graphics.Rect
+import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
@@ -174,10 +177,10 @@ fun MessageLayer() {
         onDispose { hosts.close(layer) }
     }
     if (!hosts.isTop(layer) || hosts.hostState.currentSnackbarData == null) return
-    val density = LocalDensity.current
-    val top = WindowInsets.safeDrawing.getTop(density) + with(density) { Spacing.small.roundToPx() }
+    val view = LocalView.current
+    val gap = with(LocalDensity.current) { Spacing.small.roundToPx() }
     Popup(
-        popupPositionProvider = remember(top) { TopBannerPosition(top) },
+        popupPositionProvider = remember(view, gap) { TopBannerPosition(view, gap) },
         // Taps outside the banner still reach the sheet or dialog under it.
         properties = PopupProperties(focusable = false),
     ) {
@@ -191,14 +194,23 @@ fun MessageLayer() {
     }
 }
 
-/** The banner's window: centred across, [top] pixels below the top of the window it opens over. */
-private class TopBannerPosition(private val top: Int) : PopupPositionProvider {
+/**
+ * The banner's window: centred across the screen, [gap] pixels under the status bar. A popup is
+ * placed relative to the window it opens over, and a dialog's window may sit anywhere on the
+ * screen, so the place on the screen is turned into one in that window.
+ */
+private class TopBannerPosition(private val view: View, private val gap: Int) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
-    ): IntOffset = IntOffset(((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0), top)
+    ): IntOffset {
+        val visible = Rect().also(view::getWindowVisibleDisplayFrame)
+        val window = IntArray(2).also(view.rootView::getLocationOnScreen)
+        val x = visible.left + ((visible.width() - popupContentSize.width) / 2).coerceAtLeast(0)
+        return IntOffset(x - window[0], visible.top + gap - window[1])
+    }
 }
 
 /** One message on a solid card, so that it stays readable over any screen, with the icon of its kind. */
