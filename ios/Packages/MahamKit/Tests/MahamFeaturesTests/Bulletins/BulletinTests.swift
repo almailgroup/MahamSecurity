@@ -161,6 +161,12 @@ struct BulletinListModelTests {
         #expect(harness.bulletins.listRequests.get().isEmpty)
     }
 
+    @Test("the filter sheet names the list it filters")
+    func filterSubtitle() {
+        #expect(BulletinKind.news.filterSubtitle == .newsTitle)
+        #expect(BulletinKind.announcement.filterSubtitle == .announcement)
+    }
+
     @Test("the search is trimmed and lower-cased, and the filters reach the query")
     func searchAndFilters() async {
         let harness = await BulletinHarness(.company)

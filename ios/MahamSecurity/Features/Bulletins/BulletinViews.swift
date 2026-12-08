@@ -258,6 +258,7 @@ private struct BulletinSheetSection<Content: View>: View {
 /// The filter of the company's list: who sees the items, and their status. Nothing
 /// reaches the list until "Apply".
 struct BulletinFilterSheet: View {
+    let kind: BulletinKind
     let canClear: Bool
     let onApply: (BulletinFilters) -> Void
     let onClear: () -> Void
@@ -267,11 +268,13 @@ struct BulletinFilterSheet: View {
     @Environment(Localizer.self) private var localizer
 
     init(
+        kind: BulletinKind,
         filters: BulletinFilters,
         canClear: Bool,
         onApply: @escaping (BulletinFilters) -> Void,
         onClear: @escaping () -> Void
     ) {
+        self.kind = kind
         self.canClear = canClear
         self.onApply = onApply
         self.onClear = onClear
@@ -281,7 +284,7 @@ struct BulletinFilterSheet: View {
     var body: some View {
         MahamSheet(localizer(.filter)) {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-                Text(localizer(.newsTitle))
+                Text(localizer(kind.filterSubtitle))
                     .font(MahamFont.label)
                     .foregroundStyle(MahamColor.textSecondary)
                 audiencePicker

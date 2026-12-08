@@ -153,8 +153,8 @@ public enum SelfieRequestText {
 
     public static func decision(_ decision: Int?) -> DisplayText {
         switch decision.flatMap(SelfieReviewDecision.init(rawValue:)) {
-        case .accepted?: return .key(.approve)
-        case .rejected?: return .key(.reject)
+        case .accepted?: return .key(.approved)
+        case .rejected?: return .key(.rejected)
         case nil: return .verbatim(dash)
         }
     }

@@ -43,7 +43,7 @@ public extension AttendanceApprovalStatus {
     var label: LKey {
         switch self {
         case .pending: return .pending
-        case .approved: return .approve
+        case .approved: return .approved
         case .rejected: return .rejected
         case .escalated: return .escalated
         }

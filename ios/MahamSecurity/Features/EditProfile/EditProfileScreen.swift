@@ -219,7 +219,7 @@ enum ProfilePhotoSource: String, Identifiable {
     var id: String { rawValue }
 }
 
-/// The system's picker for one profile picture, with the system's square crop.
+/// The system's picker for one profile picture, used as picked.
 struct ProfilePhotoPicker: UIViewControllerRepresentable {
     let source: ProfilePhotoSource
     let onImage: (UIImage) -> Void
@@ -240,7 +240,9 @@ struct ProfilePhotoPicker: UIViewControllerRepresentable {
         case .library:
             picker.sourceType = .photoLibrary
         }
-        picker.allowsEditing = true
+        // The picture is used as picked: a "Move and Scale" step is one screen more, and
+        // the avatar is drawn scaled to fill in any case.
+        picker.allowsEditing = false
         picker.delegate = context.coordinator
         return picker
     }
@@ -260,9 +262,7 @@ struct ProfilePhotoPicker: UIViewControllerRepresentable {
             _ picker: UIImagePickerController,
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
         ) {
-            let edited: UIImage? = info[.editedImage] as? UIImage
-            let original: UIImage? = info[.originalImage] as? UIImage
-            if let image: UIImage = edited ?? original {
+            if let image: UIImage = info[.originalImage] as? UIImage {
                 onImage(image)
             } else {
                 onCancel()

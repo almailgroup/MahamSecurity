@@ -85,7 +85,7 @@ public extension TaskApproval {
     var title: LKey {
         switch self {
         case .pending: return .pending
-        case .approved: return .approve
+        case .approved: return .approved
         case .rejected: return .rejected
         }
     }

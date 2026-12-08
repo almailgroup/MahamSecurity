@@ -189,8 +189,9 @@ struct NotificationRouterTests {
         #expect(action(.policyPosted, .siteSupervisor) == .push(.myPolicy))
         for kind in [NotificationKind.penaltyIssued, .penaltyApproved, .penaltyRejected, .penaltyRevoked] {
             #expect(action(kind, .company) == .push(.penalties))
+            #expect(action(kind, .companyRole) == .push(.penalties))
             #expect(action(kind, .siteSupervisor) == .push(.penalties))
-            #expect(action(kind, .guard) == .push(.attendanceDetails(attendanceID: nil)))
+            #expect(action(kind, .guard) == .push(.penalties))
         }
         #expect(action(.accountDeleteRequest, .company) == .push(.accountDeleteRequests(requester: nil)))
         #expect(action(.accountDeleteEscalated, .company) == .push(.accountDeleteRequests(requester: nil)))

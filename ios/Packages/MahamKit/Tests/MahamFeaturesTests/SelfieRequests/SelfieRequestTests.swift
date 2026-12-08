@@ -272,7 +272,7 @@ struct SelfieRequestListTests {
 
         await model.select(.resolved)
         let resolved = model.card(for: request, languageCode: "en")
-        #expect(resolved.outcome?.decision == .key(.reject))
+        #expect(resolved.outcome?.decision == .key(.rejected))
         #expect(resolved.outcome?.action == .key(.selfieReminderActionPenalty))
         #expect(resolved.outcome?.penaltyAmount == "5.00")
         #expect(resolved.outcome?.ownership == .current)
@@ -476,7 +476,7 @@ struct SelfieRequestDetailsTests {
 
         let details = model.details(languageCode: "en")
         #expect(details.steps == SelfieRequestSteps(site: 3, company: 1))
-        #expect(details.siteRecommendation == SelfieRecommendation(decision: .key(.reject), action: .key(.selfieReminderActionAbsent)))
+        #expect(details.siteRecommendation == SelfieRecommendation(decision: .key(.rejected), action: .key(.selfieReminderActionAbsent)))
         #expect(details.decision == nil)
         #expect(details.sentAt == "14 Nov 2023, 21:00")
         let line = try #require(model.historyLines(languageCode: "en").first)

@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -36,6 +37,10 @@ import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.dashboard.PendingCounts
+import solutions.maham.core.grace.CompanyGraceBaseline
+import solutions.maham.core.grace.GraceConfigDraft
+import solutions.maham.core.grace.GraceScope
+import solutions.maham.core.grace.GraceWorkforce
 import solutions.maham.core.legal.LegalChanges
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DashboardSummary
@@ -57,6 +62,9 @@ import solutions.maham.core.storage.PreferenceKeys
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageEffect
 import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.feature.grace.AttendanceGraceFeature
+import solutions.maham.feature.grace.AttendanceGraceViewModel
+import solutions.maham.feature.grace.AttendanceGraceViewModels
 import solutions.maham.feature.profile.ProfileFeature
 import solutions.maham.feature.profile.ProfileViewModel
 import solutions.maham.navigation.AppFeature
@@ -68,8 +76,12 @@ import solutions.maham.navigation.SignedInNavHost
 import solutions.maham.testing.FakeSocketClient
 import solutions.maham.testing.ScreenTest
 import solutions.maham.testing.ScriptedAccountRepository
+import solutions.maham.testing.ScriptedAttendanceGraceRepository
 import solutions.maham.testing.ScriptedDashboardRepository
+import solutions.maham.testing.ScriptedEmployeeRepository
 import solutions.maham.testing.ScriptedLegalRepository
+import solutions.maham.testing.ScriptedSiteRepository
+import solutions.maham.testing.ScriptedSiteSupervisorRepository
 import solutions.maham.testing.SignOutAuthRepository
 import solutions.maham.testing.pendingCountsOf
 import solutions.maham.testing.signedInSession
@@ -77,7 +89,7 @@ import solutions.maham.testing.testMediaUrls
 import solutions.maham.testing.testUser
 
 /**
- * The profile menu and the settings as the app wires them: the two real features in the real
+ * The profile menu and the settings as the app wires them: the real features in the real
  * signed-in navigation, on a real session. Only the server and Hilt are replaced.
  */
 class AccountFlowTest : ScreenTest() {
@@ -87,6 +99,7 @@ class AccountFlowTest : ScreenTest() {
     private val dashboard = ScriptedDashboardRepository()
     private val legal = ScriptedLegalRepository()
     private val legalChanges = LegalChanges()
+    private val grace = ScriptedAttendanceGraceRepository()
     private val messenger = AppMessenger()
     private val store = InMemoryPreferenceStore()
     private val localeApplier = RecordingLocaleApplier()
@@ -132,6 +145,24 @@ class AccountFlowTest : ScreenTest() {
     private val features = FeatureRegistry.of(
         listOf(
             AppFeature { app -> SettingsFeature().register(app, settingsViewModels) },
+            AppFeature { app ->
+                AttendanceGraceFeature().register(
+                    app,
+                    object : AttendanceGraceViewModels {
+                        @Composable
+                        override fun settings() = viewModel {
+                            AttendanceGraceViewModel(
+                                sessionManager,
+                                grace,
+                                ScriptedSiteRepository(),
+                                ScriptedEmployeeRepository(),
+                                ScriptedSiteSupervisorRepository(),
+                                messenger,
+                            )
+                        }
+                    },
+                )
+            },
             AppFeature { app ->
                 ProfileFeature().register(app) {
                     viewModel { ProfileViewModel(sessionManager, pendingCounts, accounts, testMediaUrls, messenger, ChatHub(FakeSocketClient())) }
@@ -435,5 +466,32 @@ class AccountFlowTest : ScreenTest() {
         compose.onNodeWithText("Terms", substring = true).assertIsDisplayed()
         compose.onAllNodes(hasClickAction() and hasContentDescription(string(R.string.edit)))
             .assertCountEquals(0)
+    }
+
+    @Test
+    fun `the company opens the grace settings from the menu and saves its first default`() {
+        grace.baselines = { CompanyGraceBaseline(null, 15, 15, "DEFAULT") }
+        open(testUser(AccountType.COMPANY))
+
+        tap(R.string.attendance_grace_settings)
+        compose.onNodeWithText(string(R.string.grace_company_title)).performScrollTo().assertIsDisplayed()
+        tapFixed(R.string.grace_set_default)
+        compose.waitForIdle()
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("10")
+        tapFixed(R.string.save)
+        compose.waitForIdle()
+
+        assertEquals(listOf(GraceConfigDraft(GraceScope.COMPANY, 10, 15, GraceWorkforce.EMPLOYEES)), grace.drafts)
+        compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+    }
+
+    @Test
+    fun `a company role that may only read the grace settings sees the change disabled`() {
+        open(testUser(AccountType.COMPANY_ROLE), Permission.GRACE_SETTING_VIEW)
+
+        tap(R.string.attendance_grace_settings)
+        compose.waitForIdle()
+
+        compose.onNode(hasText(string(R.string.grace_set_default)) and hasClickAction()).assertIsNotEnabled()
     }
 }

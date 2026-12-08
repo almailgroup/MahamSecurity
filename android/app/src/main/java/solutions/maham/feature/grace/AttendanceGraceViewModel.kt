@@ -350,7 +350,14 @@ class AttendanceGraceViewModel @Inject constructor(
         if (!canUpdate || local.value.sheet != null || local.value.isWorking) return
         val scope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext[Job]))
         sheetScope = scope
-        local.update { it.copy(sheet = create(scope)) }
+        val sheet = create(scope)
+        local.update { it.copy(sheet = sheet) }
+        // Only once the sheet is shown, so that a form that fails at once can close it.
+        when (sheet) {
+            is GraceSheet.Minutes -> sheet.form.start()
+            is GraceSheet.Members -> sheet.form.start()
+            is GraceSheet.Group -> Unit
+        }
     }
 
     /** Closes the form, unless it is saving. */

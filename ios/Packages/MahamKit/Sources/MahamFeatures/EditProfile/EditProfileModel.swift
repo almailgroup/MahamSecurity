@@ -393,9 +393,8 @@ public final class EditProfileModel {
         _ = await save(photoPath: nil)
     }
 
-    /// Checks the form and sends it, with a new picture when one was stored. Returns
-    /// whether it was saved.
-    private func save(photoPath: String?) async -> Bool {
+    /// Checks every rule; on a failure marks the fields and shows the first message.
+    private func passesValidation() -> Bool {
         let errors = validate()
         guard errors.isEmpty else {
             saveErrors = errors
@@ -404,6 +403,13 @@ public final class EditProfileModel {
             }
             return false
         }
+        return true
+    }
+
+    /// Checks the form and sends it, with a new picture when one was stored. Returns
+    /// whether it was saved.
+    private func save(photoPath: String?) async -> Bool {
+        guard passesValidation() else { return false }
         isSaving = true
         defer { isSaving = false }
         do {
@@ -501,8 +507,9 @@ public final class EditProfileModel {
 
     // MARK: Picture
 
-    /// A picture taken or chosen: it must show a face; then it is stored and saved with
-    /// the form at once.
+    /// A picture taken or chosen: it must show a face, and the form must pass its checks
+    /// before the picture is stored, so a refused save leaves no stored file behind; then
+    /// it is saved with the form at once.
     public func choosePhoto(_ data: Data) async {
         guard canUpdate, !isProcessingPhoto, !isSaving else { return }
         isProcessingPhoto = true
@@ -511,6 +518,7 @@ public final class EditProfileModel {
             messages.show(.key(.faceNotDetectedPleaseUploadAProfileWithYourFace), kind: .error)
             return
         }
+        guard passesValidation() else { return }
         pickedPhoto = data
         let path: String
         do {
@@ -540,7 +548,6 @@ public final class EditProfileModel {
             credentialChange = CredentialChangeModel(
                 kind: kind,
                 token: token,
-                accountType: session.accountType,
                 profiles: profiles,
                 messages: messages,
                 timekeeper: timekeeper

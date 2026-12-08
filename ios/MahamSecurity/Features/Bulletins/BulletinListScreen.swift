@@ -63,7 +63,7 @@ private struct BulletinListContent: View {
                 }
             }
             .sheet(item: $filter) { (request: BulletinFilterRequest) in
-                BulletinFilterSheet(filters: request.filters, canClear: request.canClear, onApply: apply, onClear: clear)
+                BulletinFilterSheet(kind: model.kind, filters: request.filters, canClear: request.canClear, onApply: apply, onClear: clear)
             }
             .sheet(item: $details) { (shown: BulletinDetails) in
                 BulletinDetailsSheet(details: shown)

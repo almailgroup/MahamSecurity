@@ -450,6 +450,22 @@ struct LeaveFormEditTests {
         #expect(draft?.removedDocumentIDs == [])
     }
 
+    @Test("a staff member changes a leave with leave update; leave add alone is not enough")
+    func editPermission() async {
+        let record = LeaveSample.record(person: LeavePerson(id: "emp-1", name: "Ali"))
+
+        let addOnly = await LeaveHarness(.companyRole, permissions: [.leaveList, .leaveAdd])
+        let refused = addOnly.form(.edit(record, workforce: .employees))
+        await refused.start()
+        #expect(!refused.canUse)
+        #expect(addOnly.directory.employeeCalls.get() == 0)
+        #expect(addOnly.form(.applyOnBehalf(.employees)).canUse)
+
+        let updater = await LeaveHarness(.companyRole, permissions: [.leaveList, .leaveUpdate])
+        let allowed = updater.form(.edit(record, workforce: .employees))
+        #expect(allowed.canUse)
+    }
+
     @Test("a leave whose stored type is gone finds it by name, code or a lone category")
     func typeMatching() {
         var record = LeaveSample.record(leaveTypeID: "gone", leaveName: "Sick Leave")

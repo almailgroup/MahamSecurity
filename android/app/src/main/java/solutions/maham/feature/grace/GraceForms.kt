@@ -99,7 +99,11 @@ class GraceMinutesForm internal constructor(
     init {
         scope.launch { snapshotFlow { late.text.toString() }.drop(1).collect { local.update { it.copy(lateEdited = true) } } }
         scope.launch { snapshotFlow { early.text.toString() }.drop(1).collect { local.update { it.copy(earlyEdited = true) } } }
-        if (request.asksTarget) loadTargets()
+    }
+
+    /** Reads the targets a new override can be for; called once the form is on screen. */
+    internal fun start() {
+        if (request.asksTarget && local.value.targets.isEmpty() && !local.value.targetsLoading) loadTargets()
     }
 
     private fun describe(local: Local): GraceMinutesFormState {
@@ -290,8 +294,13 @@ class GraceMembersForm internal constructor(
 
     private var peopleJob: Job? = null
 
-    init {
-        scope.launch { start() }
+    private var started = false
+
+    /** Reads the members, then the people; called once the form is on screen. */
+    internal fun start() {
+        if (started) return
+        started = true
+        scope.launch { loadMembers() }
         scope.launch {
             search.onSearchSettled { text ->
                 local.update { it.copy(appliedSearch = text.trim()) }
@@ -301,7 +310,7 @@ class GraceMembersForm internal constructor(
         }
     }
 
-    private suspend fun start() {
+    private suspend fun loadMembers() {
         val answer = host.loadMembers(group)
         if (answer == null) {
             // The failure has been shown; the sheet has nothing to offer without the members.

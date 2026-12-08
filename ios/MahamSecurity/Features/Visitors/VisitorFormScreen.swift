@@ -88,7 +88,9 @@ private struct VisitorForm: View {
                 localizer(.notes),
                 text: notes,
                 prompt: localizer(.pleaseEnterNotes),
-                maxLength: VisitorFormModel.notesLimit
+                error: localizer.text(model.notesError),
+                maxLength: VisitorFormModel.notesLimit,
+                isRequired: model.notesAreRequired
             )
             VisitorVehicleToggle(model: model)
             if model.hasVehicle {

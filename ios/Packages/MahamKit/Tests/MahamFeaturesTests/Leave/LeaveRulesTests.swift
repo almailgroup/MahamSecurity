@@ -14,6 +14,12 @@ private func viewer(_ accountType: AccountType, _ permissions: [PermissionKey] =
 
 @Suite("Leave: the two steps and who may act")
 struct LeaveRulesTests {
+    @Test("a leave and its steps read Approved, never the button's Approve")
+    func statusWords() {
+        #expect(LeaveStatus.allCases.map(\.title) == [.pending, .approved, .rejected, .cancelled])
+        #expect(LeaveStepStatus.allCases.map(\.title) == [.pending, .approved, .rejected, .escalated])
+    }
+
     @Test("a leave from before the two steps reads its steps from the overall status")
     func legacySteps() {
         let old = LeaveSample.record(status: .approved, site: nil, company: nil)

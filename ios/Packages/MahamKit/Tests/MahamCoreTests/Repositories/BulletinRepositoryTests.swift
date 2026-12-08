@@ -123,7 +123,7 @@ struct BulletinWriteTests {
             "roleCodes": ["all"],
             "document": [
                 [
-                    "fileUrl": "announcement/a.png", "name": "a.png", "fileType": "image/png", "fileSize": 10,
+                    "fileUrl": "announcement/a.png", "name": "a.png", "type": "image/png", "size": 10,
                     "thumbnail": "announcement/thumbnail/a.webp",
                 ],
                 ["fileUrl": "announcement/b.pdf"],

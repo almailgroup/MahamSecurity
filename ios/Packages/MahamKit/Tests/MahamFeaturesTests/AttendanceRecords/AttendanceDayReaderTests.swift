@@ -14,7 +14,7 @@ struct AttendanceDayReaderTests {
         #expect(AttendanceDayStatus.allCases.map(\.label) == ["Present", "Absent", "Leave", "Holiday", "W-OFF", "Schedule"])
         #expect(AttendanceDayStatus.allCases.map(\.colorHex) == [0x4CAF50, 0xF1023B, 0x9486BE, 0x9DB339, 0xC2BAC8, 0x876A14])
         #expect(AttendanceDayStatus.allCases.filter(\.isNamedOnCard) == [.absent, .leave, .holiday, .weekOff])
-        #expect(AttendanceApprovalStatus.allCases.map(\.label) == [.pending, .approve, .rejected, .escalated])
+        #expect(AttendanceApprovalStatus.allCases.map(\.label) == [.pending, .approved, .rejected, .escalated])
         #expect(AttendanceApprovalStatus.allCases.map(\.colorHex) == [0xF5AF19, 0x00AA73, 0xF1023B, 0x3B82F6])
     }
 

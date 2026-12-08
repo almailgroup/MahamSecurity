@@ -177,10 +177,12 @@ public struct LiveAssetRepository: AssetRepository {
         return try await client.send(request, as: LossyList<SiteOption>.self).data.elements
     }
 
+    /// `isPermission` lets a role that may assign assets list the supervisors without
+    /// `site_supervisor_list`, as the employee list below does.
     public func activeSiteSupervisors(siteID: String) async throws -> [AssetRecipient] {
         let request = APIRequest.get(
             "/site-supervisor/list",
-            query: ["page": 1, "limit": 500, "isActive": 1, "siteId": siteID]
+            query: ["page": 1, "limit": 500, "isActive": 1, "siteId": siteID, "isPermission": true]
         )
         return try await client.send(request, as: LossyList<AssetRecipient>.self).data.elements
     }

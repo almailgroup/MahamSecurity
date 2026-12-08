@@ -39,7 +39,7 @@ final class StubProfileRepository: ProfileRepository, @unchecked Sendable {
         return "old-1"
     }
 
-    func verifyCredentialCode(_ code: String, token: String, step: CredentialCodeStep, kind: CredentialKind, accountType: AccountType) async throws -> String {
+    func verifyCredentialCode(_ code: String, token: String, step: CredentialCodeStep, kind: CredentialKind) async throws -> String {
         verifications.update { $0.append(Verification(code: code, token: token, step: step, kind: kind)) }
         return step == .current ? "change-1" : "verified-1"
     }
@@ -237,6 +237,31 @@ struct EditProfileTests {
         #expect(model.pickedPhoto != nil)
     }
 
+    @Test("a picture checks the face first, then the form; a form error is shown and nothing is stored")
+    func photoChecksFormFirst() async {
+        let harness = await EditProfileHarness(EditProfileHarness.employee())
+        harness.uploads.outcome.set(.success(UploadedFile(key: "profile/2.jpg")))
+        let model = harness.model()
+        model.weight = "999"
+
+        harness.faces.hasFace.set(false)
+        await model.choosePhoto(Data([9]))
+        #expect(harness.menu.errorText == .key(.faceNotDetectedPleaseUploadAProfileWithYourFace))
+
+        harness.faces.hasFace.set(true)
+        await model.choosePhoto(Data([9]))
+        #expect(harness.menu.errorText == .key(.weightFormat))
+        #expect(model.error(for: .weight) == .key(.weightFormat))
+        #expect(harness.uploads.requests.get().isEmpty)
+        #expect(harness.profiles.requests.get().isEmpty)
+        #expect(model.pickedPhoto == nil)
+        #expect(!model.isProcessingPhoto)
+
+        model.weight = "80"
+        await model.choosePhoto(Data([9]))
+        #expect(harness.uploads.requests.get().map(\.folder) == ["profile"])
+    }
+
     @Test("an employee's picture goes with the request and the stored one is shown again")
     func employeePhoto() async {
         let harness = await EditProfileHarness(EditProfileHarness.employee())
@@ -261,7 +286,6 @@ struct CredentialChangeTests {
         let model = CredentialChangeModel(
             kind: .mobile,
             token: "old-1",
-            accountType: .siteSupervisor,
             profiles: harness.profiles,
             messages: harness.menu.messages,
             timekeeper: harness.time.frozen
@@ -294,7 +318,6 @@ struct CredentialChangeTests {
         let model = CredentialChangeModel(
             kind: .email,
             token: "old-1",
-            accountType: .company,
             profiles: harness.profiles,
             messages: harness.menu.messages,
             timekeeper: harness.time.frozen

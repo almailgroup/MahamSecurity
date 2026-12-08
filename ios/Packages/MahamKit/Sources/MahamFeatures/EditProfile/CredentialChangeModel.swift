@@ -40,7 +40,6 @@ public final class CredentialChangeModel {
 
     @ObservationIgnored private var token: String
     @ObservationIgnored private var resendAllowedAt: Date
-    @ObservationIgnored private let accountType: AccountType
     @ObservationIgnored private let profiles: any ProfileRepository
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let timekeeper: Timekeeper
@@ -50,14 +49,12 @@ public final class CredentialChangeModel {
     public init(
         kind: CredentialKind,
         token: String,
-        accountType: AccountType,
         profiles: any ProfileRepository,
         messages: MessageCenter,
         timekeeper: Timekeeper = .system
     ) {
         self.kind = kind
         self.token = token
-        self.accountType = accountType
         self.profiles = profiles
         self.messages = messages
         self.timekeeper = timekeeper
@@ -98,8 +95,7 @@ public final class CredentialChangeModel {
                 storedCode,
                 token: token,
                 step: codeStep,
-                kind: kind,
-                accountType: accountType
+                kind: kind
             )
             storedCode = ""
             if codeStep == .current {

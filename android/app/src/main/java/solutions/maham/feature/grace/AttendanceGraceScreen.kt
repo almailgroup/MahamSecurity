@@ -52,7 +52,6 @@ import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.PagingPhase
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.BottomActionBar
-import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ChoiceChip
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -86,13 +85,24 @@ internal fun AttendanceGraceScreen(viewModel: AttendanceGraceViewModel, onBack: 
         onBack = onBack,
         bottomBar = {
             val action = state.mainAction
-            if (state.canView && action != null) {
-                BottomActionBar {
+            when {
+                !state.canView -> Unit
+                action != null -> BottomActionBar {
                     KeyActionButton(
                         text = stringResource(action.titleRes(state.isSiteSupervisors)),
                         icon = painterResource(action.iconRes),
                         onClick = viewModel::mainAction,
                         enabled = state.canUpdate && !state.isWorking,
+                    )
+                }
+                // The preview changes nothing, so a reader may calculate it too.
+                state.section == GraceSection.PREVIEW -> BottomActionBar {
+                    KeyActionButton(
+                        text = stringResource(if (state.preview.isResolving) R.string.grace_resolving else R.string.grace_calculate),
+                        icon = painterResource(R.drawable.ic_eye),
+                        onClick = viewModel::calculatePreview,
+                        enabled = state.preview.canCalculate,
+                        loading = state.preview.isResolving,
                     )
                 }
             }
@@ -581,14 +591,6 @@ private fun PreviewSection(state: AttendanceGraceUiState, viewModel: AttendanceG
                             onClear = null,
                         )
                     }
-                    PrimaryButton(
-                        text = stringResource(if (preview.isResolving) R.string.grace_resolving else R.string.grace_calculate),
-                        onClick = viewModel::calculatePreview,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = preview.canCalculate,
-                        loading = preview.isResolving,
-                        size = ButtonSize.KEY,
-                    )
                     if (preview.person == null) {
                         Text(
                             text = stringResource(if (supervisors) R.string.grace_select_guard_first_site_supervisor else R.string.grace_select_guard_first),

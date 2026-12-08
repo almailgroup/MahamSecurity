@@ -85,6 +85,7 @@ public final class VisitorFormModel {
     private var isEmailEdited = false
     private var isReasonEdited = false
     private var isPassportEdited = false
+    private var isNotesEdited = false
     private var removedVehicleIDs: [String] = []
     /// The older single vehicle number, which the form does not show but sends back.
     private var legacyVehicleNo = ""
@@ -526,7 +527,26 @@ public final class VisitorFormModel {
     // MARK: Notes
 
     public func setNotes(_ text: String) {
-        notes = String(text.prefix(Self.notesLimit))
+        let limited = String(text.prefix(Self.notesLimit))
+        guard limited != notes else { return }
+        notes = limited
+        isNotesEdited = true
+    }
+
+    /// The server needs notes on a new entry and lets a change leave them empty.
+    public var notesAreRequired: Bool { !isEditing }
+
+    public var notesError: DisplayText? {
+        guard isNotesEdited else { return nil }
+        return Self.notesFailure(notes, isRequired: notesAreRequired).map { DisplayText.key($0) }
+    }
+
+    /// The server trims the notes and wants at least two characters once they are filled
+    /// (`visitorValidator.ts`); lengths are counted as the server counts them.
+    public nonisolated static func notesFailure(_ notes: String, isRequired: Bool) -> LKey? {
+        let length = notes.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count
+        if length == 0 { return isRequired ? .pleaseEnterNotes : nil }
+        return length < 2 ? .minimum2CharacterRequired : nil
     }
 
     // MARK: Vehicles
@@ -642,6 +662,7 @@ public final class VisitorFormModel {
     public var isValid: Bool {
         guard InputValidator.name(name) == nil, purpose != nil else { return false }
         if showsReason, Self.reasonRule.failure(for: reason) != nil { return false }
+        guard Self.notesFailure(notes, isRequired: notesAreRequired) == nil else { return false }
         let legacyRule = ExtraInputRule(minLength: 2, maxLength: 10_000, isRequired: false)
         guard legacyRule.failure(for: legacyVehicleNo) == nil else { return false }
         guard isCivilIDValid, Self.passportRule.failure(for: passportNumber) == nil else { return false }

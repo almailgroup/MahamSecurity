@@ -15,11 +15,11 @@ public enum LeaveColors {
 }
 
 public extension LeaveStatus {
-    /// The Flutter chip's words: "Approve" for an approved leave, as in the task screens.
+    /// A status that already happened reads in the past tense; "Approve" is only a button.
     var title: LKey {
         switch self {
         case .pending: return .pending
-        case .approved: return .approve
+        case .approved: return .approved
         case .rejected: return .rejected
         case .cancelled: return .cancelled
         }
@@ -42,7 +42,7 @@ public extension LeaveStepStatus {
     var title: LKey {
         switch self {
         case .pending: return .pending
-        case .approved: return .approve
+        case .approved: return .approved
         case .rejected: return .rejected
         case .escalated: return .escalated
         }

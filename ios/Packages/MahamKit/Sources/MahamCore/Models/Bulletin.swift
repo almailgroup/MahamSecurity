@@ -207,12 +207,14 @@ public struct BulletinFile: Sendable, Hashable {
         self.thumbnail = thumbnail
     }
 
-    /// Members without a value are left out, as in the Flutter request model.
+    /// Members without a value are left out, as in the Flutter request model. The MIME
+    /// type and the byte count go under `type` and `size`: the server's validators read
+    /// only those keys and drop the others.
     var json: JSONValue {
         var object: [String: JSONValue] = ["fileUrl": .string(fileURL)]
         if let name { object["name"] = .string(name) }
-        if let fileType { object["fileType"] = .string(fileType) }
-        if let fileSize { object["fileSize"] = .int(fileSize) }
+        if let fileType { object["type"] = .string(fileType) }
+        if let fileSize { object["size"] = .int(fileSize) }
         if let thumbnail { object["thumbnail"] = .string(thumbnail) }
         return .object(object)
     }

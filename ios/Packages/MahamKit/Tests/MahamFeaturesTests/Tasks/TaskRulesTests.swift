@@ -60,6 +60,11 @@ struct TaskDayRulesTests {
 
 @Suite("Tasks: what a day's tiles say")
 struct TaskBadgeTests {
+    @Test("an approval reads Approved, never the button's Approve")
+    func approvalWords() {
+        #expect(TaskApproval.allCases.map(\.title) == [.pending, .approved, .rejected])
+    }
+
     @Test("an overdue open day reads Incomplete for the company, its plain status for the assignee")
     func incomplete() {
         let day = TaskSample.day(status: .inProgress, deadline: "2023-11-14T20:00:00Z")

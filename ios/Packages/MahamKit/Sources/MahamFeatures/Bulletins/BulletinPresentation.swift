@@ -27,6 +27,14 @@ public extension BulletinKind {
         }
     }
 
+    /// The filter sheet's subtitle names the list it filters.
+    var filterSubtitle: LKey {
+        switch self {
+        case .news: return .newsTitle
+        case .announcement: return .announcement
+        }
+    }
+
     /// Under the empty title of the company's list: the add button is at the bottom of the
     /// screen, not in the corner the shared hints of each kind name.
     var emptyMessage: LKey {

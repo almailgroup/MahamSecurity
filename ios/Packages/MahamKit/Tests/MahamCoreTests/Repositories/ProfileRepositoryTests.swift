@@ -56,17 +56,41 @@ struct ProfileRepositoryTests {
         let repository = LiveProfileRepository(client: client)
 
         #expect(try await repository.sendCodeToCurrentCredential(.mobile) == "t-1")
-        #expect(try await repository.verifyCredentialCode("1234", token: "t-1", step: .current, kind: .mobile, accountType: .siteSupervisor) == "t-2")
+        #expect(try await repository.verifyCredentialCode("1234", token: "t-1", step: .current, kind: .mobile) == "t-2")
         #expect(try await repository.resendCredentialCode(token: "t-2", kind: .mobile) == "t-3")
         #expect(try await repository.submitNewCredential("+965 55512345", kind: .mobile, token: "t-3") == "t-4")
 
         let bodies = try transport.requests.map { try Fixture.decryptedBody(of: $0) }
         #expect(bodies == [
             .object(["type": 1]),
-            .object(["otp": "1234", "token": "t-1", "verifyType": 2, "type": 1, "loginUserType": 8]),
+            .object(["otp": "1234", "token": "t-1", "verifyType": 2, "type": 1]),
             .object(["preToken": "t-2", "type": 1]),
             .object(["type": 1, "token": "t-3", "mobile": "+965 55512345"]),
         ])
+    }
+
+    @Test("a code check never sends loginUserType, for either step and either credential")
+    func verifyWithoutLoginUserType() async throws {
+        let (client, transport) = try makeClient([
+            "/api/user/auth/verify-otp": try Fixture.encrypted(#"{"data":{"token":"t-2"}}"#),
+        ])
+        let repository = LiveProfileRepository(client: client)
+
+        _ = try await repository.verifyCredentialCode("1234", token: "t-1", step: .current, kind: .email)
+        _ = try await repository.verifyCredentialCode("5678", token: "t-2", step: .new, kind: .mobile)
+
+        let bodies = try transport.requests.map { try Fixture.decryptedBody(of: $0) }
+        #expect(bodies == [
+            .object(["otp": "1234", "token": "t-1", "verifyType": 2, "type": 2]),
+            .object(["otp": "5678", "token": "t-2", "verifyType": 3, "type": 1]),
+        ])
+        for body in bodies {
+            guard case .object(let fields) = body else {
+                Issue.record("The body is not an object")
+                continue
+            }
+            #expect(fields["loginUserType"] == nil)
+        }
     }
 
     @Test("an answer without a token is refused, and the countries keep their nationality")

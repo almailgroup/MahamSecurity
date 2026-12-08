@@ -13,6 +13,7 @@ struct VisitorFormTests {
         model.selectPurpose(.meeting)
         model.setCivilID("123456789012")
         model.addImage([VisitorSample.photo()], to: .civilID)
+        model.setNotes("Meeting at reception")
     }
 
     @Test("only a guard registers a visitor; the new form starts empty and invalid")
@@ -107,6 +108,47 @@ struct VisitorFormTests {
         model.selectPurpose(.delivery)
         #expect(!model.showsReason)
         #expect(model.reason.isEmpty)
+    }
+
+    @Test("a new entry needs notes of two characters or more, as the server asks")
+    func notesOnAdd() async {
+        let harness = await VisitorHarness(.guard)
+        let model = harness.form(.add(siteID: "s-1"))
+        #expect(model.notesAreRequired)
+        filled(model)
+        #expect(model.notesError == nil)
+
+        model.setNotes("")
+        #expect(model.notesError == .key(.pleaseEnterNotes))
+        #expect(!model.isValid)
+        #expect(!model.canSave)
+        model.setNotes("   ")
+        #expect(model.notesError == .key(.pleaseEnterNotes))
+        model.setNotes(" A ")
+        #expect(model.notesError == .key(.minimum2CharacterRequired))
+        #expect(!model.canSave)
+        model.setNotes("Ok")
+        #expect(model.notesError == nil)
+        #expect(model.canSave)
+
+        model.setNotes(String(repeating: "x", count: 300))
+        #expect(model.notes.count == VisitorFormModel.notesLimit)
+    }
+
+    @Test("a change may leave the notes empty; filled notes still need two characters")
+    func notesOnEdit() async {
+        let harness = await VisitorHarness(.guard)
+        let model = harness.form(.edit(VisitorSample.visitor(), fromDetails: false))
+        #expect(!model.notesAreRequired)
+
+        model.setNotes("")
+        #expect(model.notesError == nil)
+        #expect(model.isValid)
+        model.setNotes("A")
+        #expect(model.notesError == .key(.minimum2CharacterRequired))
+        #expect(!model.isValid)
+        model.setNotes("Ab")
+        #expect(model.isValid)
     }
 
     @Test("a civil ID has twelve digits and needs one or two pictures; a passport number seven to ten characters")

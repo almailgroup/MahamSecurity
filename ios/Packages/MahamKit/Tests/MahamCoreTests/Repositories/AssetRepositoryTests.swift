@@ -282,7 +282,7 @@ struct AssetRepositoryTests {
         #expect(employees == [AssetRecipient(id: "g-1", name: "Sara", siteName: "Tower A")])
         let sent = transport.requests
         #expect(sent[1].queryItems == ["isPermission": "true", "isActive": "1"])
-        #expect(sent[2].queryItems == ["page": "1", "limit": "500", "isActive": "1", "siteId": "s-1"])
+        #expect(sent[2].queryItems == ["page": "1", "limit": "500", "isActive": "1", "siteId": "s-1", "isPermission": "true"])
         #expect(sent[3].queryItems == ["isPermission": "true", "isActive": "1", "siteId": "s-1"])
         #expect(sent[4].queryItems == ["isPermission": "true", "isActive": "1"])
     }

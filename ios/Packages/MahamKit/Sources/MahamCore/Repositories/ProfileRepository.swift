@@ -17,12 +17,12 @@ public protocol ProfileRepository: Sendable {
     func sendCodeToCurrentCredential(_ kind: CredentialKind) async throws -> String
 
     /// `POST /user/auth/verify-otp`: checks a code and returns the token of the next step.
+    /// No `loginUserType` is sent: the server refuses a company role and a guard with it.
     func verifyCredentialCode(
         _ code: String,
         token: String,
         step: CredentialCodeStep,
-        kind: CredentialKind,
-        accountType: AccountType
+        kind: CredentialKind
     ) async throws -> String
 
     /// `POST /user/auth/resend-otp`: sends the code again and returns its new token.
@@ -62,18 +62,14 @@ public struct LiveProfileRepository: ProfileRepository {
         _ code: String,
         token: String,
         step: CredentialCodeStep,
-        kind: CredentialKind,
-        accountType: AccountType
+        kind: CredentialKind
     ) async throws -> String {
-        var object: [String: JSONValue] = [
+        let object: [String: JSONValue] = [
             "otp": .string(code),
             "token": .string(token),
             "verifyType": .int(step.rawValue),
             "type": .int(kind.rawValue),
         ]
-        if let userType = accountType.serverValue {
-            object["loginUserType"] = .int(userType)
-        }
         return try await self.token(APIRequest(.post, "/user/auth/verify-otp", body: .json(.object(object))))
     }
 

@@ -101,8 +101,9 @@ public enum NotificationRouter {
             return .push(isCompany ? .managePolicies : .myPolicy)
 
         case .penaltyIssued, .penaltyApproved, .penaltyRejected, .penaltyRevoked:
-            if managesSite { return .push(.penalties) }
-            return viewer == .guard ? .push(.attendanceDetails(attendanceID: nil)) : .none
+            // A guard lands on their own penalties: the list admits a guard, and an
+            // attendance screen without a day has nothing to show.
+            return managesSite || viewer == .guard ? .push(.penalties) : .none
 
         case .peerVerificationAssigned, .peerVerificationVerified, .peerVerificationFailed:
             return .push(.peerVerifications)
