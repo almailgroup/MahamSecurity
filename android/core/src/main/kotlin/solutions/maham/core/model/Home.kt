@@ -156,6 +156,7 @@ data class ShiftTimes(
  * @property status `free` when the person has no schedule; otherwise [daysLeft] counts the days
  *   until the running schedule ends.
  * @property gapFreeDays the free days between the running schedule and the next one.
+ * @property siteName the site of the running schedule; [scheduleFrom] and [scheduleTo] are its days.
  */
 @Serializable
 data class EmployeeAvailability(
@@ -164,6 +165,10 @@ data class EmployeeAvailability(
     @Serializable(with = LenientIntSerializer::class) val daysLeft: Int? = null,
     @Serializable(with = LenientStringSerializer::class) val status: String? = null,
     @Serializable(with = LenientIntSerializer::class) val gapFreeDays: Int? = null,
+    @Serializable(with = LenientStringSerializer::class) val siteId: String? = null,
+    @Serializable(with = LenientStringSerializer::class) val siteName: String? = null,
+    @Serializable(with = LenientInstantSerializer::class) val scheduleFrom: Instant? = null,
+    @Serializable(with = LenientInstantSerializer::class) val scheduleTo: Instant? = null,
 ) {
     val isFree: Boolean
         get() = status.equals("free", ignoreCase = true)

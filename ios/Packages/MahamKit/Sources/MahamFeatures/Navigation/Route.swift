@@ -145,6 +145,24 @@ public enum Route: Sendable, Hashable {
     case leaveBalances
     /// `/home/profile/company-payroll`
     case companyPayroll
+    /// Changing one person's wages and bank details (`.../company-payroll/add-payroll`).
+    case payrollSettingForm(PayrollSetting)
+    /// One person's payslips, month by month (`.../company-payroll/release-salary`).
+    case payrollPayslips(PayrollPayslipArguments)
+    /// The payroll month dashboard of one workforce (`.../company-payroll/manage-payslips`).
+    case managePayslips(Workforce)
+    /// Releasing and emailing a month's payslips (`.../manage-payslips/process-payroll`).
+    case processPayroll(PayrollMonth)
+    /// Every person's salary of a month (`.../manage-payslips/review-all-employees`).
+    case monthlySalarySummary(PayrollMonth)
+    /// The bank details of a month's people (`.../manage-payslips/bank-bonus-overtime`).
+    case payrollBankDetails(PayrollMonth)
+    /// The bonuses of a month's people (`.../manage-payslips/bank-bonus-overtime`).
+    case payrollBonuses(PayrollMonth)
+    /// The leave of a payroll month (`.../manage-payslips/leave-summary`).
+    case payrollLeaveSummary(PayrollMonth)
+    /// The penalties and pending requests of a payroll month (`.../manage-payslips/penalty-list`).
+    case payrollPenalties(PayrollMonth)
     /// `/home/profile/payslips`
     case payslips
     /// One month's payslip (`/home/profile/payslips/payroll-details`).
@@ -613,6 +631,15 @@ public extension Route {
             return .applyLeave
         case .leaveBalances: return .leaveBalanceAndHistory
         case .companyPayroll: return .payroll
+        case .payrollSettingForm: return .editPayroll
+        case .payrollPayslips: return .paySlip
+        case .managePayslips: return .managePayslips
+        case .processPayroll: return .processPayroll
+        case .monthlySalarySummary: return .monthlySalarySummary
+        case .payrollBankDetails: return .bankDetails
+        case .payrollBonuses: return .bonusAndPenaltyDeductions
+        case .payrollLeaveSummary: return .leaveSummaryLabel
+        case .payrollPenalties: return .penaltyList
         case .payslips: return .payslips
         case .payslipDetails: return .payslip
         case .penalties: return .penalties
