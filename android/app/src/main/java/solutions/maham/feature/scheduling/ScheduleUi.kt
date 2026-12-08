@@ -185,3 +185,6 @@ internal fun <T> ChecklistSheet(
         }
     }
 }
+
+/** A phone number keeps its left-to-right order inside right-to-left text, where "+965 5555" would read "5555 965+". */
+internal fun String.leftToRight(): String = "\u2066$this\u2069"

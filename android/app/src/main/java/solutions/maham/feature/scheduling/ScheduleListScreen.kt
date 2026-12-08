@@ -191,11 +191,11 @@ private fun ScheduleCard(
                 }
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }
-            schedule.guard?.mobile.filled()?.let { IconLine(R.drawable.ic_support, it) }
+            schedule.guard?.mobile.filled()?.let { IconLine(R.drawable.ic_support, it.leftToRight()) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SectionHeading(stringResource(R.string.site_details))
             schedule.site?.name.filled()?.let { IconLine(R.drawable.ic_site, it) }
-            schedule.site?.mobile.filled()?.let { IconLine(R.drawable.ic_support, it) }
+            schedule.site?.mobile.filled()?.let { IconLine(R.drawable.ic_support, it.leftToRight()) }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SectionHeading(stringResource(R.string.shift_details))
             schedule.shift?.shiftName.filled()?.let { IconLine(R.drawable.ic_shift, it) }
