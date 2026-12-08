@@ -55,6 +55,12 @@ interface LeaveRepository {
      */
     suspend fun decide(leaveId: String, decision: LeaveDecision, reason: String?)
 
+    /**
+     * Approves or rejects several leaves in one request, each with its own reason. The server
+     * needs a rejection's reason to have two characters or more.
+     */
+    suspend fun decideAll(decisions: List<LeaveBulkDecision>)
+
     suspend fun cancel(leaveId: String)
 
     /** Applies for a leave, or changes the one [LeaveRequestBody.id] names. */
@@ -86,9 +92,15 @@ interface LeaveRepository {
     suspend fun employeeSchedules(employeeId: String): List<AssignedShift>
 }
 
-/** The body of `POST leave/update-leave-status`. */
+/** The body of `POST leave/update-leave-status`, and one leave of `POST leave/bulk-update-leave-status`. */
 @Serializable
 internal data class LeaveDecisionBody(val leaveId: String, val status: Int, val rejectionReason: String? = null)
+
+@Serializable
+internal data class LeaveBulkDecisionBody(val leaves: List<LeaveDecisionBody>)
+
+/** One leave of a decision on several leaves. [reason] goes with a rejection only. */
+data class LeaveBulkDecision(val leaveId: String, val decision: LeaveDecision, val reason: String? = null)
 
 internal interface LeaveService {
 
@@ -109,6 +121,9 @@ internal interface LeaveService {
 
     @POST("leave/update-leave-status")
     suspend fun decide(@Body body: LeaveDecisionBody): ApiResult<Unit>
+
+    @POST("leave/bulk-update-leave-status")
+    suspend fun decideAll(@Body body: LeaveBulkDecisionBody): ApiResult<Unit>
 
     @PUT("leave/{leaveId}/cancel")
     suspend fun cancel(@Path("leaveId") leaveId: String): ApiResult<Unit>
@@ -191,6 +206,19 @@ class DefaultLeaveRepository(client: ApiClient) : LeaveRepository {
             rejectionReason = reason?.trim()?.takeIf { decision == LeaveDecision.REJECT && it.isNotEmpty() },
         )
         apiCall { service.decide(body) }
+    }
+
+    override suspend fun decideAll(decisions: List<LeaveBulkDecision>) {
+        val body = LeaveBulkDecisionBody(
+            decisions.map { decision ->
+                LeaveDecisionBody(
+                    leaveId = decision.leaveId,
+                    status = decision.decision.value,
+                    rejectionReason = decision.reason?.trim()?.takeIf { decision.decision == LeaveDecision.REJECT && it.isNotEmpty() },
+                )
+            },
+        )
+        apiCall { service.decideAll(body) }
     }
 
     override suspend fun cancel(leaveId: String) {

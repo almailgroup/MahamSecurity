@@ -20,6 +20,7 @@ import solutions.maham.core.model.LeaveTypeOption
 import solutions.maham.core.model.SiteSupervisorDetails
 import solutions.maham.core.model.SiteSupervisorOption
 import solutions.maham.core.paging.Page
+import solutions.maham.core.repository.LeaveBulkDecision
 import solutions.maham.core.repository.LeaveRepository
 
 /**
@@ -32,6 +33,7 @@ class ScriptedLeaveRepository : LeaveRepository {
     val queries = mutableListOf<LeaveListQuery>()
     val saved = mutableListOf<LeaveRequestBody>()
     val decisions = mutableListOf<Triple<String, LeaveDecision, String?>>()
+    val bulkDecisions = mutableListOf<List<LeaveBulkDecision>>()
 
     var leaves: (LeaveListQuery) -> List<Leave> = { emptyList() }
     var details: suspend (String) -> Leave = { id -> Leave(id = id) }
@@ -72,6 +74,11 @@ class ScriptedLeaveRepository : LeaveRepository {
     override suspend fun decide(leaveId: String, decision: LeaveDecision, reason: String?) {
         change("decide($leaveId, $decision)")
         decisions += Triple(leaveId, decision, reason)
+    }
+
+    override suspend fun decideAll(decisions: List<LeaveBulkDecision>) {
+        change("decideAll(${decisions.size})")
+        bulkDecisions += decisions
     }
 
     override suspend fun cancel(leaveId: String) = change("cancel($leaveId)")
