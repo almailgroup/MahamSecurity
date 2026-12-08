@@ -28,6 +28,7 @@ enum class AttachmentKind {
             "gif" -> "image/gif"
             "heic" -> "image/heic"
             "pdf" -> "application/pdf"
+            "svg" -> "image/svg+xml"
             "doc" -> "application/msword"
             "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             "mp4", "m4v" -> "video/mp4"

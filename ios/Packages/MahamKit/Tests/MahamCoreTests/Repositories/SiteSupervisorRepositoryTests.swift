@@ -237,3 +237,15 @@ struct SiteSupervisorRepositoryTests {
         #expect(policies.map(\.id) == ["lp-1"])
     }
 }
+
+@Suite("Site supervisors: the list for another screen's picker")
+struct SiteSupervisorPickerQueryTests {
+    @Test("a picker's list asks the server to skip the list permission; the screen's own list does not")
+    func skipsPermissionCheck() {
+        let picker = SiteSupervisorQuery(search: "huda", activeStatus: 1, skipsPermissionCheck: true)
+        let own = SiteSupervisorQuery(search: "huda", activeStatus: 1)
+
+        #expect(picker.parameters(page: 1, limit: 30).percentEncoded == "page=1&limit=30&search=huda&isActive=1&isPermission=true")
+        #expect(own.parameters(page: 1, limit: 30).percentEncoded == "page=1&limit=30&search=huda&isActive=1")
+    }
+}

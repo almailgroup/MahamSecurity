@@ -451,6 +451,20 @@ struct LeavePolicyFormTests {
         #expect(!model.canSave)
     }
 
+    @Test("a name of spaces only cannot be saved")
+    func blankName() async {
+        let model = await LeavePolicyHarness().form()
+        model.policyName = "   "
+        model.audience = .employee
+        model.selectYearType(.calendar)
+        model.addLeaveType(LeavePolicySample.annual)
+        #expect(!model.canSave)
+
+        model.policyName = " Staff "
+        #expect(model.canSave)
+        #expect(model.trimmedPolicyName == "Staff")
+    }
+
     @Test("the end of a financial year is a year after its first day less one, and another year clears both")
     func dates() async throws {
         let model = await LeavePolicyHarness().form()
@@ -502,7 +516,7 @@ struct LeavePolicyFormTests {
         await model.save()
 
         let sent = try #require(harness.policies.addedPolicies.get().first)
-        #expect(sent.policyName == " Staff 2026 ")
+        #expect(sent.policyName == "Staff 2026")
         #expect(sent.yearType == .financial && sent.audience == .both)
         #expect(sent.financialYearStart == "2026-04-01T00:00:00.000")
         #expect(sent.leaveTypes.map(\.id) == [nil])

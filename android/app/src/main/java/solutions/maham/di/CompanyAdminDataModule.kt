@@ -5,8 +5,14 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import solutions.maham.core.broadcast.EmailChanges
+import solutions.maham.core.broadcast.NotificationChanges
 import solutions.maham.core.holiday.HolidayChanges
 import solutions.maham.core.network.ApiClient
+import solutions.maham.core.repository.BroadcastRepository
+import solutions.maham.core.repository.CompanySettingsRepository
+import solutions.maham.core.repository.DefaultBroadcastRepository
+import solutions.maham.core.repository.DefaultCompanySettingsRepository
 import solutions.maham.core.repository.DefaultHolidayRepository
 import solutions.maham.core.repository.DefaultRoleRepository
 import solutions.maham.core.repository.HolidayRepository
@@ -33,4 +39,20 @@ object CompanyAdminDataModule {
     @Provides
     @Singleton
     fun holidayChanges(): HolidayChanges = HolidayChanges()
+
+    @Provides
+    @Singleton
+    fun broadcastRepository(client: ApiClient): BroadcastRepository = DefaultBroadcastRepository(client)
+
+    @Provides
+    @Singleton
+    fun notificationChanges(): NotificationChanges = NotificationChanges()
+
+    @Provides
+    @Singleton
+    fun emailChanges(): EmailChanges = EmailChanges()
+
+    @Provides
+    @Singleton
+    fun companySettingsRepository(client: ApiClient): CompanySettingsRepository = DefaultCompanySettingsRepository(client)
 }

@@ -110,10 +110,14 @@ public struct SiteSupervisorQuery: Sendable, Hashable {
     public var search: String?
     /// 1 active, 2 inactive; nil lists both.
     public var activeStatus: Int?
+    /// Sends `isPermission=true`, which lets a Company role without the site supervisor
+    /// list key read the list where another screen needs it, as the Flutter pickers do.
+    public var skipsPermissionCheck: Bool
 
-    public init(search: String? = nil, activeStatus: Int? = nil) {
+    public init(search: String? = nil, activeStatus: Int? = nil, skipsPermissionCheck: Bool = false) {
         self.search = search
         self.activeStatus = activeStatus
+        self.skipsPermissionCheck = skipsPermissionCheck
     }
 
     func parameters(page: Int, limit: Int) -> QueryParameters {
@@ -122,6 +126,9 @@ public struct SiteSupervisorQuery: Sendable, Hashable {
             parameters.set("search", search)
         }
         parameters.set("isActive", activeStatus)
+        if skipsPermissionCheck {
+            parameters.set("isPermission", true)
+        }
         return parameters
     }
 }

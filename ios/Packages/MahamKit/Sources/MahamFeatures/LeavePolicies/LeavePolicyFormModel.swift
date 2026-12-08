@@ -104,8 +104,12 @@ public final class LeavePolicyFormModel {
 
     // MARK: Saving
 
+    /// The name as it is checked and sent: spaces around it would otherwise reach the
+    /// server and make "Staff" and " Staff" two different policies.
+    var trimmedPolicyName: String { InputValidator.dartTrimmed(policyName) }
+
     public var canSave: Bool {
-        guard mayOpen, !isSaving, !InputValidator.dartTrimmed(policyName).isEmpty, audience != nil, let yearType else {
+        guard mayOpen, !isSaving, !trimmedPolicyName.isEmpty, audience != nil, let yearType else {
             return false
         }
         if yearType == .financial, startDate == nil { return false }
@@ -130,7 +134,7 @@ public final class LeavePolicyFormModel {
             return
         }
         let draft = CompanyLeavePolicyDraft(
-            policyName: policyName,
+            policyName: trimmedPolicyName,
             yearType: yearType,
             audience: audience,
             financialYearStart: financialYearStart,
