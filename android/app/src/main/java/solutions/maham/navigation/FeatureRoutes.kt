@@ -422,14 +422,14 @@ data class SiteEmployeeListRoute(val siteId: String, val siteName: String? = nul
 
 /**
  * The shifts of one site, as the site's details open them (`/home/profile/shifting-list` with
- * the site chosen). Shifting belongs to a later batch; until then this opens "not available".
+ * the site chosen and fixed).
  */
 @Serializable
 data class SiteShiftingListRoute(val siteId: String, val siteName: String? = null)
 
 /**
  * The schedules of one site, as the site's details open them (`/home/profile/schedule-list`
- * with the site chosen). Scheduling belongs to a later batch; until then this opens "not available".
+ * with the site chosen and fixed).
  */
 @Serializable
 data class SiteScheduleListRoute(val siteId: String, val siteName: String? = null)

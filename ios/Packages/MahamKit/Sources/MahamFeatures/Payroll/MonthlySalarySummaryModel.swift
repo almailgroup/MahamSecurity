@@ -131,7 +131,23 @@ public final class MonthlySalarySummaryModel {
         let wages = summary.wages
         func kwd(_ value: Double?) -> String { "KWD " + PayrollAmountText.rounded(value) }
         // The Flutter card adds the three wages under "Basic Wage".
-        let wageTotal = (wages?.basicWage ?? 0) + (wages?.grossWage ?? 0) + (wages?.netWage ?? 0)
+        let basic: Double = wages?.basicWage ?? 0
+        let gross: Double = wages?.grossWage ?? 0
+        let net: Double = wages?.netWage ?? 0
+        let wageTotal: Double = basic + gross + net
+        let presentDays: String = String(summary.attendance?.totalPresentDays ?? 0)
+        let lines: [PayrollPayslipLine] = [
+            PayrollPayslipLine(title: .basicWageData, value: kwd(wageTotal)),
+            PayrollPayslipLine(title: .perDay, value: kwd(salary?.perDayWage)),
+            PayrollPayslipLine(title: .presentDayWage, value: kwd(salary?.presentDaysWage)),
+            PayrollPayslipLine(title: .presentDays, value: presentDays),
+            PayrollPayslipLine(title: .bonusData, value: kwd(summary.bonus)),
+            PayrollPayslipLine(title: .leaveDeductions, value: kwd(salary?.leaveDeductions)),
+            PayrollPayslipLine(title: .absentDeductions, value: kwd(salary?.absentDeductions)),
+            PayrollPayslipLine(title: .penaltyDeductions, value: kwd(salary?.penaltyDeductions)),
+        ]
+        let holder: String? = bank?.accountHolderName.map(Self.capitalized)
+        let bankName: String? = bank?.bankName.map(Self.capitalized)
         return MonthlySalaryCard(
             id: summary.id,
             name: summary.name ?? "",
@@ -141,20 +157,11 @@ public final class MonthlySalarySummaryModel {
             profileImage: EmployeeText.filled(summary.profileImage),
             isPaid: summary.isSalaryGiven,
             accountNumber: PayrollBankValue(bank?.accountNumber),
-            accountHolderName: PayrollBankValue(bank?.accountHolderName.map(Self.capitalized)),
-            bankName: PayrollBankValue(bank?.bankName.map(Self.capitalized)),
+            accountHolderName: PayrollBankValue(holder),
+            bankName: PayrollBankValue(bankName),
             swiftCode: PayrollBankValue(bank?.swiftCode),
             department: PayrollText.orDash(summary.employeeTypeTitle),
-            salaryLines: [
-                PayrollPayslipLine(title: .basicWageData, value: kwd(wageTotal)),
-                PayrollPayslipLine(title: .perDay, value: kwd(salary?.perDayWage)),
-                PayrollPayslipLine(title: .presentDayWage, value: kwd(salary?.presentDaysWage)),
-                PayrollPayslipLine(title: .presentDays, value: String(summary.attendance?.totalPresentDays ?? 0)),
-                PayrollPayslipLine(title: .bonusData, value: kwd(summary.bonus)),
-                PayrollPayslipLine(title: .leaveDeductions, value: kwd(salary?.leaveDeductions)),
-                PayrollPayslipLine(title: .absentDeductions, value: kwd(salary?.absentDeductions)),
-                PayrollPayslipLine(title: .penaltyDeductions, value: kwd(salary?.penaltyDeductions)),
-            ],
+            salaryLines: lines,
             netSalary: kwd(salary?.netSalary)
         )
     }

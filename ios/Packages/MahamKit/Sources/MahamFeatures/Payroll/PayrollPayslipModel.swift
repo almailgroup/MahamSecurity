@@ -74,7 +74,7 @@ public final class PayrollPayslipModel {
         messages: MessageCenter,
         payroll: any PayrollRepository,
         payslips: any PayslipRepository,
-        files: any ExportFileStore,
+        files: any ExportFileStore = TemporaryExportFileStore(),
         timekeeper: Timekeeper = .system
     ) {
         self.arguments = arguments

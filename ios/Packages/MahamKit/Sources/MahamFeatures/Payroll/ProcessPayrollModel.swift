@@ -69,6 +69,8 @@ public final class ProcessPayrollModel {
 
     /// The people the release flow is under way for.
     @ObservationIgnored private var pendingReleaseIDs: [String] = []
+    /// The incomplete tasks were decided; the confirmation follows once their sheet is gone.
+    @ObservationIgnored private var hasDecidedTasks = false
     @ObservationIgnored private var employeeTypes: [EmployeeType] = []
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let messages: MessageCenter
@@ -253,11 +255,13 @@ public final class ProcessPayrollModel {
         }
     }
 
-    /// Sends the decisions; the confirmation follows once they were accepted.
+    /// Sends the decisions and closes their sheet; the confirmation follows in
+    /// `decisionsClosed()`, once the sheet is gone, as a dialog cannot open while it leaves.
     func decide(_ decisions: [IncompleteTaskDecision]) async -> Bool {
         do {
             try await payroll.decideIncompleteTaskPenalties(month: period.month, year: period.year, decisions: decisions)
-            prompt = pendingReleaseIDs.isEmpty ? nil : .confirmRelease
+            hasDecidedTasks = true
+            prompt = nil
             return true
         } catch {
             TaskErrors.report(error, to: messages)
@@ -265,7 +269,19 @@ public final class ProcessPayrollModel {
         }
     }
 
-    /// The decisions sheet was closed without sending them: nothing is released.
+    /// The decisions sheet is gone: after accepted decisions the release is confirmed next;
+    /// a sheet closed without them releases nothing.
+    public func decisionsClosed() {
+        let decided = hasDecidedTasks
+        hasDecidedTasks = false
+        if decided, !pendingReleaseIDs.isEmpty {
+            prompt = .confirmRelease
+        } else {
+            cancelRelease()
+        }
+    }
+
+    /// Nothing is released for the people the flow was started for.
     public func cancelRelease() {
         pendingReleaseIDs = []
         prompt = nil

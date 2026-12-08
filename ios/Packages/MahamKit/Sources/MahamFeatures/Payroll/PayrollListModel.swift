@@ -27,10 +27,10 @@ public struct PayrollSettingCard: Sendable, Hashable, Identifiable {
     public let name: String
     public let email: String?
     public let profileImage: String?
-    /// `toAmountString` of the basic, gross and net wage.
-    public let basicWage: String
-    public let grossWage: String
-    public let netWage: String
+    /// `toAmountString` of the basic, gross and net wage; nil for a wage never set.
+    public let basicWage: String?
+    public let grossWage: String?
+    public let netWage: String?
     public let actions: [PayrollRowAction]
     public let bankLines: [PayrollBankLine]
 }
@@ -130,9 +130,9 @@ public final class PayrollListModel {
             name: EmployeeText.filled(setting.person?.name) ?? "",
             email: EmployeeText.filled(setting.person?.email),
             profileImage: EmployeeText.filled(setting.person?.profileImage),
-            basicWage: PayrollAmountText.amount(setting.basicWage),
-            grossWage: PayrollAmountText.amount(setting.grossWage),
-            netWage: PayrollAmountText.amount(setting.netWage),
+            basicWage: setting.basicWage.map(PayrollAmountText.amount),
+            grossWage: setting.grossWage.map(PayrollAmountText.amount),
+            netWage: setting.netWage.map(PayrollAmountText.amount),
             actions: actions(for: setting),
             bankLines: [
                 PayrollBankLine(title: .bankName, value: PayrollText.orDash(bank?.bankName)),
@@ -143,11 +143,12 @@ public final class PayrollListModel {
         )
     }
 
-    /// A deleted person's wages can still change until every month of theirs was paid; a
-    /// person who left before joining has none to change.
+    /// Bank details open only when the person has some. A deleted person's wages can still
+    /// change until every month of theirs was paid; a person who left before joining has
+    /// none to change.
     func actions(for setting: PayrollSetting) -> [PayrollRowAction] {
         let access = session.access
-        var actions: [PayrollRowAction] = [.bankDetails]
+        var actions: [PayrollRowAction] = setting.bank == nil ? [] : [.bankDetails]
         if access.allows(PayrollRules.history), setting.personID != nil {
             actions.append(.history)
         }

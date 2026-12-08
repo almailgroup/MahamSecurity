@@ -95,6 +95,7 @@ final class AppEnvironment {
     @ObservationIgnored let instructionRepository: any InstructionRepository
     @ObservationIgnored let scheduleRepository: any ScheduleRepository
     @ObservationIgnored let attendanceApprovalRepository: any AttendanceApprovalRepository
+    @ObservationIgnored let payrollRepository: any PayrollRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -168,6 +169,9 @@ final class AppEnvironment {
     /// Lets the attendance approval and manual entry lists know that a request was
     /// answered, withdrawn or revoked above them, or filed on a day of attendance.
     @ObservationIgnored let approvalChanges: ApprovalChangeLog
+    /// Lets the payroll list and month dashboard know that wages, bank details, bonuses or
+    /// a release were saved above them.
+    @ObservationIgnored let payrollChanges: PayrollChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -254,6 +258,7 @@ final class AppEnvironment {
         self.instructionRepository = LiveInstructionRepository(client: client)
         self.scheduleRepository = LiveScheduleRepository(client: client)
         self.attendanceApprovalRepository = LiveAttendanceApprovalRepository(client: client)
+        self.payrollRepository = LivePayrollRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -276,6 +281,7 @@ final class AppEnvironment {
         self.instructionChanges = InstructionChangeLog()
         self.scheduleChanges = ScheduleChangeLog()
         self.approvalChanges = ApprovalChangeLog()
+        self.payrollChanges = PayrollChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1627,6 +1633,89 @@ final class AppEnvironment {
 
     func makeSupportTicketHistoryModel(ticket: SupportTicket) -> SupportTicketHistoryModel {
         SupportTicketHistoryModel(ticket: ticket, tickets: supportTicketRepository, clock: session.companyClock())
+    }
+
+    // MARK: Company payroll
+
+    func makePayrollListModel() -> PayrollListModel {
+        PayrollListModel(session: session, navigation: navigation, payroll: payrollRepository, changes: payrollChanges)
+    }
+
+    func makePayrollSettingFormModel(setting: PayrollSetting) -> PayrollSettingFormModel {
+        PayrollSettingFormModel(
+            setting: setting,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            payroll: payrollRepository,
+            changes: payrollChanges
+        )
+    }
+
+    func makePayrollHistoryModel(personID: String) -> PayrollHistoryModel {
+        PayrollHistoryModel(personID: personID, session: session, payroll: payrollRepository)
+    }
+
+    func makePayrollPayslipModel(arguments: PayrollPayslipArguments) -> PayrollPayslipModel {
+        PayrollPayslipModel(
+            arguments: arguments,
+            session: session,
+            messages: messages,
+            payroll: payrollRepository,
+            payslips: payslipRepository
+        )
+    }
+
+    func makeManagePayslipsModel(workforce: Workforce) -> ManagePayslipsModel {
+        ManagePayslipsModel(
+            workforce: workforce,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            payroll: payrollRepository,
+            changes: payrollChanges
+        )
+    }
+
+    func makeProcessPayrollModel(period: PayrollMonth) -> ProcessPayrollModel {
+        ProcessPayrollModel(
+            period: period,
+            session: session,
+            messages: messages,
+            payroll: payrollRepository,
+            employees: employeeRepository,
+            changes: payrollChanges
+        )
+    }
+
+    func makeMonthlySalarySummaryModel(period: PayrollMonth) -> MonthlySalarySummaryModel {
+        MonthlySalarySummaryModel(
+            period: period,
+            session: session,
+            messages: messages,
+            payroll: payrollRepository,
+            changes: payrollChanges
+        )
+    }
+
+    func makePayrollBankDetailsModel(period: PayrollMonth) -> PayrollBankDetailsModel {
+        PayrollBankDetailsModel(
+            period: period,
+            session: session,
+            messages: messages,
+            payroll: payrollRepository,
+            changes: payrollChanges
+        )
+    }
+
+    func makePayrollBonusModel(period: PayrollMonth) -> PayrollBonusModel {
+        PayrollBonusModel(
+            period: period,
+            session: session,
+            messages: messages,
+            payroll: payrollRepository,
+            changes: payrollChanges
+        )
     }
 
     // MARK: Feedback

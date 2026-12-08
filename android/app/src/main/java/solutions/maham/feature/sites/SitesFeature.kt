@@ -49,8 +49,8 @@ internal const val SITE_PLACE_CHOSEN = "solutions.maham.sites.place"
 /**
  * Sites: the company's list, the details with the site's QR code and its lists, the add and
  * edit form, and the location picker. The profile menu and the dashboard open `SiteListRoute`.
- * A site's new password goes through the employees' password screens. Shifting and scheduling
- * of a site belong to a later batch and show "not available yet" until they exist.
+ * A site's new password goes through the employees' password screens. A site's shifts and
+ * schedules open the shift and schedule lists fixed to that site.
  */
 class SitesFeature @Inject constructor(private val messenger: AppMessenger) : AppFeature {
 

@@ -221,8 +221,26 @@ struct RouteScreen: View {
             AccountPasswordResetScreen(arguments: arguments)
         case .employeeTypes:
             EmployeeTypesScreen()
-        case .employeePayrollHistory:
-            // The payroll feature is a later stage.
+        case .employeePayrollHistory(let employeeID):
+            PayrollHistoryScreen(personID: employeeID)
+        case .companyPayroll:
+            PayrollListScreen()
+        case .payrollSettingForm(let setting):
+            PayrollSettingFormScreen(setting: setting)
+        case .payrollPayslips(let arguments):
+            PayrollPayslipScreen(arguments: arguments)
+        case .managePayslips(let workforce):
+            ManagePayslipsScreen(workforce: workforce)
+        case .processPayroll(let period):
+            ProcessPayrollScreen(period: period)
+        case .monthlySalarySummary(let period):
+            MonthlySalarySummaryScreen(period: period)
+        case .payrollBankDetails(let period):
+            PayrollBankDetailsScreen(period: period)
+        case .payrollBonuses(let period):
+            PayrollBonusScreen(period: period)
+        case .payrollLeaveSummary, .payrollPenalties:
+            // The month's leave summary and penalty list are not built yet.
             FeatureUnavailableView(title: route.title)
         case .sites:
             SiteListScreen()
@@ -316,7 +334,6 @@ struct RouteScreen: View {
             // Opened from notifications; its feature is not built yet.
             FeatureUnavailableView(title: route.title)
         case .leavePolicies,
-             .companyPayroll,
              .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
              .myLeavePolicy, .legalDocumentEditor:

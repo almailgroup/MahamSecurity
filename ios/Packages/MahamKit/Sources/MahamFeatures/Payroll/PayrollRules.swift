@@ -60,7 +60,8 @@ public struct PayrollPayslipArguments: Sendable, Hashable {
 }
 
 /// The amounts of the payroll screens, written as the Flutter screens write them. Amounts
-/// are in Kuwaiti dinars; "KWD" is the catalog's `usd`, which says KWD in every language.
+/// are in Kuwaiti dinars, and the screens put "KWD" before them in every language, as
+/// the Flutter app and the payslip screen do.
 public enum PayrollAmountText {
     /// A whole amount without decimals, any other with two (Dart `toAmountString`).
     public nonisolated static func amount(_ value: Double?) -> String {
@@ -101,7 +102,7 @@ public enum PayrollAmountText {
     }
 }
 
-/// A person's name and the type of their record.
+/// Which workforce a payroll record belongs to.
 public extension Workforce {
     /// The workforce a user type belongs to: 8 is a site supervisor, anything else an
     /// employee, as the Flutter payroll screens read it.
