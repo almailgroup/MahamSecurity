@@ -491,8 +491,11 @@ object ApprovalActionLabels {
     /**
      * The action column of an existing decision. A half day of a missed selfie keeps the selfie
      * screens' own word.
+     *
+     * @param readsRequestType the approval screens name a pending early check-out by the
+     *   request's kind; the selfie screens' rows carry none.
      */
-    fun of(action: SelfieExistingAction): ApprovalActionLabel {
+    fun of(action: SelfieExistingAction, readsRequestType: Boolean = false): ApprovalActionLabel {
         val status = action.companyStatus ?: action.status
         if (action.rejectionActionType == REJECTION_HALF_DAY && status == STATUS_REJECTED) return ApprovalActionLabel.SelfieHalfDay
         val decided = action.rejectionActionType != null ||
@@ -501,11 +504,11 @@ object ApprovalActionLabels {
             action.status == STATUS_APPROVED ||
             action.status == STATUS_REJECTED ||
             action.siteApprovedAt != null
-        if (decided) return decision(action)
+        if (decided) return decision(action, readsRequestType)
         return if (!action.actionLabel.isNullOrEmpty()) legacy(action.actionLabel) else ApprovalActionLabel.None
     }
 
-    private fun decision(action: SelfieExistingAction): ApprovalActionLabel {
+    private fun decision(action: SelfieExistingAction, readsRequestType: Boolean): ApprovalActionLabel {
         val company = action.companyStatus ?: action.status?.takeIf { it == STATUS_APPROVED || it == STATUS_REJECTED } ?: 1
         return when {
             company == STATUS_APPROVED -> ApprovalActionLabel.Approved
@@ -515,8 +518,9 @@ object ApprovalActionLabels {
                 else -> ApprovalActionLabel.Rejected
             }
             action.siteApprovedAt != null || action.siteStatus == STATUS_APPROVED -> ApprovalActionLabel.PartiallyApproved
+            readsRequestType && action.type == EARLY_CHECK_OUT -> ApprovalActionLabel.PendingEarlyCheckOut
             // The existing actions of a selfie request carry no request kind, so the Flutter helper
-            // always falls through to the late check-in wording here.
+            // always falls through to the late check-in wording there.
             else -> ApprovalActionLabel.PendingLateCheckIn
         }
     }
@@ -526,6 +530,8 @@ object ApprovalActionLabels {
         if (amount == Math.floor(amount) && !amount.isInfinite()) amount.toLong().toString() else amount.toString()
 
     private const val PENALTY_PREFIX = "Rejected + Penalty "
+
+    private const val EARLY_CHECK_OUT = 2
 }
 
 /** The kind of an existing decision of the same shift and day. */

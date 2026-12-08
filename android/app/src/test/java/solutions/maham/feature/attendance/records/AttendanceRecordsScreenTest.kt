@@ -553,8 +553,8 @@ class AttendanceRecordsScreenTest : ScreenTest() {
 
     private val links = AttendanceDayLinks(
         onAddManualEntry = { linkCalls += "add" },
-        onEditRecords = { linkCalls += "edit" },
-        onReviewManualRequests = { linkCalls += "review($it)" },
+        onEditRecords = { linkCalls += "edit($it)" },
+        onReviewManualRequests = { name, accountType -> linkCalls += "review($name, $accountType)" },
         onAnswerApproval = { id, approve -> linkCalls += "answer($id, $approve)" },
     )
 
@@ -635,7 +635,7 @@ class AttendanceRecordsScreenTest : ScreenTest() {
         compose.onNodeWithContentDescription(string(R.string.add)).performClick()
         compose.onNodeWithContentDescription(string(R.string.edit)).performClick()
 
-        assertEquals(listOf("add", "edit"), linkCalls)
+        assertEquals(listOf("add", "edit(p-1)"), linkCalls)
     }
 
     @Test
@@ -731,14 +731,15 @@ class AttendanceRecordsScreenTest : ScreenTest() {
     @Test
     fun `a pending manual request leads to the requests of that person`() {
         val request = PendingManualEntryRequest(id = "m-1", actionType = 5, checkInTime = "08:05", requestedByName = "Site Lead")
-        showDay(AttendanceDayUiState(day = workedDay.copy(pendingManualEntryRequests = listOf(request)), records = listOf(record())))
+        val supervisor = workedDay.guard?.copy(userType = 8)
+        showDay(AttendanceDayUiState(day = workedDay.copy(guard = supervisor, pendingManualEntryRequests = listOf(request)), records = listOf(record())))
 
         assertShownInList(string(R.string.attendance_manual_request_pending, string(R.string.manual_entry_attendance_edited)))
         assertShownInList(string(R.string.attendance_requested_by, "Site Lead"))
         assertShownInList(string(R.string.attendance_session_times, "08:05", "--"))
         tapInList(string(R.string.review_request))
 
-        assertEquals(listOf("review(omar hassan)"), linkCalls)
+        assertEquals(listOf("review(omar hassan, 8)"), linkCalls)
     }
 
     @Test

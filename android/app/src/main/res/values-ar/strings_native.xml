@@ -91,4 +91,21 @@
     <!-- Sites: the location picker without an embedded map, which the Flutter app draws on a Google map. -->
     <string name="site_location_use_current">استخدم موقعي</string>
     <string name="site_location_view_on_map">عرض على الخريطة</string>
+    <!-- Attendance approval and manual entry: what the backend checks and the iOS app shows where the Flutter keys have no text. -->
+    <string name="reason_minimum_length">يرجى إدخال حرفين على الأقل.</string>
+    <string name="manual_entry_action_penalty_amount">خصم غرامة من الراتب (KWD %1$s)</string>
+    <string name="manual_entry_action_delete">حذف الحضور</string>
+    <string name="manual_entry_action_times">تسجيل الدخول / تسجيل الخروج</string>
+    <string name="manual_entry_pending_day_notice">يوجد طلب إدخال يدوي بانتظار موافقة الشركة. يمكنك إضافة أوقات الدخول والخروج أو تقديم إجراء آخر لهذا اليوم.</string>
+    <string name="manual_entry_applied_day_notice_site">تم تطبيق إجراء إدخال يدوي لهذا اليوم بالفعل. يمكنك تقديم طلب إجراء جديد؛ وبعد موافقة الشركة سيحل أحدث طلب معتمد محل الإجراء السابق في الحضور اليومي.</string>
+    <string name="manual_entry_applied_day_notice_company">تم تطبيق إجراء إدخال يدوي لهذا اليوم بالفعل. يمكنك إضافة أوقات الدخول والخروج أو تقديم إجراء جديد ليحل محل الإجراء السابق.</string>
+    <string name="attendance_approval_approve_record_note">سيؤدي هذا إلى تسجيل موافقتك على طلب الحضور هذا.</string>
+    <string name="manual_entry_company_action">إجراء الشركة</string>
+    <string name="manual_entry_site_action">إجراء الموقع</string>
+    <string name="manual_entry_approve_review_note">راجع التفاصيل أدناه واختر الإجراء المناسب لتطبيقه.</string>
+    <string name="manual_entry_approve_delete_question">هل أنت متأكد أنك تريد الموافقة على طلب حذف الحضور هذا؟</string>
+    <string name="manual_entry_day_requests_title">طلبات الإدخال اليدوي لهذا اليوم</string>
+    <string name="manual_entry_day_requests_note">راجع جميع طلبات الإدخال اليدوي المقدمة لهذا الحارس في يوم الوردية نفسه.</string>
+    <string name="manual_entry_day_requests_submitted_note">طلبات الإدخال اليدوي المقدمة بالفعل لهذا الموظف في هذا اليوم والإجراء المتخذ على كل منها.</string>
+    <string name="manual_entry_no_reason">لا يوجد سبب</string>
 </resources>

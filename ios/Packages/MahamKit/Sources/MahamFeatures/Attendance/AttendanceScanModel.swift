@@ -5,9 +5,8 @@ import MahamCore
 /// The screen that scans the site's QR code.
 ///
 /// The code is not judged on the device: any text that is not blank goes to the server,
-/// which knows the site's current code. A guard leaves this screen the moment a code is
-/// read. A site supervisor stays while the punch is sent, and reads the answer here: a
-/// refusal fills the screen until "Try again" starts the camera again.
+/// which knows the site's current code. The screen is left the moment a code is read, for
+/// a guard and a site supervisor alike; the selfie screen sends it with the punch.
 @MainActor
 @Observable
 public final class AttendanceScanModel {
@@ -15,14 +14,10 @@ public final class AttendanceScanModel {
         /// The camera is being asked for and started.
         case starting
         case scanning
-        /// A site supervisor's punch is on its way.
-        case verifying
         /// The user does not let the app use the camera.
         case cameraRefused
         /// The device has no camera the app can use.
         case cameraUnavailable
-        /// A site supervisor's punch was refused.
-        case refused(DisplayText)
     }
 
     public private(set) var phase: Phase = .starting
@@ -46,7 +41,7 @@ public final class AttendanceScanModel {
     public var showsTorchButton: Bool { phase == .scanning }
 
     /// The camera's picture is on screen in these phases.
-    public var showsCamera: Bool { phase == .scanning || phase == .verifying }
+    public var showsCamera: Bool { phase == .scanning }
 
     public func appear() async {
         flow.scanOpened()
@@ -56,12 +51,6 @@ public final class AttendanceScanModel {
     public func disappear() {
         run += 1
         stopCamera()
-    }
-
-    /// "Try again" on a refusal.
-    public func retry() async {
-        guard case .refused = phase else { return }
-        await startCamera()
     }
 
     public func toggleTorch() {
@@ -116,28 +105,6 @@ public final class AttendanceScanModel {
         guard !code.isEmpty else { return }
         hasCode = true
         scanner.pause()
-        guard flow.isSiteSupervisor else {
-            flow.guardScanned(code)
-            return
-        }
-        phase = .verifying
-        let started = run
-        Task { [weak self] in
-            await self?.verify(code, run: started)
-        }
-    }
-
-    private func verify(_ code: String, run started: Int) async {
-        let outcome = await flow.supervisorScanned(code)
-        guard started == run else { return }
-        switch outcome {
-        case .recorded:
-            break
-        case .refused(let text):
-            stopCamera()
-            phase = .refused(text)
-        case .interrupted:
-            await startCamera()
-        }
+        flow.codeScanned(code)
     }
 }

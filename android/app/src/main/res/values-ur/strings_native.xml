@@ -91,4 +91,21 @@
     <!-- Sites: the location picker without an embedded map, which the Flutter app draws on a Google map. -->
     <string name="site_location_use_current">میرا مقام استعمال کریں</string>
     <string name="site_location_view_on_map">نقشے پر دیکھیں</string>
+    <!-- Attendance approval and manual entry: what the backend checks and the iOS app shows where the Flutter keys have no text. -->
+    <string name="reason_minimum_length">براہ کرم کم از کم 2 حروف درج کریں۔</string>
+    <string name="manual_entry_action_penalty_amount">تنخواہ سے جرمانہ کاٹیں (KWD %1$s)</string>
+    <string name="manual_entry_action_delete">حاضری حذف کریں</string>
+    <string name="manual_entry_action_times">چیک ان / چیک آؤٹ</string>
+    <string name="manual_entry_pending_day_notice">ایک دستی اندراج کی درخواست کمپنی کی منظوری کی منتظر ہے۔ آپ اس دن کے لیے چیک ان/آؤٹ کے اوقات شامل کر سکتے ہیں یا کوئی اور کارروائی جمع کر سکتے ہیں۔</string>
+    <string name="manual_entry_applied_day_notice_site">اس دن کے لیے دستی اندراج کی ایک کارروائی پہلے ہی لاگو ہو چکی ہے۔ آپ نئی کارروائی کی درخواست جمع کر سکتے ہیں؛ کمپنی کی منظوری کے بعد تازہ ترین منظور شدہ درخواست روزانہ حاضری پر پچھلی کارروائی کی جگہ لے لے گی۔</string>
+    <string name="manual_entry_applied_day_notice_company">اس دن کے لیے دستی اندراج کی ایک کارروائی پہلے سے لاگو ہے۔ آپ چیک ان/آؤٹ کے اوقات شامل کر سکتے ہیں یا پچھلی کارروائی کی جگہ نئی کارروائی جمع کر سکتے ہیں۔</string>
+    <string name="attendance_approval_approve_record_note">اس سے اس حاضری کی درخواست کے لیے آپ کی منظوری درج ہو جائے گی۔</string>
+    <string name="manual_entry_company_action">کمپنی کی کارروائی</string>
+    <string name="manual_entry_site_action">سائٹ کی کارروائی</string>
+    <string name="manual_entry_approve_review_note">نیچے دی گئی تفصیلات کا جائزہ لیں اور لاگو کرنے کے لیے مناسب کارروائی منتخب کریں۔</string>
+    <string name="manual_entry_approve_delete_question">کیا آپ واقعی حاضری حذف کرنے کی اس درخواست کو منظور کرنا چاہتے ہیں؟</string>
+    <string name="manual_entry_day_requests_title">اس دن کی دستی اندراج کی درخواستیں</string>
+    <string name="manual_entry_day_requests_note">اسی شفٹ کے دن اس گارڈ کے لیے جمع کی گئی تمام دستی اندراج کی درخواستوں کا جائزہ لیں۔</string>
+    <string name="manual_entry_day_requests_submitted_note">اس دن اس ملازم کے لیے پہلے سے جمع کی گئی دستی اندراج کی درخواستیں اور ہر ایک پر کی گئی کارروائی۔</string>
+    <string name="manual_entry_no_reason">کوئی وجہ نہیں</string>
 </resources>

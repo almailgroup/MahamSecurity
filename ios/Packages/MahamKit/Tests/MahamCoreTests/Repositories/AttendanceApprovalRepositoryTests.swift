@@ -85,6 +85,25 @@ struct AttendanceApprovalRepositoryTests {
         ])
     }
 
+    @Test("several company statuses go as a comma list in the viewer's status")
+    func companyStatuses() async throws {
+        let (repository, transport) = try makeRepository(["/api/attendance/approval/list": try Fixture.encrypted(approvalRows)])
+        let query = AttendanceApprovalQuery(
+            workforce: .employees,
+            companyStatus: .approved,
+            companyStatuses: [.pending, .rejected],
+            fromDate: "2026-02-01",
+            toDate: "2026-02-28"
+        )
+
+        _ = try await repository.approvals(query, page: 1, limit: 500)
+
+        #expect(try transport.onlyRequest().approvalQuery == [
+            "page": "1", "limit": "500", "assigneeUserType": "5", "status": "1,3",
+            "fromDate": "2026-02-01", "toDate": "2026-02-28",
+        ])
+    }
+
     @Test("the detail reads the shift's actions, the request's history and the shift's history by request")
     func approvalDetail() async throws {
         let answer = """
@@ -185,6 +204,25 @@ struct AttendanceApprovalRepositoryTests {
         #expect(request.requestedBy?.accountType == .siteSupervisor)
         #expect(request.shift?.name == "Morning")
         #expect(request.targetCheckIn != nil)
+    }
+
+    @Test("the payroll review asks for several statuses and the day's deciding actions only")
+    func manualStatuses() async throws {
+        let (repository, transport) = try makeRepository(["/api/attendance/manual/list": try Fixture.encrypted(#"{"data":[]}"#)])
+        let query = ManualEntryQuery(
+            workforce: .siteSupervisors,
+            statuses: [.pending, .applied],
+            fromDate: "2026-02-01",
+            toDate: "2026-02-28",
+            hasPenalty: true
+        )
+
+        _ = try await repository.manualEntries(query, page: 1, limit: 500)
+
+        #expect(try transport.onlyRequest().approvalQuery == [
+            "page": "1", "limit": "500", "assigneeUserType": "8", "status": "1,2",
+            "fromDate": "2026-02-01", "toDate": "2026-02-28", "hasPenalty": "true",
+        ])
     }
 
     @Test("the manual detail and the shift context read the day's requests")

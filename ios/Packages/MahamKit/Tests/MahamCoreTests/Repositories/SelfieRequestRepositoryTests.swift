@@ -85,6 +85,19 @@ struct SelfieRequestRepositoryTests {
         #expect(try transport.onlyRequest().selfieQuery == ["exportType": "2", "listType": "missed"])
     }
 
+    @Test("a workforce goes as the assignee's account type")
+    func workforce() async throws {
+        let (repository, transport) = try makeRepository(["/api/selfie-reminders/missed": try Fixture.encrypted(rows)])
+        let query = SelfieRequestQuery(listType: .missed, fromDate: "2026-02-01", toDate: "2026-02-28", workforce: .employees)
+
+        _ = try await repository.requests(query, page: 1, limit: 1)
+
+        #expect(try transport.onlyRequest().selfieQuery == [
+            "page": "1", "limit": "1", "startDate": "2026-02-01", "endDate": "2026-02-28",
+            "fromDate": "2026-02-01", "toDate": "2026-02-28", "listType": "missed", "assigneeUserType": "5",
+        ])
+    }
+
     @Test("the history reads the request's events and the shift's other actions in number order")
     func history() async throws {
         let answer = """

@@ -342,6 +342,32 @@ public struct LeaveListQuery: Sendable, Hashable {
     }
 }
 
+/// One leave of a decision on several leaves (`POST /leave/bulk-update-leave-status`).
+public struct LeaveBulkDecision: Sendable, Hashable {
+    public var leaveID: String
+    public var approve: Bool
+    /// Sent with a rejection only; the server needs at least two characters.
+    public var rejectionReason: String?
+
+    public init(leaveID: String, approve: Bool, rejectionReason: String? = nil) {
+        self.leaveID = leaveID
+        self.approve = approve
+        self.rejectionReason = rejectionReason
+    }
+
+    var body: JSONValue {
+        var members: [String: JSONValue] = [
+            "leaveId": .string(leaveID),
+            "status": .int(approve ? LeaveStatus.approved.rawValue : LeaveStatus.rejected.rawValue),
+        ]
+        let reason = rejectionReason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !approve, !reason.isEmpty {
+            members["rejectionReason"] = .string(reason)
+        }
+        return .object(members)
+    }
+}
+
 /// One day of a leave as the apply call takes it.
 public struct LeaveDayDraft: Sendable, Hashable {
     /// `yyyy-MM-dd`, the company's calendar day.

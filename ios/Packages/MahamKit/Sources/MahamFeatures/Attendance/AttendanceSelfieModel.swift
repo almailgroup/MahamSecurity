@@ -2,11 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
-/// The screen on which a guard takes the selfie that goes with a punch.
+/// The screen on which a guard or a site supervisor takes the selfie that goes with a punch.
 ///
 /// The photo is taken with the front camera in a full-screen camera view, shown here
-/// until it is sent or removed, and sent as the camera made it. The server compares the
-/// face with the profile picture; the app does not look at the photo.
+/// until it is sent or removed, and sent as the camera made it. The server compares a
+/// guard's face with the profile picture; the app does not look at the photo.
 @MainActor
 @Observable
 public final class AttendanceSelfieModel {

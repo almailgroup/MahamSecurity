@@ -348,7 +348,7 @@ private struct SiteSupervisorWorkSection: View {
         }
     }
 
-    /// Several active sites, chosen on a list of their own.
+    /// Several sites, chosen on a list of their own.
     private var sitesField: some View {
         LabeledField(requiredLabel(localizer(.site))) {
             NavigationLink {
@@ -385,8 +385,9 @@ private struct SiteSupervisorWorkSection: View {
     }
 }
 
-/// "Select sites": the company's active sites, any number of them ticked. Each tap is
-/// kept at once; the system back button returns to the form.
+/// "Select sites": the company's active sites, any number of them ticked, and the inactive
+/// sites the supervisor already has, greyed out with "Inactive". Those can only be
+/// unticked. Each tap is kept at once; the system back button returns to the form.
 private struct SiteSupervisorSitesScreen: View {
     let model: SiteSupervisorFormModel
 
@@ -417,31 +418,37 @@ private struct SiteSupervisorSitesScreen: View {
 
     private var results: [EmployeeSiteOption] {
         let needle: String = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return model.activeSites }
-        return model.activeSites.filter { (site: EmployeeSiteOption) in
+        guard !needle.isEmpty else { return model.offeredSites }
+        return model.offeredSites.filter { (site: EmployeeSiteOption) in
             (site.name ?? "").localizedCaseInsensitiveContains(needle)
         }
     }
 
     private func row(_ site: EmployeeSiteOption) -> some View {
         let isPicked: Bool = model.siteIDs.contains(site.id)
+        let isInactive: Bool = !site.isActiveSite
+        let tint: Color = isInactive ? MahamColor.textSecondary : MahamColor.brand
         return Button {
             model.toggleSite(id: site.id)
         } label: {
             HStack(spacing: MahamSpacing.medium) {
                 Image(systemName: isPicked ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(isPicked ? MahamColor.brand : MahamColor.textSecondary)
+                    .foregroundStyle(isPicked ? tint : MahamColor.textSecondary)
                     .accessibilityHidden(true)
                 Text(site.name ?? "")
                     .font(MahamFont.body)
-                    .foregroundStyle(MahamColor.textPrimary)
+                    .foregroundStyle(isInactive ? MahamColor.textSecondary : MahamColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if isInactive {
+                    StatusChip(localizer(.inactive), tone: .danger)
+                }
             }
             .frame(minHeight: MahamSize.listRow)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!model.canToggleSite(id: site.id))
         .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 }

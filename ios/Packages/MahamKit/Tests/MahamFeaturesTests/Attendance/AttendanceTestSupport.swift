@@ -296,7 +296,7 @@ struct AttendanceHarness {
         return model
     }
 
-    /// A guard's way up to the selfie screen.
+    /// The way up to the selfie screen, for a guard and a site supervisor alike.
     func openSelfie(code: String = AttendanceSample.code) async -> AttendanceSelfieModel {
         let scan = await openScanner()
         scanner.see(code)

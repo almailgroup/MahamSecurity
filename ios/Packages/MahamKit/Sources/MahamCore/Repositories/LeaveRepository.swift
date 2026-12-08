@@ -25,6 +25,10 @@ public protocol LeaveRepository: Sendable {
     /// A rejection carries its reason.
     func decideLeave(id: String, approve: Bool, rejectionReason: String?) async throws
 
+    /// `POST /leave/bulk-update-leave-status`: the company's decision on several leaves at
+    /// once. The owner, and staff with `leave_status_update`.
+    func bulkDecideLeaves(_ decisions: [LeaveBulkDecision]) async throws
+
     /// `PUT /leave/{id}/cancel`.
     func cancelLeave(id: String) async throws
 
@@ -93,6 +97,11 @@ public struct LiveLeaveRepository: LeaveRepository {
             body["rejectionReason"] = .string(rejectionReason)
         }
         try await client.perform(APIRequest(.post, "/leave/update-leave-status", body: .json(.object(body))))
+    }
+
+    public func bulkDecideLeaves(_ decisions: [LeaveBulkDecision]) async throws {
+        let body: JSONValue = .object(["leaves": .array(decisions.map(\.body))])
+        try await client.perform(APIRequest(.post, "/leave/bulk-update-leave-status", body: .json(body)))
     }
 
     public func cancelLeave(id: String) async throws {

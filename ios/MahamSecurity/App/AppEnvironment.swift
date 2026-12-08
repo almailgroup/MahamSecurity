@@ -1718,6 +1718,18 @@ final class AppEnvironment {
         )
     }
 
+    func makePayrollLeaveSummaryModel(period: PayrollMonth) -> PayrollLeaveSummaryModel {
+        PayrollLeaveSummaryModel(
+            period: period,
+            session: session,
+            messages: messages,
+            leaves: leaveRepository,
+            counts: pendingCounts,
+            leaveChanges: leaveChanges,
+            payrollChanges: payrollChanges
+        )
+    }
+
     // MARK: Feedback
 
     func makeFeedbackModel() -> FeedbackModel {

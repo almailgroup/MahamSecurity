@@ -214,6 +214,28 @@ struct LeaveRequestBodyTests {
         #expect(requests[2].httpMethod == "PUT")
         #expect(requests[2].httpBody == nil)
     }
+
+    @Test("a decision on several leaves sends each with its status, and a rejection's trimmed reason")
+    func bulkDecisions() async throws {
+        let (repository, transport) = try makeRepository([
+            "/api/leave/bulk-update-leave-status": try Fixture.encrypted(ok),
+        ])
+
+        try await repository.bulkDecideLeaves([
+            LeaveBulkDecision(leaveID: "l-1", approve: true, rejectionReason: "ignored"),
+            LeaveBulkDecision(leaveID: "l-2", approve: false, rejectionReason: "  Short staffed "),
+        ])
+
+        let requests = transport.requests
+        #expect(requests.count == 1)
+        #expect(requests[0].httpMethod == "POST")
+        #expect(try Fixture.decryptedBody(of: requests[0]) == [
+            "leaves": [
+                ["leaveId": "l-1", "status": 2],
+                ["leaveId": "l-2", "status": 3, "rejectionReason": "Short staffed"],
+            ],
+        ])
+    }
 }
 
 @Suite("Leave: what the apply form looks up")

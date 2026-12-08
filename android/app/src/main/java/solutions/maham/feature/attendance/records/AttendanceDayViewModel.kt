@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -92,7 +93,8 @@ data class AttendanceDayUiState(
 /**
  * One day of an employee or a site supervisor: the hours, the outcome, the check-ins with
  * their pictures and places, and what still waits for an answer. A check-in can be removed
- * here; the other changes belong to the manual-entry and approval screens.
+ * here; the other changes belong to the manual-entry and approval screens, after which the
+ * day loads again.
  *
  * The day tapped in the list is shown at once and loaded again behind the scenes; if that
  * fails the list's copy stays, as in the Flutter app.
@@ -102,7 +104,7 @@ class AttendanceDayViewModel @AssistedInject constructor(
     @Assisted private val route: AttendanceDayRoute,
     private val repository: AttendanceRepository,
     sessionManager: SessionManager,
-    opened: OpenedAttendanceDay,
+    private val opened: OpenedAttendanceDay,
     private val time: TimeSource,
     private val mediaUrls: MediaUrls,
     private val messenger: AppMessenger,
@@ -123,6 +125,9 @@ class AttendanceDayViewModel @AssistedInject constructor(
 
     init {
         refresh()
+        // A manual entry or an approval answered on a screen above changes the day; its own
+        // removal of a check-in loads the day itself.
+        viewModelScope.launch { changes.revision.drop(1).collect { if (!loaded.value.isDeleting) refresh() } }
     }
 
     private fun describe(loaded: Loaded, session: SessionState): AttendanceDayUiState {
@@ -175,6 +180,8 @@ class AttendanceDayViewModel @AssistedInject constructor(
                 loaded.update { it.copy(isLoading = false, error = failure.takeIf { _ -> it.day == null }) }
                 return@launch
             }
+            // The manual entry form opens on the day as it is now.
+            fresh?.let(opened::remember)
             loaded.update { it.copy(day = fresh ?: it.day, isLoading = false) }
         }
     }
@@ -206,6 +213,7 @@ class AttendanceDayViewModel @AssistedInject constructor(
                 // Removed, even if the day cannot be loaded again: the list has to show it.
                 changes.recordChange()
                 val fresh = repository.day(route.attendanceId).takeUnless { it.id.isNullOrEmpty() }
+                fresh?.let(opened::remember)
                 loaded.update { it.copy(day = fresh ?: it.day) }
                 messenger.showSuccess(uiText(R.string.attendance_deleted_successfully))
             } catch (cancelled: CancellationException) {

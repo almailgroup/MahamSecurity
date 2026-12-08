@@ -71,18 +71,19 @@ import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.openMapAt
 
 /**
- * Where the screen of a day leads. Each of these belongs to a later stage; until its screen
- * exists the navigator shows the shared "not available" screen.
+ * Where the screen of a day leads: the manual entry form and lists, and the answer to an
+ * approval. A change made there is reported through `AttendanceChanges`, and the day loads again.
  *
  * @property onAddManualEntry adds a manual entry to the day.
- * @property onEditRecords changes the check-ins of the day by hand.
- * @property onReviewManualRequests opens the manual-entry requests of the person, named by name.
+ * @property onEditRecords changes the times of the check-in with the id by hand.
+ * @property onReviewManualRequests opens the manual-entry requests of the person, named by name,
+ *   in the tab of their account type.
  * @property onAnswerApproval approves (true) or rejects (false) the approval request with the id.
  */
 class AttendanceDayLinks(
     val onAddManualEntry: () -> Unit = {},
-    val onEditRecords: () -> Unit = {},
-    val onReviewManualRequests: (personName: String?) -> Unit = {},
+    val onEditRecords: (recordId: String?) -> Unit = {},
+    val onReviewManualRequests: (personName: String?, accountType: Int?) -> Unit = { _, _ -> },
     val onAnswerApproval: (approvalRequestId: String, approve: Boolean) -> Unit = { _, _ -> },
 )
 
@@ -237,7 +238,7 @@ private fun DayBody(
             }
             state.action?.let { action -> item(key = "action") { DayActionCard(action) } }
             items(day.pendingManualEntryRequests) { request ->
-                PendingManualRequestCard(request = request, onReview = { links.onReviewManualRequests(day.guard?.name) })
+                PendingManualRequestCard(request = request, onReview = { links.onReviewManualRequests(day.guard?.name, day.guard?.userType) })
             }
             item(key = "records-heading") {
                 RecordsHeading(showsAdd = state.canAddManualEntry, onAdd = links.onAddManualEntry)
@@ -443,7 +444,7 @@ private fun RecordCard(
                     MahamIconButton(
                         icon = painterResource(R.drawable.ic_edit),
                         contentDescription = stringResource(R.string.edit),
-                        onClick = links.onEditRecords,
+                        onClick = { links.onEditRecords(punch.id) },
                         enabled = canChange,
                     )
                 }

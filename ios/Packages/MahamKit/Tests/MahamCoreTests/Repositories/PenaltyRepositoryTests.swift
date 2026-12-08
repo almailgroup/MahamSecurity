@@ -99,6 +99,26 @@ struct PenaltyRepositoryTests {
         #expect(try transport.onlyRequest().queryItems == ["page": "1", "limit": "10"])
     }
 
+    @Test("several statuses go as a comma list of words, with the source")
+    func statusesAndSource() async throws {
+        let (repository, transport) = try makeRepository(["/api/penalties": try Fixture.encrypted(#"{"data":[]}"#)])
+        let query = PenaltyQuery(
+            status: .rejected,
+            statuses: [.pending, .approved],
+            source: .selfie,
+            fromDate: "2026-02-01",
+            toDate: "2026-02-28",
+            workforce: .employees
+        )
+
+        _ = try await repository.penalties(query, page: 1, limit: 10)
+
+        #expect(try transport.onlyRequest().queryItems == [
+            "page": "1", "limit": "10", "status": "PENDING,APPROVED", "source": "selfie",
+            "fromDate": "2026-02-01", "toDate": "2026-02-28", "assigneeUserType": "5",
+        ])
+    }
+
     @Test("a tab's count asks for one standard pending penalty and reads the total")
     func pendingCount() async throws {
         let (repository, transport) = try makeRepository(["/api/penalties": try Fixture.encrypted(#"{"data":[],"meta":{"total":7}}"#)])

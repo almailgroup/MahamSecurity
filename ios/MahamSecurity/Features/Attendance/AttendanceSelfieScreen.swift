@@ -3,8 +3,9 @@ import MahamFeatures
 import SwiftUI
 import UIKit
 
-/// The selfie a guard takes after scanning the site's code. The photo is taken in a
-/// full-screen camera view, shown here, and sent with "Submit Verification".
+/// The selfie a guard or a site supervisor takes after scanning the site's code. The
+/// photo is taken in a full-screen camera view, shown here, and sent with "Submit
+/// Verification".
 struct AttendanceSelfieScreen: View {
     @Environment(AppEnvironment.self) private var app
     @Environment(Localizer.self) private var localizer

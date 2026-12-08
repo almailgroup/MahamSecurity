@@ -1,10 +1,22 @@
 import Foundation
 
+/// Where a penalty came from, as the list's `source` filter names it.
+public enum PenaltySource: String, Sendable, Hashable, CaseIterable {
+    /// Raised by hand or by an attendance decision.
+    case standard
+    /// Raised when a requested selfie was missed.
+    case selfie
+}
+
 /// Which penalties to list (`GET /penalties`, `GET /penalties/export`). Without a source
 /// the server lists the standard penalties: not those of a missed selfie, and not those
 /// stored on a task day.
 public struct PenaltyQuery: Sendable, Hashable {
     public var status: PenaltyStatus?
+    /// Several statuses at once, which replace `status` when there are any: the payroll
+    /// review lists pending and approved penalties together.
+    public var statuses: [PenaltyStatus]
+    public var source: PenaltySource?
     public var search: String?
     /// Calendar days, `yyyy-MM-dd`.
     public var fromDate: String?
@@ -17,6 +29,8 @@ public struct PenaltyQuery: Sendable, Hashable {
 
     public init(
         status: PenaltyStatus? = nil,
+        statuses: [PenaltyStatus] = [],
+        source: PenaltySource? = nil,
         search: String? = nil,
         fromDate: String? = nil,
         toDate: String? = nil,
@@ -25,6 +39,8 @@ public struct PenaltyQuery: Sendable, Hashable {
         workforce: Workforce? = nil
     ) {
         self.status = status
+        self.statuses = statuses
+        self.source = source
         self.search = search
         self.fromDate = fromDate
         self.toDate = toDate
@@ -35,7 +51,13 @@ public struct PenaltyQuery: Sendable, Hashable {
 
     var filterParameters: QueryParameters {
         var parameters = QueryParameters()
-        parameters.set("status", status?.rawValue)
+        if statuses.isEmpty {
+            parameters.set("status", status?.rawValue)
+        } else {
+            // The server reads a comma list of status words in the same parameter.
+            parameters.set("status", statuses.map(\.serverToken).joined(separator: ","))
+        }
+        parameters.set("source", source?.rawValue)
         if let search, !search.isEmpty {
             parameters.set("search", search)
         }

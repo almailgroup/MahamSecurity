@@ -315,8 +315,8 @@ struct SiteSupervisorFormTests {
         let model = harness.form()
         await model.start()
         #expect(model.missingPrerequisites.isEmpty)
-        // Only the active site can be chosen.
-        #expect(model.activeSites.map(\.id) == ["s-1"])
+        // A new supervisor is offered the active sites only.
+        #expect(model.offeredSites.map(\.id) == ["s-1"])
 
         model.name = "Huda Saleh"
         model.email = "huda@example.com"
@@ -357,7 +357,7 @@ struct SiteSupervisorFormTests {
         #expect(harness.changes.revision == 1)
     }
 
-    @Test("a change opens on the record, keeps its policy choosable and drops an inactive site")
+    @Test("a change opens on the record, keeps its policy choosable and keeps an inactive site")
     func edit() async {
         let harness = await SupervisorHarness(.company)
         let model = harness.form(.edit(supervisorID: "u-1"))
@@ -370,7 +370,9 @@ struct SiteSupervisorFormTests {
         #expect(model.leavePolicyTitle == "Old policy")
         #expect(model.permanent.stateID == "st-1" && model.permanent.cityID == "ci-1")
         #expect(model.sameAsPermanent)
-        #expect(model.chosenSites.map(\.id) == ["s-1"])
+        #expect(model.offeredSites.map(\.id) == ["s-1", "s-2"])
+        #expect(model.chosenSites.map(\.id) == ["s-1", "s-2"])
+        #expect(model.sitesTitle == "Tower A, Tower B")
         #expect(model.canSave)
 
         await model.save()
@@ -378,10 +380,49 @@ struct SiteSupervisorFormTests {
         let sent = harness.supervisors.updated.get()
         #expect(sent.map(\.id) == ["u-1"])
         #expect(sent.first?.draft.password == nil)
-        #expect(sent.first?.draft.siteIDs == ["s-1"])
+        #expect(sent.first?.draft.siteIDs == ["s-1", "s-2"])
         #expect(sent.first?.draft.profileImage == "profile/huda.jpg")
         #expect(sent.first?.draft.civilIDExpiry == "2030-01-01")
         #expect(harness.menu.successText == .key(.siteSupervisorUpdatedSuccessfully))
+    }
+
+    @Test("an inactive site the supervisor has can be let go but not ticked again")
+    func inactiveSiteLetGo() async {
+        let harness = await SupervisorHarness(.company)
+        let model = harness.form(.edit(supervisorID: "u-1"))
+        await model.start()
+        #expect(model.canToggleSite(id: "s-2"))
+
+        model.toggleSite(id: "s-2")
+
+        #expect(model.siteIDs == ["s-1"])
+        // Still listed, greyed out, but it cannot come back while it is off.
+        #expect(model.offeredSites.map(\.id) == ["s-1", "s-2"])
+        #expect(!model.canToggleSite(id: "s-2"))
+        model.toggleSite(id: "s-2")
+        #expect(model.siteIDs == ["s-1"])
+        // An active site still goes both ways.
+        model.toggleSite(id: "s-1")
+        #expect(model.siteIDs.isEmpty && !model.canSave)
+        model.toggleSite(id: "s-1")
+
+        await model.save()
+
+        #expect(harness.supervisors.updated.get().first?.draft.siteIDs == ["s-1"])
+    }
+
+    @Test("a site of the supervisor's that the site list leaves out stays on the form")
+    func assignedSiteMissingFromList() async {
+        let harness = await SupervisorHarness(.company)
+        harness.employees.siteList.set(.success([EmployeeSiteOption(id: "s-1", name: "Tower A", isActive: 1)]))
+        let model = harness.form(.edit(supervisorID: "u-1"))
+        await model.start()
+
+        #expect(model.offeredSites.map(\.id) == ["s-1", "s-2"])
+        #expect(model.offeredSites.last?.name == "Tower B" && model.offeredSites.last?.isActiveSite == false)
+        await model.save()
+
+        #expect(harness.supervisors.updated.get().first?.draft.siteIDs == ["s-1", "s-2"])
     }
 
     @Test("a change of policy goes through the employee's policy change")
@@ -417,5 +458,36 @@ struct SiteSupervisorFormTests {
         #expect(!adder.form().canUse)
         let lister = await SupervisorHarness(.companyRole, permissions: [.siteSupervisorList, .siteSupervisorAdd])
         #expect(lister.form().canUse && !lister.form(.edit(supervisorID: "u-1")).canUse)
+    }
+}
+
+@Suite("Site supervisors: which sites the form offers and sends")
+struct SiteSupervisorSiteRuleTests {
+    let sites = [
+        EmployeeSiteOption(id: "s-1", name: "Tower A", isActive: 1),
+        EmployeeSiteOption(id: "s-2", name: "Tower B", isActive: 2),
+        EmployeeSiteOption(id: "s-3", name: "Tower C", isActive: 2),
+    ]
+
+    @Test("active sites always, inactive ones only when the supervisor has them")
+    func offered() {
+        #expect(SiteSupervisorRules.offeredSites(sites, assigned: []).map(\.id) == ["s-1"])
+        #expect(SiteSupervisorRules.offeredSites(sites, assigned: ["s-2"]).map(\.id) == ["s-1", "s-2"])
+    }
+
+    @Test("an inactive site can only be unticked, and only when the supervisor has it")
+    func toggle() {
+        #expect(SiteSupervisorRules.canToggleSite(sites[0], isChosen: false, assigned: []))
+        #expect(SiteSupervisorRules.canToggleSite(sites[0], isChosen: true, assigned: []))
+        #expect(SiteSupervisorRules.canToggleSite(sites[1], isChosen: true, assigned: ["s-2"]))
+        #expect(!SiteSupervisorRules.canToggleSite(sites[1], isChosen: false, assigned: ["s-2"]))
+        #expect(!SiteSupervisorRules.canToggleSite(sites[2], isChosen: true, assigned: ["s-2"]))
+    }
+
+    @Test("the chosen offered sites are sent in the list's order, inactive ones included")
+    func sent() {
+        let offered = SiteSupervisorRules.offeredSites(sites, assigned: ["s-2"])
+        #expect(SiteSupervisorRules.sentSiteIDs(offered, chosen: ["s-2", "s-1", "s-3"]) == ["s-1", "s-2"])
+        #expect(SiteSupervisorRules.sentSiteIDs(offered, chosen: []).isEmpty)
     }
 }

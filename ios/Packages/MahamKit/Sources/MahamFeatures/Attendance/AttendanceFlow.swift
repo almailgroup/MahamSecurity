@@ -4,11 +4,13 @@ import MahamCore
 
 /// Checking in and checking out, for a guard and a site supervisor.
 ///
-/// Both start at Home's attendance button: the checks, the location permission, the
-/// "are you sure" question, then the scan of the site's QR code. From there they differ.
-/// A site supervisor's punch is sent as soon as the code is read, and the scanner shows
-/// the answer. A guard goes on to take a selfie, which is stored and sent with the punch;
-/// the guard has fifteen minutes for it.
+/// Both go the same way: Home's attendance button with its checks, the location
+/// permission, the "are you sure" question, the scan of the site's QR code, then a selfie,
+/// which is stored and sent with the punch (`checkInImage` or `checkOutImage`). There are
+/// fifteen minutes for the selfie after the scan. The owner chose to have site supervisors
+/// take the selfie too, which the Flutter app does not ask of them; the server stores a
+/// supervisor's photo without matching it to the profile picture, so only a guard needs
+/// one before checking in.
 ///
 /// One instance lives for the whole run of the app. The scan screen and the selfie screen
 /// have their own models (`AttendanceScanModel`, `AttendanceSelfieModel`), which report
@@ -29,19 +31,9 @@ public final class AttendanceFlow {
         }
     }
 
-    /// How a site supervisor's punch ended.
-    public enum SupervisorOutcome: Sendable, Hashable {
-        /// Recorded; the scanner was left.
-        case recorded
-        /// Refused, with the sentence to show on the scanner.
-        case refused(DisplayText)
-        /// Nothing to show: the session ended or the request was cancelled.
-        case interrupted
-    }
-
     /// Flutter refuses a scan this soon after a check-in.
     public static let rescanInterval: TimeInterval = 120
-    /// How long a guard has for the selfie after the scan.
+    /// How long the selfie may take after the scan.
     public static let selfieTimeLimit: Duration = .seconds(15 * 60)
     static let selfieFolder = "attendance-selfie"
     static let selfieContentType = "image/jpeg"
@@ -58,9 +50,9 @@ public final class AttendanceFlow {
     /// until it is known.
     public private(set) var place: PunchLocation?
 
-    /// The code a guard scanned and still has to confirm with a selfie.
+    /// The code that was scanned and still has to be confirmed with a selfie.
     private var pendingCode: String?
-    /// True between a guard's scan and the selfie that completes it.
+    /// True between the scan and the selfie that completes it.
     var hasPendingScan: Bool { pendingCode != nil }
     private var selfieDeadline: Date?
 
@@ -123,6 +115,8 @@ public final class AttendanceFlow {
         guard session.accountType == .guard || isSiteSupervisor else { return }
 
         let action = action
+        // The server matches a guard's selfie to the profile picture; a supervisor's is
+        // stored without that match, so a supervisor needs no picture first.
         if action == .checkIn, !isSiteSupervisor, home.profileImagePath == nil {
             messages.show(.key(.pleaseUploadProfileImageFirstToCheckIn), kind: .error)
             return
@@ -213,9 +207,10 @@ public final class AttendanceFlow {
         endSelfieStep()
     }
 
-    /// A guard scanned the site's code. The scanner is left at once; then either the scan
-    /// is refused or the selfie screen opens.
-    func guardScanned(_ code: String) {
+    /// The site's code was read. The scanner is left at once; then either the scan is
+    /// refused, within two minutes of the last check-in whatever the next punch is, or
+    /// the selfie screen opens.
+    func codeScanned(_ code: String) {
         navigation.pop()
         if let last = home.lastCheckIn, timekeeper.now().timeIntervalSince(last) < Self.rescanInterval {
             messages.show(.key(.youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain), kind: .error)
@@ -235,63 +230,10 @@ public final class AttendanceFlow {
         navigation.push(.attendanceSelfie)
     }
 
-    /// A site supervisor scanned the site's code: the punch is sent now, without a selfie,
-    /// from where the device is at this moment.
-    func supervisorScanned(_ code: String) async -> SupervisorOutcome {
-        guard !isSubmitting else { return .interrupted }
-        let action = action
-        if action == .checkIn,
-           let last = home.lastCheckIn,
-           timekeeper.now().timeIntervalSince(last) < Self.rescanInterval {
-            return .refused(.key(.youAlreadyCheckedInRecentlyPleaseWaitBeforeScanningAgain))
-        }
-
-        isSubmitting = true
-        defer { isSubmitting = false }
-
-        let located = try? await DeviceLocator(service: location).locate()
-        guard let position = located ?? place?.position else {
-            return .refused(.key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings))
-        }
-        let here = await placeKeepingAddress(at: position)
-        place = here
-
-        let punch = AttendancePunch(
-            target: target(for: action),
-            deviceInfo: deviceInfo,
-            location: here,
-            qrKey: code,
-            latitude: position.latitude,
-            longitude: position.longitude
-        )
-        do {
-            _ = try await attendances.submit(punch)
-        } catch {
-            let failure = Self.failure(error)
-            return failure.isSilent ? .interrupted : .refused(Self.refusalText(failure))
-        }
-
-        messages.showSuccess(.key(action == .checkOut ? .attendanceRecorded : .qrScanSuccess))
-        leave(.attendanceScan)
-        await home.reloadAttendance()
-        return .recorded
-    }
-
-    /// The address of a new position; when none is found, the one known before stays.
-    private func placeKeepingAddress(at position: DevicePosition) async -> PunchLocation {
-        if let address = await addresses.address(at: position) {
-            return PunchLocation(position: position, address: address)
-        }
-        var kept = place ?? PunchLocation(position: position, address: nil)
-        kept.longitude = position.longitude
-        kept.latitude = position.latitude
-        return kept
-    }
-
     // MARK: The selfie
 
-    /// Stores a guard's selfie and sends the punch with it. Returns true when the punch
-    /// was recorded; the selfie screen has been left by then.
+    /// Stores the selfie and sends the punch with it. Returns true when the punch was
+    /// recorded; the selfie screen has been left by then.
     @discardableResult
     func submitSelfie(_ photo: Data) async -> Bool {
         guard !isSubmitting else { return false }
@@ -437,20 +379,6 @@ public final class AttendanceFlow {
 
     private static func failure(_ error: any Error) -> APIError {
         (error as? APIError) ?? .transport(String(describing: type(of: error)))
-    }
-
-    /// The sentence on the scanner for a refused punch: every field message of a refused
-    /// form on its own line, otherwise the server's message or the app's text for the
-    /// kind of failure.
-    static func refusalText(_ error: APIError) -> DisplayText {
-        if let failure = error.httpFailure {
-            let lines = failure.fieldErrors
-                .sorted { $0.key < $1.key }
-                .map { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-            if !lines.isEmpty { return .verbatim(lines.joined(separator: "\n")) }
-        }
-        return error.displayText
     }
 
     private static func seconds(_ duration: Duration) -> TimeInterval {

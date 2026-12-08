@@ -200,6 +200,16 @@ class SelfieReminderRulesTest {
         assertEquals(ApprovalActionLabel.Revoked, ApprovalActionLabels.of(SelfieExistingAction(companyStatus = 3, actionLabel = "Revoked")))
         assertEquals(ApprovalActionLabel.PartiallyApproved, ApprovalActionLabels.of(SelfieExistingAction(siteStatus = 2)))
         assertEquals(ApprovalActionLabel.PendingLateCheckIn, ApprovalActionLabels.of(SelfieExistingAction(siteStatus = 1)))
+        // Only the approval screens read the kind of a pending request.
+        assertEquals(ApprovalActionLabel.PendingLateCheckIn, ApprovalActionLabels.of(SelfieExistingAction(type = 2, siteStatus = 1)))
+        assertEquals(
+            ApprovalActionLabel.PendingEarlyCheckOut,
+            ApprovalActionLabels.of(SelfieExistingAction(type = 2, siteStatus = 1), readsRequestType = true),
+        )
+        assertEquals(
+            ApprovalActionLabel.PendingLateCheckIn,
+            ApprovalActionLabels.of(SelfieExistingAction(type = 1, siteStatus = 1), readsRequestType = true),
+        )
         assertEquals(ApprovalActionLabel.Text("Custom"), ApprovalActionLabels.of(SelfieExistingAction(actionLabel = "Custom")))
         assertEquals(ApprovalActionLabel.None, ApprovalActionLabels.of(SelfieExistingAction()))
         assertEquals(ApprovalActionLabel.RejectedPenaltyAmount("12.5"), ApprovalActionLabels.legacy("Rejected + Penalty 12.5"))

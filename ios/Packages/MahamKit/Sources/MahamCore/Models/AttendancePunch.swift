@@ -49,7 +49,8 @@ public struct AttendancePunch: Sendable, Hashable {
     public var location: PunchLocation
     /// The text of the scanned site code.
     public var qrKey: String?
-    /// The stored path of the selfie. A guard must send one; a site supervisor sends none.
+    /// The stored path of the selfie. Guards and site supervisors both send one; the
+    /// server requires it of a guard and stores a supervisor's without a face match.
     public var imagePath: String?
     /// The position at the moment of sending. The server reads `coordinates`; these two
     /// are sent because the Flutter app sends them.

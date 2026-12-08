@@ -441,19 +441,23 @@ public struct SelfieRequestQuery: Sendable, Hashable {
     /// Calendar days, `yyyy-MM-dd`.
     public var fromDate: String?
     public var toDate: String?
+    /// Whose requests: employees' or site supervisors' (`assigneeUserType`). Nil lists both.
+    public var workforce: Workforce?
 
     public init(
         listType: SelfieRequestListType = .missed,
         search: String? = nil,
         siteID: String? = nil,
         fromDate: String? = nil,
-        toDate: String? = nil
+        toDate: String? = nil,
+        workforce: Workforce? = nil
     ) {
         self.listType = listType
         self.search = search
         self.siteID = siteID
         self.fromDate = fromDate
         self.toDate = toDate
+        self.workforce = workforce
     }
 
     /// The Flutter list sends the range under both of the names the server has used.
@@ -466,6 +470,7 @@ public struct SelfieRequestQuery: Sendable, Hashable {
         query.set("fromDate", Self.filled(fromDate))
         query.set("toDate", Self.filled(toDate))
         query.set("listType", listType.rawValue)
+        query.set("assigneeUserType", workforce?.rawValue)
         return query
     }
 

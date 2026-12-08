@@ -32,8 +32,7 @@ import solutions.maham.navigation.MyAttendanceRoute
  * the screen of one of their days.
  *
  * The day's screen removes a check-in itself. Its ways into manual entries and approvals lead
- * to routes of `navigation/FeatureRoutes.kt` that later stages register; until then the
- * navigator shows the shared "not available" screen for them.
+ * to the routes of `navigation/FeatureRoutes.kt` that the attendance requests feature registers.
  */
 class AttendanceRecordsFeature @Inject constructor(
     private val sessionManager: SessionManager,
@@ -64,12 +63,12 @@ class AttendanceRecordsFeature @Inject constructor(
                         onAddManualEntry = {
                             navigator.open(ManualAttendanceRoute(route.attendanceId, editsRecords = false))
                         },
-                        onEditRecords = {
-                            navigator.open(ManualAttendanceRoute(route.attendanceId, editsRecords = true))
+                        onEditRecords = { recordId ->
+                            navigator.open(ManualAttendanceRoute(route.attendanceId, editsRecords = true, recordId = recordId))
                         },
-                        // The requests of this person that still wait for an answer.
-                        onReviewManualRequests = { name ->
-                            navigator.open(ManualEntryRoute(initialSearch = name, status = PENDING_MANUAL_ENTRIES))
+                        // The requests of this person that still wait for an answer, in their own tab.
+                        onReviewManualRequests = { name, accountType ->
+                            navigator.open(ManualEntryRoute(initialSearch = name, status = PENDING_MANUAL_ENTRIES, accountType = accountType))
                         },
                         onAnswerApproval = { requestId, approve ->
                             navigator.open(AttendanceApprovalDecisionRoute(requestId, approve))

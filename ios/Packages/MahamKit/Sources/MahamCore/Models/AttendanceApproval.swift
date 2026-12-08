@@ -413,6 +413,9 @@ public struct AttendanceApprovalQuery: Sendable, Hashable {
     public var type: AttendanceApprovalType?
     public var siteStatus: AttendanceApprovalStatus?
     public var companyStatus: AttendanceApprovalStatus?
+    /// Several company statuses at once, which replace `companyStatus` when there are any:
+    /// the payroll review lists pending and rejected requests together.
+    public var companyStatuses: [AttendanceApprovalStatus]
     /// Calendar days, `yyyy-MM-dd`.
     public var fromDate: String?
     public var toDate: String?
@@ -426,6 +429,7 @@ public struct AttendanceApprovalQuery: Sendable, Hashable {
         type: AttendanceApprovalType? = nil,
         siteStatus: AttendanceApprovalStatus? = nil,
         companyStatus: AttendanceApprovalStatus? = nil,
+        companyStatuses: [AttendanceApprovalStatus] = [],
         fromDate: String? = nil,
         toDate: String? = nil,
         isSiteSide: Bool = false
@@ -435,6 +439,7 @@ public struct AttendanceApprovalQuery: Sendable, Hashable {
         self.type = type
         self.siteStatus = siteStatus
         self.companyStatus = companyStatus
+        self.companyStatuses = companyStatuses
         self.fromDate = fromDate
         self.toDate = toDate
         self.isSiteSide = isSiteSide
@@ -449,14 +454,20 @@ public struct AttendanceApprovalQuery: Sendable, Hashable {
         query.set("type", type?.rawValue)
         if isSiteSide {
             query.set("status", siteStatus?.rawValue)
-            query.set("companyStatus", companyStatus?.rawValue)
+            query.set("companyStatus", companyStatusValue)
         } else {
-            query.set("status", companyStatus?.rawValue)
+            query.set("status", companyStatusValue)
             query.set("siteStatus", siteStatus?.rawValue)
         }
         query.set("fromDate", ApprovalText.filled(fromDate))
         query.set("toDate", ApprovalText.filled(toDate))
         return query
+    }
+
+    /// One status, or a comma list of several, which the server also reads.
+    private var companyStatusValue: (any QueryValue)? {
+        guard !companyStatuses.isEmpty else { return companyStatus?.rawValue }
+        return companyStatuses.map { String($0.rawValue) }.joined(separator: ",")
     }
 }
 

@@ -177,6 +177,21 @@ struct AttendanceDayModelTests {
         #expect(!rows[1].checkOut.isAutomatic)
     }
 
+    @Test("a site supervisor's visit shows the check-in and check-out photos as a guard's does")
+    func supervisorPhotos() async {
+        let harness = await RecordsHarness(.company)
+        var visit = RecordSample.visit("visit-s", checkIn: "05:00:00", checkOut: "13:00:00")
+        visit.checkInSelfiePath = "attendance-selfie/in.jpg"
+        visit.checkOutSelfiePath = "attendance-selfie/out.jpg"
+        var day = RecordSample.day(periods: [visit])
+        day.person?.accountType = .siteSupervisor
+
+        let rows = harness.dayModel(day).visits
+
+        #expect(rows.first?.checkIn.selfiePath == "attendance-selfie/in.jpg")
+        #expect(rows.first?.checkOut.selfiePath == "attendance-selfie/out.jpg")
+    }
+
     @Test("an open request is shown to everyone and answered by whoever's turn it is")
     func approvals() async {
         var day = RecordSample.day()

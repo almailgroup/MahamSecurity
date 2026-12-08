@@ -91,4 +91,21 @@
     <!-- Sites: the location picker without an embedded map, which the Flutter app draws on a Google map. -->
     <string name="site_location_use_current">मेरी लोकेशन इस्तेमाल करें</string>
     <string name="site_location_view_on_map">मैप पर देखें</string>
+    <!-- Attendance approval and manual entry: what the backend checks and the iOS app shows where the Flutter keys have no text. -->
+    <string name="reason_minimum_length">कृपया कम से कम 2 अक्षर दर्ज करें।</string>
+    <string name="manual_entry_action_penalty_amount">वेतन से जुर्माना काटें (KWD %1$s)</string>
+    <string name="manual_entry_action_delete">उपस्थिति हटाएं</string>
+    <string name="manual_entry_action_times">चेक इन / चेक आउट</string>
+    <string name="manual_entry_pending_day_notice">एक मैन्युअल प्रविष्टि अनुरोध कंपनी की स्वीकृति के लिए लंबित है। आप इस दिन के लिए चेक इन/आउट समय जोड़ सकते हैं या कोई अन्य कार्रवाई सबमिट कर सकते हैं।</string>
+    <string name="manual_entry_applied_day_notice_site">इस दिन के लिए एक मैन्युअल प्रविष्टि कार्रवाई पहले ही लागू की जा चुकी है। आप नई कार्रवाई का अनुरोध सबमिट कर सकते हैं; कंपनी की स्वीकृति के बाद, नवीनतम स्वीकृत अनुरोध दैनिक उपस्थिति पर पिछली कार्रवाई की जगह ले लेगा।</string>
+    <string name="manual_entry_applied_day_notice_company">इस दिन के लिए एक मैन्युअल प्रविष्टि कार्रवाई पहले से लागू है। आप चेक इन/आउट समय जोड़ सकते हैं या पिछली कार्रवाई को बदलने के लिए नई कार्रवाई सबमिट कर सकते हैं।</string>
+    <string name="attendance_approval_approve_record_note">इससे इस उपस्थिति अनुरोध के लिए आपकी स्वीकृति दर्ज हो जाएगी।</string>
+    <string name="manual_entry_company_action">कंपनी की कार्रवाई</string>
+    <string name="manual_entry_site_action">साइट की कार्रवाई</string>
+    <string name="manual_entry_approve_review_note">नीचे दिए गए विवरण की समीक्षा करें और लागू करने के लिए उपयुक्त कार्रवाई चुनें।</string>
+    <string name="manual_entry_approve_delete_question">क्या आप वाकई उपस्थिति हटाने के इस अनुरोध को स्वीकृत करना चाहते हैं?</string>
+    <string name="manual_entry_day_requests_title">इस दिन के मैन्युअल प्रविष्टि अनुरोध</string>
+    <string name="manual_entry_day_requests_note">इसी शिफ्ट दिवस पर इस गार्ड के लिए सबमिट किए गए सभी मैन्युअल प्रविष्टि अनुरोधों की समीक्षा करें।</string>
+    <string name="manual_entry_day_requests_submitted_note">इस दिन इस कर्मचारी के लिए पहले से सबमिट किए गए मैन्युअल प्रविष्टि अनुरोध और प्रत्येक पर की गई कार्रवाई।</string>
+    <string name="manual_entry_no_reason">कोई कारण नहीं</string>
 </resources>

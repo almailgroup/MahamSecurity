@@ -265,8 +265,13 @@ private fun ExistingActions(loading: Boolean, actions: List<SelfieExistingAction
     }
 }
 
+/**
+ * One decision already taken on the shift, as a card of the Flutter table's columns.
+ *
+ * @param readsRequestType the approval screens name a pending request by its kind.
+ */
 @Composable
-private fun ExistingActionCard(action: SelfieExistingAction, index: Int, zone: ZoneId, locale: Locale) {
+internal fun ExistingActionCard(action: SelfieExistingAction, index: Int, zone: ZoneId, locale: Locale, readsRequestType: Boolean = false) {
     val kind = ExistingRequestKind.of(action.type)
     val tableTime: (kotlin.time.Instant?) -> String = { instant ->
         instant?.at(zone)?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy hh:mm a", locale)) ?: "-"
@@ -294,7 +299,7 @@ private fun ExistingActionCard(action: SelfieExistingAction, index: Int, zone: Z
             )
             DetailRow(stringResource(R.string.selfie_existing_action_scheduled_time), tableTime(action.scheduledTime))
             DetailRow(stringResource(R.string.selfie_existing_action_actual_time), "$actualPrefix: ${tableTime(action.actualTime)}")
-            DetailRow(stringResource(R.string.attendance_approval_action_column), ApprovalActionLabels.of(action).text())
+            DetailRow(stringResource(R.string.attendance_approval_action_column), ApprovalActionLabels.of(action, readsRequestType).text())
             DetailRow(stringResource(R.string.selfie_existing_action_by), actorText(action.performedByName, action.performedByUserType))
             DetailRow(stringResource(R.string.selfie_existing_action_date_time), tableTime(action.performedAt))
         }

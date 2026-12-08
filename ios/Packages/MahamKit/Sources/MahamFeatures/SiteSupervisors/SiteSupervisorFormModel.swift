@@ -60,6 +60,8 @@ public final class SiteSupervisorFormModel {
     public private(set) var drivingLicenceExpiry: Date?
     public private(set) var nationalityID: String?
     public private(set) var siteIDs: Set<String> = []
+    /// The sites the supervisor had when the form opened; empty for a new supervisor.
+    public private(set) var assignedSiteIDs: Set<String> = []
     public private(set) var leavePolicyID: String?
     public private(set) var weekOffDays: Set<Int> = []
     public private(set) var storedDocuments: [TaskDocument] = []
@@ -85,6 +87,9 @@ public final class SiteSupervisorFormModel {
     private var edited: Set<Field> = []
 
     @ObservationIgnored var removedDocumentIDs: [String] = []
+    /// The supervisor's sites as their record names them, kept for the checklist when the
+    /// site list leaves one out.
+    @ObservationIgnored private var assignedSites: [SiteSupervisorSite] = []
     /// The policy the supervisor has, kept for the list when the server no longer offers it.
     @ObservationIgnored private var assignedPolicy: LeavePolicyOption?
     @ObservationIgnored private var hasStarted = false
@@ -222,7 +227,7 @@ public final class SiteSupervisorFormModel {
 
     private func loadOptions() async {
         do {
-            sites = try await employees.sites()
+            sites = Self.withAssignedSites(try await employees.sites(), assigned: assignedSites)
             var policies = try await supervisors.siteLeavePolicies()
             // The policy the supervisor has stays choosable (Flutter `_withAssignedLeavePolicy`).
             if let assignedPolicy, !policies.contains(where: { $0.id == assignedPolicy.id }) {
@@ -253,6 +258,8 @@ public final class SiteSupervisorFormModel {
         storedNotes = profile?.notes ?? ""
         nationalityID = profile?.nationalityID
         siteIDs = Set(record.siteIDs)
+        assignedSiteIDs = Set(record.siteIDs)
+        assignedSites = record.sites
         leavePolicyID = record.leavePolicyID
         if let id = record.leavePolicyID {
             assignedPolicy = record.leavePolicy?.id == id ? record.leavePolicy : LeavePolicyOption(id: id)
@@ -437,9 +444,9 @@ public final class SiteSupervisorFormModel {
         nationalityID = id
     }
 
-    /// Adds or takes out one of the active sites.
+    /// Adds or takes out one of the offered sites; an inactive site can only be taken out.
     public func toggleSite(id: String) {
-        guard activeSites.contains(where: { $0.id == id }) else { return }
+        guard canToggleSite(id: id) else { return }
         if siteIDs.contains(id) {
             siteIDs.remove(id)
         } else {
@@ -459,14 +466,34 @@ public final class SiteSupervisorFormModel {
         }
     }
 
-    /// The server takes only active sites.
-    public var activeSites: [EmployeeSiteOption] {
-        sites.filter(\.isActiveSite)
+    /// The checklist: the active sites and the inactive sites the supervisor already has.
+    public var offeredSites: [EmployeeSiteOption] {
+        SiteSupervisorRules.offeredSites(sites, assigned: assignedSiteIDs)
     }
 
-    /// The chosen sites that can be sent, in the list's order.
+    /// Whether the site's row answers a tap; an inactive site that was let go stays shown
+    /// but cannot be ticked again.
+    public func canToggleSite(id: String) -> Bool {
+        guard let site = offeredSites.first(where: { $0.id == id }) else { return false }
+        return SiteSupervisorRules.canToggleSite(site, isChosen: siteIDs.contains(id), assigned: assignedSiteIDs)
+    }
+
+    /// The chosen sites that are sent, in the list's order.
     public var chosenSites: [EmployeeSiteOption] {
-        activeSites.filter { siteIDs.contains($0.id) }
+        offeredSites.filter { siteIDs.contains($0.id) }
+    }
+
+    /// The site list with the supervisor's own sites it leaves out added at the end, so a
+    /// site the user's list does not show is neither lost on save nor hidden from the form.
+    nonisolated static func withAssignedSites(
+        _ sites: [EmployeeSiteOption],
+        assigned: [SiteSupervisorSite]
+    ) -> [EmployeeSiteOption] {
+        let listed = Set(sites.map(\.id))
+        let missing = assigned
+            .filter { !listed.contains($0.id) }
+            .map { EmployeeSiteOption(id: $0.id, name: $0.name, isActive: $0.isActive) }
+        return sites + missing
     }
 
     /// "North Gate, Harbour", for the field.
@@ -854,7 +881,7 @@ public final class SiteSupervisorFormModel {
             isPresentSameAsPermanent: sameAsPermanent,
             qualification: qualification.isEmpty ? nil : qualification,
             experience: Int(storedExperience),
-            siteIDs: chosenSites.map(\.id),
+            siteIDs: SiteSupervisorRules.sentSiteIDs(offeredSites, chosen: siteIDs),
             leavePolicyID: leavePolicyID ?? "",
             weekOffDays: weekOffDays.sorted(),
             newDocuments: documents,

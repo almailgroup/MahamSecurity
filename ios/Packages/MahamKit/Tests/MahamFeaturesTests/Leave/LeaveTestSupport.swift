@@ -7,6 +7,7 @@ final class StubLeaveRepository: LeaveRepository, @unchecked Sendable {
         case approve(String)
         case reject(String, reason: String?)
         case cancel(String)
+        case bulk([LeaveBulkDecision])
     }
 
     let listQueries = Locked<[LeaveListQuery]>([])
@@ -58,6 +59,11 @@ final class StubLeaveRepository: LeaveRepository, @unchecked Sendable {
 
     func decideLeave(id: String, approve: Bool, rejectionReason: String?) async throws {
         calls.update { $0.append(approve ? .approve(id) : .reject(id, reason: rejectionReason)) }
+        try callOutcome.get().get()
+    }
+
+    func bulkDecideLeaves(_ decisions: [LeaveBulkDecision]) async throws {
+        calls.update { $0.append(.bulk(decisions)) }
         try callOutcome.get().get()
     }
 

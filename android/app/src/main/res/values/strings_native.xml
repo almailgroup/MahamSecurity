@@ -93,4 +93,21 @@
     <!-- Sites: the location picker without an embedded map, which the Flutter app draws on a Google map. -->
     <string name="site_location_use_current">Use my location</string>
     <string name="site_location_view_on_map">View on map</string>
+    <!-- Attendance approval and manual entry: what the backend checks and the iOS app shows where the Flutter keys have no text. -->
+    <string name="reason_minimum_length">Please enter at least 2 characters.</string>
+    <string name="manual_entry_action_penalty_amount">Deduct penalty from salary (KWD %1$s)</string>
+    <string name="manual_entry_action_delete">Delete attendance</string>
+    <string name="manual_entry_action_times">Check-in / Check-out</string>
+    <string name="manual_entry_pending_day_notice">A manual entry request is pending company approval. You can add check-in/out times or submit another action for this day.</string>
+    <string name="manual_entry_applied_day_notice_site">A manual entry action was already applied for this day. You can submit a new action request; after company approval, the latest approved request will replace the previous action on daily attendance.</string>
+    <string name="manual_entry_applied_day_notice_company">A manual entry action is already applied for this day. You can add check-in/out times or submit a new action to replace the previous one.</string>
+    <string name="attendance_approval_approve_record_note">This will record your approval for this attendance request.</string>
+    <string name="manual_entry_company_action">Company Action</string>
+    <string name="manual_entry_site_action">Site Action</string>
+    <string name="manual_entry_approve_review_note">Review the details below and select the appropriate action to apply.</string>
+    <string name="manual_entry_approve_delete_question">Are you sure you want to approve this request to delete the attendance?</string>
+    <string name="manual_entry_day_requests_title">Manual entry requests for this day</string>
+    <string name="manual_entry_day_requests_note">Review all manual entry requests submitted for this guard on the same shift day.</string>
+    <string name="manual_entry_day_requests_submitted_note">Manual entry requests already submitted for this employee on this day and the action performed on each.</string>
+    <string name="manual_entry_no_reason">No reason</string>
 </resources>

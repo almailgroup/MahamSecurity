@@ -370,31 +370,47 @@ public struct ManualEntryQuery: Sendable, Hashable {
     /// The employee's name or email, or the site's name.
     public var search: String?
     public var status: ManualEntryStatus?
+    /// Several statuses at once, which replace `status` when there are any: the payroll
+    /// review lists pending and applied requests together.
+    public var statuses: [ManualEntryStatus]
     /// Calendar days, `yyyy-MM-dd`.
     public var fromDate: String?
     public var toDate: String?
+    /// Only requests whose action decides the day: a penalty, a half day or an absence.
+    public var hasPenalty: Bool
 
     public init(
         workforce: Workforce? = nil,
         search: String? = nil,
         status: ManualEntryStatus? = nil,
+        statuses: [ManualEntryStatus] = [],
         fromDate: String? = nil,
-        toDate: String? = nil
+        toDate: String? = nil,
+        hasPenalty: Bool = false
     ) {
         self.workforce = workforce
         self.search = search
         self.status = status
+        self.statuses = statuses
         self.fromDate = fromDate
         self.toDate = toDate
+        self.hasPenalty = hasPenalty
     }
 
     func parameters(page: Int, limit: Int) -> QueryParameters {
         var query: QueryParameters = ["page": page, "limit": limit]
         query.set("assigneeUserType", workforce?.rawValue)
         query.set("search", ApprovalText.filled(search))
-        query.set("status", status?.rawValue)
+        if statuses.isEmpty {
+            query.set("status", status?.rawValue)
+        } else {
+            query.set("status", statuses.map { String($0.rawValue) }.joined(separator: ","))
+        }
         query.set("fromDate", ApprovalText.filled(fromDate))
         query.set("toDate", ApprovalText.filled(toDate))
+        if hasPenalty {
+            query.set("hasPenalty", "true")
+        }
         return query
     }
 }

@@ -25,4 +25,40 @@ public enum SiteSupervisorRules {
     public static func canUseForm(_ access: AccessControl, isEditing: Bool) -> Bool {
         access.allows(isEditing ? update : add)
     }
+
+    // MARK: Sites
+
+    /// The sites the form offers: every active site, and the inactive sites the supervisor
+    /// already has. A switched-off site stays with its supervisor; the server accepts it
+    /// again on a change but never as a new site (`areAssignableCompanySites`), so a new
+    /// supervisor is offered active sites only.
+    ///
+    /// - Parameter assigned: the sites the supervisor had when the form opened.
+    public static func offeredSites(
+        _ sites: [EmployeeSiteOption],
+        assigned: Set<String>
+    ) -> [EmployeeSiteOption] {
+        sites.filter { $0.isActiveSite || assigned.contains($0.id) }
+    }
+
+    /// Whether a tap may tick or untick the site. An inactive site can only be let go:
+    /// once unticked it cannot be ticked again while it is off, because the server would
+    /// take it as a new site after the supervisor is saved without it.
+    public static func canToggleSite(
+        _ site: EmployeeSiteOption,
+        isChosen: Bool,
+        assigned: Set<String>
+    ) -> Bool {
+        if site.isActiveSite { return true }
+        return isChosen && assigned.contains(site.id)
+    }
+
+    /// The ids sent on save: the chosen sites among those offered, in the list's order,
+    /// inactive ones the supervisor keeps included.
+    public static func sentSiteIDs(
+        _ offered: [EmployeeSiteOption],
+        chosen: Set<String>
+    ) -> [String] {
+        offered.filter { chosen.contains($0.id) }.map(\.id)
+    }
 }

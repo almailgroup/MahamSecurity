@@ -121,13 +121,14 @@ data class AttendanceDayRoute(val attendanceId: String)
  * @property attendanceId the day record the entry belongs to.
  * @property editsRecords true when it was opened from a check-in of the day to change it,
  *   false when it was opened to add to the day.
+ * @property recordId the check-in that was tapped to change it; the day's last one when null.
  */
 @Serializable
-data class ManualAttendanceRoute(val attendanceId: String, val editsRecords: Boolean)
+data class ManualAttendanceRoute(val attendanceId: String, val editsRecords: Boolean, val recordId: String? = null)
 
 /**
- * Answering a late check-in or an early check-out from the day's screen, which the Flutter app
- * does in dialogs there. The attendance-approval stage replaces this route with them.
+ * Answering a late check-in or an early check-out from the day's screen, as a screen of its
+ * own that closes once the answer was taken.
  *
  * @property approve true for approve, false for reject.
  */
@@ -146,9 +147,11 @@ data class AttendanceApprovalDecisionRoute(val approvalRequestId: String, val ap
  * @property initialSearch the name the list is searched for on opening; [status] the status
  *   it is filtered to (1 is pending). Both are set when a day's screen opens the list to
  *   review the requests of one person.
+ * @property accountType the person's account type, whose tab opens: 8 site supervisors, else
+ *   employees.
  */
 @Serializable
-data class ManualEntryRoute(val initialSearch: String? = null, val status: Int? = null)
+data class ManualEntryRoute(val initialSearch: String? = null, val status: Int? = null, val accountType: Int? = null)
 
 /** `/home/profile/missed-selfie-actions` */
 @Serializable data object MissedSelfieActionsRoute
