@@ -93,9 +93,10 @@ internal fun String?.filled(): String? = this?.trim()?.ifEmpty { null }
 
 /** "Night (21:00 - 06:00)" or the name alone; null without a name. */
 internal fun SelfieReminderShift?.text(): String? {
-    val name = this?.shiftName.filled() ?: return null
-    val start = startTime.filled()
-    val end = endTime.filled()
+    val shift = this ?: return null
+    val name = shift.shiftName.filled() ?: return null
+    val start = shift.startTime.filled()
+    val end = shift.endTime.filled()
     return if (start == null && end == null) name else "$name (${start.orEmpty()} - ${end.orEmpty()})"
 }
 

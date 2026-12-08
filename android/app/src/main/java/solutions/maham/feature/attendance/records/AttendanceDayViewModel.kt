@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -123,11 +122,20 @@ class AttendanceDayViewModel @AssistedInject constructor(
 
     private var loading: Job? = null
 
+    // The last change of attendance this screen has caught up with.
+    private var seenRevision = changes.revision.value
+
     init {
         refresh()
-        // A manual entry or an approval answered on a screen above changes the day; its own
-        // removal of a check-in loads the day itself.
-        viewModelScope.launch { changes.revision.drop(1).collect { if (!loaded.value.isDeleting) refresh() } }
+        // A manual entry or an approval answered on a screen above changes the day.
+        viewModelScope.launch {
+            changes.revision.collect { revision ->
+                if (revision > seenRevision) {
+                    seenRevision = revision
+                    refresh()
+                }
+            }
+        }
     }
 
     private fun describe(loaded: Loaded, session: SessionState): AttendanceDayUiState {
@@ -210,8 +218,10 @@ class AttendanceDayViewModel @AssistedInject constructor(
         viewModelScope.launch {
             try {
                 repository.deleteRecord(recordId)
-                // Removed, even if the day cannot be loaded again: the list has to show it.
+                // Removed, even if the day cannot be loaded again: the list has to show it. The
+                // day itself is loaded just below, not a second time for its own change.
                 changes.recordChange()
+                seenRevision = changes.revision.value
                 val fresh = repository.day(route.attendanceId).takeUnless { it.id.isNullOrEmpty() }
                 fresh?.let(opened::remember)
                 loaded.update { it.copy(day = fresh ?: it.day) }

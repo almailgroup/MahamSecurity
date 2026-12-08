@@ -903,6 +903,32 @@ class AttendanceDayViewModelTest {
         assertFalse(viewModel.state.value.isDeleting)
         assertNull(viewModel.state.value.deleteAsked)
     }
+
+    @Test
+    fun `a manual entry or an answer taken on another screen loads the day again, and the form opens on it`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        val viewModel = viewModel()
+        assertEquals("day-1", opened.find("day-1")?.id)
+        server.dayAnswer = { employeeDay("day-1").copy(effectiveMinutes = 300) }
+
+        changes.recordChange()
+
+        assertEquals(listOf("day-1", "day-1"), server.dayLookups)
+        assertEquals(300, viewModel.state.value.day?.effectiveMinutes)
+        assertEquals(300, opened.find("day-1")?.effectiveMinutes)
+    }
+
+    @Test
+    fun `its own removal does not load the day a second time`() = runTest {
+        server.dayAnswer = { employeeDay("day-1") }
+        val viewModel = viewModel()
+
+        viewModel.askToDelete("p-1")
+        viewModel.confirmDelete()
+
+        assertEquals(1, changes.revision.value)
+        assertEquals(listOf("day-1", "day-1"), server.dayLookups)
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
