@@ -52,6 +52,8 @@ import solutions.maham.core.visitor.VisitorPurpose
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ContactLink
 import solutions.maham.designsystem.component.ContactLinkButton
 import solutions.maham.designsystem.component.CountBadge
@@ -60,6 +62,7 @@ import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
@@ -87,6 +90,21 @@ internal fun VisitorDetailsScreen(
         actions = {
             if (state.canEdit && visitor != null) {
                 TopBarAction(icon = painterResource(R.drawable.ic_edit), label = stringResource(R.string.edit), onClick = { onEdit(visitor.id) })
+            }
+        },
+        bottomBar = {
+            // A visitor still inside leaves in one tap: saved at once, with no question.
+            if (state.canCheckOut) {
+                BottomActionBar {
+                    PrimaryButton(
+                        text = stringResource(R.string.attendance_check_out),
+                        onClick = viewModel::checkOut,
+                        modifier = Modifier.fillMaxWidth(),
+                        loading = state.isCheckingOut,
+                        leadingIcon = painterResource(R.drawable.ic_arrow_up_right),
+                        size = ButtonSize.KEY,
+                    )
+                }
             }
         },
     ) { padding ->

@@ -261,4 +261,33 @@ class VisitorFormTest {
         assertEquals("سارة", VisitorInput.nameCharacters("سارة2"))
         assertEquals("AB-12", VisitorInput.codeCharacters("ab-1 2!"))
     }
+
+    @Test
+    fun checkOut_sendsTheStoredVisitorBack_withTheCheckOutNowOnTheCompanyClock() {
+        val stored = Visitor(
+            id = "v-1",
+            name = "Sara",
+            mobile = "+965 55512345",
+            checkIn = Instant.parse("2026-12-02T06:15:00Z"),
+            purpose = 2,
+            notes = "At gate",
+            civilId = "123456789012",
+            civilIdImages = listOf(page),
+            vehicles = listOf(VisitorVehicle(vehicleNo = "AB12", imagePath = "document/car.jpg", imageId = "img-1")),
+        )
+
+        val request = json(VisitorDraft.checkOutRequest(stored, Instant.parse("2026-12-02T09:40:31Z"), kuwait))
+
+        assertEquals("\"v-1\"", request["visitorId"].toString())
+        assertEquals("\"2026-12-02T09:15:00.000\"", request["checkIn"].toString())
+        assertEquals("\"2026-12-02T12:40:00.000\"", request["checkOut"].toString())
+        assertEquals("\"+965 55512345\"", request["mobile"].toString())
+        assertEquals("\"At gate\"", request["notes"].toString())
+        assertEquals(1, (request["civilIdImages"] as kotlinx.serialization.json.JsonArray).size)
+        assertEquals(
+            Json.parseToJsonElement("""[{"vehicleNo":"AB12","vehicleImage":{"fileUrl":"document/car.jpg","fileType":"image/jpeg","fileSize":0}}]"""),
+            request["vehicles"],
+        )
+        assertNull(request["removeVehicles"])
+    }
 }

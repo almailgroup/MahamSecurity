@@ -32,23 +32,31 @@ import solutions.maham.core.session.SessionState
 import solutions.maham.core.session.user
 import solutions.maham.core.task.TaskApprovalView
 import solutions.maham.core.task.TaskDayStatusView
+import solutions.maham.core.task.TaskDayUpdateDraft
 import solutions.maham.core.task.TaskRecords
+import solutions.maham.core.task.TaskStatus
 import solutions.maham.core.task.TaskViewer
 import solutions.maham.core.task.canBeUpdatedBy
 import solutions.maham.core.task.isCheckedIn
 import solutions.maham.core.task.latestAttemptIndex
 import solutions.maham.core.task.mergedInto
+import solutions.maham.core.task.taskStatus
 import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.time.TimeSource
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 
+/** A button of the day that is waiting for the check-in to be looked up, or for the server. */
+enum class AssignedDayButton { UPDATE, START, COMPLETE }
+
 /**
  * @property day null while it loads, or when it could not be loaded ([error]).
  * @property attemptIndex the attempt whose history is shown; the newest one at first.
  * @property canUpdate shows "Update Task".
- * @property isCheckingIn the check-in is being looked up before the form opens.
+ * @property canStart shows "In-progress", which moves a day that has not begun at once.
+ * @property canComplete shows "Complete", which opens the form on "Complete" with the camera.
+ * @property working the button that waits; the others wait with it.
  */
 data class AssignedTaskDayUiState(
     val day: TaskDay? = null,
@@ -56,7 +64,9 @@ data class AssignedTaskDayUiState(
     val attemptIndex: Int = 0,
     val viewer: TaskViewer = TaskViewer(null, null),
     val canUpdate: Boolean = false,
-    val isCheckingIn: Boolean = false,
+    val canStart: Boolean = false,
+    val canComplete: Boolean = false,
+    val working: AssignedDayButton? = null,
     val zone: ZoneId = ZoneId.systemDefault(),
     val now: Instant = Instant.fromEpochMilliseconds(0),
 ) {
@@ -68,13 +78,15 @@ data class AssignedTaskDayUiState(
 }
 
 sealed interface AssignedTaskDayEvent {
-    data class OpenUpdate(val dayId: String) : AssignedTaskDayEvent
+    /** [completes]: the form opens on "Complete" with the camera. */
+    data class OpenUpdate(val dayId: String, val completes: Boolean = false) : AssignedTaskDayEvent
 }
 
 /**
  * One task day of the assignee: the task, the day's status and approval, its attempts and
- * history, and "Update Task" while the day can still be worked on. The form opens only while
- * the user is checked in.
+ * history, and while the day can still be worked on "In-progress" (sent at once), "Complete"
+ * (the form, on "Complete") and "Update Task" (the form, for notes and files). Each needs the
+ * user to be checked in.
  */
 @HiltViewModel(assistedFactory = AssignedTaskDayViewModel.Factory::class)
 class AssignedTaskDayViewModel @AssistedInject constructor(
@@ -115,13 +127,17 @@ class AssignedTaskDayViewModel @AssistedInject constructor(
         val user = session.user
         val viewer = TaskViewer(user?.accountType, user?.id)
         val now = time.now()
+        val canUpdate = local.day?.canBeUpdatedBy(viewer, now) == true
+        val status = local.day?.taskStatus
         return AssignedTaskDayUiState(
             day = local.day,
             error = local.error,
             attemptIndex = local.attemptIndex,
             viewer = viewer,
-            canUpdate = local.day?.canBeUpdatedBy(viewer, now) == true,
-            isCheckingIn = local.isCheckingIn,
+            canUpdate = canUpdate,
+            canStart = canUpdate && (status == TaskStatus.PENDING || status == TaskStatus.RESCHEDULED),
+            canComplete = canUpdate,
+            working = local.working,
             zone = CompanyTime.zoneOf(user),
             now = now,
         )
@@ -146,24 +162,39 @@ class AssignedTaskDayViewModel @AssistedInject constructor(
 
     fun fileUrl(path: String): String? = mediaUrls.fileUrl(path)
 
+    /** "Update Task": the form, for the status, notes and files. */
+    fun update() = whenCheckedIn(AssignedDayButton.UPDATE) { day -> open(day, completes = false) }
+
+    /** "Complete": the form, on "Complete", which needs a note and a photo or a file. */
+    fun complete() = whenCheckedIn(AssignedDayButton.COMPLETE) { day -> open(day, completes = true) }
+
+    /** "In-progress": the status is sent at once, without the form; it needs no note and no file. */
+    fun start() = whenCheckedIn(AssignedDayButton.START) { day ->
+        val draft = TaskDayUpdateDraft.of(day).withStatus(TaskStatus.IN_PROGRESS)
+        repository.updateDay(draft.request(dayId, uploads = emptyList()))
+        messenger.showSuccess(uiText(R.string.task_updated_successfully))
+        readAgain(day)
+    }
+
     /**
-     * "Update Task": an employee and a site supervisor must be checked in first. The server
-     * insists only for an employee; the Flutter app asks both.
+     * Runs [action] on the day; an employee and a site supervisor must be checked in first. The
+     * server insists only for an employee; the Flutter app asks both.
      */
-    fun update() {
+    private fun whenCheckedIn(button: AssignedDayButton, action: suspend (TaskDay) -> Unit) {
         val day = local.value.day ?: return
-        if (!state.value.canUpdate || local.value.isCheckingIn) return
-        val type = sessionManager.state.value.user?.accountType
-        if (type != AccountType.GUARD && type != AccountType.SITE_SUPERVISOR) {
-            open(day)
-            return
+        val allowed = when (button) {
+            AssignedDayButton.UPDATE -> state.value.canUpdate
+            AssignedDayButton.START -> state.value.canStart
+            AssignedDayButton.COMPLETE -> state.value.canComplete
         }
-        local.update { it.copy(isCheckingIn = true) }
+        if (!allowed || local.value.working != null) return
+        val type = sessionManager.state.value.user?.accountType
+        val asksCheckIn = type == AccountType.GUARD || type == AccountType.SITE_SUPERVISOR
+        local.update { it.copy(working = button) }
         viewModelScope.launch {
             try {
-                val checkedIn = home.isCheckedIn(time.now(), state.value.zone)
-                if (checkedIn) {
-                    open(day)
+                if (!asksCheckIn || home.isCheckedIn(time.now(), state.value.zone)) {
+                    action(day)
                 } else {
                     messenger.show(uiText(R.string.to_change_task_status_please_ensure_you_have_checked_in), MessageKind.ERROR)
                 }
@@ -172,14 +203,27 @@ class AssignedTaskDayViewModel @AssistedInject constructor(
             } catch (failure: Exception) {
                 messenger.showError(failure)
             } finally {
-                local.update { it.copy(isCheckingIn = false) }
+                local.update { it.copy(working = null) }
             }
         }
     }
 
-    private fun open(day: TaskDay) {
+    private fun open(day: TaskDay, completes: Boolean) {
         records.rememberDay(day)
-        eventChannel.trySend(AssignedTaskDayEvent.OpenUpdate(dayId))
+        eventChannel.trySend(AssignedTaskDayEvent.OpenUpdate(dayId, completes))
+    }
+
+    // The change has been saved; reading the day again shows it, and a failure leaves the day
+    // as it was shown with its new status.
+    private suspend fun readAgain(day: TaskDay) {
+        val fresh = try {
+            repository.assignedDay(dayId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            day.copy(status = TaskStatus.IN_PROGRESS.value)
+        }
+        records.recordUpdate(day.let(fresh::mergedInto))
     }
 
     private fun showUpdated(updated: TaskDay) {
@@ -193,6 +237,6 @@ class AssignedTaskDayViewModel @AssistedInject constructor(
         val day: TaskDay? = null,
         val error: Throwable? = null,
         val attemptIndex: Int = 0,
-        val isCheckingIn: Boolean = false,
+        val working: AssignedDayButton? = null,
     )
 }

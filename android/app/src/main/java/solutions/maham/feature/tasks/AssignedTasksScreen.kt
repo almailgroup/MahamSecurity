@@ -37,22 +37,30 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
+import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 /**
  * "Tasks and Logs": the task days assigned to a guard or a site supervisor. On the bottom bar
- * [onBack] is null; opened from a notification it leads back.
+ * [onBack] is null; opened from a notification it leads back. Empty before the check-in, it
+ * says so and offers [onCheckIn].
  */
 @Composable
-fun AssignedTasksScreen(viewModel: AssignedTasksViewModel, onBack: (() -> Unit)?, onOpenDay: (dayId: String) -> Unit) {
+fun AssignedTasksScreen(
+    viewModel: AssignedTasksViewModel,
+    onBack: (() -> Unit)?,
+    onOpenDay: (dayId: String) -> Unit,
+    onCheckIn: () -> Unit,
+) {
     // Each time the screen comes back: a check-in made meanwhile shows the day's tasks.
     LaunchedEffect(viewModel) { viewModel.refresh() }
     MahamScreen(title = stringResource(R.string.tasks), onBack = onBack) { padding ->
         AssignedTasksContent(
             viewModel = viewModel,
             onOpenDay = onOpenDay,
+            onCheckIn = onCheckIn,
             searchable = false,
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
         )
@@ -62,6 +70,8 @@ fun AssignedTasksScreen(viewModel: AssignedTasksViewModel, onBack: (() -> Unit)?
 /**
  * The list itself, which a site supervisor's task list also shows on its "Site" tab with a
  * search and a filter.
+ *
+ * @param onCheckIn the "Check-in" button of the empty list before the check-in; null for none.
  */
 @Composable
 internal fun AssignedTasksContent(
@@ -69,6 +79,7 @@ internal fun AssignedTasksContent(
     onOpenDay: (dayId: String) -> Unit,
     searchable: Boolean,
     modifier: Modifier = Modifier,
+    onCheckIn: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val formats = rememberTaskFormats(state.zone)
@@ -100,7 +111,19 @@ internal fun AssignedTasksContent(
             contentPadding = PaddingValues(Spacing.normal),
             itemSpacing = Spacing.normal,
             onClearFilters = (viewModel::clearFilterAndSearch).takeIf { searchable && (state.filter.isApplied || viewModel.search.text.isNotEmpty()) },
-            empty = { EmptyState(title = stringResource(R.string.no_tasks_list_found), icon = painterResource(R.drawable.ic_task)) },
+            empty = {
+                if (state.needsCheckIn) {
+                    EmptyState(
+                        title = stringResource(R.string.tasks_check_in_first),
+                        icon = painterResource(R.drawable.ic_task),
+                        action = onCheckIn?.let { checkIn ->
+                            { PrimaryButton(text = stringResource(R.string.attendance_check_in), onClick = checkIn) }
+                        },
+                    )
+                } else {
+                    EmptyState(title = stringResource(R.string.no_tasks_list_found), icon = painterResource(R.drawable.ic_task))
+                }
+            },
         ) { day ->
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 TaskDayCard(

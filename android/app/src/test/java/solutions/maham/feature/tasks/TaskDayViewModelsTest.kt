@@ -263,6 +263,44 @@ class AssignedTaskDayViewModelTest {
         assertEquals(AssignedTaskDayEvent.OpenUpdate("d-1"), viewModel.events.first())
     }
 
+    private fun checkIn() {
+        home.attendanceAnswer = { listOf(DailyAttendance(id = "a-1", attendances = listOf(AttendancePunch(id = "p-1", checkIn = PAST)))) }
+    }
+
+    @Test
+    fun `In-progress sends the status at once while checked in, and the day shows it`() = runTest {
+        records.rememberDay(TaskDay(id = "d-1", status = TaskStatus.PENDING.value))
+        server.dayAnswer = { TaskDay(id = it, status = TaskStatus.IN_PROGRESS.value) }
+        val shown = record(messenger)
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.canStart)
+        assertTrue(viewModel.state.value.canComplete)
+
+        viewModel.start()
+        assertTrue("nothing is sent before the check-in", server.updates.isEmpty())
+
+        checkIn()
+        viewModel.start()
+
+        assertEquals(listOf(TaskDayUpdateRequest(taskId = "d-1", type = 1, status = 2)), server.updates)
+        assertEquals(TaskStatus.IN_PROGRESS.value, viewModel.state.value.day?.status)
+        assertFalse("a day in progress is not started again", viewModel.state.value.canStart)
+        assertEquals(AppMessage(uiText(R.string.task_updated_successfully), MessageKind.SUCCESS), shown.last())
+    }
+
+    @Test
+    fun `Complete opens the form on Complete while checked in`() = runTest {
+        records.rememberDay(TaskDay(id = "d-1", status = TaskStatus.IN_PROGRESS.value))
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.value.canStart)
+
+        checkIn()
+        viewModel.complete()
+
+        assertEquals(AssignedTaskDayEvent.OpenUpdate("d-1", completes = true), viewModel.events.first())
+        assertTrue(server.updates.isEmpty())
+    }
+
     @Test
     fun `a site supervisor reads an employee's day without updating it`() = runTest {
         records.rememberDay(TaskDay(id = "d-1", status = 1, task = managedTask("t-1")))
@@ -348,6 +386,27 @@ class TaskDayUpdateViewModelTest {
         assertEquals(3, records.updatedDay.value?.status)
         assertEquals(Instant.parse("2026-12-03T00:00:00Z"), records.updatedDay.value?.deadlineAt)
         assertEquals(listOf(AppMessage(uiText(R.string.task_updated_successfully), MessageKind.SUCCESS)), shown)
+    }
+
+    @Test
+    fun `opened from Complete it starts on Complete with the camera, and the note waits for typing`() = runTest {
+        records.rememberDay(TaskDay(id = "d-1", status = TaskStatus.IN_PROGRESS.value))
+        server.dayAnswer = { TaskDay(id = it, status = 3) }
+        val viewModel = TaskDayUpdateViewModel("d-1", server, uploads, records, messenger, completes = true)
+
+        val state = viewModel.state.value
+        assertEquals(TaskStatus.COMPLETED, state.draft?.status)
+        assertNull(state.draft?.shownNoteError)
+        assertTrue(state.photoFirst)
+        assertTrue(state.takesPhotoNow)
+        viewModel.photoTaken()
+        assertFalse("the camera opens once", viewModel.state.value.takesPhotoNow)
+
+        viewModel.addFiles(listOf(photo))
+        viewModel.note.type("All gates locked")
+        viewModel.submit()
+
+        assertEquals(TaskStatus.COMPLETED.value, server.updates.single().status)
     }
 
     @Test

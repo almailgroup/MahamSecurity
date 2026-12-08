@@ -40,11 +40,16 @@ import solutions.maham.designsystem.text.uiText
 /**
  * @property draft null until the day is known.
  * @property isSaving the update is being sent; the button waits for it.
+ * @property photoFirst opened from "Complete": the photo comes before the note, and the camera
+ *   opens by itself once ([takesPhotoNow]).
+ * @property takesPhotoNow the camera is to open now; the screen says when it has ([photoTaken]).
  */
 data class TaskDayUpdateUiState(
     val draft: TaskDayUpdateDraft? = null,
     val isSaving: Boolean = false,
     val loadError: Throwable? = null,
+    val photoFirst: Boolean = false,
+    val takesPhotoNow: Boolean = false,
 ) {
     /** The rules of the next pick: photos at first, then also PDF files. */
     val pickRules: AttachmentRules
@@ -61,7 +66,8 @@ sealed interface TaskDayUpdateEvent {
 
 /**
  * "Update Task": the assignee moves a day to in progress or completes it, with a note and photos
- * or files. Completing needs a note and at least one file.
+ * or files. Completing needs a note and at least one file. Opened from the day's "Complete"
+ * ([completes]), the form starts on "Complete" with the camera.
  */
 @HiltViewModel(assistedFactory = TaskDayUpdateViewModel.Factory::class)
 class TaskDayUpdateViewModel @AssistedInject constructor(
@@ -70,11 +76,12 @@ class TaskDayUpdateViewModel @AssistedInject constructor(
     private val uploads: UploadRepository,
     private val records: TaskRecords,
     private val messenger: AppMessenger,
+    @Assisted private val completes: Boolean = false,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory {
-        fun create(dayId: String): TaskDayUpdateViewModel
+        fun create(dayId: String, completes: Boolean): TaskDayUpdateViewModel
     }
 
     /** The note; it takes at most 255 characters. */
@@ -82,19 +89,15 @@ class TaskDayUpdateViewModel @AssistedInject constructor(
 
     private var shown: TaskDay? = records.day(dayId)
 
-    private val local = MutableStateFlow(Local(draft = shown?.let(TaskDayUpdateDraft::of)))
+    private val local = MutableStateFlow(Local(draft = shown?.let(::draftOf), takesPhotoNow = completes))
 
     private val eventChannel = Channel<TaskDayUpdateEvent>(Channel.BUFFERED)
 
     val events: Flow<TaskDayUpdateEvent> = eventChannel.receiveAsFlow()
 
     val state: StateFlow<TaskDayUpdateUiState> = combine(local, snapshotFlow { note.text.toString() }) { local, text ->
-        TaskDayUpdateUiState(draft = local.draft?.copy(note = text), isSaving = local.isSaving, loadError = local.loadError)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.Eagerly,
-        TaskDayUpdateUiState(draft = local.value.draft, isSaving = false),
-    )
+        describe(local, text)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, describe(local.value, note.text.toString()))
 
     init {
         if (shown == null) load()
@@ -111,7 +114,7 @@ class TaskDayUpdateViewModel @AssistedInject constructor(
             try {
                 val day = repository.assignedDay(dayId)
                 shown = day
-                local.update { it.copy(draft = TaskDayUpdateDraft.of(day)) }
+                local.update { it.copy(draft = draftOf(day)) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -121,6 +124,9 @@ class TaskDayUpdateViewModel @AssistedInject constructor(
     }
 
     fun chooseStatus(status: TaskStatus) = local.update { it.copy(draft = it.draft?.withStatus(status)) }
+
+    /** The camera opened by itself has been opened; it does not open again. */
+    fun photoTaken() = local.update { it.copy(takesPhotoNow = false) }
 
     /** True when the field has room for another file; else the user is told the limit. */
     fun canAddFiles(): Boolean {
@@ -187,7 +193,23 @@ class TaskDayUpdateViewModel @AssistedInject constructor(
         false
     }
 
-    private data class Local(val draft: TaskDayUpdateDraft? = null, val isSaving: Boolean = false, val loadError: Throwable? = null)
+    private fun draftOf(day: TaskDay) = TaskDayUpdateDraft.of(day, completes)
+
+    private fun describe(local: Local, note: String) = TaskDayUpdateUiState(
+        draft = local.draft?.copy(note = note),
+        isSaving = local.isSaving,
+        loadError = local.loadError,
+        photoFirst = completes,
+        // Only once the form is there: the camera opens over the form, not over a loading screen.
+        takesPhotoNow = local.takesPhotoNow && local.draft != null,
+    )
+
+    private data class Local(
+        val draft: TaskDayUpdateDraft? = null,
+        val isSaving: Boolean = false,
+        val loadError: Throwable? = null,
+        val takesPhotoNow: Boolean = false,
+    )
 
     companion object {
         /** The note field cuts what is typed here. */

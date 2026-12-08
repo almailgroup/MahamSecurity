@@ -84,7 +84,15 @@ data class TaskDayUpdateDraft(
         /** The most files one update takes, and the largest one, in megabytes. */
         const val MAX_FILES = 6
 
-        fun of(day: TaskDay) = TaskDayUpdateDraft(original = day.taskStatus, hasExistingNotes = day.notes.isNotEmpty())
+        /**
+         * The form of [day]. [completes] opens it with "Complete" already chosen, as the day's
+         * "Complete" button does; the note's error waits for the note as usual.
+         */
+        fun of(day: TaskDay, completes: Boolean = false): TaskDayUpdateDraft {
+            val draft = TaskDayUpdateDraft(original = day.taskStatus, hasExistingNotes = day.notes.isNotEmpty())
+            val canComplete = !draft.isStatusLocked && TaskStatus.COMPLETED in draft.allowedStatuses
+            return if (completes && canComplete) draft.copy(status = TaskStatus.COMPLETED) else draft
+        }
     }
 }
 

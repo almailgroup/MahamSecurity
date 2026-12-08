@@ -220,6 +220,16 @@ class TaskFormTest {
     }
 
     @Test
+    fun `the day's Complete opens the form on Complete, without the note's error yet`() {
+        val pending = TaskDayUpdateDraft.of(TaskDay(status = 1), completes = true)
+        assertEquals(TaskStatus.COMPLETED, pending.status)
+        assertEquals(TaskStatus.PENDING, pending.original)
+        assertNull(pending.shownNoteError)
+        assertTrue(pending.missesFiles)
+        assertEquals(TaskStatus.PENDING, TaskDayUpdateDraft.of(TaskDay(status = 1)).status)
+    }
+
+    @Test
     fun `a day can be moved up to the end of its schedule, else of its task, else a year ahead`() {
         val today = LocalDate.of(2026, 12, 2)
         assertEquals(RescheduleError.REASON_REQUIRED, TaskReschedule.reasonError("   "))

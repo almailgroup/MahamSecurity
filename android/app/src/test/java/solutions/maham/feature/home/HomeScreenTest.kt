@@ -333,9 +333,9 @@ class HomeScreenTest : ScreenTest() {
     fun `a guard's shift sits right under the attendance card, above the buttons`() {
         show(state(guard()))
 
-        val attendance = compose.onNodeWithText(string(R.string.total_hours)).fetchSemanticsNode().boundsInRoot.top
-        val shift = compose.onNodeWithText(string(R.string.today_schedule)).fetchSemanticsNode().boundsInRoot.top
-        val firstButton = compose.onNodeWithText(string(R.string.leave)).fetchSemanticsNode().boundsInRoot.top
+        val attendance = compose.onNodeWithText(string(R.string.total_hours)).fetchSemanticsNode().positionInRoot.y
+        val shift = compose.onNodeWithText(string(R.string.today_schedule)).fetchSemanticsNode().positionInRoot.y
+        val firstButton = compose.onNodeWithText(string(R.string.leave)).fetchSemanticsNode().positionInRoot.y
 
         assertTrue(attendance < shift)
         assertTrue(shift < firstButton)
@@ -474,8 +474,8 @@ class HomeScreenTest : ScreenTest() {
 
         compose.onNodeWithText(string(R.string.pending)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("3").performScrollTo().assertIsDisplayed()
-        val employees = compose.onNodeWithText("80").fetchSemanticsNode().boundsInRoot.top
-        val pending = compose.onNodeWithText(string(R.string.pending)).fetchSemanticsNode().boundsInRoot.top
+        val employees = compose.onNodeWithText("80").fetchSemanticsNode().positionInRoot.y
+        val pending = compose.onNodeWithText(string(R.string.pending)).fetchSemanticsNode().positionInRoot.y
         assertTrue("the company reads it under its counts", employees < pending)
 
         tap(R.string.attendance_approval_manual_entry)
@@ -499,9 +499,9 @@ class HomeScreenTest : ScreenTest() {
             ),
         )
 
-        val attendance = compose.onNodeWithText(string(R.string.total_hours)).fetchSemanticsNode().boundsInRoot.top
-        val pending = compose.onNodeWithText(string(R.string.pending)).fetchSemanticsNode().boundsInRoot.top
-        val schedule = compose.onNodeWithText(string(R.string.no_schedule_found_for_today)).fetchSemanticsNode().boundsInRoot.top
+        val attendance = compose.onNodeWithText(string(R.string.total_hours)).fetchSemanticsNode().positionInRoot.y
+        val pending = compose.onNodeWithText(string(R.string.pending)).fetchSemanticsNode().positionInRoot.y
+        val schedule = compose.onNodeWithText(string(R.string.no_schedule_found_for_today)).fetchSemanticsNode().positionInRoot.y
         assertTrue(attendance < pending)
         assertTrue(pending < schedule)
 

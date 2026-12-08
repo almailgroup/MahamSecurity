@@ -6,6 +6,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import solutions.maham.core.country.Countries
 import solutions.maham.core.country.Country
@@ -354,6 +355,18 @@ data class VisitorDraft(
         )
 
     companion object {
+        /**
+         * "Check-out" on the log and the details: [stored] (the visitor read again with its
+         * pages and vehicle photos) sent back as it is, with the check-out at [now] on the
+         * company's clock [zone]. It is the update the form sends, so nothing else changes.
+         */
+        fun checkOutRequest(stored: Visitor, now: Instant, zone: ZoneId): VisitorRequest {
+            val left = now.at(zone)
+            val draft = edit(stored, zone).copy(checkOutDate = left.toLocalDate(), checkOutTime = left.toLocalTime().withSecond(0).withNano(0))
+            val vehicles = if (draft.hasVehicle) draft.vehicles.map { VisitorVehicleEntry(it.vehicleNo, it.storedPhoto) } else emptyList()
+            return draft.updateRequest(draft.civilIdFiles, draft.passportFiles, vehicles)
+        }
+
         const val CIVIL_ID_LENGTH = 12
         const val PASSPORT_MIN = 7
         const val PASSPORT_MAX = 10

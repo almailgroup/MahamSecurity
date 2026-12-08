@@ -36,6 +36,7 @@ import solutions.maham.R
 import solutions.maham.core.leave.LeaveStatus
 import solutions.maham.core.leave.overallStatus
 import solutions.maham.core.model.Leave
+import solutions.maham.core.model.LeaveBalance
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamCard
@@ -58,13 +59,22 @@ internal fun OwnLeaveScreen(viewModel: OwnLeaveViewModel, links: OwnLeaveLinks, 
     OwnLeaveDialogs(viewModel)
 }
 
-/** The two cards and the pending requests, on the guard's screen and the site supervisor's own tab. */
+/**
+ * The days left of each leave type, the two cards and the pending requests, on the guard's
+ * screen and the site supervisor's own tab.
+ */
 @Composable
 internal fun OwnLeaveContent(viewModel: OwnLeaveViewModel, links: OwnLeaveLinks, modifier: Modifier = Modifier) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val formats = rememberLeaveFormats(state.zone)
     OwnLeaveEvents(viewModel, links.onOpenLeave)
     Column(modifier = modifier) {
+        if (state.balances.isNotEmpty()) {
+            LeaveBalanceLines(
+                balances = state.balances,
+                modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.normal),
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.normal),
             horizontalArrangement = Arrangement.spacedBy(Spacing.normal),
@@ -153,6 +163,31 @@ internal fun OwnLeaveDialogs(viewModel: OwnLeaveViewModel) {
             destructive = true,
             confirmLoading = state.isWorking,
         )
+    }
+}
+
+/** One line per leave type: its name and "Available: 12 days", the words of the leave type field. */
+@Composable
+private fun LeaveBalanceLines(balances: List<LeaveBalance>, modifier: Modifier = Modifier) {
+    val available = stringResource(R.string.available)
+    val days = stringResource(R.string.days)
+    MahamCard(modifier = modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            balances.forEach { balance ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = balance.leaveName.orEmpty(),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = "$available: ${formatDays(balance.left)} $days",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
     }
 }
 

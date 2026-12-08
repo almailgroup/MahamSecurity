@@ -57,11 +57,20 @@ fun TaskDayUpdateScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pickingStatus by rememberSaveable { mutableStateOf(false) }
     var shownFile by remember { mutableStateOf<AttachmentItem?>(null) }
+    val cameraLabel = stringResource(R.string.camera_permission_label)
     val picker = rememberFilePicker(
         onPicked = viewModel::addFiles,
-        onCameraDenied = {},
+        onCameraDenied = { messenger.show(uiText(R.string.permission_denied_description, cameraLabel), MessageKind.ERROR) },
         onUnavailable = { messenger.show(uiText(R.string.export_open_unavailable), MessageKind.ERROR) },
     )
+
+    // Opened from "Complete": the photo is the first step, so the camera opens by itself.
+    LaunchedEffect(state.takesPhotoNow) {
+        if (state.takesPhotoNow) {
+            viewModel.photoTaken()
+            picker.capturePhoto()
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -103,23 +112,35 @@ fun TaskDayUpdateScreen(
                         onClear = null,
                     )
                     val noteRule = TaskTextRule.note(required = draft.completes)
-                    MahamTextField(
-                        state = viewModel.note,
-                        label = if (draft.completes) "${stringResource(R.string.notes)} *" else stringResource(R.string.notes),
-                        placeholder = stringResource(R.string.please_add_notes),
-                        error = draft.shownNoteError?.message(noteRule),
-                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
-                        maxLength = TaskDayUpdateViewModel.NOTE_LIMIT,
-                    )
-                    FileField(
-                        label = if (draft.completes) "${stringResource(R.string.task_documents)} *" else stringResource(R.string.task_documents),
-                        items = draft.files.map { AttachmentItem(location = it.path, name = it.name) },
-                        onOpen = { shownFile = it },
-                        onRemove = { item -> draft.files.firstOrNull { it.path == item.location }?.let(viewModel::removeFile) },
-                        onAdd = { if (viewModel.canAddFiles()) picker.pickFiles(state.pickRules.mimeTypes) },
-                        canAdd = state.pickRules.hasRoom(draft.files.size),
-                        error = stringResource(R.string.please_select_document).takeIf { draft.missesFiles },
-                    )
+                    val noteField = @Composable {
+                        MahamTextField(
+                            state = viewModel.note,
+                            label = if (draft.completes) "${stringResource(R.string.notes)} *" else stringResource(R.string.notes),
+                            placeholder = stringResource(R.string.please_add_notes),
+                            error = draft.shownNoteError?.message(noteRule),
+                            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
+                            maxLength = TaskDayUpdateViewModel.NOTE_LIMIT,
+                        )
+                    }
+                    val filesField = @Composable {
+                        FileField(
+                            label = if (draft.completes) "${stringResource(R.string.task_documents)} *" else stringResource(R.string.task_documents),
+                            items = draft.files.map { AttachmentItem(location = it.path, name = it.name) },
+                            onOpen = { shownFile = it },
+                            onRemove = { item -> draft.files.firstOrNull { it.path == item.location }?.let(viewModel::removeFile) },
+                            onAdd = { if (viewModel.canAddFiles()) picker.pickFiles(state.pickRules.mimeTypes) },
+                            canAdd = state.pickRules.hasRoom(draft.files.size),
+                            error = stringResource(R.string.please_select_document).takeIf { draft.missesFiles },
+                        )
+                    }
+                    // Opened from "Complete" the photo comes first, as it is taken first.
+                    if (state.photoFirst) {
+                        filesField()
+                        noteField()
+                    } else {
+                        noteField()
+                        filesField()
+                    }
                 }
             }
             loadError != null -> ErrorState(error = loadError, onRetry = viewModel::load, modifier = area)

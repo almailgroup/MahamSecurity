@@ -110,6 +110,9 @@ private fun Payslip(payslip: Payslip, month: Int, year: Int, modifier: Modifier 
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             )
+            // What the person opens the payslip for comes first; the figures it is made of follow.
+            Gap()
+            PayableSalary(payslip.finalSalary)
             SectionDivider()
             Field(stringResource(R.string.email), payslip.assignee?.email.orPlaceholder())
             Gap()
@@ -139,8 +142,6 @@ private fun Payslip(payslip: Payslip, month: Int, year: Int, modifier: Modifier 
             payslip.bonusNote?.trim()?.takeIf { it.isNotEmpty() }?.let { note -> EarningRow(stringResource(R.string.bonus_note), note) }
             Amount(stringResource(R.string.penalty_deduction), payslip.penaltyDeductions)
             Amount(stringResource(R.string.leave_deduction), payslip.leaveDeductions)
-            SectionDivider()
-            PayableSalary(payslip.finalSalary)
         }
         CurrencyNote()
     }
@@ -195,24 +196,22 @@ private fun EarningRow(title: String, value: String) {
     }
 }
 
+/** "Payable Salary" at the top of the payslip, the amount in large type. */
 @Composable
 private fun PayableSalary(amount: Double?) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small)
-            .padding(horizontal = Spacing.normal, vertical = Spacing.small)
+            .padding(horizontal = Spacing.normal, vertical = Spacing.medium)
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xSmall),
     ) {
-        val style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.payable_salary), modifier = Modifier.weight(1f), style = style)
+        Text(stringResource(R.string.payable_salary), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
         Text(
             text = "${stringResource(R.string.usd)} ${PayslipPeriods.amount(amount)}",
-            style = style,
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.End,
         )
     }
 }

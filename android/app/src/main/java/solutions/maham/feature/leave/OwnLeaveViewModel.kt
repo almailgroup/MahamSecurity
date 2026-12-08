@@ -31,6 +31,7 @@ import solutions.maham.core.leave.afterCancel
 import solutions.maham.core.leave.canCancelOwn
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Leave
+import solutions.maham.core.model.LeaveBalance
 import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.Pager
 import solutions.maham.core.repository.LeaveRepository
@@ -47,9 +48,12 @@ import solutions.maham.designsystem.text.uiText
  * @property isSiteSupervisor the list is a site supervisor's own leave, whose apply form is
  *   their own.
  * @property cancelling the leave whose cancel waits for confirmation.
+ * @property balances the days left of each leave type, shown above "Apply Leave"; empty until
+ *   read, on the history tab, and when they cannot be read.
  */
 data class OwnLeaveUiState(
     val list: PagedList<Leave> = PagedList(),
+    val balances: List<LeaveBalance> = emptyList(),
     val isSiteSupervisor: Boolean = false,
     val cancelling: String? = null,
     val isWorking: Boolean = false,
@@ -64,9 +68,9 @@ sealed interface OwnLeaveEvent {
 }
 
 /**
- * A guard's or a site supervisor's own leave: the pending requests under "Apply leave" and
- * "Leave balances", or, with [history], every request of the "Leave history" tab. A request can
- * be cancelled until it starts.
+ * A guard's or a site supervisor's own leave: the days left of each type, then the pending
+ * requests under "Apply leave" and "Leave balances", or, with [history], every request of the
+ * "Leave history" tab. A request can be cancelled until it starts.
  */
 @HiltViewModel(assistedFactory = OwnLeaveViewModel.Factory::class)
 class OwnLeaveViewModel @AssistedInject constructor(
@@ -110,6 +114,7 @@ class OwnLeaveViewModel @AssistedInject constructor(
         val zone = CompanyTime.zoneOf(user)
         return OwnLeaveUiState(
             list = list,
+            balances = local.balances,
             isSiteSupervisor = user?.accountType == AccountType.SITE_SUPERVISOR,
             cancelling = local.cancelling,
             isWorking = local.isWorking,
@@ -120,6 +125,20 @@ class OwnLeaveViewModel @AssistedInject constructor(
 
     fun refresh() {
         viewModelScope.launch { pager.refresh() }
+        if (!history) viewModelScope.launch { loadBalances() }
+    }
+
+    // The balances are a summary; "Leave Balances" still has them, so a failure says nothing.
+    private suspend fun loadBalances() {
+        val personId = ownLeaveSubjectId(sessionManager.state.value.user) ?: return
+        try {
+            val balances = repository.balances(personId).leaveBalances
+            local.update { it.copy(balances = balances) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        }
     }
 
     fun loadMore() {
@@ -165,5 +184,9 @@ class OwnLeaveViewModel @AssistedInject constructor(
         }
     }
 
-    private data class Local(val cancelling: String? = null, val isWorking: Boolean = false)
+    private data class Local(
+        val cancelling: String? = null,
+        val isWorking: Boolean = false,
+        val balances: List<LeaveBalance> = emptyList(),
+    )
 }

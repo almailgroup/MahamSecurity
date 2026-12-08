@@ -25,8 +25,11 @@ import solutions.maham.core.leave.LeaveStepStatus
 import solutions.maham.core.leave.LeaveWorkforce
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DashboardSummary
+import solutions.maham.core.model.LeaveBalance
+import solutions.maham.core.model.LeaveBalances
 import solutions.maham.core.model.Permission
 import solutions.maham.core.model.User
+import solutions.maham.core.network.ApiException
 import solutions.maham.core.session.SessionManager
 import solutions.maham.designsystem.message.AppMessage
 import solutions.maham.designsystem.message.AppMessenger
@@ -321,6 +324,33 @@ class OwnLeaveViewModelTest {
         assertEquals(LeaveStatus.PENDING, server.queries.first().filter.status)
         assertEquals(LeaveListScope.OWN, server.queries.first().scope)
         assertNull(server.queries.last().filter.status)
+    }
+
+    @Test
+    fun `the days left of each type stand above Apply Leave, and the history does not ask for them`() = runTest {
+        server.balances = {
+            LeaveBalances(
+                leaveBalances = listOf(
+                    LeaveBalance(companyLeaveTypeId = "t-1", leaveName = "Annual", allowed = 30.0, consumed = 18.0),
+                    LeaveBalance(companyLeaveTypeId = "t-2", leaveName = "Sick", remaining = 5.0),
+                ),
+            )
+        }
+
+        val pending = viewModel(history = false)
+        assertEquals(listOf(12.0, 5.0), pending.state.value.balances.map { it.left })
+
+        server.calls.clear()
+        val history = viewModel(history = true)
+        assertTrue(history.state.value.balances.isEmpty())
+        assertTrue(server.calls.none { it.startsWith("balances") })
+    }
+
+    @Test
+    fun `balances that cannot be read leave the screen as it was`() = runTest {
+        server.balances = { throw ApiException.NoConnection() }
+        val viewModel = viewModel(history = false)
+        assertTrue(viewModel.state.value.balances.isEmpty())
     }
 
     @Test

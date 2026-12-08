@@ -1,5 +1,7 @@
 package solutions.maham.core.repository
 
+import java.time.ZoneId
+import kotlin.time.Instant
 import kotlinx.serialization.json.JsonElement
 import okhttp3.ResponseBody
 import retrofit2.http.Body
@@ -21,6 +23,7 @@ import solutions.maham.core.network.QueryParams
 import solutions.maham.core.network.apiCall
 import solutions.maham.core.network.queryParams
 import solutions.maham.core.paging.Page
+import solutions.maham.core.visitor.VisitorDraft
 import solutions.maham.core.visitor.VisitorListQuery
 import solutions.maham.core.visitor.VisitorRequest
 import solutions.maham.core.visitor.VisitorScanBody
@@ -57,6 +60,17 @@ interface VisitorRepository {
      * only, while checked in at the visitor's site. Answers with the visitor and its scans.
      */
     suspend fun scan(visitorId: String, location: String): VisitorHistory
+}
+
+/**
+ * "Check-out" on a visitor still inside: the visitor is read again, for the pages and vehicle
+ * photos the log does not send, and saved with the check-out at [now] on the company's clock
+ * [zone]. False, with nothing sent, when the server no longer has the visitor.
+ */
+suspend fun VisitorRepository.checkOut(visitorId: String, now: Instant, zone: ZoneId): Boolean {
+    val stored = history(visitorId).visitor ?: return false
+    update(VisitorDraft.checkOutRequest(stored, now, zone))
+    return true
 }
 
 internal interface VisitorService {

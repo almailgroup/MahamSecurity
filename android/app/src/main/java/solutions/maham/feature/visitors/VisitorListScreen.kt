@@ -54,6 +54,7 @@ import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
+import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.text.leftToRight
@@ -154,6 +155,8 @@ internal fun VisitorListScreen(
                         onOpen = { viewModel.open(visitor) },
                         onEdit = { viewModel.edit(visitor) },
                         onDelete = { viewModel.askToDelete(visitor) },
+                        onCheckOut = { viewModel.checkOut(visitor) },
+                        checkingOut = state.checkingOut == visitor.id,
                         modifier = Modifier.widthIn(max = Sizes.contentMaxWidth),
                     )
                 }
@@ -184,6 +187,8 @@ private fun VisitorCard(
     onOpen: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onCheckOut: () -> Unit,
+    checkingOut: Boolean,
     modifier: Modifier = Modifier,
 ) {
     MahamCard(modifier = modifier.fillMaxWidth(), onClick = onOpen) {
@@ -218,10 +223,19 @@ private fun VisitorCard(
             visitor.reason?.takeIf { it.isNotEmpty() }?.let { VisitorInfoLine(R.drawable.ic_info, stringResource(R.string.reason), it) }
             if (rights.canEdit || rights.canDelete) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                // Delete apart from Edit, at the start edge.
+                // Delete apart from Edit and Check-out, at the start edge. Check-out saves at once.
                 ButtonRow(arrangement = ButtonRowArrangement.APART) {
                     if (rights.canDelete) MahamTextButton(text = stringResource(R.string.delete), onClick = onDelete, destructive = true)
                     if (rights.canEdit) MahamTextButton(text = stringResource(R.string.edit), onClick = onEdit)
+                    if (rights.canEdit && visitor.isCheckedIn) {
+                        PrimaryButton(
+                            text = stringResource(R.string.attendance_check_out),
+                            onClick = onCheckOut,
+                            loading = checkingOut,
+                            leadingIcon = painterResource(R.drawable.ic_arrow_up_right),
+                            size = ButtonSize.COMPACT,
+                        )
+                    }
                 }
             }
         }

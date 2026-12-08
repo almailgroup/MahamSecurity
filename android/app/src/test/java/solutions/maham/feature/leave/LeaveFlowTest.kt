@@ -16,8 +16,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +36,8 @@ import solutions.maham.core.leave.LeaveListScope
 import solutions.maham.core.leave.LeaveRecords
 import solutions.maham.core.leave.LeaveStepStatus
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.LeaveBalance
+import solutions.maham.core.model.LeaveBalances
 import solutions.maham.core.model.LeavePerson
 import solutions.maham.core.model.User
 import solutions.maham.core.navigation.MainDestination
@@ -155,6 +157,20 @@ class LeaveFlowTest : ScreenTest() {
         tap(string(R.string.apply_leave))
         compose.onNodeWithText(string(R.string.note_to_approver)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(string(R.string.apply)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a guard's leave screen shows the days left of each type above Apply Leave`() {
+        server.balances = { LeaveBalances(leaveBalances = listOf(LeaveBalance(companyLeaveTypeId = "t-1", leaveName = "Annual", remaining = 12.0))) }
+        open(AccountType.GUARD)
+
+        tap("to leave")
+
+        val line = compose.onNodeWithText("${string(R.string.available)}: 12 ${string(R.string.days)}")
+        line.assertIsDisplayed()
+        compose.onNodeWithText("Annual").assertIsDisplayed()
+        val apply = compose.onNodeWithText(string(R.string.apply_leave)).fetchSemanticsNode().positionInRoot.y
+        assertTrue(line.fetchSemanticsNode().positionInRoot.y < apply)
     }
 
     @Test

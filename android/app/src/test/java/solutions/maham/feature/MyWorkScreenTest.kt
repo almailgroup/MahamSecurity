@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import java.time.ZoneId
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.model.AssignedShift
@@ -142,6 +143,27 @@ class MyWorkScreenTest : ScreenTest() {
         assertEquals(6, compose.onAllNodesWithText("KWD 0.0").fetchSemanticsNodes().size)
         assertShown("KWD 317.75")
         compose.onNodeWithContentDescription(string(R.string.download)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the payable salary comes first, above the bank and the earnings`() {
+        val payslip = Payslip(month = 2, year = 2026, basicWage = 300.0, finalSalary = 317.75, bankDetails = BankDetails(bankName = "NBK"))
+        compose.setContent {
+            MahamTheme {
+                PayslipDetailsContent(
+                    state = PayslipDetailsUiState(month = 2, year = 2026, content = PayslipContent.Loaded(payslip)),
+                    onBack = {},
+                    onRetry = {},
+                    onDownload = {},
+                )
+            }
+        }
+
+        val payable = compose.onNodeWithText(string(R.string.payable_salary), substring = true).fetchSemanticsNode().positionInRoot.y
+        val bank = compose.onNodeWithText("NBK", substring = true).fetchSemanticsNode().positionInRoot.y
+        val earnings = compose.onNodeWithText(string(R.string.earnings)).fetchSemanticsNode().positionInRoot.y
+        assertTrue(payable < bank)
+        assertTrue(payable < earnings)
     }
 
     @Test

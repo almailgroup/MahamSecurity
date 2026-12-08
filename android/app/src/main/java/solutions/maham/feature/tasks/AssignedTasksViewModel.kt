@@ -10,6 +10,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Instant
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -24,9 +25,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import solutions.maham.core.media.MediaUrls
+import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.TaskDay
 import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.Pager
+import solutions.maham.core.repository.HomeRepository
 import solutions.maham.core.repository.TaskRepository
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionState
@@ -39,6 +42,7 @@ import solutions.maham.core.task.TaskRecords
 import solutions.maham.core.task.TaskStatus
 import solutions.maham.core.task.TaskType
 import solutions.maham.core.task.TaskViewer
+import solutions.maham.core.task.isCheckedIn
 import solutions.maham.core.task.latestAttemptIndex
 import solutions.maham.core.task.mergedInto
 import solutions.maham.core.task.taskSearchTerm
@@ -60,7 +64,11 @@ data class AssignedTaskFilterSheet(
     val canClear: Boolean,
 )
 
-/** @property now the moment the rows were last drawn for, which overdue days depend on. */
+/**
+ * @property now the moment the rows were last drawn for, which overdue days depend on.
+ * @property needsCheckIn the user is known not to be checked in, which is why an empty list is
+ *   empty: the days of a check-in appear with it.
+ */
 data class AssignedTasksUiState(
     val list: PagedList<TaskDay> = PagedList(),
     val viewer: TaskViewer = TaskViewer(null, null),
@@ -68,6 +76,7 @@ data class AssignedTasksUiState(
     val filterSheet: AssignedTaskFilterSheet? = null,
     val zone: ZoneId = ZoneId.systemDefault(),
     val now: Instant = Instant.fromEpochMilliseconds(0),
+    val needsCheckIn: Boolean = false,
 ) {
     fun statusOf(day: TaskDay): TaskDayStatusView = TaskDayStatusView.of(day, day.latestAttemptIndex, viewer, now, zone)
 
@@ -90,6 +99,7 @@ sealed interface AssignedTasksEvent {
 @HiltViewModel(assistedFactory = AssignedTasksViewModel.Factory::class)
 class AssignedTasksViewModel @AssistedInject constructor(
     private val repository: TaskRepository,
+    private val home: HomeRepository,
     private val records: TaskRecords,
     private val sessionManager: SessionManager,
     private val time: TimeSource,
@@ -112,6 +122,9 @@ class AssignedTasksViewModel @AssistedInject constructor(
 
     private val choices = MutableStateFlow(Choices(filter = remembered.initial))
 
+    // Null while unknown: only a known "not checked in" changes the empty text.
+    private val checkedIn = MutableStateFlow<Boolean?>(null)
+
     private val pager = Pager { page, pageSize ->
         repository.assignedDays(page, pageSize, taskSearchTerm(search.text), choices.value.filter)
     }
@@ -120,8 +133,12 @@ class AssignedTasksViewModel @AssistedInject constructor(
 
     val events: Flow<AssignedTasksEvent> = eventChannel.receiveAsFlow()
 
-    val state: StateFlow<AssignedTasksUiState> = combine(pager.state, sessionManager.state, choices, ::describe)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, describe(pager.state.value, sessionManager.state.value, choices.value))
+    val state: StateFlow<AssignedTasksUiState> = combine(pager.state, sessionManager.state, choices, checkedIn, ::describe)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            describe(pager.state.value, sessionManager.state.value, choices.value, checkedIn.value),
+        )
 
     init {
         viewModelScope.launch { search.onSearchSettled { pager.refresh() } }
@@ -133,7 +150,7 @@ class AssignedTasksViewModel @AssistedInject constructor(
         }
     }
 
-    private fun describe(list: PagedList<TaskDay>, session: SessionState, choices: Choices): AssignedTasksUiState {
+    private fun describe(list: PagedList<TaskDay>, session: SessionState, choices: Choices, checkedIn: Boolean?): AssignedTasksUiState {
         val user = session.user
         val zone = CompanyTime.zoneOf(user)
         val now = time.now()
@@ -153,15 +170,30 @@ class AssignedTasksViewModel @AssistedInject constructor(
             },
             zone = zone,
             now = now,
+            needsCheckIn = checkedIn == false,
         )
     }
 
     /**
-     * Loads the first page. The screen calls it each time it is shown, so that days that became
-     * visible with a check-in made meanwhile show up.
+     * Loads the first page, and whether the user is checked in. The screen calls it each time it
+     * is shown, so that days that became visible with a check-in made meanwhile show up.
      */
     fun refresh() {
         viewModelScope.launch { pager.refresh() }
+        viewModelScope.launch { lookUpCheckIn() }
+    }
+
+    // A failure leaves the plain empty text.
+    private suspend fun lookUpCheckIn() {
+        val user = sessionManager.state.value.user
+        if (user?.accountType != AccountType.GUARD && user?.accountType != AccountType.SITE_SUPERVISOR) return
+        checkedIn.value = try {
+            home.isCheckedIn(time.now(), CompanyTime.zoneOf(user))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun loadMore() {

@@ -35,6 +35,7 @@ import solutions.maham.core.paging.Pager
 import solutions.maham.core.repository.HomeRepository
 import solutions.maham.core.repository.LookupRepository
 import solutions.maham.core.repository.VisitorRepository
+import solutions.maham.core.repository.checkOut
 import solutions.maham.core.session.Access
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionState
@@ -75,6 +76,7 @@ data class VisitorFilterSheet(
  * @property preparingAdd the guard's running schedule and check-in are being read before the
  *   form opens.
  * @property deleting the visitor whose deletion waits for confirmation.
+ * @property checkingOut the visitor whose check-out is being saved.
  */
 data class VisitorListUiState(
     val rights: VisitorRights = VisitorRights(isGuard = false, canView = false, canDelete = false, showsSiteFilter = false),
@@ -85,6 +87,7 @@ data class VisitorListUiState(
     val preparingAdd: Boolean = false,
     val deleting: Visitor? = null,
     val isDeleting: Boolean = false,
+    val checkingOut: String? = null,
     val zone: ZoneId = ZoneId.systemDefault(),
 )
 
@@ -180,6 +183,7 @@ class VisitorListViewModel @AssistedInject constructor(
             preparingAdd = local.preparingAdd,
             deleting = local.deleting,
             isDeleting = local.isDeleting,
+            checkingOut = local.checkingOut,
             zone = zone,
         )
     }
@@ -235,6 +239,31 @@ class VisitorListViewModel @AssistedInject constructor(
                 messenger.showError(failure)
             } finally {
                 local.update { it.copy(preparingAdd = false) }
+            }
+        }
+    }
+
+    /**
+     * "Check-out" on a visitor still inside: saved at once, through the update the form sends,
+     * with no question.
+     */
+    fun checkOut(visitor: Visitor) {
+        if (!state.value.rights.canEdit || !visitor.isCheckedIn || local.value.checkingOut != null) return
+        local.update { it.copy(checkingOut = visitor.id) }
+        viewModelScope.launch {
+            try {
+                if (repository.checkOut(visitor.id, time.now(), state.value.zone)) {
+                    messenger.showSuccess(uiText(R.string.visitor_updated_successfully))
+                    records.markChanged()
+                } else {
+                    messenger.show(uiText(R.string.no_data_found), MessageKind.ERROR)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                messenger.showError(failure)
+            } finally {
+                local.update { it.copy(checkingOut = null) }
             }
         }
     }
@@ -346,6 +375,7 @@ class VisitorListViewModel @AssistedInject constructor(
         val preparingAdd: Boolean = false,
         val deleting: Visitor? = null,
         val isDeleting: Boolean = false,
+        val checkingOut: String? = null,
     )
 
     private companion object {

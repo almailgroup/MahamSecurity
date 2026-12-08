@@ -112,7 +112,7 @@ class VisitorDeliveryFlowTest : ScreenTest() {
 
         @Composable
         override fun details(route: VisitorDetailsRoute) = viewModel {
-            VisitorDetailsViewModel(route.visitorId, visitors, visitorRecords, sessionManager, testMediaUrls, config)
+            VisitorDetailsViewModel(route.visitorId, visitors, visitorRecords, sessionManager, testMediaUrls, config, time, messenger)
         }
 
         @Composable

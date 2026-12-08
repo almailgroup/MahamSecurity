@@ -15,6 +15,7 @@ import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.navigation.AppFeature
 import solutions.maham.navigation.AssignedTaskListRoute
+import solutions.maham.navigation.AttendanceScanRoute
 import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.NavResultEffect
 import solutions.maham.navigation.TaskDetailsRoute
@@ -25,9 +26,13 @@ import solutions.maham.navigation.TaskPenaltiesRoute
 @Serializable
 data class AssignedTaskDayRoute(val dayId: String)
 
-/** The "Update Task" form of one of the user's task days. */
+/**
+ * The "Update Task" form of one of the user's task days.
+ *
+ * @property completes opened from the day's "Complete": "Complete" is chosen and the camera opens.
+ */
 @Serializable
-data class TaskDayUpdateRoute(val dayId: String)
+data class TaskDayUpdateRoute(val dayId: String, val completes: Boolean = false)
 
 /**
  * `task-list/add-task`: the task form.
@@ -70,6 +75,7 @@ class TasksFeature @Inject constructor(private val messenger: AppMessenger) : Ap
                 viewModel = viewModels.assigned(remembersFilters = false),
                 onBack = null,
                 onOpenDay = { navigator.open(AssignedTaskDayRoute(it)) },
+                onCheckIn = { navigator.open(AttendanceScanRoute(checkOut = false)) },
             )
         }
         app.signedInScreens {
@@ -78,6 +84,7 @@ class TasksFeature @Inject constructor(private val messenger: AppMessenger) : Ap
                     viewModel = viewModels.assigned(remembersFilters = false),
                     onBack = { navigator.back() },
                     onOpenDay = { navigator.open(AssignedTaskDayRoute(it)) },
+                    onCheckIn = { navigator.open(AttendanceScanRoute(checkOut = false)) },
                 )
             }
             screen<AssignedTaskDayRoute> { route ->
@@ -88,7 +95,7 @@ class TasksFeature @Inject constructor(private val messenger: AppMessenger) : Ap
                     viewModel = viewModel,
                     messenger = messenger,
                     onBack = { navigator.back() },
-                    onOpenUpdate = { navigator.open(TaskDayUpdateRoute(it)) },
+                    onOpenUpdate = { dayId, completes -> navigator.open(TaskDayUpdateRoute(dayId, completes)) },
                 )
             }
             screen<TaskDayUpdateRoute> { route ->
@@ -180,7 +187,7 @@ private object HiltTaskViewModels : TaskViewModels {
 
     @Composable
     override fun dayUpdate(route: TaskDayUpdateRoute): TaskDayUpdateViewModel =
-        hiltViewModel<TaskDayUpdateViewModel, TaskDayUpdateViewModel.Factory> { it.create(route.dayId) }
+        hiltViewModel<TaskDayUpdateViewModel, TaskDayUpdateViewModel.Factory> { it.create(route.dayId, route.completes) }
 
     @Composable
     override fun list(route: TaskListRoute): TaskListViewModel =

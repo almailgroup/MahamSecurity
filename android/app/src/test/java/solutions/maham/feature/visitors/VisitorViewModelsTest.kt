@@ -189,6 +189,42 @@ class VisitorListViewModelTest {
     }
 
     @Test
+    fun `a guard checks a visitor out in one tap, with the files read again kept`() = runTest {
+        val shown = record(messenger)
+        val page = VisitorFile(fileUrl = "document/civil.jpg")
+        server.rows = listOf(Visitor(id = "v-1", name = "Sara", civilId = "123456789012", checkIn = Instant.parse("2026-12-02T06:00:00Z")))
+        server.history = { VisitorHistory(visitor = server.rows.single().copy(civilIdImages = listOf(page)), scans = emptyList()) }
+        val viewModel = viewModel(AccountType.GUARD)
+        val loads = server.queries.size
+
+        viewModel.checkOut(viewModel.state.value.list.items.single())
+
+        val sent = server.updated.single()
+        assertEquals("v-1", sent.visitorId)
+        assertEquals("2026-12-02T13:00:00.000", sent.checkOut)
+        assertEquals(listOf(page), sent.civilIdImages)
+        assertEquals(uiText(R.string.visitor_updated_successfully), shown.single().text)
+        assertEquals(loads + 1, server.queries.size)
+        assertNull(viewModel.state.value.checkingOut)
+    }
+
+    @Test
+    fun `only a guard checks out, only a visitor still inside, and nothing is sent when the visitor is gone`() = runTest {
+        val shown = record(messenger)
+        val inside = Visitor(id = "v-1", name = "Sara")
+        viewModel(AccountType.COMPANY).checkOut(inside)
+        val guard = viewModel(AccountType.GUARD)
+        guard.checkOut(inside.copy(checkOut = NOW))
+        assertTrue(server.calls.none { it.startsWith("history") })
+
+        guard.checkOut(inside)
+
+        assertTrue(server.updated.isEmpty())
+        assertEquals(uiText(R.string.no_data_found), shown.single().text)
+        assertEquals(MessageKind.ERROR, shown.single().kind)
+    }
+
+    @Test
     fun `opening a visitor hands the row on`() = runTest {
         server.rows = listOf(Visitor(id = "v-1", name = "Sara"))
         val viewModel = viewModel(AccountType.GUARD)
@@ -209,6 +245,11 @@ class VisitorDetailsViewModelTest {
     private val server = ScriptedVisitorRepository()
     private val records = VisitorRecords()
     private val config = ApiConfig("https://maham.solutions/api", "key", "iv", "key", "iv")
+    private val messenger = AppMessenger()
+
+    private suspend fun details(visitorId: String, type: AccountType) = VisitorDetailsViewModel(
+        visitorId, server, records, signedInSession(visitorUser(type)), testMediaUrls, config, TestTime(NOW), messenger,
+    )
 
     @Test
     fun `the row shows at once, the files read again fill it in, and the pass leads to the server's site`() = runTest {
@@ -221,7 +262,7 @@ class VisitorDetailsViewModelTest {
             )
         }
 
-        val viewModel = VisitorDetailsViewModel("v-1", server, records, signedInSession(visitorUser(AccountType.GUARD)), testMediaUrls, config)
+        val viewModel = details("v-1", AccountType.GUARD)
 
         val state = viewModel.state.value
         assertEquals(listOf(page), state.visitor?.civilIdImages)
@@ -238,12 +279,50 @@ class VisitorDetailsViewModelTest {
     @Test
     fun `a visitor that cannot be read shows the failure, and only a guard edits`() = runTest {
         server.history = { throw httpFailure(404, "Visitor not found") }
-        val viewModel = VisitorDetailsViewModel("v-9", server, records, signedInSession(visitorUser(AccountType.COMPANY)), testMediaUrls, config)
+        val viewModel = details("v-9", AccountType.COMPANY)
 
         assertNull(viewModel.state.value.visitor)
         assertFalse(viewModel.state.value.isLoading)
         assertTrue(viewModel.state.value.error != null)
         assertFalse(viewModel.state.value.canEdit)
+        assertFalse(viewModel.state.value.canCheckOut)
+    }
+
+    @Test
+    fun `Check-out saves the visitor read again with the check-out now, and reads it again`() = runTest {
+        val shown = record(messenger)
+        val inside = Visitor(id = "v-1", name = "Sara", checkIn = Instant.parse("2026-12-02T06:00:00Z"), notes = "At gate")
+        var stored = inside
+        server.history = { VisitorHistory(visitor = stored, scans = emptyList()) }
+        val viewModel = details("v-1", AccountType.GUARD)
+        assertTrue(viewModel.state.value.canCheckOut)
+        val versions = records.version.value
+
+        stored = inside.copy(checkOut = NOW)
+        viewModel.checkOut()
+
+        assertEquals("2026-12-02T13:00:00.000", server.updated.single().checkOut)
+        assertEquals("At gate", server.updated.single().notes)
+        assertEquals(listOf("history(v-1)", "history(v-1)", "update", "history(v-1)"), server.calls)
+        assertEquals(uiText(R.string.visitor_updated_successfully), shown.single().text)
+        assertTrue(records.version.value > versions)
+        assertFalse(viewModel.state.value.canCheckOut)
+        assertFalse(viewModel.state.value.isCheckingOut)
+    }
+
+    @Test
+    fun `a visitor who has left has no Check-out, and a refused check-out says why`() = runTest {
+        val shown = record(messenger)
+        server.history = { VisitorHistory(visitor = Visitor(id = "v-1", checkOut = NOW), scans = emptyList()) }
+        assertFalse(details("v-1", AccountType.GUARD).state.value.canCheckOut)
+
+        server.history = { VisitorHistory(visitor = Visitor(id = "v-2", name = "Ali"), scans = emptyList()) }
+        server.changeFailure = httpFailure(422, "Check in first")
+        val viewModel = details("v-2", AccountType.GUARD)
+        viewModel.checkOut()
+
+        assertEquals(MessageKind.ERROR, shown.single().kind)
+        assertTrue(viewModel.state.value.canCheckOut)
     }
 }
 

@@ -121,4 +121,6 @@
     <string name="role_permission_required">कम से कम एक अनुमति चुनें।</string>
     <!-- The guard's Home button that opens the profile menu; the iOS app's moreActions. -->
     <string name="home_more">अधिक</string>
+    <!-- The empty Tasks tab of a guard or a site supervisor who has not checked in: task days appear only after the check-in. Self-written ar/hi/ur, for the translator. -->
+    <string name="tasks_check_in_first">अपने कार्य देखने के लिए चेक इन करें।</string>
 </resources>

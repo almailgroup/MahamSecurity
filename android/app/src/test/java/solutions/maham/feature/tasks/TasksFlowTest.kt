@@ -23,6 +23,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.AttendancePunch
+import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.TaskDay
 import solutions.maham.core.model.TaskPenaltyRecord
 import solutions.maham.core.model.TaskPenaltyRef
@@ -37,6 +39,7 @@ import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageEffect
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.navigation.AppFeature
+import solutions.maham.navigation.AttendanceScanRoute
 import solutions.maham.navigation.FeatureRegistry
 import solutions.maham.navigation.SignedInNavHost
 import solutions.maham.navigation.TaskDetailsRoute
@@ -72,7 +75,7 @@ class TasksFlowTest : ScreenTest() {
     private val viewModels = object : TaskViewModels {
         @Composable
         override fun assigned(remembersFilters: Boolean) =
-            viewModel { AssignedTasksViewModel(server, records, sessionManager, time, testMediaUrls, remembersFilters) }
+            viewModel { AssignedTasksViewModel(server, home, records, sessionManager, time, testMediaUrls, remembersFilters) }
 
         @Composable
         override fun assignedDay(route: AssignedTaskDayRoute) =
@@ -80,7 +83,7 @@ class TasksFlowTest : ScreenTest() {
 
         @Composable
         override fun dayUpdate(route: TaskDayUpdateRoute) =
-            viewModel { TaskDayUpdateViewModel(route.dayId, server, ScriptedUploadRepository(), records, messenger) }
+            viewModel { TaskDayUpdateViewModel(route.dayId, server, ScriptedUploadRepository(), records, messenger, route.completes) }
 
         @Composable
         override fun list(route: TaskListRoute) = viewModel {
@@ -120,6 +123,12 @@ class TasksFlowTest : ScreenTest() {
                     }
                 },
                 AppFeature { app -> TasksFeature(messenger).register(app, viewModels) },
+                // Stands in for the attendance feature, whose scanner the empty Tasks tab opens.
+                AppFeature { app ->
+                    app.signedInScreens {
+                        screen<AttendanceScanRoute> { route -> Text("scanner, check-out ${route.checkOut}") }
+                    }
+                },
             ),
         )
     }
@@ -139,7 +148,7 @@ class TasksFlowTest : ScreenTest() {
     private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performClick()
 
     @Test
-    fun `a guard's Tasks tab lists the assigned days and opens one with Update Task`() {
+    fun `a guard's Tasks tab lists the assigned days and opens one with In-progress, Complete and Update Task`() {
         server.assigned = listOf(TaskDay(id = "d-1", status = TaskStatus.PENDING.value, task = managedTask("t-1"), guard = TaskPerson(name = "Omar")))
         open(testUser(AccountType.GUARD), MainDestination.TASKS)
 
@@ -147,7 +156,32 @@ class TasksFlowTest : ScreenTest() {
         tap("Patrol t-1")
 
         compose.onNodeWithText(string(R.string.task_details)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.inprogress)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.complete)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.update_task)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `Complete opens the form with Complete chosen`() {
+        server.assigned = listOf(TaskDay(id = "d-1", status = TaskStatus.IN_PROGRESS.value, task = managedTask("t-1"), guard = TaskPerson(name = "Omar")))
+        home.attendanceAnswer = { listOf(DailyAttendance(id = "a-1", attendances = listOf(AttendancePunch(id = "p-1", checkIn = time.now)))) }
+        open(testUser(AccountType.GUARD), MainDestination.TASKS)
+        tap("Patrol t-1")
+
+        tap(string(R.string.complete))
+
+        compose.onNodeWithText(string(R.string.submit)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.complete)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `before the check-in the empty Tasks tab says why and its Check-in opens the scanner`() {
+        open(testUser(AccountType.GUARD), MainDestination.TASKS)
+
+        compose.onNodeWithText(string(R.string.tasks_check_in_first)).assertIsDisplayed()
+        tap(string(R.string.attendance_check_in))
+
+        compose.onNodeWithText("scanner, check-out false").assertIsDisplayed()
     }
 
     @Test

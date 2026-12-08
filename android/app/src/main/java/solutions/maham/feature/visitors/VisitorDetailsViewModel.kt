@@ -15,23 +15,31 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import solutions.maham.R
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Visitor
 import solutions.maham.core.model.VisitorScan
 import solutions.maham.core.network.ApiConfig
 import solutions.maham.core.repository.VisitorRepository
+import solutions.maham.core.repository.checkOut
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.session.SessionState
 import solutions.maham.core.session.user
 import solutions.maham.core.time.CompanyTime
+import solutions.maham.core.time.TimeSource
 import solutions.maham.core.visitor.VisitorPass
 import solutions.maham.core.visitor.VisitorRecords
+import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.text.uiText
 
 /**
  * @property isLoading the visitor and its scans are being read.
  * @property error why the visitor could not be read; only shown while there is no visitor.
  * @property canEdit a guard changes visitors.
+ * @property canCheckOut a guard checks out a visitor still inside, in one tap.
+ * @property isCheckingOut the check-out is being saved.
  * @property passAddress what the QR code of the pass holds.
  */
 data class VisitorDetailsUiState(
@@ -40,6 +48,8 @@ data class VisitorDetailsUiState(
     val isLoading: Boolean = true,
     val error: Throwable? = null,
     val canEdit: Boolean = false,
+    val canCheckOut: Boolean = false,
+    val isCheckingOut: Boolean = false,
     val passAddress: String? = null,
     val zone: ZoneId = ZoneId.systemDefault(),
 )
@@ -57,6 +67,8 @@ class VisitorDetailsViewModel @AssistedInject constructor(
     private val sessionManager: SessionManager,
     private val mediaUrls: MediaUrls,
     private val apiConfig: ApiConfig,
+    private val time: TimeSource,
+    private val messenger: AppMessenger,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -73,17 +85,45 @@ class VisitorDetailsViewModel @AssistedInject constructor(
         load()
     }
 
-    private fun describe(local: Local, session: SessionState) = VisitorDetailsUiState(
-        visitor = local.visitor,
-        scans = local.scans,
-        isLoading = local.isLoading,
-        error = local.error,
-        canEdit = session.user?.accountType == AccountType.GUARD,
-        passAddress = local.visitor?.let { VisitorPass.address(apiConfig.baseUrl.toString(), it) },
-        zone = CompanyTime.zoneOf(session.user),
-    )
+    private fun describe(local: Local, session: SessionState): VisitorDetailsUiState {
+        val guard = session.user?.accountType == AccountType.GUARD
+        return VisitorDetailsUiState(
+            visitor = local.visitor,
+            scans = local.scans,
+            isLoading = local.isLoading,
+            error = local.error,
+            canEdit = guard,
+            canCheckOut = guard && local.visitor?.isCheckedIn == true,
+            isCheckingOut = local.isCheckingOut,
+            passAddress = local.visitor?.let { VisitorPass.address(apiConfig.baseUrl.toString(), it) },
+            zone = CompanyTime.zoneOf(session.user),
+        )
+    }
 
     fun retry() = load()
+
+    /** "Check-out": saved at once, through the update the form sends, with no question. */
+    fun checkOut() {
+        if (!state.value.canCheckOut || local.value.isCheckingOut) return
+        local.update { it.copy(isCheckingOut = true) }
+        viewModelScope.launch {
+            try {
+                if (repository.checkOut(visitorId, time.now(), state.value.zone)) {
+                    messenger.showSuccess(uiText(R.string.visitor_updated_successfully))
+                    records.markChanged()
+                    load()
+                } else {
+                    messenger.show(uiText(R.string.no_data_found), MessageKind.ERROR)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                messenger.showError(failure)
+            } finally {
+                local.update { it.copy(isCheckingOut = false) }
+            }
+        }
+    }
 
     private fun load() {
         local.update { it.copy(isLoading = true, error = null) }
@@ -127,5 +167,6 @@ class VisitorDetailsViewModel @AssistedInject constructor(
         val scans: List<VisitorScan> = emptyList(),
         val isLoading: Boolean = true,
         val error: Throwable? = null,
+        val isCheckingOut: Boolean = false,
     )
 }

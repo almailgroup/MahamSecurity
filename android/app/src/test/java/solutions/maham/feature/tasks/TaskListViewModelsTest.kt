@@ -15,6 +15,8 @@ import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.AttendancePunch
+import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.Permission
 import solutions.maham.core.model.SiteOption
@@ -24,6 +26,7 @@ import solutions.maham.core.model.TaskDay
 import solutions.maham.core.model.TaskPenaltyRecord
 import solutions.maham.core.model.TaskPenaltyRef
 import solutions.maham.core.model.TaskPerson
+import solutions.maham.core.network.ApiException
 import solutions.maham.core.session.SessionManager
 import solutions.maham.core.task.RevokeReasonError
 import solutions.maham.core.task.TaskActiveStatus
@@ -45,6 +48,7 @@ import solutions.maham.navigation.MainDispatcherRule
 import solutions.maham.navigation.TaskListRoute
 import solutions.maham.testing.FakeExportFileStore
 import solutions.maham.testing.ScriptedDashboardRepository
+import solutions.maham.testing.ScriptedHomeRepository
 import solutions.maham.testing.ScriptedLookupRepository
 import solutions.maham.testing.ScriptedTaskRepository
 import solutions.maham.testing.TestTime
@@ -229,12 +233,37 @@ class AssignedTasksViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val server = ScriptedTaskRepository()
+    private val home = ScriptedHomeRepository()
     private val records = TaskRecords()
+
+    @Test
+    fun `before the check-in the empty list says why, and after it the plain empty text returns`() = runTest {
+        val viewModel = AssignedTasksViewModel(server, home, records, signedInSession(testUser(AccountType.GUARD)), TestTime(NOW), testMediaUrls, remembersFilters = false)
+
+        viewModel.refresh()
+        assertTrue(viewModel.state.value.needsCheckIn)
+
+        home.attendanceAnswer = { listOf(DailyAttendance(id = "a-1", attendances = listOf(AttendancePunch(id = "p-1", checkIn = NOW)))) }
+        viewModel.refresh()
+        assertFalse(viewModel.state.value.needsCheckIn)
+
+        home.attendanceAnswer = { throw ApiException.NoConnection() }
+        viewModel.refresh()
+        assertFalse("an unknown check-in keeps the plain text", viewModel.state.value.needsCheckIn)
+    }
+
+    @Test
+    fun `the company is never told to check in`() = runTest {
+        val viewModel = AssignedTasksViewModel(server, home, records, signedInSession(testUser(AccountType.COMPANY)), TestTime(NOW), testMediaUrls, remembersFilters = false)
+        viewModel.refresh()
+        assertFalse(viewModel.state.value.needsCheckIn)
+        assertTrue(home.calls.isEmpty())
+    }
 
     @Test
     fun `the assigned days load when shown, open through the records, and show an update in place`() = runTest {
         server.assigned = listOf(TaskDay(id = "d-1", status = 1), TaskDay(id = "d-2", status = 1))
-        val viewModel = AssignedTasksViewModel(server, records, signedInSession(testUser(AccountType.GUARD)), TestTime(NOW), testMediaUrls, remembersFilters = false)
+        val viewModel = AssignedTasksViewModel(server, home, records, signedInSession(testUser(AccountType.GUARD)), TestTime(NOW), testMediaUrls, remembersFilters = false)
         assertTrue(server.calls.isEmpty())
 
         viewModel.refresh()
@@ -250,7 +279,7 @@ class AssignedTasksViewModelTest {
 
     @Test
     fun `the site tab of a site supervisor filters its days`() = runTest {
-        val viewModel = AssignedTasksViewModel(server, records, signedInSession(testUser(AccountType.SITE_SUPERVISOR)), TestTime(NOW), testMediaUrls, remembersFilters = true)
+        val viewModel = AssignedTasksViewModel(server, home, records, signedInSession(testUser(AccountType.SITE_SUPERVISOR)), TestTime(NOW), testMediaUrls, remembersFilters = true)
 
         viewModel.openFilter()
         viewModel.chooseType(TaskType.ONE_TIME)
@@ -268,14 +297,14 @@ class AssignedTasksViewModelTest {
     @Test
     fun `the site tab keeps its filter for the session, and the list without a filter button never starts on it`() = runTest {
         val session = signedInSession(testUser(AccountType.SITE_SUPERVISOR))
-        val siteTab = AssignedTasksViewModel(server, records, session, TestTime(NOW), testMediaUrls, remembersFilters = true)
+        val siteTab = AssignedTasksViewModel(server, home, records, session, TestTime(NOW), testMediaUrls, remembersFilters = true)
         siteTab.openFilter()
         siteTab.chooseStatus(TaskStatus.COMPLETED)
         siteTab.applyFilter()
 
-        val ownTasks = AssignedTasksViewModel(server, records, session, TestTime(NOW), testMediaUrls, remembersFilters = false)
+        val ownTasks = AssignedTasksViewModel(server, home, records, session, TestTime(NOW), testMediaUrls, remembersFilters = false)
         assertFalse(ownTasks.state.value.filter.isApplied)
-        val reopened = AssignedTasksViewModel(server, records, session, TestTime(NOW), testMediaUrls, remembersFilters = true)
+        val reopened = AssignedTasksViewModel(server, home, records, session, TestTime(NOW), testMediaUrls, remembersFilters = true)
         assertEquals(TaskStatus.COMPLETED, reopened.state.value.filter.status)
     }
 }

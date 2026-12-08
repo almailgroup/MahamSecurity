@@ -1,8 +1,11 @@
 package solutions.maham.feature.tasks
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -22,23 +25,31 @@ import solutions.maham.R
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ErrorState
-import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.MahamTextButton
+import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
-/** "Task Details" of a day assigned to the user, with "Update Task" while it can be worked on. */
+/**
+ * "Task Details" of a day assigned to the user. While it can be worked on: "In-progress" and
+ * "Complete" side by side, and "Update Task" below them for notes and files.
+ */
 @Composable
 fun AssignedTaskDayScreen(
     viewModel: AssignedTaskDayViewModel,
     messenger: AppMessenger,
     onBack: () -> Unit,
-    onOpenUpdate: (dayId: String) -> Unit,
+    onOpenUpdate: (dayId: String, completes: Boolean) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val formats = rememberTaskFormats(state.zone)
@@ -47,7 +58,7 @@ fun AssignedTaskDayScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is AssignedTaskDayEvent.OpenUpdate -> onOpenUpdate(event.dayId)
+                is AssignedTaskDayEvent.OpenUpdate -> onOpenUpdate(event.dayId, event.completes)
             }
         }
     }
@@ -58,11 +69,11 @@ fun AssignedTaskDayScreen(
         bottomBar = {
             if (state.canUpdate) {
                 BottomActionBar {
-                    KeyActionButton(
-                        text = stringResource(R.string.update_task),
-                        icon = painterResource(R.drawable.ic_task),
-                        onClick = viewModel::update,
-                        loading = state.isCheckingIn,
+                    TaskDayButtons(
+                        state = state,
+                        onStart = viewModel::start,
+                        onComplete = viewModel::complete,
+                        onUpdate = viewModel::update,
                     )
                 }
             }
@@ -102,6 +113,38 @@ fun AssignedTaskDayScreen(
             item = file,
             onDismiss = { shownFile = null },
             onUnavailable = { messenger.show(uiText(R.string.export_open_unavailable), MessageKind.ERROR) },
+        )
+    }
+}
+
+@Composable
+private fun TaskDayButtons(state: AssignedTaskDayUiState, onStart: () -> Unit, onComplete: () -> Unit, onUpdate: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (state.canStart || state.canComplete) {
+            ButtonRow(modifier = Modifier.fillMaxWidth(), arrangement = ButtonRowArrangement.FILL, size = ButtonSize.REGULAR) {
+                if (state.canStart) {
+                    SecondaryButton(
+                        text = stringResource(R.string.inprogress),
+                        onClick = onStart,
+                        loading = state.working == AssignedDayButton.START,
+                        leadingIcon = painterResource(R.drawable.ic_clock),
+                    )
+                }
+                if (state.canComplete) {
+                    PrimaryButton(
+                        text = stringResource(R.string.complete),
+                        onClick = onComplete,
+                        loading = state.working == AssignedDayButton.COMPLETE,
+                        leadingIcon = painterResource(R.drawable.ic_tick),
+                    )
+                }
+            }
+        }
+        MahamTextButton(
+            text = stringResource(R.string.update_task),
+            onClick = onUpdate,
+            loading = state.working == AssignedDayButton.UPDATE,
+            leadingIcon = painterResource(R.drawable.ic_task),
         )
     }
 }
