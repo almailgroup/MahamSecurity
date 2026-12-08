@@ -36,6 +36,7 @@ fun ResetPasswordScreen(
         passwordField = viewModel.passwordField,
         confirmPasswordField = viewModel.confirmPasswordField,
         onSubmit = viewModel::submit,
+        onIncomplete = viewModel::showAllErrors,
         onDone = onDone,
         onBack = onBack,
         modifier = modifier,
@@ -48,6 +49,7 @@ internal fun ResetPasswordContent(
     passwordField: TextFieldState,
     confirmPasswordField: TextFieldState,
     onSubmit: () -> Unit,
+    onIncomplete: () -> Unit,
     onDone: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,6 +84,8 @@ internal fun ResetPasswordContent(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSubmit || state.isSubmitting,
             loading = state.isSubmitting,
+            // Once the password is changed the form is done, not unfinished.
+            onIncomplete = onIncomplete.takeIf { !state.isDone },
         )
     }
 

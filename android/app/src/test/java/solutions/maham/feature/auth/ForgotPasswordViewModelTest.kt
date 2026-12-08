@@ -129,4 +129,15 @@ class ForgotPasswordViewModelTest {
             shown.single().text,
         )
     }
+
+    @Test
+    fun `Continue on an empty field says what it needs and requests nothing`() = runTest {
+        val opened = openedSteps()
+
+        viewModel.showAllErrors()
+
+        assertEquals(R.string.error_email_mobile_required, viewModel.state.value.identifier.error)
+        assertEquals(emptyList<SignInIdentifier>(), auth.resetRequests)
+        assertEquals(emptyList<OtpVerificationRoute>(), opened)
+    }
 }

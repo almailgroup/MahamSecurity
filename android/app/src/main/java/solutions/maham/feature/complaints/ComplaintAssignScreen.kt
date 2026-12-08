@@ -36,6 +36,7 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -62,6 +63,7 @@ internal fun ComplaintAssignScreen(viewModel: ComplaintAssignViewModel, onBack: 
                     enabled = state.canSubmit,
                     loading = state.isSaving,
                     onClick = viewModel::submit,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -149,7 +151,8 @@ private fun RoleFields(draft: ComplaintAssignmentDraft, viewModel: ComplaintAssi
     val membersLabel = stringResource(R.string.assign_to_specific_users_optional)
     when {
         draft.membersLoading -> LoadingField(membersLabel)
-        draft.members.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+        // The reason the button cannot assign: the tap on it scrolls here.
+        draft.members.isEmpty() -> Column(modifier = errorAnchor(hasError = true), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
             Text(membersLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             NoticeBox(stringResource(R.string.no_users_found_for_selected_role_before_assigning_complain), isError = true)
         }

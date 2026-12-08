@@ -61,7 +61,13 @@ internal fun ComplaintReplyScreen(viewModel: ComplaintReplyViewModel, messenger:
         onBack = onBack,
         bottomBar = {
             if (state.canOpen && !state.missing) {
-                FormSubmitBar(text = stringResource(R.string.update), enabled = state.canSave, loading = state.isSaving, onClick = viewModel::save)
+                FormSubmitBar(
+                    text = stringResource(R.string.update),
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
+                )
             }
         },
     ) { padding ->

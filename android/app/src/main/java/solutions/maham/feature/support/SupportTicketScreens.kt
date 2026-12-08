@@ -82,6 +82,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.TopBarAction
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.LocalTimeSource
@@ -442,7 +443,17 @@ internal fun SupportTicketAssignScreen(viewModel: SupportTicketAssignViewModel, 
     MahamScreen(
         title = title,
         onBack = onBack,
-        bottomBar = { if (!state.missing) FormSubmitBar(text = title, enabled = state.canSubmit, loading = state.isSaving, onClick = viewModel::submit) },
+        bottomBar = {
+            if (!state.missing) {
+                FormSubmitBar(
+                    text = title,
+                    enabled = state.canSubmit,
+                    loading = state.isSaving,
+                    onClick = viewModel::submit,
+                    onIncomplete = viewModel::showAllErrors,
+                )
+            }
+        },
     ) { padding ->
         val area = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
         if (state.missing) {
@@ -505,7 +516,8 @@ private fun RoleFields(draft: SupportAssignmentDraft, viewModel: SupportTicketAs
     val membersLabel = stringResource(R.string.assign_to_specific_users_optional)
     when {
         draft.membersLoading -> LoadingField(membersLabel)
-        draft.members.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+        // The reason the button cannot assign: the tap on it scrolls here.
+        draft.members.isEmpty() -> Column(modifier = errorAnchor(hasError = true), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
             Text(membersLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             NoticeBox(stringResource(R.string.no_users_found_for_selected_role), isError = true)
         }

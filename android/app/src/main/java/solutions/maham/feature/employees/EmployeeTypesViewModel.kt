@@ -39,8 +39,9 @@ import solutions.maham.designsystem.text.uiText
  * The add or rename sheet of a type while it is open.
  *
  * @property type the type being renamed; null for a new one.
+ * @property showsAllErrors the button was tapped before the title was right: an empty title says so too.
  */
-data class EmployeeTypeForm(val type: EmployeeType? = null, val isSaving: Boolean = false) {
+data class EmployeeTypeForm(val type: EmployeeType? = null, val isSaving: Boolean = false, val showsAllErrors: Boolean = false) {
     val isEditing: Boolean
         get() = type != null
 }
@@ -57,7 +58,8 @@ sealed interface EmployeeTypeQuestion {
 /**
  * @property canView a company role needs `employee_type_list`; [canAdd] also `employee_type_add`;
  *   [canUpdate] (rename, switch on or off) `employee_type_update`; [canDelete] `employee_type_delete`.
- * @property titleError the title's problem while it is typed; nothing while it is empty.
+ * @property titleError the title's problem while it is typed; nothing while it is empty, until the
+ *   button asks for it.
  */
 data class EmployeeTypesUiState(
     val canView: Boolean = false,
@@ -125,7 +127,9 @@ class EmployeeTypesViewModel @Inject constructor(
             status = local.status,
             statusDraft = local.statusDraft,
             form = form,
-            titleError = form?.let { EmployeeRules.typeTitleError(titleText) },
+            titleError = form?.let {
+                EmployeeRules.typeTitleError(titleText) ?: EmployeeFieldError.Required.takeIf { form.showsAllErrors && titleText.isBlank() }
+            },
             canSave = form != null && !form.isSaving && EmployeeRules.isValidTypeTitle(titleText),
             question = local.question,
             isBusy = local.isBusy,
@@ -191,6 +195,9 @@ class EmployeeTypesViewModel @Inject constructor(
     }
 
     fun closeForm() = local.update { if (it.form?.isSaving == true) it else it.copy(form = null) }
+
+    /** A tap on the button before the title is right: its message shows, empty or not, and nothing is sent. */
+    fun showFormErrors() = local.update { current -> current.copy(form = current.form?.copy(showsAllErrors = true)) }
 
     fun saveForm() {
         val form = local.value.form ?: return

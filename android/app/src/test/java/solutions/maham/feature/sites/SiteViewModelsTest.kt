@@ -17,7 +17,9 @@ import org.junit.Rule
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.employee.EmployeeChanges
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFieldError
+import solutions.maham.core.employee.PlaceOption
 import solutions.maham.core.location.DevicePosition
 import solutions.maham.core.location.FoundPlace
 import solutions.maham.core.location.PlaceAddress
@@ -407,6 +409,25 @@ class SiteFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished form shows every field's message, the state and the map point`() = runTest {
+        employees.states = { listOf(PlaceOption("st-1", "Hawalli")) }
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.canAskForMissing)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertEquals(EmployeeFieldError.Required, state.errors[SiteFormField.NAME])
+        assertTrue(SiteFormField.PASSWORD in state.errors && SiteFormField.RADIUS in state.errors)
+        assertEquals("Kuwait is preset, so its state is asked for", EmployeeChoice.STATE, state.missingPlace)
+        assertTrue(state.locationMissing)
+        viewModel.setPlace(SitePlace(29.33, 48.08, "Gate 3, Salmiya"))
+        assertFalse(viewModel.state.value.locationMissing)
+        viewModel.save()
+        assertTrue(server.created.isEmpty())
+    }
+
+    @Test
     fun `a new site is saved once every rule passes, and Save stays off until then`() = runTest {
         val viewModel = viewModel()
         val shown = record(messenger)
@@ -538,6 +559,21 @@ class SiteLocationPickerViewModelTest {
         val unnamed = viewModel(SitePlace(29.33, 48.08, ""))
         assertEquals("a point the phone cannot name shows its coordinates", "29.33000, 48.08000", unnamed.state.value.address)
         assertEquals(listOf(salmiya), namer.asked)
+    }
+
+    @Test
+    fun `Save without a point says a location is needed, and a found point clears it`() = runTest {
+        locator.permission = false
+        val viewModel = viewModel()
+        viewModel.onLocationPermission(false)
+        assertTrue(viewModel.state.value.canAskForPoint)
+        assertFalse(viewModel.state.value.pointMissing)
+
+        viewModel.showMissing()
+        assertTrue(viewModel.state.value.pointMissing)
+
+        viewModel.placeAt(salmiya)
+        assertFalse(viewModel.state.value.pointMissing)
     }
 
     @Test

@@ -117,4 +117,6 @@
     <string name="contact_call">कॉल करें</string>
     <!-- The empty list of a filter or search that found nothing, above its "Clear" button. -->
     <string name="empty_list_no_matches">फ़िल्टर या खोज से कुछ नहीं मिला।</string>
+    <!-- Under the permission list of the role form, after "Create" or "Update" was tapped with none ticked. -->
+    <string name="role_permission_required">कम से कम एक अनुमति चुनें।</string>
 </resources>

@@ -250,6 +250,7 @@ internal fun HolidayFormScreen(viewModel: HolidayFormViewModel, onBack: () -> Un
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -270,7 +271,11 @@ internal fun HolidayFormScreen(viewModel: HolidayFormViewModel, onBack: () -> Un
                     onClick = viewModel::openDayPicker,
                     onClear = null,
                     iconRes = R.drawable.ic_calendar,
-                    error = if (state.isDayTaken) stringResource(R.string.holiday_day_taken) else null,
+                    error = when {
+                        state.isDayTaken -> stringResource(R.string.holiday_day_taken)
+                        state.dayMissing -> stringResource(R.string.please_select_date)
+                        else -> null
+                    },
                 )
                 MahamTextField(
                     state = viewModel.title,

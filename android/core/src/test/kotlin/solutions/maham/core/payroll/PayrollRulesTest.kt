@@ -124,6 +124,17 @@ class PayrollRulesTest {
     }
 
     @Test
+    fun `asked for every message, a field is checked by the rule that applies to it now, typed in or not`() {
+        assertEquals(TaskTextError.REQUIRED, PayrollSettingForm.currentError(PayrollSettingField.BASIC_WAGE, "", touched = false))
+        assertEquals(TaskTextError.REQUIRED, PayrollSettingForm.currentError(PayrollSettingField.BANK_NAME, "", touched = false))
+        // A stored wage is held to the looser limit until it is typed in.
+        val long = "1".repeat(600)
+        assertNull(PayrollSettingForm.currentError(PayrollSettingField.BASIC_WAGE, long, touched = false))
+        assertEquals(TaskTextError.TOO_LONG, PayrollSettingForm.currentError(PayrollSettingField.BASIC_WAGE, long, touched = true))
+        assertNull(PayrollSettingForm.error(PayrollSettingField.BASIC_WAGE, "", touched = false))
+    }
+
+    @Test
     fun `the month picker starts at the company's current month`() {
         val first = YearMonth.of(2026, 10)
 

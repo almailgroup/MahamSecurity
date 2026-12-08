@@ -63,6 +63,7 @@ internal fun EmployeePasswordScreen(viewModel: EmployeePasswordViewModel, onBack
             enabled = state.canSubmit || state.isSubmitting,
             loading = state.isSubmitting,
             leadingIcon = painterResource(R.drawable.ic_tick),
+            onIncomplete = (viewModel::showAllErrors).takeIf { !state.isDone },
         )
     }
     if (state.isDone) {

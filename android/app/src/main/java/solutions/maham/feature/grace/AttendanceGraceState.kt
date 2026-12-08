@@ -110,6 +110,8 @@ sealed interface GraceSheet {
 /**
  * The policy preview: the person it is for, chosen from everyone of the workforce, and the rule
  * they get today.
+ *
+ * @property showsMissing "Calculate" was tapped before a person was chosen.
  */
 data class GracePreviewState(
     val options: List<GraceOption> = emptyList(),
@@ -118,9 +120,13 @@ data class GracePreviewState(
     val person: GraceOption? = null,
     val result: GracePreview? = null,
     val isResolving: Boolean = false,
+    val showsMissing: Boolean = false,
 ) {
     val canCalculate: Boolean
         get() = person != null && !isResolving
+
+    val personMissing: Boolean
+        get() = showsMissing && person == null
 }
 
 /**

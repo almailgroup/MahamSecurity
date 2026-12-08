@@ -65,8 +65,16 @@ internal fun PayrollHistoryScreen(viewModel: PayrollHistoryViewModel, onBack: ()
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         )
                     }
+                    // A state view fills its area and scrolls by itself, so inside the list it
+                    // needs a bounded height.
                     if (state.cards.isEmpty()) {
-                        item { EmptyState(title = stringResource(R.string.no_data_found), icon = painterResource(R.drawable.ic_history)) }
+                        item(key = "empty") {
+                            EmptyState(
+                                title = stringResource(R.string.no_data_found),
+                                icon = painterResource(R.drawable.ic_history),
+                                modifier = Modifier.fillParentMaxHeight(EMPTY_HEIGHT_FRACTION),
+                            )
+                        }
                     }
                     items(state.cards, key = { it.revision.id ?: it.hashCode() }) { card ->
                         RevisionCard(card, effective = formats.instant(card.revision.effectiveDate, "MMM yyyy"))
@@ -115,3 +123,5 @@ private fun RevisionCard(card: PayrollRevisionCard, effective: String) {
         }
     }
 }
+
+private const val EMPTY_HEIGHT_FRACTION = 0.5f

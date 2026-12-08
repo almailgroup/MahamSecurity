@@ -18,6 +18,7 @@ import solutions.maham.core.employee.Employee
 import solutions.maham.core.employee.EmployeeAddressKind
 import solutions.maham.core.employee.EmployeeBalanceLine
 import solutions.maham.core.employee.EmployeeChanges
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeDetailValue
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormDefaults
@@ -235,6 +236,29 @@ class EmployeeFormViewModelTest {
             EmployeeFieldError.Profile(ProfileFieldError.CIVIL_ID_EXPIRY_REQUIRED),
             viewModel.state.value.errors[EmployeeFormField.CIVIL_ID_EXPIRY],
         )
+    }
+
+    @Test
+    fun `a tap on the unfinished form shows every field's and picker's message and saves nothing`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.canAskForMissing)
+        assertTrue("nothing is asked for before the tap", viewModel.state.value.missingChoices.isEmpty())
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertEquals(EmployeeFieldError.Required, state.errors[EmployeeFormField.NAME])
+        assertEquals(EmployeeFieldError.Required, state.errors[EmployeeFormField.ADDRESS])
+        assertTrue(EmployeeFormField.PASSWORD in state.errors)
+        assertEquals(
+            "the only type and the preset join date and country are not asked for",
+            setOf(EmployeeChoice.GENDER, EmployeeChoice.BIRTH_DATE, EmployeeChoice.NATIONALITY, EmployeeChoice.SITE, EmployeeChoice.LEAVE_POLICY, EmployeeChoice.STATE),
+            state.missingChoices,
+        )
+        viewModel.chooseGender(Gender.MALE)
+        assertFalse("a choice made stops asking", viewModel.state.value.missing(EmployeeChoice.GENDER))
+        viewModel.save()
+        assertTrue(server.created.isEmpty())
     }
 
     @Test

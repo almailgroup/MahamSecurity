@@ -74,6 +74,7 @@ class SettingsScreenTest : ScreenTest() {
         state: SettingsUiState,
         codeField: TextFieldState = TextFieldState(),
         onDisable: () -> Unit = {},
+        onIncompleteDisable: () -> Unit = {},
         onDismissDisable: () -> Unit = {},
     ) {
         SettingsContent(
@@ -84,6 +85,7 @@ class SettingsScreenTest : ScreenTest() {
             onSelectThemeMode = { modes += it },
             onSelectAccent = { accents += it },
             onDisableTwoFactor = onDisable,
+            onIncompleteDisableTwoFactor = onIncompleteDisable,
             onDismissDisableTwoFactor = onDismissDisable,
         )
     }
@@ -198,6 +200,7 @@ class SettingsScreenTest : ScreenTest() {
     fun `the dialog that turns two-factor off takes six digits and has both answers`() {
         val field = TextFieldState()
         var disabled = 0
+        var incomplete = 0
         var dismissed = 0
         show {
             Settings(
@@ -206,6 +209,7 @@ class SettingsScreenTest : ScreenTest() {
                 ),
                 codeField = field,
                 onDisable = { disabled++ },
+                onIncompleteDisable = { incomplete++ },
                 onDismissDisable = { dismissed++ },
             )
         }
@@ -213,7 +217,10 @@ class SettingsScreenTest : ScreenTest() {
 
         inDialog(string(R.string.disable2fa_authentication)).assertIsDisplayed()
         inDialog(string(R.string.please_enter_the_verification_code_from_your_google_authenticator_app)).assertIsDisplayed()
-        disable.assertIsNotEnabled()
+        // Without the code the button stays tappable and asks for it instead of turning anything off.
+        disable.assertIsEnabled().performClick()
+        assertEquals(0, disabled)
+        assertEquals(1, incomplete)
 
         compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextInput("12a34 5678")
         compose.waitForIdle()
@@ -222,6 +229,7 @@ class SettingsScreenTest : ScreenTest() {
         disable.assertIsEnabled().performClick()
         inDialog(string(R.string.close)).performClick()
         assertEquals(1, disabled)
+        assertEquals(1, incomplete)
         assertEquals(1, dismissed)
     }
 
@@ -264,34 +272,44 @@ class SettingsScreenTest : ScreenTest() {
     }
 
     @Composable
-    private fun ChangePassword(state: ChangePasswordUiState, onSubmit: () -> Unit = {}, onDone: () -> Unit = {}) {
+    private fun ChangePassword(
+        state: ChangePasswordUiState,
+        onSubmit: () -> Unit = {},
+        onIncomplete: () -> Unit = {},
+        onDone: () -> Unit = {},
+    ) {
         ChangePasswordContent(
             state = state,
             currentPasswordField = TextFieldState(),
             newPasswordField = TextFieldState(),
             confirmPasswordField = TextFieldState(),
             onSubmit = onSubmit,
+            onIncomplete = onIncomplete,
             onDone = onDone,
             onBack = {},
         )
     }
 
     @Test
-    fun `change password shows three fields and Continue off until the form is right`() {
+    fun `change password shows three fields, and Continue asks for what is missing until the form is right`() {
         var submitted = 0
+        var incomplete = 0
         var state by mutableStateOf(ChangePasswordUiState())
-        show { ChangePassword(state, onSubmit = { submitted++ }) }
+        show { ChangePassword(state, onSubmit = { submitted++ }, onIncomplete = { incomplete++ }) }
         val submit = compose.onNode(hasText(string(R.string.continue_button_label)) and hasClickAction())
 
         compose.onNodeWithText(string(R.string.change_password_screen_title)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.change_password_desc)).assertIsDisplayed()
         listOf(R.string.current_password_field_label, R.string.new_password_field_label, R.string.confirm_password_field_label)
             .forEach { compose.onNodeWithText(string(it)).performScrollTo().assertIsDisplayed() }
-        submit.performScrollTo().assertIsNotEnabled()
+        submit.performScrollTo().assertIsEnabled().performClick()
+        assertEquals(0, submitted)
+        assertEquals(1, incomplete)
 
         state = ChangePasswordUiState(canSubmit = true)
         submit.assertIsEnabled().performClick()
         assertEquals(1, submitted)
+        assertEquals(1, incomplete)
     }
 
     @Test

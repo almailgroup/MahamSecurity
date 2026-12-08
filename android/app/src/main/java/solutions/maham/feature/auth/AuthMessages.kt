@@ -8,6 +8,7 @@ import solutions.maham.core.validation.ConfirmPasswordError
 import solutions.maham.core.validation.CurrentPasswordError
 import solutions.maham.core.validation.EmailOrMobileError
 import solutions.maham.core.validation.NewPasswordError
+import solutions.maham.core.validation.OtpCodeError
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.UiText
@@ -54,6 +55,13 @@ internal val NewPasswordError.messageRes: Int
         NewPasswordError.REQUIRED -> R.string.error_password_required
         NewPasswordError.INVALID_PATTERN -> R.string.error_password_invalid_pattern
         NewPasswordError.SAME_AS_CURRENT -> R.string.error_new_password_same_as_current
+    }
+
+@get:StringRes
+internal val OtpCodeError.messageRes: Int
+    get() = when (this) {
+        OtpCodeError.REQUIRED -> R.string.error_otp_code_required
+        OtpCodeError.INVALID_LENGTH -> R.string.error_otp_code_invalid
     }
 
 @get:StringRes

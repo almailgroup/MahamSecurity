@@ -141,7 +141,7 @@ internal fun languageTextMessage(error: LanguageTextError, minimumRes: Int): Str
 
 /** "Visible To" and the roles or people of the chosen audience. */
 @Composable
-internal fun AudienceFields(audience: AudienceState, onOpenTargets: () -> Unit, onOpenPicker: () -> Unit) {
+internal fun AudienceFields(audience: AudienceState, onOpenTargets: () -> Unit, onOpenPicker: () -> Unit, missing: Boolean = false) {
     PickerField(
         label = stringResource(R.string.visible_to_required),
         value = stringResource(audience.target.labelRes),
@@ -155,6 +155,7 @@ internal fun AudienceFields(audience: AudienceState, onOpenTargets: () -> Unit, 
         value = audience.summary ?: stringResource(texts.prompt),
         onClick = onOpenPicker,
         onClear = null,
+        error = stringResource(R.string.error_extra_input_required).takeIf { missing },
     )
 }
 

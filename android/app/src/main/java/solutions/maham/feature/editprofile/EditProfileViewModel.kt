@@ -369,14 +369,27 @@ class EditProfileViewModel @Inject constructor(
         submit(picturePath = null)
     }
 
+    /**
+     * A tap on "Save" while a field refuses its value: every field that "Save" would refuse says
+     * so, not only the one being typed in.
+     */
+    fun showAllErrors() {
+        revealSaveErrors()
+    }
+
     /** Checks every field as "Save" does; reveals what is refused and says why. */
     private fun passesChecks(): Boolean {
-        val fields = state.value.fields
-        val errors = ProfileRules.saveErrors(fields, kind, today())
+        val errors = revealSaveErrors()
         if (errors.isEmpty()) return true
-        local.update { it.copy(revealed = errors.keys.associateWith { field -> field.valueIn(fields) }) }
         messenger.show(errors.values.first().message(), MessageKind.ERROR)
         return false
+    }
+
+    private fun revealSaveErrors(): Map<ProfileField, ProfileFieldError> {
+        val fields = state.value.fields
+        val errors = ProfileRules.saveErrors(fields, kind, today())
+        if (errors.isNotEmpty()) local.update { it.copy(revealed = errors.keys.associateWith { field -> field.valueIn(fields) }) }
+        return errors
     }
 
     /** A photo was taken or picked: it must show a face; it is uploaded and saved with the form. */

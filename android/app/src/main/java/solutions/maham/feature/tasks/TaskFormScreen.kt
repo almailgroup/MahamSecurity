@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.task.AttachmentRules
+import solutions.maham.core.task.TaskChoice
 import solutions.maham.core.task.TaskFormMode
 import solutions.maham.core.task.TaskPriority
 import solutions.maham.core.task.TaskTextRule
@@ -51,6 +52,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickSourceSheet
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.message
@@ -94,6 +96,7 @@ fun TaskFormScreen(viewModel: TaskFormViewModel, messenger: AppMessenger, onBack
                         onClick = viewModel::save,
                         enabled = state.canSave || state.isSaving,
                         loading = state.isSaving,
+                        onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                         leadingIcon = painterResource(R.drawable.ic_tick),
                         size = ButtonSize.KEY,
                     )
@@ -162,19 +165,23 @@ private fun TaskFormFields(
 ) {
     val draft = state.draft
     val forSupervisor = draft.workforce == TaskWorkforce.SITE_SUPERVISORS
+    val missing = state.missingChoices
+    val chooseOne = stringResource(R.string.error_extra_input_required)
+    val chooseDate = stringResource(R.string.please_select_date)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         PickerField(
             label = stringResource(R.string.task_type),
             value = draft.type?.let { stringResource(it.labelRes) },
             onClick = { viewModel.openPicker(TaskFormPicker.TYPE) },
             onClear = null,
+            error = stringResource(R.string.please_select_task_type).takeIf { TaskChoice.TYPE in missing },
         )
         val titleRule = if (draft.titleTouched) TaskTextRule.TITLE else TaskTextRule.UNTOUCHED
         MahamTextField(
             state = viewModel.title,
             label = stringResource(R.string.title),
             placeholder = stringResource(R.string.task_title_desc),
-            error = draft.titleError?.takeIf { draft.titleTouched }?.message(titleRule),
+            error = draft.titleError?.takeIf { draft.titleTouched || state.showsAllErrors }?.message(titleRule),
             maxLength = TaskTextRule.TITLE_INPUT_LIMIT,
         )
         if (state.showsAssigneeType) {
@@ -193,6 +200,7 @@ private fun TaskFormFields(
             onClick = viewModel::pickStartDate,
             onClear = null,
             iconRes = R.drawable.ic_calendar,
+            error = chooseDate.takeIf { TaskChoice.START_DATE in missing },
         )
         if (draft.showsEndDate) {
             PickerField(
@@ -201,6 +209,7 @@ private fun TaskFormFields(
                 onClick = viewModel::pickEndDate,
                 onClear = null,
                 iconRes = R.drawable.ic_calendar,
+                error = chooseDate.takeIf { TaskChoice.END_DATE in missing },
             )
         }
         if (draft.showsWeekdays) WeekdaysField(draft.daysOfWeek, viewModel)
@@ -209,13 +218,14 @@ private fun TaskFormFields(
             value = draft.priority?.let { stringResource(it.labelRes) },
             onClick = { viewModel.openPicker(TaskFormPicker.PRIORITY) },
             onClear = null,
+            error = chooseOne.takeIf { TaskChoice.PRIORITY in missing },
         )
         val descriptionRule = if (draft.descriptionTouched) TaskTextRule.DESCRIPTION else TaskTextRule.UNTOUCHED
         MahamTextField(
             state = viewModel.description,
             label = stringResource(R.string.description),
             placeholder = stringResource(R.string.please_enter_task_description),
-            error = draft.descriptionError?.takeIf { draft.descriptionTouched }?.message(descriptionRule),
+            error = draft.descriptionError?.takeIf { draft.descriptionTouched || state.showsAllErrors }?.message(descriptionRule),
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
             maxLength = TaskTextRule.DESCRIPTION_INPUT_LIMIT,
         )
@@ -254,6 +264,7 @@ private fun AssigneeField(state: TaskFormUiState, viewModel: TaskFormViewModel) 
             value = draft.assignee?.label,
             onClick = { viewModel.openPicker(TaskFormPicker.ASSIGNEE) },
             onClear = null,
+            error = stringResource(R.string.error_extra_input_required).takeIf { TaskChoice.ASSIGNEE in state.missingChoices },
         )
     }
 }
@@ -269,6 +280,7 @@ private fun ScheduleField(state: TaskFormUiState, viewModel: TaskFormViewModel) 
             value = state.draft.schedule?.label,
             onClick = { viewModel.openPicker(TaskFormPicker.SCHEDULE) },
             onClear = null,
+            error = stringResource(R.string.error_extra_input_required).takeIf { TaskChoice.SCHEDULE in state.missingChoices },
             isOnlyOption = state.schedules.singleOrNull()?.let { it == state.draft.schedule } == true,
         )
     }
@@ -286,7 +298,8 @@ private fun LoadingRow(label: String) {
 
 @Composable
 private fun FieldNote(label: String, note: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+    // The note says why the field cannot be filled, so a tap on the unfinished form scrolls here.
+    Column(modifier = errorAnchor(true), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
@@ -312,7 +325,12 @@ private fun WeekdaysField(selected: Set<Int>, viewModel: TaskFormViewModel) {
             CheckboxRow(label = stringResource(label), checked = day in selected, onCheckedChange = { viewModel.toggleDay(day) })
         }
         if (selected.isEmpty()) {
-            Text(stringResource(R.string.task_select_one_day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(R.string.task_select_one_day),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = errorAnchor(true),
+            )
         }
     }
 }

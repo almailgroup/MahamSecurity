@@ -61,6 +61,7 @@ internal fun ScheduleFormScreen(viewModel: ScheduleFormViewModel, onBack: () -> 
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                 )
             }
         },
@@ -98,6 +99,9 @@ internal fun ScheduleFormScreen(viewModel: ScheduleFormViewModel, onBack: () -> 
 private fun ScheduleFields(state: ScheduleFormUiState, viewModel: ScheduleFormViewModel, modifier: Modifier = Modifier) {
     val locale = currentLocale
     val formats = remember(locale) { ScheduleFormats(locale) }
+    val required = stringResource(R.string.error_extra_input_required)
+    val pickDate = stringResource(R.string.please_select_date)
+    val missing = state.missingFields
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         if (state.missing.isNotEmpty()) {
             PrerequisiteBanner(
@@ -128,6 +132,7 @@ private fun ScheduleFields(state: ScheduleFormUiState, viewModel: ScheduleFormVi
                 value = state.personLabel,
                 onClick = { viewModel.openPicker(ScheduleFormPicker.PERSON) },
                 onClear = null,
+                error = required.takeIf { ScheduleFormField.PERSON in missing },
             )
         }
         PickerField(
@@ -135,6 +140,7 @@ private fun ScheduleFields(state: ScheduleFormUiState, viewModel: ScheduleFormVi
             value = state.siteLabel,
             onClick = { viewModel.openPicker(ScheduleFormPicker.SITE) },
             onClear = null,
+            error = stringResource(R.string.please_select_site).takeIf { ScheduleFormField.SITE in missing },
         )
         val shiftLabel = stringResource(R.string.shift)
         val instructionLabel = stringResource(R.string.instruction)
@@ -148,6 +154,7 @@ private fun ScheduleFields(state: ScheduleFormUiState, viewModel: ScheduleFormVi
                 value = state.shift?.let { ShiftHoursText.label(it.name, it.startTime, it.endTime, locale) },
                 onClick = { viewModel.openPicker(ScheduleFormPicker.SHIFT) },
                 onClear = null,
+                error = required.takeIf { ScheduleFormField.SHIFT in missing },
                 isOnlyOption = state.hasOnlyShift,
             )
             PickerField(
@@ -168,6 +175,7 @@ private fun ScheduleFields(state: ScheduleFormUiState, viewModel: ScheduleFormVi
                 onClick = { viewModel.openDay(ScheduleDayField.FROM) },
                 onClear = null,
                 iconRes = R.drawable.ic_calendar,
+                error = pickDate.takeIf { ScheduleFormField.FROM_DATE in missing },
             )
         }
         PickerField(
@@ -176,6 +184,7 @@ private fun ScheduleFields(state: ScheduleFormUiState, viewModel: ScheduleFormVi
             onClick = { viewModel.openDay(ScheduleDayField.TO) },
             onClear = null,
             iconRes = R.drawable.ic_calendar,
+            error = pickDate.takeIf { ScheduleFormField.TO_DATE in missing },
         )
     }
 }

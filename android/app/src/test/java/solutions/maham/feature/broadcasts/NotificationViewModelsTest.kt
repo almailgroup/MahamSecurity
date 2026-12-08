@@ -1,5 +1,6 @@
 package solutions.maham.feature.broadcasts
 
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -229,6 +230,25 @@ class NotificationFormViewModelTest {
         assertEquals(MessageKind.ERROR, shown.last().kind)
         assertFalse(viewModel.state.value.isSending)
         assertEquals(0, changes.version.value)
+    }
+
+    @Test
+    fun `a tap on Send names the missing people and brings the first unfinished language on screen`() = runTest {
+        val viewModel = viewModel()
+        viewModel.fillEveryLanguage()
+        viewModel.descriptions.getValue(AppLanguage.HINDI).clearText()
+        Snapshot.sendApplyNotifications()
+        assertFalse(viewModel.state.value.recipientsMissing)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.recipientsMissing)
+        assertEquals(AppLanguage.HINDI, state.language)
+        assertEquals(setOf(AppLanguage.HINDI), state.descriptionErrors.keys)
+        assertTrue(state.titleErrors.isEmpty())
+        viewModel.send()
+        assertTrue(server.sentNotifications.isEmpty())
     }
 
     @Test

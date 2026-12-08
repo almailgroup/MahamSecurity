@@ -81,12 +81,16 @@ object PayrollSettingForm {
     fun error(field: PayrollSettingField, text: String, touched: Boolean): TaskTextError? =
         if (touched) field.typedRule.check(text) else null
 
+    /**
+     * What the rule that applies to the field now refuses, typed in or not: the message a tap on
+     * the unfinished form shows, as an empty wage holds the form before anything was typed.
+     */
+    fun currentError(field: PayrollSettingField, text: String, touched: Boolean): TaskTextError? =
+        (if (touched) field.typedRule else field.untouchedRule).check(text)
+
     /** Whether every field passes the rule that applies to it now. */
     fun isValid(texts: Map<PayrollSettingField, String>, touched: Set<PayrollSettingField>): Boolean =
-        PayrollSettingField.entries.all { field ->
-            val rule = if (field in touched) field.typedRule else field.untouchedRule
-            rule.check(texts[field].orEmpty()) == null
-        }
+        PayrollSettingField.entries.all { field -> currentError(field, texts[field].orEmpty(), field in touched) == null }
 
     /** The months of [year] the picker offers: none before [first], the company's current month. */
     fun months(year: Int, first: YearMonth): List<Int> = when {

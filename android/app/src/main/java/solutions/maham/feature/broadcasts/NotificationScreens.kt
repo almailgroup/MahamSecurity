@@ -253,6 +253,7 @@ internal fun NotificationFormScreen(viewModel: NotificationFormViewModel, onBack
                     loading = state.isSending,
                     onClick = viewModel::send,
                     leadingIcon = painterResource(R.drawable.ic_send),
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -267,7 +268,12 @@ internal fun NotificationFormScreen(viewModel: NotificationFormViewModel, onBack
                 modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth().padding(Spacing.normal),
                 verticalArrangement = Arrangement.spacedBy(Spacing.medium),
             ) {
-                AudienceFields(state.audience, onOpenTargets = viewModel::openTargets, onOpenPicker = viewModel::openPicker)
+                AudienceFields(
+                    state.audience,
+                    onOpenTargets = viewModel::openTargets,
+                    onOpenPicker = viewModel::openPicker,
+                    missing = state.recipientsMissing,
+                )
                 ContentByLanguageHeading()
                 LanguageTabs(AppLanguage.entries, state.language, viewModel::selectLanguage, marksRequired = true, hasError = state::hasError)
                 key(state.language) {

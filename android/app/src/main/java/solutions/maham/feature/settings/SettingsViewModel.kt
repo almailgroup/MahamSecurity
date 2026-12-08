@@ -114,7 +114,7 @@ class SettingsViewModel @Inject constructor(
                 null
             } else {
                 DisableTwoFactorUi(
-                    codeError = authenticatorCodeError(code.text).takeIf { code.edited },
+                    codeError = authenticatorCodeError(code.text).takeIf { code.edited || disabling.showsAllErrors },
                     canSubmit = Validators.authenticatorCode(code.text) == null && !disabling.submitting,
                     isSubmitting = disabling.submitting,
                 )
@@ -140,6 +140,11 @@ class SettingsViewModel @Inject constructor(
         if (disabling.value.open) return
         disableCodeField.clearText()
         disabling.value = Disabling(open = true)
+    }
+
+    /** A tap on "Disable" before the code is complete: the field says what it needs. */
+    fun showDisableTwoFactorErrors() {
+        disabling.update { if (it.open) it.copy(showsAllErrors = true) else it }
     }
 
     fun dismissDisableTwoFactor() {
@@ -172,5 +177,5 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private data class Disabling(val open: Boolean = false, val submitting: Boolean = false)
+    private data class Disabling(val open: Boolean = false, val submitting: Boolean = false, val showsAllErrors: Boolean = false)
 }

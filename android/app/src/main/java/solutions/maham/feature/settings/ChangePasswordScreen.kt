@@ -37,6 +37,7 @@ fun ChangePasswordScreen(
         newPasswordField = viewModel.newPasswordField,
         confirmPasswordField = viewModel.confirmPasswordField,
         onSubmit = viewModel::submit,
+        onIncomplete = viewModel::showAllErrors,
         onDone = onDone,
         onBack = onBack,
         modifier = modifier,
@@ -50,6 +51,7 @@ internal fun ChangePasswordContent(
     newPasswordField: TextFieldState,
     confirmPasswordField: TextFieldState,
     onSubmit: () -> Unit,
+    onIncomplete: () -> Unit,
     onDone: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -94,6 +96,8 @@ internal fun ChangePasswordContent(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSubmit || state.isSubmitting,
             loading = state.isSubmitting,
+            // Once the password is changed the form is done, not unfinished.
+            onIncomplete = onIncomplete.takeIf { !state.isDone },
         )
     }
 

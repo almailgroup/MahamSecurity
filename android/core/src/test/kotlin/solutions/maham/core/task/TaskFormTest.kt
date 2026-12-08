@@ -76,6 +76,18 @@ class TaskFormTest {
     }
 
     @Test
+    fun `the missing choices name each empty picker, the schedule once there is an assignee`() {
+        assertTrue(filledIn().missingChoices().isEmpty())
+        assertEquals(
+            "a new task starts with a type, a priority and today",
+            setOf(TaskChoice.ASSIGNEE),
+            TaskDraft.add(TaskWorkforce.EMPLOYEES, start).missingChoices(),
+        )
+        assertEquals(setOf(TaskChoice.SCHEDULE, TaskChoice.END_DATE), filledIn().copy(schedule = null, endDate = null).missingChoices())
+        assertEquals(setOf(TaskChoice.TYPE, TaskChoice.PRIORITY), filledIn().copy(type = null, priority = null).missingChoices())
+    }
+
+    @Test
     fun `a new type drops what it does not use, a later start drops an earlier end`() {
         val weekly = filledIn(TaskType.WEEKLY)
         assertEquals(emptySet<Int>(), weekly.withType(TaskType.DAILY).daysOfWeek)

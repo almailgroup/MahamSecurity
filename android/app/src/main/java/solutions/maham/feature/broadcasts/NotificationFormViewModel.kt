@@ -41,7 +41,9 @@ sealed interface NotificationFormEvent {
 data class LanguageTextError(val error: PolicyTextError, val rule: PolicyTextRule)
 
 /**
- * @property titleErrors the languages whose title the user typed in and that is refused; [descriptionErrors] likewise.
+ * @property titleErrors the languages whose title the user typed in and that is refused, or every
+ *   refused one once a tap on the unfinished form asked for them; [descriptionErrors] likewise.
+ * @property recipientsMissing nobody is chosen, shown once a tap asked for it.
  */
 data class NotificationFormUiState(
     val canUse: Boolean = false,
@@ -49,6 +51,7 @@ data class NotificationFormUiState(
     val audience: AudienceState = AudienceState(),
     val titleErrors: Map<AppLanguage, LanguageTextError> = emptyMap(),
     val descriptionErrors: Map<AppLanguage, LanguageTextError> = emptyMap(),
+    val recipientsMissing: Boolean = false,
     val isSending: Boolean = false,
     val canSend: Boolean = false,
 ) {
@@ -79,9 +82,7 @@ class NotificationFormViewModel @Inject constructor(
 
     val events: Flow<NotificationFormEvent> = eventChannel.receiveAsFlow()
 
-    private val texts = snapshotFlow {
-        Texts(titles.mapValues { it.value.text.toString() }, descriptions.mapValues { it.value.text.toString() })
-    }
+    private val texts = snapshotFlow { currentTexts() }
 
     val state: StateFlow<NotificationFormUiState> =
         combine(sessionManager.state, audience.state, local, texts, ::describe)
@@ -106,8 +107,9 @@ class NotificationFormViewModel @Inject constructor(
             canUse = canUse,
             language = local.language,
             audience = audience,
-            titleErrors = titleFailures.filterKeys { it in local.titlesTouched },
-            descriptionErrors = descriptionFailures.filterKeys { it in local.descriptionsTouched },
+            titleErrors = if (local.showsAllErrors) titleFailures else titleFailures.filterKeys { it in local.titlesTouched },
+            descriptionErrors = if (local.showsAllErrors) descriptionFailures else descriptionFailures.filterKeys { it in local.descriptionsTouched },
+            recipientsMissing = local.showsAllErrors && audience.selectedIds.isEmpty(),
             isSending = local.isSending,
             canSend = canUse && !local.isSending && audience.selectedIds.isNotEmpty() && titleFailures.isEmpty() && descriptionFailures.isEmpty(),
         )
@@ -119,6 +121,20 @@ class NotificationFormViewModel @Inject constructor(
             val checkedBy = if (language in touched) rule else PolicyTextRule.UNTOUCHED
             checkedBy.check(values[language].orEmpty())?.let { language to LanguageTextError(it, checkedBy) }
         }.toMap()
+
+    private fun currentTexts() = Texts(titles.mapValues { it.value.text.toString() }, descriptions.mapValues { it.value.text.toString() })
+
+    /**
+     * A tap on "Send" while the form is unfinished: every refused text and an empty audience say
+     * so, and the first language with a refused text comes on screen, as a tab shows only its own
+     * fields.
+     */
+    fun showAllErrors() = local.update { now ->
+        val texts = currentTexts()
+        val refused = failures(texts.titles, now.titlesTouched, BroadcastRules.NOTIFICATION_TITLE).keys +
+            failures(texts.descriptions, now.descriptionsTouched, BroadcastRules.NOTIFICATION_DESCRIPTION).keys
+        now.copy(showsAllErrors = true, language = AppLanguage.entries.firstOrNull { it in refused } ?: now.language)
+    }
 
     fun selectLanguage(language: AppLanguage) = local.update { it.copy(language = language) }
 
@@ -166,6 +182,7 @@ class NotificationFormViewModel @Inject constructor(
         val language: AppLanguage = AppLanguage.ENGLISH,
         val titlesTouched: Set<AppLanguage> = emptySet(),
         val descriptionsTouched: Set<AppLanguage> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val isSending: Boolean = false,
     )
 }

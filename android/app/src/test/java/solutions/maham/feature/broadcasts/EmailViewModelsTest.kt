@@ -237,6 +237,23 @@ class EmailFormViewModelTest {
     }
 
     @Test
+    fun `a tap on Send on an empty form shows every language's messages, starting with the first, and the people`() = runTest {
+        val viewModel = viewModel()
+        viewModel.selectLanguage(AppLanguage.URDU)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.recipientsMissing)
+        assertEquals(AppLanguage.entries.first(), state.language)
+        assertEquals(AppLanguage.entries.toSet(), state.subjectErrors.keys)
+        assertEquals(AppLanguage.entries.toSet(), state.descriptionErrors.keys)
+        assertEquals(PolicyTextError.REQUIRED, state.subjectErrors[AppLanguage.URDU]?.error)
+        viewModel.send()
+        assertTrue(server.sentEmails.isEmpty())
+    }
+
+    @Test
     fun `the form takes up to six pictures and documents`() = runTest {
         val viewModel = viewModel()
         val shown = record(messenger)

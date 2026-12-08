@@ -415,6 +415,24 @@ class ScheduleFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished schedule names every empty choice and sends nothing`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.canAskForMissing)
+
+        viewModel.showAllErrors()
+        assertEquals(
+            "the first day starts as today, and the shift waits for a site",
+            setOf(ScheduleFormField.PERSON, ScheduleFormField.SITE, ScheduleFormField.TO_DATE),
+            viewModel.state.value.missingFields,
+        )
+
+        viewModel.choosePerson(viewModel.state.value.people.first { it.id == "g-1" })
+        assertEquals("the person's site brings its only shift", setOf(ScheduleFormField.TO_DATE), viewModel.state.value.missingFields)
+        viewModel.save()
+        assertTrue(server.created.isEmpty())
+    }
+
+    @Test
     fun `a site with one active shift has it chosen by itself, shown as fixed`() = runTest {
         val viewModel = viewModel()
 
@@ -596,6 +614,20 @@ class PeriodChangeViewModelTest {
         assertEquals(PeriodChangeEvent.Done, viewModel.events.first())
         assertEquals(1, changes.version.value)
         assertEquals(listOf(AppMessage(uiText(R.string.period_changed_successfully), MessageKind.SUCCESS)), shown)
+    }
+
+    @Test
+    fun `the button stays tappable while the form fails its checks, and a tap shows them without sending`() = runTest {
+        val viewModel = viewModel(PeriodChangeStart(Workforce.EMPLOYEES))
+        assertTrue(viewModel.state.value.canSubmit)
+        assertFalse(viewModel.state.value.isComplete)
+        assertTrue("nothing is said before the tap", viewModel.state.value.errors.isEmpty())
+
+        viewModel.showAllErrors()
+
+        assertTrue(PeriodChangeField.SITE in viewModel.state.value.errors)
+        assertTrue(PeriodChangeField.TO_DATE in viewModel.state.value.errors)
+        assertTrue(server.periodChanges.isEmpty())
     }
 
     @Test

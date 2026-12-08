@@ -78,6 +78,8 @@ enum class PeriodTimeField { START, END }
  *   asked for when there are more than one.
  * @property shifts the site's active shifts, the three standard ones first.
  * @property errors shown under their fields after "Submit".
+ * @property isComplete every field passes the checks "Submit" makes; until then a tap on it
+ *   shows [errors] instead of sending.
  */
 data class PeriodChangeUiState(
     val canUse: Boolean = false,
@@ -109,6 +111,7 @@ data class PeriodChangeUiState(
     val pickingDay: ScheduleDayField? = null,
     val pickingTime: PeriodTimeField? = null,
     val errors: Map<PeriodChangeField, PeriodChangeError> = emptyMap(),
+    val isComplete: Boolean = false,
     val isSubmitting: Boolean = false,
 ) {
     val canSubmit: Boolean
@@ -232,9 +235,28 @@ class PeriodChangeViewModel @AssistedInject constructor(
             pickingDay = local.pickingDay,
             pickingTime = local.pickingTime,
             errors = local.errors,
+            isComplete = PeriodChangeRules.validate(input(local, clock), clock).isEmpty(),
             isSubmitting = local.isSubmitting,
         )
     }
+
+    private fun input(current: Local, clock: ScheduleClock) = PeriodChangeInput(
+        siteId = current.siteId,
+        personIds = current.personIds,
+        workforce = current.workforce,
+        fromDay = current.fromDate,
+        toDay = current.toDate,
+        mode = current.mode,
+        shiftId = current.shiftId,
+        shiftName = current.shiftName,
+        startTime = current.startTime,
+        endTime = current.endTime,
+        isLocked = isLocked,
+        earliestDay = earliestDay(clock),
+        latestDay = latestDay(),
+        overlapping = current.overlapping,
+        scheduleId = current.scheduleId,
+    )
 
     /** Reads the active sites, employees and site supervisors, then the shifts of the chosen site. */
     fun load() {
@@ -494,29 +516,19 @@ class PeriodChangeViewModel @AssistedInject constructor(
 
     // Sending
 
+    /** A tap on "Submit" before the form passes its checks: every field that fails says why, and nothing is sent. */
+    fun showAllErrors() {
+        val clock = clock()
+        local.update { it.copy(errors = PeriodChangeRules.validate(input(it, clock), clock)) }
+    }
+
     /** Checks the fields as the Flutter sheet does, then sends the new period. */
     fun submit() {
         if (!state.value.canSubmit) return
         val current = local.value
         val clock = clock()
-        val input = PeriodChangeInput(
-            siteId = current.siteId,
-            personIds = current.personIds,
-            workforce = current.workforce,
-            fromDay = current.fromDate,
-            toDay = current.toDate,
-            mode = current.mode,
-            shiftId = current.shiftId,
-            shiftName = current.shiftName,
-            startTime = current.startTime,
-            endTime = current.endTime,
-            isLocked = isLocked,
-            earliestDay = earliestDay(clock),
-            latestDay = latestDay(),
-            overlapping = current.overlapping,
-            scheduleId = current.scheduleId,
-        )
-        val errors = PeriodChangeRules.validate(input, clock)
+        // Checked again here: the minute may have moved past the start since the button was drawn.
+        val errors = PeriodChangeRules.validate(input(current, clock), clock)
         local.update { it.copy(errors = errors) }
         if (errors.isNotEmpty()) return
         val draft = PeriodChangeDraft(

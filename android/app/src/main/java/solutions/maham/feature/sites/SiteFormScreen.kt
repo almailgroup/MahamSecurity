@@ -82,6 +82,7 @@ internal fun SiteFormScreen(
                     loading = state.isSaving,
                     onClick = viewModel::save,
                     leadingIcon = painterResource(R.drawable.ic_tick),
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                 )
             }
         },
@@ -161,6 +162,7 @@ private fun SiteFields(state: SiteFormUiState, viewModel: SiteFormViewModel) {
         address = values.address,
         countryRequired = true,
         locked = false,
+        missing = state.missingPlace,
         onOpen = { level -> viewModel.openSheet(SiteFormSheet.Place(level)) },
         onExplain = viewModel::explainPlace,
     )
@@ -171,6 +173,7 @@ private fun SiteFields(state: SiteFormUiState, viewModel: SiteFormViewModel) {
         onClick = viewModel::pickLocation,
         onClear = null,
         iconRes = R.drawable.ic_location,
+        error = stringResource(R.string.please_select_location).takeIf { state.locationMissing },
     )
     MahamTextField(
         state = viewModel.input(SiteFormField.RADIUS),

@@ -58,6 +58,7 @@ internal fun ShiftingFormScreen(viewModel: ShiftingFormViewModel, onBack: () -> 
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                 )
             }
         },
@@ -90,6 +91,8 @@ internal fun ShiftingFormScreen(viewModel: ShiftingFormViewModel, onBack: () -> 
 @Composable
 private fun ShiftingFields(state: ShiftingFormUiState, viewModel: ShiftingFormViewModel, modifier: Modifier = Modifier) {
     val locale = currentLocale
+    val required = stringResource(R.string.error_extra_input_required)
+    val pickTime = stringResource(R.string.please_select_time)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         state.missing?.let { missing ->
             PrerequisiteBanner(
@@ -109,6 +112,7 @@ private fun ShiftingFields(state: ShiftingFormUiState, viewModel: ShiftingFormVi
                 value = state.shiftName?.let { stringResource(it.labelRes) },
                 onClick = { viewModel.openPicker(ShiftingFormPicker.NAME) },
                 onClear = null,
+                error = required.takeIf { ShiftingFormField.NAME in state.missingFields },
             )
         }
         if (state.canChooseSite) {
@@ -117,6 +121,7 @@ private fun ShiftingFields(state: ShiftingFormUiState, viewModel: ShiftingFormVi
                 value = state.siteTitle,
                 onClick = { viewModel.openPicker(ShiftingFormPicker.SITE) },
                 onClear = null,
+                error = stringResource(R.string.please_select_site).takeIf { ShiftingFormField.SITE in state.missingFields },
             )
         } else {
             LockedField(label = stringResource(R.string.site), value = state.siteTitle)
@@ -127,6 +132,7 @@ private fun ShiftingFields(state: ShiftingFormUiState, viewModel: ShiftingFormVi
             onClick = { viewModel.openTime(ShiftTimeField.FROM) },
             onClear = null,
             iconRes = R.drawable.ic_clock,
+            error = pickTime.takeIf { ShiftingFormField.FROM_TIME in state.missingFields },
         )
         if (state.fromTime == null) {
             LockedField(label = stringResource(R.string.to_time), value = null)
@@ -137,7 +143,11 @@ private fun ShiftingFields(state: ShiftingFormUiState, viewModel: ShiftingFormVi
                 onClick = { viewModel.openTime(ShiftTimeField.TO) },
                 onClear = null,
                 iconRes = R.drawable.ic_clock,
-                error = if (state.hasTimeError) stringResource(R.string.from_and_to_time_cannot_be_the_same) else null,
+                error = if (state.hasTimeError) {
+                    stringResource(R.string.from_and_to_time_cannot_be_the_same)
+                } else {
+                    pickTime.takeIf { ShiftingFormField.TO_TIME in state.missingFields }
+                },
             )
         }
     }

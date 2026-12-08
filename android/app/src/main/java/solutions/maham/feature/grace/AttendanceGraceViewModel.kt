@@ -513,6 +513,9 @@ class AttendanceGraceViewModel @Inject constructor(
         local.update { it.copy(preview = it.preview.copy(person = option, result = null)) }
     }
 
+    /** A tap on "Calculate" before a person was chosen: the picker says one is needed. */
+    fun showPreviewMissing() = local.update { it.copy(preview = it.preview.copy(showsMissing = true)) }
+
     fun calculatePreview() {
         val preview = local.value.preview
         val person = preview.person ?: return

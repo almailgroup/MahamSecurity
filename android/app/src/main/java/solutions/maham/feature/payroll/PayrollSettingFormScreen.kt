@@ -67,6 +67,7 @@ internal fun PayrollSettingFormScreen(viewModel: PayrollSettingFormViewModel, on
                         onClick = viewModel::save,
                         enabled = state.canSave,
                         loading = state.isSaving,
+                        onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                     )
                 }
             }
@@ -97,6 +98,7 @@ internal fun PayrollSettingFormScreen(viewModel: PayrollSettingFormViewModel, on
                         onClick = viewModel::openMonthPicker,
                         onClear = null,
                         iconRes = R.drawable.ic_calendar,
+                        error = stringResource(R.string.please_select_date).takeIf { state.monthMissing },
                     )
                     PayrollSettingField.entries.forEach { field -> SettingField(field, state, viewModel) }
                 }

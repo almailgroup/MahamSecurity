@@ -59,6 +59,7 @@ data class MapFocus(val position: DevicePosition, val move: Int)
  * @property mapFocus where the map moves to: the site's point, the phone's position or a search
  *   result. A tap on the map moves the point and leaves the map where the user put it.
  * @property showsPhone the app may read the phone's position, so the map can show it.
+ * @property pointMissing "Save" was tapped before a point with an address was chosen.
  */
 data class SiteLocationUiState(
     val position: DevicePosition? = null,
@@ -72,7 +73,12 @@ data class SiteLocationUiState(
     val locationDenied: Boolean = false,
     val showsPhone: Boolean = false,
     val canSave: Boolean = false,
-)
+    val pointMissing: Boolean = false,
+) {
+    /** No point is being looked up, so a tap on "Save" before one is chosen can say so. */
+    val canAskForPoint: Boolean
+        get() = !isFinding && !isLocating
+}
 
 /**
  * "Select Location" (Flutter `LocationProviderView`): the point a site's check-ins are measured
@@ -140,6 +146,7 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         mapFocus = local.mapFocus,
         showsPhone = local.showsPhone,
         canSave = SiteLocationRules.canSave(local.position, local.address, local.isFinding),
+        pointMissing = local.showsMissing && (local.position == null || local.address.isBlank()),
     )
 
     // The phone's position
@@ -229,6 +236,9 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         local.value.position?.let { eventChannel.trySend(SiteLocationEvent.ShowOnMap(it)) }
     }
 
+    /** A tap on "Save" before a point is chosen: the place for it says so. */
+    fun showMissing() = local.update { it.copy(showsMissing = true) }
+
     /** "Save": the details, when given, go before the address. */
     fun save() {
         if (!state.value.canSave) return
@@ -248,5 +258,6 @@ class SiteLocationPickerViewModel @AssistedInject constructor(
         val locationDenied: Boolean = false,
         val mapFocus: MapFocus? = null,
         val showsPhone: Boolean = false,
+        val showsMissing: Boolean = false,
     )
 }

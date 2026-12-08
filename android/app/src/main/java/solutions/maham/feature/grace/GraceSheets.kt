@@ -72,7 +72,12 @@ internal fun GraceMinutesSheet(form: GraceMinutesForm, onDismiss: () -> Unit) {
             MinutesField(form, isLate = true, state)
             MinutesField(form, isLate = false, state)
         }
-        SaveButton(onClick = form::save, enabled = state.canSave, loading = state.isSaving)
+        SaveButton(
+            onClick = form::save,
+            enabled = state.canSave && state.isComplete,
+            loading = state.isSaving,
+            onIncomplete = (form::showAllErrors).takeIf { state.canSave },
+        )
     }
 }
 
@@ -90,7 +95,13 @@ private fun TargetField(form: GraceMinutesForm, state: GraceMinutesFormState, la
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        else -> PickerField(label = label, value = state.target?.name, onClick = form::openTargets, onClear = null)
+        else -> PickerField(
+            label = label,
+            value = state.target?.name,
+            onClick = form::openTargets,
+            onClear = null,
+            error = stringResource(R.string.grace_target_required).takeIf { state.targetMissing },
+        )
     }
 }
 
@@ -165,7 +176,12 @@ internal fun GraceGroupSheet(form: GraceGroupForm, onDismiss: () -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         }
-        SaveButton(onClick = form::save, enabled = state.canSave, loading = state.isSaving)
+        SaveButton(
+            onClick = form::save,
+            enabled = state.canSave && state.isComplete,
+            loading = state.isSaving,
+            onIncomplete = (form::showAllErrors).takeIf { state.canSave },
+        )
     }
 }
 
@@ -233,9 +249,13 @@ internal fun GraceMembersSheet(form: GraceMembersForm, onDismiss: () -> Unit) {
     }
 }
 
-/** "Save" at the foot of a grace form, full width at the key-action height. */
+/**
+ * "Save" at the foot of a grace form, full width at the key-action height. With [onIncomplete]
+ * it stays tappable while the form is unfinished; without, it is off only without the update key
+ * or while the members load.
+ */
 @Composable
-private fun SaveButton(onClick: () -> Unit, enabled: Boolean, loading: Boolean) {
+private fun SaveButton(onClick: () -> Unit, enabled: Boolean, loading: Boolean, onIncomplete: (() -> Unit)? = null) {
     SheetButtons {
         PrimaryButton(
             text = stringResource(R.string.save),
@@ -244,6 +264,7 @@ private fun SaveButton(onClick: () -> Unit, enabled: Boolean, loading: Boolean) 
             loading = loading,
             leadingIcon = painterResource(R.drawable.ic_tick),
             size = ButtonSize.KEY,
+            onIncomplete = onIncomplete,
         )
     }
 }

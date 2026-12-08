@@ -148,9 +148,10 @@ internal fun EmployeeListScreen(
     state.filterSheet?.let { EmployeeFilterSheetView(it, viewModel) }
     state.question?.let { QuestionDialog(it, isBusy = state.busyEmployeeId != null, viewModel = viewModel) }
     PasswordGateDialogs(
-        state = PasswordCheckState(state.passwordGate, state.canVerifyCode),
+        state = PasswordCheckState(state.passwordGate, state.canVerifyCode, state.passwordCodeError),
         code = viewModel.passwordCode,
         onVerify = viewModel::verifyCode,
+        onIncomplete = viewModel::showPasswordCodeError,
         onCancel = viewModel::cancelPasswordChange,
         onOpenTwoFactorSetup = viewModel::openTwoFactorSetup,
     )

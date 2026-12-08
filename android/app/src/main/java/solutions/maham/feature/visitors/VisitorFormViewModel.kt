@@ -62,14 +62,19 @@ sealed interface VisitorFileTarget {
     data class Vehicle(val key: Int) : VisitorFileTarget
 }
 
-/** The purpose list while it is open, with the choice not yet confirmed. */
-data class VisitorPurposeSheet(val selected: VisitorPurpose?)
+/**
+ * The purpose list while it is open, with the choice not yet confirmed.
+ *
+ * @property showsErrors "Continue" was tapped before a purpose, or the reason "Other" needs, was given.
+ */
+data class VisitorPurposeSheet(val selected: VisitorPurpose?, val showsErrors: Boolean = false)
 
 /**
  * @property canOpen only a guard registers and changes visitors.
  * @property isLoading the visitor being changed is being read; the form is not shown yet.
  * @property missing the visitor being changed could not be read.
  * @property showVehicleErrors set by "Add Vehicle" while a row is incomplete, as in Flutter.
+ * @property showsAllErrors a tap on the unfinished form asked for every message, typed in or not.
  * @property readingPlateFor the vehicle row whose photo is being read for its number.
  */
 data class VisitorFormUiState(
@@ -82,6 +87,7 @@ data class VisitorFormUiState(
     val choosingSourceFor: VisitorFileTarget? = null,
     val choosingCountry: Boolean = false,
     val showVehicleErrors: Boolean = false,
+    val showsAllErrors: Boolean = false,
     val readingPlateFor: Int? = null,
     val isSaving: Boolean = false,
     val today: LocalDate = LocalDate.MIN,
@@ -92,6 +98,9 @@ data class VisitorFormUiState(
 
     val canSave: Boolean
         get() = canOpen && !isLoading && !missing && !isSaving && draft.isValid
+
+    val purposeMissing: Boolean
+        get() = showsAllErrors && draft.purpose == null
 
     /** "Continue" of the purpose list: a purpose, and for "Other" a reason of two characters or more. */
     fun canConfirmPurpose(reason: String): Boolean {
@@ -205,6 +214,7 @@ class VisitorFormViewModel @AssistedInject constructor(
         choosingSourceFor = local.choosingSourceFor,
         choosingCountry = local.choosingCountry,
         showVehicleErrors = local.showVehicleErrors,
+        showsAllErrors = local.showsAllErrors,
         readingPlateFor = local.readingPlateFor,
         isSaving = local.isSaving,
         today = time.now().dayAt(zone),
@@ -284,6 +294,9 @@ class VisitorFormViewModel @AssistedInject constructor(
     fun selectPurpose(purpose: VisitorPurpose) = form.update { it.copy(purposeSheet = it.purposeSheet?.copy(selected = purpose)) }
 
     fun closePurposes() = form.update { it.copy(purposeSheet = null) }
+
+    /** A tap on "Continue" before a purpose, or the reason of "Other", was given. */
+    fun showPurposeErrors() = form.update { it.copy(purposeSheet = it.purposeSheet?.copy(showsErrors = true)) }
 
     fun confirmPurpose() {
         val selected = form.value.purposeSheet?.selected ?: return
@@ -443,6 +456,9 @@ class VisitorFormViewModel @AssistedInject constructor(
 
     // Save
 
+    /** A tap on the button of the unfinished form: every field, typed in or not, says what it needs. */
+    fun showAllErrors() = form.update { it.copy(showsAllErrors = true) }
+
     fun save() {
         if (!state.value.canSave) return
         val draft = state.value.draft
@@ -505,6 +521,7 @@ class VisitorFormViewModel @AssistedInject constructor(
         val pendingTarget: VisitorFileTarget? = null,
         val choosingCountry: Boolean = false,
         val showVehicleErrors: Boolean = false,
+        val showsAllErrors: Boolean = false,
         val readingPlateFor: Int? = null,
         val isSaving: Boolean = false,
     )

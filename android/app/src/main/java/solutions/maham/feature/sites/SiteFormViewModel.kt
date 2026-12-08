@@ -25,6 +25,7 @@ import solutions.maham.core.country.Country
 import solutions.maham.core.employee.EmployeeAddress
 import solutions.maham.core.employee.EmployeeAddressKind
 import solutions.maham.core.employee.EmployeeChanges
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.profile.Nationality
 import solutions.maham.core.profile.homeCountry
@@ -61,7 +62,10 @@ sealed interface SiteFormEvent {
 
 /**
  * @property values what the form holds, the typed fields included.
- * @property errors the messages under the fields the user has changed.
+ * @property errors the messages under the fields the user has changed, or under every field
+ *   once a tap on the unfinished form asked for them.
+ * @property missingPlace the address's first empty level, and [locationMissing] the map point,
+ *   once that tap asked for them.
  */
 data class SiteFormUiState(
     val isEditing: Boolean = false,
@@ -72,18 +76,24 @@ data class SiteFormUiState(
     val isRefreshing: Boolean = false,
     val values: SiteFormValues = SiteFormValues(),
     val errors: Map<SiteFormField, EmployeeFieldError> = emptyMap(),
+    val missingPlace: EmployeeChoice? = null,
+    val locationMissing: Boolean = false,
     val countries: List<Nationality> = emptyList(),
     val isSaving: Boolean = false,
     val sheet: SiteFormSheet? = null,
     val canSave: Boolean = false,
-)
+) {
+    /** The form is read and idle, so a tap on its unfinished button can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && isLoaded && !isSaving
+}
 
 /**
  * "Add Site" and "Edit Site" (Flutter `AddSiteView`): the site's name and contact, its sign-in
  * password for a new site, its address, its point on the map and the radius guards check in
  * within. A change reads the site again with `GET /site/get-site`. Field rules are the server's;
- * a field shows its message once the user changed it, and "Create" or "Update" stays off until
- * every rule passes.
+ * a field shows its message once the user changed it. Until every rule passes, a tap on "Create"
+ * or "Update" shows every field's message instead of sending.
  */
 @HiltViewModel(assistedFactory = SiteFormViewModel.Factory::class)
 class SiteFormViewModel @AssistedInject constructor(
@@ -151,13 +161,20 @@ class SiteFormViewModel @AssistedInject constructor(
             isLoaded = local.isLoaded,
             isRefreshing = local.isRefreshing,
             values = values,
-            errors = local.touched.mapNotNull { field -> values.failure(field, isEditing)?.let { field to it } }.toMap(),
+            errors = (if (local.showsAllErrors) SiteFormField.entries else local.touched)
+                .mapNotNull { field -> values.failure(field, isEditing)?.let { field to it } }.toMap(),
+            missingPlace = if (local.showsAllErrors) missingPlace(values.address) else null,
+            locationMissing = local.showsAllErrors && values.place == null,
             countries = local.countries,
             isSaving = local.isSaving,
             sheet = local.sheet,
             canSave = canUse && local.isLoaded && !local.isSaving && values.isValid(isEditing),
         )
     }
+
+    /** A country known by its name only is not one the server can take: it is asked for again. */
+    private fun missingPlace(address: EmployeeAddress): EmployeeChoice? =
+        address.missingPlace ?: EmployeeChoice.COUNTRY.takeIf { address.countryId == null }
 
     // Loading
 
@@ -277,6 +294,9 @@ class SiteFormViewModel @AssistedInject constructor(
 
     // Saving
 
+    /** A tap on the button of an unfinished form: every field and picker that keeps it from being saved says so. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     fun save() {
         val snapshot = state.value
         if (!snapshot.canSave) return
@@ -323,6 +343,7 @@ class SiteFormViewModel @AssistedInject constructor(
         val isRefreshing: Boolean = false,
         val choices: SiteFormValues = SiteFormValues(),
         val touched: Set<SiteFormField> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val countries: List<Nationality> = emptyList(),
         val isSaving: Boolean = false,
         val sheet: SiteFormSheet? = null,

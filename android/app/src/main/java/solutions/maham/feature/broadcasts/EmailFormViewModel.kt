@@ -46,7 +46,9 @@ sealed interface EmailFormEvent {
 }
 
 /**
- * @property subjectErrors the languages whose subject the user typed in and that is refused; [descriptionErrors] likewise.
+ * @property subjectErrors the languages whose subject the user typed in and that is refused, or
+ *   every refused one once a tap on the unfinished form asked for them; [descriptionErrors] likewise.
+ * @property recipientsMissing nobody is chosen, shown once a tap asked for it.
  * @property choosingFileSource the camera-or-files sheet is open.
  */
 data class EmailFormUiState(
@@ -55,6 +57,7 @@ data class EmailFormUiState(
     val audience: AudienceState = AudienceState(kind = BroadcastKind.EMAIL),
     val subjectErrors: Map<AppLanguage, LanguageTextError> = emptyMap(),
     val descriptionErrors: Map<AppLanguage, LanguageTextError> = emptyMap(),
+    val recipientsMissing: Boolean = false,
     val files: List<LocalFile> = emptyList(),
     val choosingFileSource: Boolean = false,
     val isSending: Boolean = false,
@@ -93,9 +96,7 @@ class EmailFormViewModel @Inject constructor(
     val events: Flow<EmailFormEvent> = eventChannel.receiveAsFlow()
 
     // The rules count the text without its formats, trimmed, as the Flutter form does.
-    private val texts = snapshotFlow {
-        Texts(subjects.mapValues { it.value.text.toString() }, descriptions.mapValues { it.value.document.text.trim() })
-    }
+    private val texts = snapshotFlow { currentTexts() }
 
     val state: StateFlow<EmailFormUiState> =
         combine(sessionManager.state, audience.state, local, texts, ::describe)
@@ -125,8 +126,9 @@ class EmailFormViewModel @Inject constructor(
             canUse = canUse,
             language = local.language,
             audience = audience,
-            subjectErrors = subjectFailures.filterKeys { it in local.subjectsTouched },
-            descriptionErrors = descriptionFailures.filterKeys { it in local.descriptionsTouched },
+            subjectErrors = if (local.showsAllErrors) subjectFailures else subjectFailures.filterKeys { it in local.subjectsTouched },
+            descriptionErrors = if (local.showsAllErrors) descriptionFailures else descriptionFailures.filterKeys { it in local.descriptionsTouched },
+            recipientsMissing = local.showsAllErrors && audience.selectedIds.isEmpty(),
             files = local.files,
             choosingFileSource = local.choosingFileSource,
             isSending = local.isSending,
@@ -140,6 +142,20 @@ class EmailFormViewModel @Inject constructor(
             val checkedBy = if (language in touched) rule else PolicyTextRule.UNTOUCHED
             checkedBy.check(values[language].orEmpty())?.let { language to LanguageTextError(it, checkedBy) }
         }.toMap()
+
+    private fun currentTexts() = Texts(subjects.mapValues { it.value.text.toString() }, descriptions.mapValues { it.value.document.text.trim() })
+
+    /**
+     * A tap on "Send" while the form is unfinished: every refused text and an empty audience say
+     * so, and the first language with a refused text comes on screen, as a tab shows only its own
+     * fields.
+     */
+    fun showAllErrors() = local.update { now ->
+        val texts = currentTexts()
+        val refused = failures(texts.subjects, now.subjectsTouched, BroadcastRules.EMAIL_SUBJECT).keys +
+            failures(texts.descriptions, now.descriptionsTouched, BroadcastRules.EMAIL_DESCRIPTION).keys
+        now.copy(showsAllErrors = true, language = AppLanguage.entries.firstOrNull { it in refused } ?: now.language)
+    }
 
     fun selectLanguage(language: AppLanguage) = local.update { it.copy(language = language) }
 
@@ -214,6 +230,7 @@ class EmailFormViewModel @Inject constructor(
         val language: AppLanguage = AppLanguage.ENGLISH,
         val subjectsTouched: Set<AppLanguage> = emptySet(),
         val descriptionsTouched: Set<AppLanguage> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val files: List<LocalFile> = emptyList(),
         val choosingFileSource: Boolean = false,
         val isSending: Boolean = false,

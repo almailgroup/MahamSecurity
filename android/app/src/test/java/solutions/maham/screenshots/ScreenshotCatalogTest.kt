@@ -428,6 +428,7 @@ class ScreenshotCatalogTest : ScreenTest() {
             onSelectLanguage = {},
             onForgotPassword = {},
             onSubmit = {},
+            onIncomplete = {},
         )
     }
 
@@ -753,6 +754,7 @@ class ScreenshotCatalogTest : ScreenTest() {
                 onSelectThemeMode = {},
                 onSelectAccent = {},
                 onDisableTwoFactor = {},
+                onIncompleteDisableTwoFactor = {},
                 onDismissDisableTwoFactor = {},
             )
         }
@@ -859,6 +861,7 @@ class ScreenshotCatalogTest : ScreenTest() {
             identifierField = remember { TextFieldState("65123456") },
             onSelectCountry = {},
             onSubmit = {},
+            onIncomplete = {},
             onBack = {},
         )
     }
@@ -869,6 +872,7 @@ class ScreenshotCatalogTest : ScreenTest() {
             state = OtpVerificationUiState(destination = "+965 6512 3456", sentToMobile = true, canSubmit = true, secondsUntilResend = 42),
             codeField = remember { TextFieldState("4821") },
             onSubmit = {},
+            onIncomplete = {},
             onResend = {},
             onContinue = {},
             onBack = {},
@@ -882,6 +886,7 @@ class ScreenshotCatalogTest : ScreenTest() {
             passwordField = remember { TextFieldState("Sample-Pass-2026") },
             confirmPasswordField = remember { TextFieldState("Sample-Pass-2026") },
             onSubmit = {},
+            onIncomplete = {},
             onDone = {},
             onBack = {},
         )
@@ -893,6 +898,7 @@ class ScreenshotCatalogTest : ScreenTest() {
             state = TwoFactorUiState(canSubmit = true),
             codeField = remember { TextFieldState("482913") },
             onSubmit = {},
+            onIncomplete = {},
             onBack = {},
         )
     }

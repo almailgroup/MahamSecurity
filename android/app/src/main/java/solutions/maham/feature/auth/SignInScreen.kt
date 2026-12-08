@@ -46,6 +46,7 @@ fun SignInScreen(
         onSelectLanguage = viewModel::selectLanguage,
         onForgotPassword = onForgotPassword,
         onSubmit = viewModel::submit,
+        onIncomplete = viewModel::showAllErrors,
         modifier = modifier,
     )
 }
@@ -59,6 +60,7 @@ internal fun SignInContent(
     onSelectLanguage: (AppLanguage) -> Unit,
     onForgotPassword: () -> Unit,
     onSubmit: () -> Unit,
+    onIncomplete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var choosingLanguage by rememberSaveable { mutableStateOf(false) }
@@ -106,6 +108,7 @@ internal fun SignInContent(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSubmit || state.isSubmitting,
             loading = state.isSubmitting,
+            onIncomplete = onIncomplete,
         )
     }
 

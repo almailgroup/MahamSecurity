@@ -117,4 +117,6 @@
     <string name="contact_call">اتصال</string>
     <!-- The empty list of a filter or search that found nothing, above its "Clear" button. -->
     <string name="empty_list_no_matches">لا يوجد ما يطابق الفلتر أو البحث.</string>
+    <!-- Under the permission list of the role form, after "Create" or "Update" was tapped with none ticked. -->
+    <string name="role_permission_required">اختر إذنًا واحدًا على الأقل.</string>
 </resources>

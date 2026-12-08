@@ -45,6 +45,7 @@ import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
+import solutions.maham.designsystem.component.FieldWithError
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.LoadingState
@@ -275,6 +276,7 @@ internal fun RoleFormScreen(viewModel: RoleFormViewModel, onBack: () -> Unit, on
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                 )
             }
         },
@@ -294,7 +296,7 @@ internal fun RoleFormScreen(viewModel: RoleFormViewModel, onBack: () -> Unit, on
                         placeholder = stringResource(R.string.please_enter_role_name),
                         error = state.nameError?.message(state.nameRule),
                     )
-                    PermissionTree(state.selection, viewModel)
+                    PermissionTree(state.selection, state.permissionsMissing, viewModel)
                 }
             }
             error != null && !state.loading -> ErrorState(error = error, onRetry = viewModel::load, modifier = area)
@@ -303,17 +305,23 @@ internal fun RoleFormScreen(viewModel: RoleFormViewModel, onBack: () -> Unit, on
     }
 }
 
-/** "Select All Permission", then each module with its permissions. */
+/**
+ * "Select All Permission", then each module with its permissions.
+ *
+ * @param missing none is ticked and the button was tapped: the message stands under "Select All".
+ */
 @Composable
-private fun PermissionTree(selection: PermissionSelection, viewModel: RoleFormViewModel) {
+private fun PermissionTree(selection: PermissionSelection, missing: Boolean, viewModel: RoleFormViewModel) {
     val groups = selection.catalog.groups
     if (groups.isEmpty()) return
-    MahamCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        CheckboxRow(
-            label = stringResource(R.string.select_all_permission),
-            checked = selection.isAllSelected,
-            onCheckedChange = { viewModel.toggleAll() },
-        )
+    FieldWithError(error = stringResource(R.string.role_permission_required).takeIf { missing }) {
+        MahamCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+            CheckboxRow(
+                label = stringResource(R.string.select_all_permission),
+                checked = selection.isAllSelected,
+                onCheckedChange = { viewModel.toggleAll() },
+            )
+        }
     }
     groups.forEach { group -> PermissionModule(group, selection, viewModel) }
 }

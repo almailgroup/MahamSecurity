@@ -14,6 +14,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -44,8 +45,10 @@ fun MahamDialog(
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         // Messages raised while the dialog is open are drawn over it, not under its scrim.
         MessageLayer()
-        // A dialog opened from a card's actions does not take their compact size.
-        CompositionLocalProvider(LocalButtonSize provides ButtonSize.REGULAR) {
+        // A dialog opened from a card's actions does not take their compact size. Its fields are
+        // in a window of their own, so its button scrolls to its own fields.
+        val errorFields = remember { FormErrorFields() }
+        CompositionLocalProvider(LocalButtonSize provides ButtonSize.REGULAR, LocalFormErrorFields provides errorFields) {
             DialogSurface(title, buttons, modifier, content)
         }
     }

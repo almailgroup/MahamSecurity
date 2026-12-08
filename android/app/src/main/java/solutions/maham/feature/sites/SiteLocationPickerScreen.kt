@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -67,6 +68,7 @@ import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
@@ -125,6 +127,7 @@ private fun FormPicker(state: SiteLocationUiState, viewModel: SiteLocationPicker
                 loading = false,
                 onClick = viewModel::save,
                 leadingIcon = painterResource(R.drawable.ic_tick),
+                onIncomplete = (viewModel::showMissing).takeIf { state.canAskForPoint },
             )
         },
     ) { padding ->
@@ -180,6 +183,7 @@ private fun MapPicker(state: SiteLocationUiState, viewModel: SiteLocationPickerV
                 loading = false,
                 onClick = viewModel::save,
                 leadingIcon = painterResource(R.drawable.ic_tick),
+                onIncomplete = (viewModel::showMissing).takeIf { state.canAskForPoint },
             )
         },
     ) { padding ->
@@ -285,11 +289,22 @@ private fun PinAddress(state: SiteLocationUiState) {
         } else {
             Text(
                 text = state.address.ifBlank { stringResource(R.string.please_select_location) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).then(errorAnchor(state.pointMissing)),
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (state.address.isBlank()) colors.onSurfaceVariant else colors.onSurface,
+                color = addressColor(state),
             )
         }
+    }
+}
+
+/** "Select a location" stands in the error colour once "Save" was tapped without a point. */
+@Composable
+private fun addressColor(state: SiteLocationUiState): Color {
+    val colors = MaterialTheme.colorScheme
+    return when {
+        state.pointMissing -> colors.error
+        state.address.isBlank() -> colors.onSurfaceVariant
+        else -> colors.onSurface
     }
 }
 
@@ -358,8 +373,9 @@ private fun ChosenPoint(state: SiteLocationUiState, onShowOnMap: () -> Unit) {
             }
             Text(
                 text = state.address.ifBlank { stringResource(R.string.please_select_location) },
+                modifier = errorAnchor(state.pointMissing),
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (state.address.isBlank()) colors.onSurfaceVariant else colors.onSurface,
+                color = addressColor(state),
             )
             if (position != null) {
                 Text(

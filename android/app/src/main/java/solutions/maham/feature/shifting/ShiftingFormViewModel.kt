@@ -37,12 +37,16 @@ import solutions.maham.designsystem.text.uiText
 /** The pickers of the shift form. */
 enum class ShiftingFormPicker { NAME, SITE }
 
+/** A required choice of the shift form. */
+enum class ShiftingFormField { NAME, SITE, FROM_TIME, TO_TIME }
+
 /** The two time fields of the shift form. */
 enum class ShiftTimeField { FROM, TO }
 
 /**
  * @property keptName the name of a shift with hours of its own, which an edit keeps as it is.
  * @property missing what has to exist first; null until the sites were read.
+ * @property missingFields the choices still empty, once a tap on the unfinished form asked for them.
  */
 data class ShiftingFormUiState(
     val isEditing: Boolean = false,
@@ -61,8 +65,13 @@ data class ShiftingFormUiState(
     val pickingTime: ShiftTimeField? = null,
     val isSaving: Boolean = false,
     val missing: ShiftingPrerequisite? = null,
+    val missingFields: Set<ShiftingFormField> = emptySet(),
     val canSave: Boolean = false,
 ) {
+    /** The form is read and idle, so a tap on its unfinished button can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && isLoaded && !isSaving
+
     /** Only an active site can take a new shift. */
     val activeSites: List<EmployeeSite>
         get() = sites.filter { it.isActiveSite }
@@ -155,9 +164,17 @@ class ShiftingFormViewModel @AssistedInject constructor(
             pickingTime = local.pickingTime,
             isSaving = local.isSaving,
             missing = missing,
+            missingFields = if (local.showsAllErrors) missingFields(local) else emptySet(),
         )
         val canSave = canUse && local.isLoaded && !local.isSaving && missing == null && draft(local) != null && !base.hasTimeError
         return base.copy(canSave = canSave)
+    }
+
+    /** The end is asked for only once the start is chosen, as only then can it be picked. */
+    private fun missingFields(local: Local): Set<ShiftingFormField> = buildSet {
+        if (keptName == null && local.shiftName == null) add(ShiftingFormField.NAME)
+        if (local.siteId.isNullOrEmpty()) add(ShiftingFormField.SITE)
+        if (local.fromTime == null) add(ShiftingFormField.FROM_TIME) else if (local.toTime == null) add(ShiftingFormField.TO_TIME)
     }
 
     private fun draft(local: Local): ShiftingDraft? {
@@ -229,6 +246,9 @@ class ShiftingFormViewModel @AssistedInject constructor(
 
     // Saving
 
+    /** A tap on the button of an unfinished form: every empty choice says so, and nothing is sent. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     /** Sends the shift. On success the screen goes back to the list, which loads again. */
     fun save() {
         if (!state.value.canSave) return
@@ -268,5 +288,6 @@ class ShiftingFormViewModel @AssistedInject constructor(
         val picker: ShiftingFormPicker? = null,
         val pickingTime: ShiftTimeField? = null,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 }

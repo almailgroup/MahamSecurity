@@ -37,6 +37,9 @@ import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 
+/** A part of the policy form that has to be filled in before it can be added. */
+enum class LeavePolicyFormField { NAME, AUDIENCE, YEAR_TYPE, START_DAY, LEAVE_TYPES }
+
 sealed interface LeavePolicyFormEvent {
     data object Saved : LeavePolicyFormEvent
 }
@@ -46,6 +49,7 @@ sealed interface LeavePolicyFormEvent {
  * @property suggestedStartDay the day the date picker shows first: today on the company's clock.
  * @property editor the leave type form while it is open.
  * @property removing the type the user asked to take off, waiting for the answer.
+ * @property missingFields what is still empty, once a tap on the unfinished form asked for it.
  */
 data class LeavePolicyFormUiState(
     val canOpen: Boolean = false,
@@ -58,6 +62,7 @@ data class LeavePolicyFormUiState(
     val leaveTypes: List<CompanyLeaveType> = emptyList(),
     val editor: LeaveTypeEditor? = null,
     val removing: CompanyLeaveType? = null,
+    val missingFields: Set<LeavePolicyFormField> = emptySet(),
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
 ) {
@@ -96,8 +101,14 @@ class LeavePolicyFormViewModel @Inject constructor(
     private fun describe(session: SessionState, local: Local, trimmedName: String): LeavePolicyFormUiState {
         val canOpen = Access.of(session).allows(LeavePolicyRules.MANAGE)
         val today = time.now().dayAt(CompanyTime.zoneOf(session.user))
-        val complete = trimmedName.isNotEmpty() && local.audience != null && local.yearType != null &&
-            (local.yearType != LeaveYearType.FINANCIAL || local.startDay != null) && local.leaveTypes.isNotEmpty()
+        val missing = buildSet {
+            if (trimmedName.isEmpty()) add(LeavePolicyFormField.NAME)
+            if (local.audience == null) add(LeavePolicyFormField.AUDIENCE)
+            if (local.yearType == null) add(LeavePolicyFormField.YEAR_TYPE)
+            if (local.yearType == LeaveYearType.FINANCIAL && local.startDay == null) add(LeavePolicyFormField.START_DAY)
+            if (local.leaveTypes.isEmpty()) add(LeavePolicyFormField.LEAVE_TYPES)
+        }
+        val complete = missing.isEmpty()
         return LeavePolicyFormUiState(
             canOpen = canOpen,
             audience = local.audience,
@@ -109,6 +120,7 @@ class LeavePolicyFormViewModel @Inject constructor(
             leaveTypes = local.leaveTypes,
             editor = local.editor,
             removing = local.removing,
+            missingFields = if (local.showsAllErrors) missing else emptySet(),
             isSaving = local.isSaving,
             canSave = canOpen && !local.isSaving && complete,
         )
@@ -153,6 +165,9 @@ class LeavePolicyFormViewModel @Inject constructor(
 
     // Saving
 
+    /** A tap on the button of an unfinished form: everything still empty says so, and nothing is sent. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     /** Checks that the company has no policy of this year for the audience yet, then adds the policy. */
     fun save() {
         val now = state.value
@@ -195,6 +210,7 @@ class LeavePolicyFormViewModel @Inject constructor(
         val leaveTypes: List<CompanyLeaveType> = emptyList(),
         val editor: LeaveTypeEditor? = null,
         val removing: CompanyLeaveType? = null,
+        val showsAllErrors: Boolean = false,
         val isSaving: Boolean = false,
     )
 }

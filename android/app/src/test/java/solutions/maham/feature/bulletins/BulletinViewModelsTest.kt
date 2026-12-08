@@ -1,5 +1,6 @@
 package solutions.maham.feature.bulletins
 
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -226,6 +227,26 @@ class BulletinFormViewModelTest {
         Snapshot.sendApplyNotifications()
         assertFalse(viewModel.state.value.canSave)
         assertTrue(viewModel.state.value.showsTitleError(AppLanguage.HINDI))
+        viewModel.save()
+        assertTrue(server.saved.isEmpty())
+    }
+
+    @Test
+    fun `a tap on Create brings the first unfinished language on screen and asks for the roles`() = runTest {
+        val viewModel = form()
+        viewModel.fillIn()
+        viewModel.titles.getValue(AppLanguage.HINDI).clearText()
+        Snapshot.sendApplyNotifications()
+        assertEquals(AppLanguage.ENGLISH, viewModel.state.value.language)
+        assertFalse(viewModel.state.value.showsRolesError)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertEquals(AppLanguage.HINDI, state.language)
+        assertTrue(state.showsTitleError(AppLanguage.HINDI))
+        assertFalse(state.showsTitleError(AppLanguage.ENGLISH))
+        assertTrue(state.showsRolesError)
         viewModel.save()
         assertTrue(server.saved.isEmpty())
     }

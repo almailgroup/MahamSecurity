@@ -42,6 +42,7 @@ sealed interface RoleFormEvent {
 /**
  * @property nameError the message under the name, once the user has changed it.
  * @property nameRule the rule [nameError] was found with, for the numbers in its message.
+ * @property permissionsMissing the button was tapped before any permission was ticked.
  */
 data class RoleFormUiState(
     val isEditing: Boolean = false,
@@ -52,9 +53,14 @@ data class RoleFormUiState(
     val selection: PermissionSelection = PermissionSelection(),
     val nameError: TaskTextError? = null,
     val nameRule: TaskTextRule = RoleRules.ROLE_NAME,
+    val permissionsMissing: Boolean = false,
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
 ) {
+    /** The permissions are read and nothing is being sent, so a tap on the unfinished form can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && isLoaded && !isSaving
+
     val groups: List<PermissionGroup>
         get() = selection.catalog.groups
 }
@@ -109,7 +115,7 @@ class RoleFormViewModel @AssistedInject constructor(
         val access = Access.of(session)
         val canUse = access.allows(if (isEditing) RoleRules.ROLE_UPDATE else RoleRules.ROLE_ADD_FORM)
         // Until it is changed, the stored name is held to the looser rule of `ExtraInput.pure`.
-        val touched = local.nameTouched || typed != initialName
+        val touched = local.nameTouched || local.showsAllErrors || typed != initialName
         val rule = if (touched) RoleRules.ROLE_NAME else TaskTextRule.UNTOUCHED
         val failure = rule.check(typed)
         return RoleFormUiState(
@@ -121,6 +127,7 @@ class RoleFormViewModel @AssistedInject constructor(
             selection = local.selection,
             nameError = failure.takeIf { touched },
             nameRule = rule,
+            permissionsMissing = local.showsAllErrors && local.selection.selected.isEmpty(),
             isSaving = local.isSaving,
             canSave = canUse && local.isLoaded && !local.isSaving && failure == null && local.selection.selected.isNotEmpty(),
         )
@@ -148,6 +155,9 @@ class RoleFormViewModel @AssistedInject constructor(
     fun toggleModule(group: PermissionGroup) = local.update { it.copy(selection = it.selection.toggleModule(group)) }
 
     fun toggleAll() = local.update { it.copy(selection = it.selection.toggleAll()) }
+
+    /** A tap on the button of an unfinished form: the name and the permissions say what they need. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
 
     /** Sends the role; on success the list loads again and the form closes. */
     fun save() {
@@ -183,5 +193,6 @@ class RoleFormViewModel @AssistedInject constructor(
         val selection: PermissionSelection = PermissionSelection(),
         val isSaving: Boolean = false,
         val nameTouched: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 }

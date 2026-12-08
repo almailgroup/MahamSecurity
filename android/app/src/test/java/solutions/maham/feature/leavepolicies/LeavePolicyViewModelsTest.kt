@@ -179,6 +179,27 @@ class LeavePolicyFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished policy names everything still empty, the start once the year is financial`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.missingFields.isEmpty())
+
+        viewModel.showAllErrors()
+        assertEquals(
+            setOf(LeavePolicyFormField.NAME, LeavePolicyFormField.AUDIENCE, LeavePolicyFormField.YEAR_TYPE, LeavePolicyFormField.LEAVE_TYPES),
+            viewModel.state.value.missingFields,
+        )
+
+        viewModel.name.type("Staff")
+        viewModel.chooseYearType(LeaveYearType.FINANCIAL)
+        assertEquals(
+            setOf(LeavePolicyFormField.AUDIENCE, LeavePolicyFormField.START_DAY, LeavePolicyFormField.LEAVE_TYPES),
+            viewModel.state.value.missingFields,
+        )
+        viewModel.save()
+        assertTrue(server.addedPolicies.isEmpty())
+    }
+
+    @Test
     fun `a year the audience already has is refused with its own message`() = runTest {
         server.yearIsFree = { year, _ -> year != LeaveYearType.CALENDAR }
         val viewModel = viewModel()

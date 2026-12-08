@@ -38,6 +38,7 @@ import solutions.maham.R
 import solutions.maham.core.country.Country
 import solutions.maham.core.employee.EmployeeAddress
 import solutions.maham.core.employee.EmployeeAddressKind
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormField
 import solutions.maham.core.employee.EmployeeFormRules
@@ -67,6 +68,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SwitchRow
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Spacing
@@ -99,6 +101,9 @@ internal interface PersonFormState {
 
     /** The message under [field], once the user changed it. */
     fun error(field: EmployeeFormField): EmployeeFieldError?
+
+    /** Whether the picker of [choice] says it is required: it is empty and a tap on the unfinished form asked. */
+    fun missing(choice: EmployeeChoice): Boolean
 
     fun address(kind: EmployeeAddressKind): EmployeeAddress
 
@@ -166,6 +171,21 @@ internal fun requiredLabel(label: String, isRequired: Boolean = true): String = 
 @Composable
 private fun PersonFormState.errorText(field: EmployeeFormField): String? = error(field)?.message()?.asString()
 
+/** The message under the picker of [choice] while it is [PersonFormState.missing]. */
+@Composable
+internal fun PersonFormState.choiceError(choice: EmployeeChoice): String? = if (missing(choice)) stringResource(choice.messageRes) else null
+
+private val EmployeeChoice.messageRes: Int
+    get() = when (this) {
+        EmployeeChoice.COUNTRY -> R.string.please_select_country
+        EmployeeChoice.STATE -> R.string.please_select_state
+        EmployeeChoice.CITY -> R.string.please_select_city
+        EmployeeChoice.SITE -> R.string.please_select_site
+        EmployeeChoice.BIRTH_DATE, EmployeeChoice.JOIN_DATE -> R.string.please_select_date
+        EmployeeChoice.EMPLOYEE_TYPE, EmployeeChoice.GENDER, EmployeeChoice.NATIONALITY, EmployeeChoice.LEAVE_POLICY ->
+            R.string.error_extra_input_required
+    }
+
 /** Days as the forms write them, `2026-12-07`. */
 @Composable
 internal fun rememberFormDayFormat(): DateTimeFormatter {
@@ -199,8 +219,9 @@ internal fun PersonPhotoHeader(state: PersonFormState, onChange: () -> Unit) {
 @Composable
 internal fun PrerequisiteBanner(items: List<String>, intro: String, footer: String) {
     val colors = MaterialTheme.colorScheme
+    // What the company must add first keeps the form from being saved: a tap on its button scrolls here.
     Row(
-        modifier = Modifier
+        modifier = errorAnchor(hasError = true)
             .fillMaxWidth()
             .background(colors.errorContainer.copy(alpha = 0.35f), MaterialTheme.shapes.medium)
             .border(BorderStroke(1.dp, colors.error.copy(alpha = 0.4f)), MaterialTheme.shapes.medium)
@@ -218,10 +239,13 @@ internal fun PrerequisiteBanner(items: List<String>, intro: String, footer: Stri
     }
 }
 
-/** A line under a group of fields that asks for one of two of them. */
+/**
+ * A line under a group of fields that asks for one of two of them. Like a field's message, a tap
+ * on the unfinished form scrolls to it.
+ */
 @Composable
 internal fun FormWarning(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    Text(text, modifier = errorAnchor(hasError = true), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 /** Name, email, mobile with its country and, for a new account, the password. */
@@ -283,6 +307,7 @@ internal fun PersonBodyFields(state: PersonFormState, actions: PersonFormActions
             value = values.gender?.let { stringResource(it.titleRes) },
             onClick = { actions.openSheet(EmployeeFormSheet.GenderList) },
             onClear = null,
+            error = state.choiceError(EmployeeChoice.GENDER),
         )
     }
     PickerField(
@@ -291,6 +316,7 @@ internal fun PersonBodyFields(state: PersonFormState, actions: PersonFormActions
         onClick = { actions.openDatePicker(EmployeeDateField.BIRTH) },
         onClear = null,
         iconRes = R.drawable.ic_calendar,
+        error = state.choiceError(EmployeeChoice.BIRTH_DATE),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         MahamTextField(
@@ -347,6 +373,7 @@ internal fun PersonAddressFields(kind: EmployeeAddressKind, state: PersonFormSta
     PlaceFields(
         address = address,
         countryRequired = isPermanent,
+        missing = if (isPermanent) address.missingPlace?.takeIf(state::missing) else null,
         locked = locked,
         onOpen = { level -> actions.openSheet(EmployeeFormSheet.Place(kind, level)) },
         onExplain = actions::explainPlace,
@@ -356,12 +383,15 @@ internal fun PersonAddressFields(kind: EmployeeAddressKind, state: PersonFormSta
 /**
  * The country, state and city of an address, chosen from the server's lists. A state or city
  * that cannot be chosen yet explains why; a country without any says so in the field.
+ *
+ * @param missing the level a tap on the unfinished form found empty; its picker says so.
  */
 @Composable
 internal fun PlaceFields(
     address: EmployeeAddress,
     countryRequired: Boolean,
     locked: Boolean,
+    missing: EmployeeChoice? = null,
     onOpen: (PlaceLevel) -> Unit,
     onExplain: (PlaceLevel) -> Unit,
 ) {
@@ -370,13 +400,20 @@ internal fun PlaceFields(
         ?: if (address.hasCountry && address.hasNoStates) stringResource(R.string.this_country_has_no_state) else null
     val cityText = address.cityName.ifEmpty { null }
         ?: if (address.hasCountry && address.hasNoCities) stringResource(R.string.this_state_has_no_city) else null
+    val missingText = missing?.let { stringResource(it.messageRes) }
     if (locked) {
         LockedField(countryLabel, address.countryName.ifEmpty { null })
         LockedField(stringResource(R.string.state), stateText)
         LockedField(stringResource(R.string.city), cityText)
         return
     }
-    PickerField(label = countryLabel, value = address.countryName.ifEmpty { null }, onClick = { onOpen(PlaceLevel.COUNTRY) }, onClear = null)
+    PickerField(
+        label = countryLabel,
+        value = address.countryName.ifEmpty { null },
+        onClick = { onOpen(PlaceLevel.COUNTRY) },
+        onClear = null,
+        error = missingText.takeIf { missing == EmployeeChoice.COUNTRY },
+    )
     PickerField(
         label = stringResource(R.string.state),
         value = stateText,
@@ -388,6 +425,7 @@ internal fun PlaceFields(
             }
         },
         onClear = null,
+        error = missingText.takeIf { missing == EmployeeChoice.STATE },
     )
     PickerField(
         label = stringResource(R.string.city),
@@ -399,6 +437,7 @@ internal fun PlaceFields(
             }
         },
         onClear = null,
+        error = missingText.takeIf { missing == EmployeeChoice.CITY },
     )
 }
 
@@ -690,6 +729,8 @@ internal fun PolicyChangeSheet(change: LeavePolicyChange, isConfirming: Boolean,
                 enabled = change.isValid || isConfirming,
                 loading = isConfirming,
                 leadingIcon = painterResource(R.drawable.ic_tick),
+                // The days over a year already say so under their fields; a tap points at them.
+                onIncomplete = {},
             )
             SecondaryButton(
                 text = stringResource(R.string.cancel),

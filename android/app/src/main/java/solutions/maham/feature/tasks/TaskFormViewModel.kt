@@ -40,6 +40,7 @@ import solutions.maham.core.task.AttachmentRules
 import solutions.maham.core.task.LocalFile
 import solutions.maham.core.task.TASK_LATEST_DAY
 import solutions.maham.core.task.TaskAssignee
+import solutions.maham.core.task.TaskChoice
 import solutions.maham.core.task.TaskDraft
 import solutions.maham.core.task.TaskFormMode
 import solutions.maham.core.task.TaskPriority
@@ -69,6 +70,9 @@ enum class TaskFormDate { START, END }
  * @property showsAssigneeType the field is shown, read-only, to the company side; a site
  *   supervisor always assigns to an employee.
  * @property today the company's today, the first day a task can start on.
+ * @property showsAllErrors a tap on the unfinished form asked for every message, so the texts
+ *   show theirs before they were typed in.
+ * @property missingChoices the pickers still empty, once a tap on the unfinished form asked for them.
  */
 data class TaskFormUiState(
     val draft: TaskDraft,
@@ -84,8 +88,14 @@ data class TaskFormUiState(
     val choosingFileSource: Boolean = false,
     val today: LocalDate = LocalDate.MIN,
     val zone: ZoneId = ZoneId.systemDefault(),
+    val showsAllErrors: Boolean = false,
+    val missingChoices: Set<TaskChoice> = emptySet(),
     val isSaving: Boolean = false,
 ) {
+    /** Nothing is being read or sent, so a tap on the unfinished form can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = !isSaving && !assigneesLoading && !schedulesLoading
+
     val mode: TaskFormMode
         get() = draft.mode
 
@@ -196,6 +206,8 @@ class TaskFormViewModel @AssistedInject constructor(
         choosingFileSource = local.choosingFileSource,
         today = time.now().dayAt(zone),
         zone = zone,
+        showsAllErrors = local.showsAllErrors,
+        missingChoices = if (local.showsAllErrors) local.draft.missingChoices() else emptySet(),
         isSaving = local.isSaving,
     )
 
@@ -360,6 +372,13 @@ class TaskFormViewModel @AssistedInject constructor(
 
     // Save
 
+    /**
+     * A tap on the button of an unfinished form: the title, the description and every empty
+     * picker say what they need, and nothing is sent. The texts keep the rule they are checked
+     * with, so a stored text that was not typed in is not held to a stricter one.
+     */
+    fun showAllErrors() = form.update { it.copy(showsAllErrors = true) }
+
     fun save() {
         val draft = state.value.draft
         if (!state.value.canSave || !canOpen()) return
@@ -396,6 +415,7 @@ class TaskFormViewModel @AssistedInject constructor(
         val pickingDate: TaskFormDate? = null,
         val choosingFileSource: Boolean = false,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 
     private companion object {

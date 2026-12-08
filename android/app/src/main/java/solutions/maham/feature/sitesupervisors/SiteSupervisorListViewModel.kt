@@ -263,6 +263,8 @@ class SiteSupervisorListViewModel @Inject constructor(
 
     fun verifyCode() = passwordCheck.verify { target -> eventChannel.trySend(SiteSupervisorListEvent.OpenPasswordReset(target)) }
 
+    fun showPasswordCodeError() = passwordCheck.showCodeError()
+
     private data class Local(
         val status: ActiveStatusFilter = ActiveStatusFilter.ALL,
         val statusDraft: ActiveStatusFilter? = null,

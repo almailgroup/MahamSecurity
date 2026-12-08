@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.employee.EmployeeAddressKind
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFormField
 import solutions.maham.core.employee.EmployeePrerequisite
 import solutions.maham.core.employee.EmployeeRules
@@ -82,6 +83,7 @@ internal fun EmployeeFormScreen(viewModel: EmployeeFormViewModel, messenger: App
                     loading = state.isSaving,
                     onClick = viewModel::save,
                     leadingIcon = painterResource(R.drawable.ic_tick),
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                 )
             }
         },
@@ -146,6 +148,7 @@ private fun AccountFields(state: EmployeeFormUiState, viewModel: EmployeeFormVie
         value = state.typeTitle,
         onClick = { viewModel.openSheet(EmployeeFormSheet.TypeList) },
         onClear = null,
+        error = state.choiceError(EmployeeChoice.EMPLOYEE_TYPE),
         isOnlyOption = state.hasOnlyType,
     )
     PersonBodyFields(state, viewModel, locked = state.locksPersonalDetails)
@@ -163,6 +166,7 @@ private fun WorkFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewMo
         value = state.nationalityTitle,
         onClick = { viewModel.openSheet(EmployeeFormSheet.NationalityList) },
         onClear = null,
+        error = state.choiceError(EmployeeChoice.NATIONALITY),
     )
     if (state.showsSiteField) {
         PickerField(
@@ -170,6 +174,7 @@ private fun WorkFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewMo
             value = state.siteTitle,
             onClick = { viewModel.openSheet(EmployeeFormSheet.SiteList) },
             onClear = null,
+            error = state.choiceError(EmployeeChoice.SITE),
             isOnlyOption = state.hasOnlySite,
         )
     } else {
@@ -181,6 +186,7 @@ private fun WorkFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewMo
         isChecking = state.isCheckingPolicy,
         onClick = { viewModel.openSheet(EmployeeFormSheet.PolicyList) },
         isOnlyOption = state.hasOnlyPolicy,
+        error = state.choiceError(EmployeeChoice.LEAVE_POLICY),
     )
     MahamTextField(
         state = viewModel.input(EmployeeFormField.EMPLOYEE_NUMBER),
@@ -201,6 +207,7 @@ private fun WorkFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewMo
             onClick = { viewModel.openDatePicker(EmployeeDateField.JOIN) },
             onClear = null,
             iconRes = R.drawable.ic_calendar,
+            error = state.choiceError(EmployeeChoice.JOIN_DATE),
         )
     }
 }
@@ -268,13 +275,14 @@ private fun FormSheet(sheet: EmployeeFormSheet, state: EmployeeFormUiState, view
 
 /** The leave policy picker, with a spinner while a change of policy is being checked. */
 @Composable
-internal fun LeavePolicyField(title: String?, isChecking: Boolean, onClick: () -> Unit, isOnlyOption: Boolean = false) {
+internal fun LeavePolicyField(title: String?, isChecking: Boolean, onClick: () -> Unit, isOnlyOption: Boolean = false, error: String? = null) {
     Box {
         PickerField(
             label = requiredLabel(stringResource(R.string.leave_policy)),
             value = title,
             onClick = onClick,
             onClear = null,
+            error = error,
             isOnlyOption = isOnlyOption,
         )
         if (isChecking) {

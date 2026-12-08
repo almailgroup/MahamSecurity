@@ -19,6 +19,7 @@ import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.employee.EmployeeAddressKind
 import solutions.maham.core.employee.EmployeeChanges
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeDetailSectionKind
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormField
@@ -385,6 +386,24 @@ class SiteSupervisorFormViewModelTest {
         viewModel.toggleSite(gate)
         assertTrue(viewModel.state.value.values.siteIds.isEmpty())
         assertFalse("a supervisor looks after at least one site", viewModel.state.value.canSave)
+    }
+
+    @Test
+    fun `a tap on the unfinished form asks for the sites and every other missing choice, and saves nothing`() = runTest {
+        val viewModel = viewModel()
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertEquals(EmployeeFieldError.Required, state.errors[EmployeeFormField.NAME])
+        assertTrue(state.missing(EmployeeChoice.SITE))
+        assertTrue(state.missing(EmployeeChoice.LEAVE_POLICY))
+        assertFalse("a supervisor has no employee type", state.missing(EmployeeChoice.EMPLOYEE_TYPE))
+        assertNull("the supervisor's ID may stay empty", state.errors[EmployeeFormField.EMPLOYEE_NUMBER])
+
+        viewModel.toggleSite(gate)
+        assertFalse(viewModel.state.value.missing(EmployeeChoice.SITE))
+        viewModel.save()
+        assertTrue(server.created.isEmpty())
     }
 
     @Test

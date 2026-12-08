@@ -77,7 +77,15 @@ internal fun SelfieReminderSettingsScreen(viewModel: SelfieReminderSettingsViewM
         onBack = onBack,
         bottomBar = {
             if (state.canUpdate) {
-                FormSubmitBar(text = stringResource(R.string.save), enabled = state.canSave, loading = state.isSaving, onClick = viewModel::save)
+                FormSubmitBar(
+                    text = stringResource(R.string.save),
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    onClick = viewModel::save,
+                    // A refused number shows its message as soon as it is typed, so a tap only
+                    // buzzes and scrolls to the first one.
+                    onIncomplete = {},
+                )
             }
         },
     ) {

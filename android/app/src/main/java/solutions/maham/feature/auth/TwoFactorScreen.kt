@@ -27,6 +27,7 @@ fun TwoFactorScreen(viewModel: TwoFactorViewModel, modifier: Modifier = Modifier
         state = state,
         codeField = viewModel.codeField,
         onSubmit = viewModel::submit,
+        onIncomplete = viewModel::showAllErrors,
         onBack = viewModel::cancel,
         modifier = modifier,
     )
@@ -37,6 +38,7 @@ internal fun TwoFactorContent(
     state: TwoFactorUiState,
     codeField: TextFieldState,
     onSubmit: () -> Unit,
+    onIncomplete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -62,6 +64,7 @@ internal fun TwoFactorContent(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSubmit || state.isSubmitting,
             loading = state.isSubmitting,
+            onIncomplete = onIncomplete,
         )
     }
 }

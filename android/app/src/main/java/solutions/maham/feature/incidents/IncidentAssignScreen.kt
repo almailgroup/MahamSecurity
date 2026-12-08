@@ -25,6 +25,7 @@ import solutions.maham.core.incident.IncidentAssignTarget
 import solutions.maham.core.incident.IncidentAssignmentDraft
 import solutions.maham.core.model.AssignableRole
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.FieldWithError
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
@@ -55,7 +56,13 @@ internal fun IncidentAssignScreen(viewModel: IncidentAssignViewModel, onBack: ()
         onBack = onBack,
         bottomBar = {
             if (!state.missing) {
-                FormSubmitBar(text = stringResource(R.string.assign), enabled = state.canSubmit, loading = state.isSaving, onClick = viewModel::submit)
+                FormSubmitBar(
+                    text = stringResource(R.string.assign),
+                    enabled = state.canSubmit,
+                    loading = state.isSaving,
+                    onClick = viewModel::submit,
+                    onIncomplete = (viewModel::showAllErrors).takeIf { !state.isLoadingOptions },
+                )
             }
         },
     ) { padding ->
@@ -82,7 +89,7 @@ internal fun IncidentAssignScreen(viewModel: IncidentAssignViewModel, onBack: ()
                     onClick = { viewModel.openPicker(IncidentAssignPicker.TARGET) },
                     onClear = null,
                 )
-                if (toSite) SiteField(draft, viewModel) else RoleFields(draft, viewModel)
+                if (toSite) SiteField(state, viewModel) else RoleFields(state, viewModel)
                 MahamTextField(
                     state = viewModel.notes,
                     label = stringResource(R.string.assignment_notes),
@@ -110,7 +117,8 @@ private fun AssignableRole.pickerName(): String {
 }
 
 @Composable
-private fun SiteField(draft: IncidentAssignmentDraft, viewModel: IncidentAssignViewModel) {
+private fun SiteField(state: IncidentAssignUiState, viewModel: IncidentAssignViewModel) {
+    val draft = state.draft
     val label = requiredLabel(stringResource(R.string.select_site_management))
     when {
         draft.hasKnownSite -> FieldNote(label = label, note = draft.knownSiteName.ifEmpty { draft.knownSiteId }, isError = false)
@@ -121,13 +129,16 @@ private fun SiteField(draft: IncidentAssignmentDraft, viewModel: IncidentAssignV
             value = draft.sites.firstOrNull { it.id == draft.siteId }?.let { it.name?.trim()?.takeIf(String::isNotEmpty) ?: it.id },
             onClick = { viewModel.openPicker(IncidentAssignPicker.SITE) },
             onClear = null,
+            error = stringResource(R.string.please_select_site_management).takeIf { state.siteMissing },
         )
     }
 }
 
 @Composable
-private fun RoleFields(draft: IncidentAssignmentDraft, viewModel: IncidentAssignViewModel) {
+private fun RoleFields(state: IncidentAssignUiState, viewModel: IncidentAssignViewModel) {
+    val draft = state.draft
     val label = requiredLabel(stringResource(R.string.assign_to_role))
+    val required = stringResource(R.string.error_extra_input_required)
     if (draft.rolesLoading) {
         LoadingField(label)
     } else {
@@ -136,18 +147,22 @@ private fun RoleFields(draft: IncidentAssignmentDraft, viewModel: IncidentAssign
             value = draft.role?.pickerName(),
             onClick = { viewModel.openPicker(IncidentAssignPicker.ROLE) },
             onClear = null,
+            error = required.takeIf { state.roleMissing },
         )
     }
     if (draft.role == null) return
     val usersLabel = stringResource(R.string.assign_to_users)
     when {
         draft.membersLoading -> LoadingField(usersLabel)
-        draft.members.isEmpty() -> Text(
-            text = stringResource(R.string.no_employee_available),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        else -> Column {
+        // Nobody to choose: the reason the button cannot assign, where its tap scrolls to.
+        draft.members.isEmpty() -> FieldWithError(error = required.takeIf { state.membersMissing }) {
+            Text(
+                text = stringResource(R.string.no_employee_available),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        else -> FieldWithError(error = required.takeIf { state.membersMissing }, verticalArrangement = Arrangement.Top) {
             Text(usersLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             draft.members.forEach { member ->
                 val id = member.id.orEmpty()

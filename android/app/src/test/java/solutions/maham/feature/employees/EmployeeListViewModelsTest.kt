@@ -1,5 +1,6 @@
 package solutions.maham.feature.employees
 
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
@@ -110,6 +111,23 @@ class EmployeeTypesViewModelTest {
         assertNull(viewModel.state.value.form)
         assertEquals(listed + 1, server.calls.count { it == "types(1)" })
         assertEquals(listOf(AppMessage(uiText(R.string.employee_type_created_successfully), MessageKind.SUCCESS)), shown)
+    }
+
+    @Test
+    fun `a tap on Create with an empty title says the title is required and sends nothing`() = runTest {
+        val viewModel = viewModel(AccountType.COMPANY)
+        viewModel.add()
+
+        viewModel.showFormErrors()
+
+        assertEquals(EmployeeFieldError.Required, viewModel.state.value.titleError)
+        viewModel.title.type("Gua")
+        assertEquals("a short title keeps its own message", EmployeeFieldError.MinLength(5), viewModel.state.value.titleError)
+        assertTrue(server.createdTypes.isEmpty())
+        viewModel.closeForm()
+        viewModel.add()
+        Snapshot.sendApplyNotifications()
+        assertNull("a new sheet starts quiet", viewModel.state.value.titleError)
     }
 
     @Test
@@ -372,6 +390,23 @@ class EmployeeListViewModelTest {
     }
 
     @Test
+    fun `Verify before the code is whole says what the code needs, and a new change starts quiet`() = runTest {
+        val viewModel = viewModel(testUser(AccountType.COMPANY, twoFactor = true))
+        viewModel.act(omar, EmployeeAction.CHANGE_PASSWORD)
+        assertNull(viewModel.state.value.passwordCodeError)
+
+        viewModel.showPasswordCodeError()
+        assertEquals(R.string.please_enter_verification_code, viewModel.state.value.passwordCodeError)
+        viewModel.passwordCode.type("123")
+        assertEquals(R.string.please_enter_valid_verification_code, viewModel.state.value.passwordCodeError)
+        assertTrue(accounts.calls.none { it.startsWith("verifyTwoFactorCode") })
+
+        viewModel.cancelPasswordChange()
+        viewModel.act(omar, EmployeeAction.CHANGE_PASSWORD)
+        assertNull(viewModel.state.value.passwordCodeError)
+    }
+
+    @Test
     fun `a refused code ends the password change`() = runTest {
         accounts.verifyAnswer = { throw httpFailure(400, "Invalid code") }
         val viewModel = viewModel(testUser(AccountType.COMPANY, twoFactor = true))
@@ -420,6 +455,17 @@ class EmployeePasswordViewModelTest {
         assertTrue(viewModel.state.value.isDone)
         assertFalse(viewModel.state.value.canSubmit)
         assertEquals(1, changes.version.value)
+    }
+
+    @Test
+    fun `Continue on empty fields shows both fields' messages and sends nothing`() = runTest {
+        val viewModel = EmployeePasswordViewModel("g-1", "Omar", server, changes, messenger)
+
+        viewModel.showAllErrors()
+
+        assertEquals(R.string.error_password_required, viewModel.state.value.newPasswordError)
+        assertEquals(R.string.error_confirm_password_required, viewModel.state.value.confirmPasswordError)
+        assertTrue(server.resets.isEmpty())
     }
 
     @Test

@@ -105,6 +105,7 @@ internal fun AttendanceGraceScreen(viewModel: AttendanceGraceViewModel, onBack: 
                         onClick = viewModel::calculatePreview,
                         enabled = state.preview.canCalculate,
                         loading = state.preview.isResolving,
+                        onIncomplete = viewModel::showPreviewMissing,
                     )
                 }
             }
@@ -597,9 +598,13 @@ private fun PreviewSection(state: AttendanceGraceUiState, viewModel: AttendanceG
                             value = preview.person?.name,
                             onClick = { choosing = true },
                             onClear = null,
+                            error = stringResource(
+                                if (supervisors) R.string.grace_select_guard_first_site_supervisor else R.string.grace_select_guard_first,
+                            ).takeIf { preview.personMissing },
                         )
                     }
-                    if (preview.person == null) {
+                    // Once "Calculate" asked for the person, the picker's message says the same in the error colour.
+                    if (preview.person == null && !preview.personMissing) {
                         Text(
                             text = stringResource(if (supervisors) R.string.grace_select_guard_first_site_supervisor else R.string.grace_select_guard_first),
                             style = MaterialTheme.typography.bodyMedium,

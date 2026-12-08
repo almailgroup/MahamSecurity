@@ -42,8 +42,10 @@ import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
 
 /**
- * @property titleError shown once the title was changed.
- * @property descriptionError shown once the text was changed; measured on its plain text.
+ * @property titleError shown once the title was changed, or once a tap on the unfinished form
+ *   asked for every message.
+ * @property descriptionError the same for the text; measured on its plain text.
+ * @property siteMissing no site is chosen, shown once a tap asked for it.
  * @property missing what has to exist first; null until the sites were read.
  */
 data class InstructionFormUiState(
@@ -58,6 +60,7 @@ data class InstructionFormUiState(
     val choosingSite: Boolean = false,
     val titleError: TaskTextError? = null,
     val descriptionError: TaskTextError? = null,
+    val siteMissing: Boolean = false,
     val isSaving: Boolean = false,
     val missing: ShiftingPrerequisite? = null,
     val canSave: Boolean = false,
@@ -159,8 +162,9 @@ class InstructionFormViewModel @AssistedInject constructor(
                 sites.firstOrNull { it.id == id }?.label?.ifEmpty { null } ?: edited?.site?.name?.trim()?.takeIf { it.isNotEmpty() }
             },
             choosingSite = local.choosingSite,
-            titleError = titleFailure.takeIf { local.touchedTitle },
-            descriptionError = descriptionFailure.takeIf { local.touchedDescription },
+            titleError = titleFailure.takeIf { local.touchedTitle || local.showsAllErrors },
+            descriptionError = descriptionFailure.takeIf { local.touchedDescription || local.showsAllErrors },
+            siteMissing = local.showsAllErrors && local.siteId.isNullOrEmpty(),
             isSaving = local.isSaving,
             missing = missing,
             canSave = canSave,
@@ -194,6 +198,9 @@ class InstructionFormViewModel @AssistedInject constructor(
         if (isEditing || !site.isActiveSite) return
         local.update { it.copy(siteId = id, choosingSite = false) }
     }
+
+    /** A tap on the button of the unfinished form: the site and both texts say what they need. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
 
     /** Sends the instruction. On success the screen goes back to the list, which loads again. */
     fun save() {
@@ -237,6 +244,7 @@ class InstructionFormViewModel @AssistedInject constructor(
         val choosingSite: Boolean = false,
         val touchedTitle: Boolean = false,
         val touchedDescription: Boolean = false,
+        val showsAllErrors: Boolean = false,
         val isSaving: Boolean = false,
     )
 }

@@ -54,6 +54,9 @@ class ForgotPasswordViewModel @Inject constructor(
 
     fun selectCountry(country: Country) = identifierInput.selectCountry(country)
 
+    /** A tap on "Continue" before the field is right: it says what it needs. */
+    fun showAllErrors() = identifierInput.revealErrors()
+
     fun submit() {
         if (!state.value.canSubmit) return
         submitting.value = true

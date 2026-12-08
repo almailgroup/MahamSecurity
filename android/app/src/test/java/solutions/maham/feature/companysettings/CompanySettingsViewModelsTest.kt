@@ -19,6 +19,7 @@ import solutions.maham.core.companysettings.SelfieReminderConfiguration
 import solutions.maham.core.companysettings.SelfieReminderField
 import solutions.maham.core.companysettings.SelfieReminderSiteOverride
 import solutions.maham.core.companysettings.SelfieReminderValues
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.PlaceOption
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Address
@@ -177,6 +178,24 @@ class CompanySettingsViewModelTest {
         assertFalse(viewModel.state.value.canSave)
         viewModel.name.type("M")
         assertEquals(setOf(CompanyField.NAME), viewModel.state.value.errors.keys)
+    }
+
+    @Test
+    fun `a tap on Update for an unfinished new company shows every field's message and the country`() = runTest {
+        server.company = { CompanySettings(attendanceTimezone = "Asia/Kuwait") }
+        val viewModel = viewModel()
+        assertNull(viewModel.state.value.missingPlace)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertEquals(setOf(CompanyField.NAME, CompanyField.ADDRESS, CompanyField.ZIP_CODE), state.errors.keys)
+        assertEquals(EmployeeChoice.COUNTRY, state.missingPlace)
+        viewModel.save()
+        assertTrue(server.savedCompany.isEmpty())
+        // With a country chosen, the state is the place still to pick.
+        viewModel.chooseCountry(Nationality("om", "Oman"))
+        assertEquals(EmployeeChoice.STATE, viewModel.state.value.missingPlace)
     }
 
     @Test

@@ -115,6 +115,9 @@ class ComplaintReplyViewModel @AssistedInject constructor(
 
     private fun touch(change: (ComplaintReplyDraft) -> ComplaintReplyDraft) = form.update { it.copy(draft = change(it.draft)) }
 
+    /** A tap on "Update" before the reply is right: the reply says what it needs. */
+    fun showAllErrors() = touch { it.copy(replyTouched = true) }
+
     fun openStatus() = form.update { it.copy(choosingStatus = true) }
 
     fun closeStatus() = form.update { it.copy(choosingStatus = false) }

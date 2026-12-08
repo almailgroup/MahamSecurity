@@ -553,14 +553,16 @@ private fun Composer(state: ChatUiState, viewModel: ChatViewModel) {
                 )
             }
             // Sending is the main action of a conversation: a full-width button with its word.
+            // With nothing written it stays tappable and only buzzes: the empty field says enough.
             val send = stringResource(R.string.send)
             KeyActionButton(
                 text = send,
                 icon = painterResource(R.drawable.ic_send),
                 onClick = viewModel.controller::send,
                 modifier = Modifier.padding(start = Spacing.medium).semantics { contentDescription = send },
-                enabled = chat.canSend,
+                enabled = chat.canSend && chat.hasMessageToSend(viewModel.composer.text.toString()),
                 loading = chat.uploading,
+                onIncomplete = if (chat.canSend) ({}) else null,
             )
         }
     }

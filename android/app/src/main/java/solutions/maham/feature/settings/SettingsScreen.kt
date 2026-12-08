@@ -100,6 +100,7 @@ fun SettingsScreen(
         onSelectThemeMode = viewModel::selectThemeMode,
         onSelectAccent = viewModel::selectAccent,
         onDisableTwoFactor = viewModel::disableTwoFactor,
+        onIncompleteDisableTwoFactor = viewModel::showDisableTwoFactorErrors,
         onDismissDisableTwoFactor = viewModel::dismissDisableTwoFactor,
         modifier = modifier,
     )
@@ -114,6 +115,7 @@ internal fun SettingsContent(
     onSelectThemeMode: (ThemeMode) -> Unit,
     onSelectAccent: (ThemeAccent) -> Unit,
     onDisableTwoFactor: () -> Unit,
+    onIncompleteDisableTwoFactor: () -> Unit,
     onDismissDisableTwoFactor: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -162,6 +164,7 @@ internal fun SettingsContent(
             state = dialog,
             codeField = disableCodeField,
             onConfirm = onDisableTwoFactor,
+            onIncomplete = onIncompleteDisableTwoFactor,
             onDismiss = onDismissDisableTwoFactor,
         )
     }
@@ -286,6 +289,7 @@ private fun DisableTwoFactorDialog(
     state: DisableTwoFactorUi,
     codeField: TextFieldState,
     onConfirm: () -> Unit,
+    onIncomplete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     MahamDialog(
@@ -299,6 +303,7 @@ private fun DisableTwoFactorDialog(
                 enabled = state.canSubmit || state.isSubmitting,
                 loading = state.isSubmitting,
                 destructive = true,
+                onIncomplete = onIncomplete,
             )
             SecondaryButton(text = stringResource(R.string.close), onClick = onDismiss, enabled = !state.isSubmitting)
         },

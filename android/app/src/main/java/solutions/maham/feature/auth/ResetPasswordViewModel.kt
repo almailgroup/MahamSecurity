@@ -49,18 +49,25 @@ class ResetPasswordViewModel @AssistedInject constructor(
 
     private val progress = MutableStateFlow(Progress())
 
+    private val showsAllErrors = MutableStateFlow(false)
+
     val state: StateFlow<ResetPasswordUiState> =
-        combine(passwordField.edits(), confirmPasswordField.edits(), progress) { password, confirmation, progress ->
+        combine(passwordField.edits(), confirmPasswordField.edits(), progress, showsAllErrors) { password, confirmation, progress, showsAll ->
             val passwordError = Validators.newPassword(password.text)
             val confirmationError = Validators.confirmPassword(confirmation.text, password.text)
             ResetPasswordUiState(
-                passwordError = passwordError?.messageRes?.takeIf { password.edited },
-                confirmPasswordError = confirmationError?.messageRes?.takeIf { confirmation.edited },
+                passwordError = passwordError?.messageRes?.takeIf { password.edited || showsAll },
+                confirmPasswordError = confirmationError?.messageRes?.takeIf { confirmation.edited || showsAll },
                 canSubmit = passwordError == null && confirmationError == null && !progress.submitting && !progress.done,
                 isSubmitting = progress.submitting,
                 isDone = progress.done,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ResetPasswordUiState())
+
+    /** A tap on "Continue" before the form is finished: every field says what it needs. */
+    fun showAllErrors() {
+        showsAllErrors.value = true
+    }
 
     fun submit() {
         if (!state.value.canSubmit) return

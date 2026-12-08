@@ -382,6 +382,20 @@ class IncidentResponseViewModelTest {
         assertTrue(server.responses.single().second)
         assertEquals("pending", server.responses.single().first.action)
     }
+
+    @Test
+    fun `Save on an empty answer shows the answer's message and sends nothing`() = runTest {
+        records.remember(open)
+        val viewModel = viewModel(AccountType.SITE_SUPERVISOR)
+        // The screen shows the answer's message only once it is touched.
+        assertFalse("an untouched answer says nothing yet", viewModel.state.value.draft.responseTouched)
+
+        viewModel.showAllErrors()
+
+        assertTrue(viewModel.state.value.draft.responseTouched)
+        assertNotNull(viewModel.state.value.draft.responseError)
+        assertTrue(server.responses.isEmpty())
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -424,6 +438,27 @@ class IncidentAssignViewModelTest {
         )
         assertEquals(1, records.version.value)
         assertEquals(IncidentAssignEvent.Done, viewModel.events.first())
+    }
+
+    @Test
+    fun `a tap on an unfinished assignment names the missing role, then the missing members, then the site`() = runTest {
+        records.remember(open.copy(siteId = null))
+        val viewModel = viewModel()
+        assertFalse("nothing is shown before the tap", viewModel.state.value.roleMissing)
+
+        viewModel.showAllErrors()
+        assertTrue(viewModel.state.value.roleMissing)
+        viewModel.chooseRole(server.roles.single())
+        assertFalse(viewModel.state.value.roleMissing)
+        assertTrue(viewModel.state.value.membersMissing)
+        viewModel.toggleMember("u-1")
+        assertFalse(viewModel.state.value.membersMissing)
+
+        viewModel.chooseTarget(IncidentAssignTarget.SITE_MANAGEMENT)
+        assertTrue(viewModel.state.value.siteMissing)
+        viewModel.chooseSite(server.activeSites.single())
+        assertFalse(viewModel.state.value.siteMissing)
+        assertTrue(server.assignments.isEmpty())
     }
 
     @Test

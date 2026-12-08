@@ -60,6 +60,8 @@ internal interface GraceFormHost {
  * @property choosingTarget the list of targets is shown in place of the fields.
  * @property lateError the late minutes are not a whole number from 0 to 240, shown once the
  *   field was changed or saving was tried; [earlyError] the same for the early minutes.
+ * @property targetMissing a new override has no site, group or person yet, shown once saving was tried.
+ * @property isComplete the target is chosen and both minutes pass, so "Save" can send.
  */
 data class GraceMinutesFormState(
     val target: GraceOption? = null,
@@ -69,6 +71,8 @@ data class GraceMinutesFormState(
     val choosingTarget: Boolean = false,
     val lateError: Boolean = false,
     val earlyError: Boolean = false,
+    val targetMissing: Boolean = false,
+    val isComplete: Boolean = false,
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
 )
@@ -108,14 +112,19 @@ class GraceMinutesForm internal constructor(
 
     private fun describe(local: Local): GraceMinutesFormState {
         val showsErrors = local.triedSaving
+        val lateValid = AttendanceGraceRules.minutes(late.text.toString()) != null
+        val earlyValid = AttendanceGraceRules.minutes(early.text.toString()) != null
+        val hasTarget = !request.asksTarget || local.target != null
         return GraceMinutesFormState(
             target = local.target,
             targets = local.targets,
             targetsLoading = local.targetsLoading,
             targetsError = local.targetsError,
             choosingTarget = local.choosingTarget,
-            lateError = (local.lateEdited || showsErrors) && AttendanceGraceRules.minutes(late.text.toString()) == null,
-            earlyError = (local.earlyEdited || showsErrors) && AttendanceGraceRules.minutes(early.text.toString()) == null,
+            lateError = (local.lateEdited || showsErrors) && !lateValid,
+            earlyError = (local.earlyEdited || showsErrors) && !earlyValid,
+            targetMissing = showsErrors && !hasTarget,
+            isComplete = hasTarget && lateValid && earlyValid,
             isSaving = local.isSaving,
             canSave = host.canUpdate && !local.isSaving,
         )
@@ -147,6 +156,9 @@ class GraceMinutesForm internal constructor(
         if (!request.asksTarget || local.value.targets.none { it.id == option.id }) return
         local.update { it.copy(target = option, choosingTarget = false) }
     }
+
+    /** A tap on "Save" while the form is unfinished: the target and the minutes say what they need. */
+    fun showAllErrors() = local.update { it.copy(triedSaving = true) }
 
     /** Checks the target first, then the minutes, as the Flutter form does; then saves the rule. */
     fun save() {
@@ -185,10 +197,12 @@ class GraceMinutesForm internal constructor(
 /**
  * @property nameError shown once the name was changed or saving was tried.
  * @property descriptionError shown as soon as the description is too long.
+ * @property isComplete both texts pass, so "Save" can send.
  */
 data class GraceGroupFormState(
     val nameError: GraceTextError? = null,
     val descriptionError: GraceTextError? = null,
+    val isComplete: Boolean = false,
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
 )
@@ -218,12 +232,20 @@ class GraceGroupForm internal constructor(
         scope.launch { snapshotFlow { name.text.toString() }.drop(1).collect { local.update { it.copy(nameEdited = true) } } }
     }
 
-    private fun describe(local: Local) = GraceGroupFormState(
-        nameError = AttendanceGraceRules.nameError(name.text.toString()).takeIf { local.nameEdited || local.triedSaving },
-        descriptionError = AttendanceGraceRules.descriptionError(description.text.toString()),
-        isSaving = local.isSaving,
-        canSave = host.canUpdate && !local.isSaving,
-    )
+    private fun describe(local: Local): GraceGroupFormState {
+        val nameFailure = AttendanceGraceRules.nameError(name.text.toString())
+        val descriptionFailure = AttendanceGraceRules.descriptionError(description.text.toString())
+        return GraceGroupFormState(
+            nameError = nameFailure.takeIf { local.nameEdited || local.triedSaving },
+            descriptionError = descriptionFailure,
+            isComplete = nameFailure == null && descriptionFailure == null,
+            isSaving = local.isSaving,
+            canSave = host.canUpdate && !local.isSaving,
+        )
+    }
+
+    /** A tap on "Save" while the name is missing or a text is too long: their messages show. */
+    fun showAllErrors() = local.update { it.copy(triedSaving = true) }
 
     fun save() {
         if (!state.value.canSave) return

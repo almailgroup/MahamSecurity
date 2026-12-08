@@ -22,6 +22,12 @@ enum class EmployeeFormField {
 enum class EmployeeAddressKind { PERMANENT, PRESENT }
 
 /**
+ * A required choice of the employee and site supervisor forms, made in a picker rather than
+ * typed, so it has no rule of its own: it is only missing.
+ */
+enum class EmployeeChoice { EMPLOYEE_TYPE, GENDER, BIRTH_DATE, JOIN_DATE, NATIONALITY, SITE, LEAVE_POLICY, COUNTRY, STATE, CITY }
+
+/**
  * One address of the employee form: the line, and the country, state and city chosen from the
  * server's lists. The names are what the record and the request carry; the ids are resolved
  * against the lists.
@@ -53,6 +59,19 @@ data class EmployeeAddress(
     /** The country is chosen, and so are a state and a city wherever the lists have any. */
     val isComplete: Boolean
         get() = hasCountry && (stateName.isNotEmpty() || hasNoStates) && (cityName.isNotEmpty() || hasNoCities)
+
+    /**
+     * What keeps the address from being [isComplete]: the country, else the state, else the
+     * city. A state or city is asked for only once the list above it was chosen, as only then
+     * can it be picked.
+     */
+    val missingPlace: EmployeeChoice?
+        get() = when {
+            !hasCountry -> EmployeeChoice.COUNTRY
+            stateName.isEmpty() && !hasNoStates -> EmployeeChoice.STATE
+            cityName.isEmpty() && !hasNoCities -> EmployeeChoice.CITY
+            else -> null
+        }
 
     /** The state may be picked once the country's states are known and there are some. */
     val canChooseState: Boolean
@@ -176,6 +195,23 @@ data class EmployeeFormValues(
             val passportValid = passportNumber.isNotEmpty() && ProfileRules.passportError(passportNumber) == null
             return !(civilIdValid || passportValid)
         }
+
+    /** The required choices of an employee not made yet, the address's first missing place among them. */
+    fun missingChoices(): Set<EmployeeChoice> = buildSet {
+        if (employeeTypeId == null) add(EmployeeChoice.EMPLOYEE_TYPE)
+        if (siteId.isNullOrEmpty()) add(EmployeeChoice.SITE)
+        addAll(missingPersonChoices())
+    }
+
+    /** The required choices an employee shares with a site supervisor, not made yet. */
+    fun missingPersonChoices(): Set<EmployeeChoice> = buildSet {
+        if (gender == null) add(EmployeeChoice.GENDER)
+        if (dateOfBirth == null) add(EmployeeChoice.BIRTH_DATE)
+        if (joinDate == null) add(EmployeeChoice.JOIN_DATE)
+        if (nationalityId == null) add(EmployeeChoice.NATIONALITY)
+        if (leavePolicyId == null) add(EmployeeChoice.LEAVE_POLICY)
+        permanent.missingPlace?.let(::add)
+    }
 
     /** Every rule passes and every required choice is made. */
     fun isValid(isEditing: Boolean): Boolean =

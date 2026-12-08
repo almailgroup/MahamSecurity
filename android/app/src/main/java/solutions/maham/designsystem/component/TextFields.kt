@@ -127,7 +127,7 @@ fun MahamPasswordField(
     val supporting = error ?: helper
     OutlinedSecureTextField(
         state = state,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = Sizes.touchTarget),
+        modifier = modifier.then(errorAnchor(error != null)).fillMaxWidth().defaultMinSize(minHeight = Sizes.touchTarget),
         enabled = enabled,
         textStyle = LocalTextStyle.current.copy(textDirection = direction),
         label = { Text(label) },

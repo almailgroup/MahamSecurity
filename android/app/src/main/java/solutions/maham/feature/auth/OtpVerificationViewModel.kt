@@ -1,5 +1,6 @@
 package solutions.maham.feature.auth
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -32,10 +33,12 @@ import solutions.maham.designsystem.text.uiText
  *   the code can be sent again at zero.
  * @property verified set once the code was accepted: the next step, which the screen opens
  *   after the user has acknowledged the success.
+ * @property codeError shown under the code once "Continue" was tapped before it was complete.
  */
 data class OtpVerificationUiState(
     val destination: String,
     val sentToMobile: Boolean,
+    @StringRes val codeError: Int? = null,
     val canSubmit: Boolean = false,
     val isSubmitting: Boolean = false,
     val secondsUntilResend: Int = OtpVerificationViewModel.RESEND_WAIT_SECONDS,
@@ -80,12 +83,16 @@ class OtpVerificationViewModel @AssistedInject constructor(
     private val secondsUntilResend = MutableStateFlow(RESEND_WAIT_SECONDS)
     private var timer: Job? = null
 
+    private val showsAllErrors = MutableStateFlow(false)
+
     val state: StateFlow<OtpVerificationUiState> =
-        combine(codeField.edits(), progress, secondsUntilResend) { code, progress, seconds ->
+        combine(codeField.edits(), progress, secondsUntilResend, showsAllErrors) { code, progress, seconds, showsAll ->
+            val codeError = Validators.otpCode(code.text)
             OtpVerificationUiState(
                 destination = route.destination,
                 sentToMobile = route.sentToMobile,
-                canSubmit = Validators.otpCode(code.text) == null && !progress.busy && progress.verified == null,
+                codeError = codeError?.messageRes?.takeIf { showsAll },
+                canSubmit = codeError == null && !progress.busy && progress.verified == null,
                 isSubmitting = progress.submitting,
                 secondsUntilResend = seconds,
                 isResending = progress.resending,
@@ -99,6 +106,11 @@ class OtpVerificationViewModel @AssistedInject constructor(
 
     init {
         startTimer()
+    }
+
+    /** A tap on "Continue" before the code is complete: the field says what it needs. */
+    fun showAllErrors() {
+        showsAllErrors.value = true
     }
 
     fun submit() {

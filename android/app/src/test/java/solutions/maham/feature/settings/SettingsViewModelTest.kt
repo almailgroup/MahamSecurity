@@ -160,6 +160,23 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `Disable before any code is typed says the code is needed and turns nothing off`() = runTest {
+        val viewModel = viewModel(testUser(AccountType.GUARD, twoFactor = true))
+        viewModel.showDisableTwoFactorErrors()
+        assertNull("no dialog, nothing to show", viewModel.state.value.disableTwoFactor)
+
+        viewModel.askToDisableTwoFactor()
+        viewModel.showDisableTwoFactorErrors()
+
+        assertEquals(DisableTwoFactorUi(codeError = R.string.please_enter_verification_code), viewModel.state.value.disableTwoFactor)
+        assertEquals(emptyList<String>(), accounts.calls)
+
+        viewModel.dismissDisableTwoFactor()
+        viewModel.askToDisableTwoFactor()
+        assertEquals("a dialog opened again starts quiet", DisableTwoFactorUi(), viewModel.state.value.disableTwoFactor)
+    }
+
+    @Test
     fun `a right code turns two-factor off, flips the switch and closes the dialog`() = runTest {
         val viewModel = viewModel(testUser(AccountType.COMPANY, twoFactor = true))
         accounts.disableAnswer = {}

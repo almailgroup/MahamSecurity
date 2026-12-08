@@ -31,6 +31,7 @@ import solutions.maham.core.employee.Employee
 import solutions.maham.core.employee.EmployeeAddress
 import solutions.maham.core.employee.EmployeeAddressKind
 import solutions.maham.core.employee.EmployeeChanges
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormField
 import solutions.maham.core.employee.EmployeeFormRules
@@ -100,7 +101,9 @@ sealed interface EmployeeFormEvent {
 
 /**
  * @property values what the form holds, the typed fields included.
- * @property errors the messages under the fields the user has changed.
+ * @property errors the messages under the fields the user has changed, or under every field
+ *   once a tap on the unfinished form asked for them.
+ * @property missingChoices the required pickers still empty, once that tap asked for them.
  * @property optionsLoaded the lists the prerequisites are judged on have been read.
  * @property policyChange the change of leave policy waiting for its confirmation.
  */
@@ -113,6 +116,7 @@ data class EmployeeFormUiState(
     val isRefreshing: Boolean = false,
     val values: EmployeeFormValues = EmployeeFormValues(),
     val errors: Map<EmployeeFormField, EmployeeFieldError> = emptyMap(),
+    val missingChoices: Set<EmployeeChoice> = emptySet(),
     override val countries: List<Nationality> = emptyList(),
     override val nationalityNames: List<String> = emptyList(),
     val types: List<EmployeeType> = emptyList(),
@@ -139,6 +143,12 @@ data class EmployeeFormUiState(
         get() = values
 
     override fun error(field: EmployeeFormField): EmployeeFieldError? = errors[field]
+
+    override fun missing(choice: EmployeeChoice): Boolean = choice in missingChoices
+
+    /** The form is read and idle, so a tap on its unfinished button can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && isLoaded && optionsLoaded && !isBusy
 
     /** A change keeps the gender, the height, the weight and the join date, as the Flutter form does. */
     val locksPersonalDetails: Boolean
@@ -285,7 +295,9 @@ class EmployeeFormViewModel @AssistedInject constructor(
             isLoaded = local.isLoaded,
             isRefreshing = local.isRefreshing,
             values = values,
-            errors = local.touched.mapNotNull { field -> values.failure(field, isEditing)?.let { field to it } }.toMap(),
+            errors = (if (local.showsAllErrors) EmployeeFormField.entries else local.touched)
+                .mapNotNull { field -> values.failure(field, isEditing)?.let { field to it } }.toMap(),
+            missingChoices = if (local.showsAllErrors) values.missingChoices() else emptySet(),
             countries = local.countries,
             nationalityNames = local.countries.pickerNames(),
             types = local.types,
@@ -651,6 +663,12 @@ class EmployeeFormViewModel @AssistedInject constructor(
         return values.comparable() != baseline || now.newFiles.isNotEmpty() || now.removedDocumentIds.isNotEmpty() || now.pickedPhoto != null
     }
 
+    /**
+     * A tap on the button of an unfinished form: every field and picker that keeps it from
+     * being saved says so, and nothing is sent.
+     */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     /** Stores the new files and the picture, then saves. A change that changes nothing closes as saved, as in Flutter. */
     fun save() {
         val snapshot = state.value
@@ -732,6 +750,7 @@ class EmployeeFormViewModel @AssistedInject constructor(
         val isRefreshing: Boolean = false,
         val choices: EmployeeFormValues = EmployeeFormValues(),
         val touched: Set<EmployeeFormField> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val countries: List<Nationality> = emptyList(),
         val types: List<EmployeeType> = emptyList(),
         val sites: List<EmployeeSite> = emptyList(),

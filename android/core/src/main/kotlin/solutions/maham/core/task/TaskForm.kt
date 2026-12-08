@@ -69,6 +69,9 @@ data class LocalFile(val path: String, val name: String, val mimeType: String, v
 @Serializable
 data class UploadedDocument(val path: String, val name: String, val size: Long, val type: String)
 
+/** A choice of the task form made in a picker; it is only ever missing. */
+enum class TaskChoice { TYPE, ASSIGNEE, SCHEDULE, START_DATE, END_DATE, PRIORITY }
+
 /**
  * What the add and edit form of a task holds.
  *
@@ -122,6 +125,19 @@ data class TaskDraft(
 
     val missesWeekdays: Boolean
         get() = showsWeekdays && daysOfWeek.isEmpty()
+
+    /**
+     * The choices still to be made, for the messages a tap on the unfinished form shows. The
+     * schedule is asked for once there is an assignee, and the end once the type has one.
+     */
+    fun missingChoices(): Set<TaskChoice> = buildSet {
+        if (type == null) add(TaskChoice.TYPE)
+        if (assignee == null) add(TaskChoice.ASSIGNEE)
+        if (showsSchedule && schedule?.scheduleId.isNullOrEmpty()) add(TaskChoice.SCHEDULE)
+        if (startDate == null) add(TaskChoice.START_DATE)
+        if (showsEndDate && endDate == null) add(TaskChoice.END_DATE)
+        if (priority == null) add(TaskChoice.PRIORITY)
+    }
 
     /** The Flutter form enables its button only when everything is filled in and fine. */
     val isValid: Boolean

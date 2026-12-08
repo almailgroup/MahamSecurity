@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 import solutions.maham.R
 import solutions.maham.core.employee.EmployeeAddressKind
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFormField
 import solutions.maham.core.employee.EmployeePrerequisite
 import solutions.maham.core.employee.EmployeeRules
@@ -81,6 +82,7 @@ import solutions.maham.feature.employees.PersonQualificationFields
 import solutions.maham.feature.employees.PolicyChangeSheet
 import solutions.maham.feature.employees.PrerequisiteBanner
 import solutions.maham.feature.employees.WeekOffField
+import solutions.maham.feature.employees.choiceError
 import solutions.maham.feature.employees.message
 import solutions.maham.feature.employees.rememberFormDayFormat
 import solutions.maham.feature.employees.requiredLabel
@@ -115,6 +117,7 @@ internal fun SiteSupervisorFormScreen(viewModel: SiteSupervisorFormViewModel, me
                     loading = state.isSaving,
                     onClick = viewModel::save,
                     leadingIcon = painterResource(R.drawable.ic_tick),
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                 )
             }
         },
@@ -190,14 +193,21 @@ private fun WorkFields(state: SiteSupervisorFormUiState, viewModel: SiteSupervis
         value = state.nationalityTitle,
         onClick = { viewModel.openSheet(EmployeeFormSheet.NationalityList) },
         onClear = null,
+        error = state.choiceError(EmployeeChoice.NATIONALITY),
     )
     PickerField(
         label = requiredLabel(stringResource(R.string.site)),
         value = state.sitesTitle,
         onClick = { viewModel.openSheet(EmployeeFormSheet.SiteList) },
         onClear = null,
+        error = state.choiceError(EmployeeChoice.SITE),
     )
-    LeavePolicyField(title = state.policyTitle, isChecking = state.isCheckingPolicy, onClick = { viewModel.openSheet(EmployeeFormSheet.PolicyList) })
+    LeavePolicyField(
+        title = state.policyTitle,
+        isChecking = state.isCheckingPolicy,
+        onClick = { viewModel.openSheet(EmployeeFormSheet.PolicyList) },
+        error = state.choiceError(EmployeeChoice.LEAVE_POLICY),
+    )
     // Optional, also on a change: the server makes one, or keeps the old.
     MahamTextField(
         state = viewModel.input(EmployeeFormField.EMPLOYEE_NUMBER),
@@ -214,6 +224,7 @@ private fun WorkFields(state: SiteSupervisorFormUiState, viewModel: SiteSupervis
         onClick = { viewModel.openDatePicker(EmployeeDateField.JOIN) },
         onClear = null,
         iconRes = R.drawable.ic_calendar,
+        error = state.choiceError(EmployeeChoice.JOIN_DATE),
     )
 }
 

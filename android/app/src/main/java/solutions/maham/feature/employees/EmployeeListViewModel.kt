@@ -1,5 +1,6 @@
 package solutions.maham.feature.employees
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
@@ -118,6 +119,7 @@ data class EmployeeListUiState(
     val busyEmployeeId: String? = null,
     val passwordGate: PasswordGate? = null,
     val canVerifyCode: Boolean = false,
+    @StringRes val passwordCodeError: Int? = null,
     val zone: ZoneId = ZoneId.systemDefault(),
     private val access: Access = Access.NONE,
     private val selfieSettings: SelfieReminderSettings? = null,
@@ -208,6 +210,7 @@ class EmployeeListViewModel @AssistedInject constructor(
             busyEmployeeId = local.busyEmployeeId,
             passwordGate = password.gate,
             canVerifyCode = password.canVerify,
+            passwordCodeError = password.codeError,
             zone = CompanyTime.zoneOf(session.user),
             access = access,
             selfieSettings = local.selfieSettings,
@@ -394,6 +397,8 @@ class EmployeeListViewModel @AssistedInject constructor(
     fun cancelPasswordChange() = passwordCheck.cancel()
 
     fun verifyCode() = passwordCheck.verify { target -> eventChannel.trySend(EmployeeListEvent.OpenPasswordReset(target)) }
+
+    fun showPasswordCodeError() = passwordCheck.showCodeError()
 
     private data class Local(
         val filters: EmployeeFilters,

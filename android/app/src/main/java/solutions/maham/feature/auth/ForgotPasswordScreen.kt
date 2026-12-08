@@ -31,6 +31,7 @@ fun ForgotPasswordScreen(
         identifierField = viewModel.identifierField,
         onSelectCountry = viewModel::selectCountry,
         onSubmit = viewModel::submit,
+        onIncomplete = viewModel::showAllErrors,
         onBack = onBack,
         modifier = modifier,
     )
@@ -42,6 +43,7 @@ internal fun ForgotPasswordContent(
     identifierField: TextFieldState,
     onSelectCountry: (Country) -> Unit,
     onSubmit: () -> Unit,
+    onIncomplete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -61,6 +63,7 @@ internal fun ForgotPasswordContent(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSubmit || state.isSubmitting,
             loading = state.isSubmitting,
+            onIncomplete = onIncomplete,
         )
     }
 }

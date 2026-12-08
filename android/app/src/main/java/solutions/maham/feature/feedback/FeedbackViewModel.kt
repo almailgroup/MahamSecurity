@@ -29,9 +29,26 @@ import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 
-data class FeedbackUiState(val draft: FeedbackDraft = FeedbackDraft(), val isSending: Boolean = false) {
+/**
+ * @property showsAllErrors "Submit Feedback" was tapped before the form was finished: every
+ *   missing answer says so.
+ */
+data class FeedbackUiState(
+    val draft: FeedbackDraft = FeedbackDraft(),
+    val isSending: Boolean = false,
+    val showsAllErrors: Boolean = false,
+) {
     val canSend: Boolean
         get() = draft.isValid && !isSending
+
+    val topicMissing: Boolean
+        get() = showsAllErrors && draft.topic == null
+
+    val ratingMissing: Boolean
+        get() = showsAllErrors && draft.rating == null
+
+    val descriptionMissing: Boolean
+        get() = showsAllErrors && draft.description.isBlank()
 }
 
 sealed interface FeedbackEvent {
@@ -56,7 +73,7 @@ class FeedbackViewModel @Inject constructor(
     val events: Flow<FeedbackEvent> = eventChannel.receiveAsFlow()
 
     val state: StateFlow<FeedbackUiState> = combine(choices, snapshotFlow { description.text.toString() }) { choices, text ->
-        FeedbackUiState(FeedbackDraft(choices.topic, choices.rating, text), choices.isSending)
+        FeedbackUiState(FeedbackDraft(choices.topic, choices.rating, text), choices.isSending, choices.showsAllErrors)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, FeedbackUiState())
 
     fun chooseTopic(topic: FeedbackTopic) {
@@ -66,6 +83,9 @@ class FeedbackViewModel @Inject constructor(
     fun chooseRating(rating: FeedbackRating) {
         choices.update { it.copy(rating = rating) }
     }
+
+    /** A tap on "Submit Feedback" before the form is finished: every missing answer says so. */
+    fun showAllErrors() = choices.update { it.copy(showsAllErrors = true) }
 
     fun send() {
         // Read from the field itself: the state can be one frame behind it.
@@ -94,5 +114,6 @@ class FeedbackViewModel @Inject constructor(
         val topic: FeedbackTopic? = null,
         val rating: FeedbackRating? = null,
         val isSending: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 }

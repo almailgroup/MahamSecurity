@@ -227,6 +227,7 @@ private fun TypeFormSheet(form: EmployeeTypeForm, state: EmployeeTypesUiState, v
                 loading = form.isSaving,
                 leadingIcon = painterResource(R.drawable.ic_tick),
                 modifier = Modifier.fillMaxWidth(),
+                onIncomplete = viewModel::showFormErrors,
             )
         }
     }

@@ -134,6 +134,15 @@ data class ChatState(
         get() = !uploading && (activePeer != null || isGroupChat)
 
     /**
+     * Whether a tap on "Send" with [text] in the composer sends anything: a change of the message
+     * being edited needs words; a new message needs words, files or a place.
+     */
+    fun hasMessageToSend(text: String): Boolean {
+        val hasWords = text.isNotBlank()
+        return if (editingId != null) hasWords else hasWords || pendingLocation != null || pendingMedia.isNotEmpty()
+    }
+
+    /**
      * The rows of the inbox under the chip and the search: groups always, one-to-one
      * conversations once they have a message; the latest first.
      */

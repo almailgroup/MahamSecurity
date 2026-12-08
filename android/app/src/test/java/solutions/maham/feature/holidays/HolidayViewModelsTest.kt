@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -154,6 +155,21 @@ class HolidayFormViewModelTest {
         assertEquals(1, changes.version.value)
         assertEquals(AppMessage(uiText(R.string.holiday_success), MessageKind.SUCCESS), shown.last())
         assertEquals(HolidayFormEvent.Saved, viewModel.events.first())
+    }
+
+    @Test
+    fun `Continue on an empty form asks for the day and the title, and adds nothing`() = runTest {
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.value.dayMissing)
+        assertNull(viewModel.state.value.titleError)
+
+        viewModel.showAllErrors()
+
+        assertTrue(viewModel.state.value.dayMissing)
+        assertNotNull(viewModel.state.value.titleError)
+        viewModel.chooseDay(LocalDate.of(2027, 3, 20))
+        assertFalse(viewModel.state.value.dayMissing)
+        assertTrue(server.added.isEmpty())
     }
 
     @Test

@@ -25,6 +25,7 @@ import solutions.maham.designsystem.component.BottomActionBar
 import solutions.maham.designsystem.component.FileField
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.PickSourceSheet
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -136,7 +137,8 @@ internal fun LoadingField(label: String) {
 /** A field that has nothing to offer: its label over a note. */
 @Composable
 internal fun FieldNote(label: String, note: String, isError: Boolean = true) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+    // An error note is what keeps a form from being sent; the tap on its button scrolls here.
+    Column(modifier = errorAnchor(isError), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             text = note,

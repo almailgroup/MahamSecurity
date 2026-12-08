@@ -239,6 +239,23 @@ class ShiftingFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished form names every empty choice, the end only once the start is set`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.canAskForMissing)
+        assertTrue(viewModel.state.value.missingFields.isEmpty())
+
+        viewModel.showAllErrors()
+        assertEquals(setOf(ShiftingFormField.NAME, ShiftingFormField.SITE, ShiftingFormField.FROM_TIME), viewModel.state.value.missingFields)
+
+        viewModel.chooseName(ShiftName.MORNING)
+        viewModel.openTime(ShiftTimeField.FROM)
+        viewModel.chooseTime(ShiftTime(8, 0))
+        assertEquals(setOf(ShiftingFormField.SITE, ShiftingFormField.TO_TIME), viewModel.state.value.missingFields)
+        viewModel.save()
+        assertTrue(server.created.isEmpty())
+    }
+
+    @Test
     fun `an edit keeps the site, and a custom name is read-only`() = runTest {
         val viewModel = viewModel(custom)
 

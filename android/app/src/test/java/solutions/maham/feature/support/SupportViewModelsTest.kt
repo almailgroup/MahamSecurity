@@ -373,6 +373,22 @@ class SupportTicketAssignViewModelTest {
     }
 
     @Test
+    fun `a tap while the escalated ticket has no site supervisor says so and sends nothing`() = runTest {
+        updates.remember(waiting.copy(reviewStatus = SupportTicketReviewStatus.ESCALATED.value))
+        server.defaultSites = ComplaintDefaultSites(
+            supervisors = listOf(ComplaintAssigneeOption("ss-1", "Ali"), ComplaintAssigneeOption("ss-2", "Omar")),
+        )
+        val viewModel = viewModel("t-1")
+        viewModel.chooseKind(SupportAssignType.SITE_SUPERVISOR)
+        assertNull(viewModel.state.value.draft.error)
+
+        viewModel.showAllErrors()
+
+        assertNotNull(viewModel.state.value.draft.error)
+        assertTrue(server.assigned.isEmpty() && server.approved.isEmpty())
+    }
+
+    @Test
     fun `a ticket the app no longer knows cannot be handed on`() = runTest {
         val viewModel = viewModel("t-9")
 

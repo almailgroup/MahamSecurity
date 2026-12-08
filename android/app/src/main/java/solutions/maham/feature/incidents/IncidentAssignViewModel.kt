@@ -33,15 +33,37 @@ import solutions.maham.designsystem.text.uiText
 /** Which pick list of the assign form is open. */
 enum class IncidentAssignPicker { TARGET, ROLE, SITE }
 
-/** @property missing the report is no longer known, for example after the app was restored. */
+/**
+ * @property missing the report is no longer known, for example after the app was restored.
+ * @property showsAllErrors "Assign" was tapped before the form was finished: every missing
+ *   choice says so.
+ */
 data class IncidentAssignUiState(
     val draft: IncidentAssignmentDraft,
     val missing: Boolean = false,
     val picker: IncidentAssignPicker? = null,
     val isSaving: Boolean = false,
+    val showsAllErrors: Boolean = false,
 ) {
     val canSubmit: Boolean
         get() = draft.canSubmit && !isSaving
+
+    /** The options of the chosen kind of assignee are still being read; the button waits. */
+    val isLoadingOptions: Boolean
+        get() = when (draft.target) {
+            IncidentAssignTarget.SITE_MANAGEMENT -> draft.sitesLoading
+            IncidentAssignTarget.ROLE -> draft.rolesLoading || draft.membersLoading
+        }
+
+    val siteMissing: Boolean
+        get() = showsAllErrors && draft.target == IncidentAssignTarget.SITE_MANAGEMENT && !draft.hasKnownSite && draft.siteId.isEmpty()
+
+    val roleMissing: Boolean
+        get() = showsAllErrors && draft.target == IncidentAssignTarget.ROLE && draft.role == null
+
+    /** A role is chosen, but none of its members. */
+    val membersMissing: Boolean
+        get() = showsAllErrors && draft.target == IncidentAssignTarget.ROLE && draft.role != null && draft.memberIds.isEmpty()
 }
 
 sealed interface IncidentAssignEvent {
@@ -90,6 +112,7 @@ class IncidentAssignViewModel @AssistedInject constructor(
         missing = report == null,
         picker = local.picker,
         isSaving = local.isSaving,
+        showsAllErrors = local.showsAllErrors,
     )
 
     private fun edit(change: (IncidentAssignmentDraft) -> IncidentAssignmentDraft) = form.update { it.copy(draft = change(it.draft)) }
@@ -154,6 +177,9 @@ class IncidentAssignViewModel @AssistedInject constructor(
         edit { it.copy(siteId = site.id.orEmpty()) }
     }
 
+    /** A tap on "Assign" before the form is finished: every missing choice says so. */
+    fun showAllErrors() = form.update { it.copy(showsAllErrors = true) }
+
     fun submit() {
         if (!state.value.canSubmit) return
         val body = form.value.draft.copy(notes = notes.text.toString()).request() ?: return
@@ -179,5 +205,6 @@ class IncidentAssignViewModel @AssistedInject constructor(
         val draft: IncidentAssignmentDraft,
         val picker: IncidentAssignPicker? = null,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 }

@@ -92,6 +92,7 @@ fun BulletinFormScreen(viewModel: BulletinFormViewModel, messenger: AppMessenger
                 enabled = state.canSave,
                 loading = state.isSaving,
                 onClick = viewModel::save,
+                onIncomplete = viewModel::showAllErrors,
             )
         },
     ) { padding ->
@@ -124,6 +125,7 @@ fun BulletinFormScreen(viewModel: BulletinFormViewModel, messenger: AppMessenger
                             .takeIf { it.isNotEmpty() },
                         onClick = { viewModel.openPicker(BulletinFormPicker.ROLES) },
                         onClear = null,
+                        error = stringResource(R.string.role_is_required).takeIf { state.showsRolesError },
                     )
                 }
                 RecordFilesField(

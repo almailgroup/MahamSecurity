@@ -53,6 +53,7 @@ import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
+import solutions.maham.designsystem.component.FieldWithError
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterHeading
@@ -67,6 +68,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SwitchRow
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -219,7 +221,13 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
         onBack = onBack,
         bottomBar = {
             if (state.canOpen) {
-                FormSubmitBar(text = stringResource(R.string.add_leave_policy), enabled = state.canSave, loading = state.isSaving, onClick = viewModel::save)
+                FormSubmitBar(
+                    text = stringResource(R.string.add_leave_policy),
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
+                )
             }
         },
     ) { padding ->
@@ -228,6 +236,8 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
             AccessDeniedState(onGoBack = onBack, modifier = area)
             return@MahamScreen
         }
+        val missing = state.missingFields
+        val required = stringResource(R.string.error_extra_input_required)
         Column(
             modifier = area.imePadding().verticalScroll(rememberScrollState()).padding(Spacing.normal),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -245,8 +255,9 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
                             state = viewModel.name,
                             label = stringResource(R.string.policy_name),
                             placeholder = stringResource(R.string.enter_policy_name),
+                            error = required.takeIf { LeavePolicyFormField.NAME in missing },
                         )
-                        ChipQuestion(stringResource(R.string.applies_to)) {
+                        ChipQuestion(stringResource(R.string.applies_to), error = required.takeIf { LeavePolicyFormField.AUDIENCE in missing }) {
                             LeavePolicyAudience.entries.forEach { audience ->
                                 ChoiceChip(
                                     label = stringResource(audience.title),
@@ -256,7 +267,7 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
                                 )
                             }
                         }
-                        ChipQuestion(stringResource(R.string.leave_year_type)) {
+                        ChipQuestion(stringResource(R.string.leave_year_type), error = required.takeIf { LeavePolicyFormField.YEAR_TYPE in missing }) {
                             LeaveYearType.entries.forEach { year ->
                                 ChoiceChip(
                                     label = stringResource(year.title),
@@ -273,6 +284,7 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
                                 onClick = viewModel::openStartPicker,
                                 onClear = if (state.startDay != null) ({ viewModel.chooseStartDay(null) }) else null,
                                 iconRes = R.drawable.ic_calendar,
+                                error = stringResource(R.string.please_select_date).takeIf { LeavePolicyFormField.START_DAY in missing },
                             )
                             LockedField(
                                 label = stringResource(R.string.end_date_auto),
@@ -285,7 +297,14 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                         SectionTitle(stringResource(R.string.leave_types))
                         if (state.leaveTypes.isEmpty()) {
-                            Text(stringResource(R.string.no_leave_types_added_yet), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            // Once "Add Leave Policy" was tapped without a type, the line is the field's message.
+                            val typesMissing = LeavePolicyFormField.LEAVE_TYPES in missing
+                            Text(
+                                stringResource(R.string.no_leave_types_added_yet),
+                                modifier = errorAnchor(typesMissing),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (typesMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         state.leaveTypes.forEach { type ->
                             LeaveTypeCardView(type) {
@@ -340,8 +359,8 @@ private fun SectionTitle(text: String) {
 
 /** A choice of one of a few answers as large chips; the Flutter form asks it with a drop-down. */
 @Composable
-private fun ChipQuestion(label: String, chips: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+private fun ChipQuestion(label: String, error: String? = null, chips: @Composable () -> Unit) {
+    FieldWithError(error = error) {
         Text(label, style = MaterialTheme.typography.titleSmall)
         ChoiceChips(content = chips)
     }
@@ -388,8 +407,13 @@ internal fun LeavePolicyDetailsScreen(viewModel: LeavePolicyDetailsViewModel, on
                 }
             }
             when {
+                // A state view scrolls by itself, so inside the list it needs a bounded height.
                 state.loadError != null && !state.isLoaded -> item(key = "error") {
-                    ErrorState(error = state.loadError ?: return@item, onRetry = viewModel::load)
+                    ErrorState(
+                        error = state.loadError ?: return@item,
+                        onRetry = viewModel::load,
+                        modifier = Modifier.fillParentMaxHeight(EMPTY_HEIGHT_FRACTION),
+                    )
                 }
                 !state.isLoaded -> item(key = "loading") { LoadingState(modifier = Modifier.fillMaxWidth().padding(Spacing.large)) }
                 // A state view scrolls by itself, so inside the list it needs a bounded height.

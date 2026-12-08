@@ -57,16 +57,19 @@ class SignInViewModel @Inject constructor(
 
     private val submitting = MutableStateFlow(false)
 
+    private val showsAllErrors = MutableStateFlow(false)
+
     val state: StateFlow<SignInUiState> = combine(
         identifierInput.ui,
         passwordField.edits(),
         submitting,
         languageManager.language,
-    ) { identifier, password, submitting, language ->
+        showsAllErrors,
+    ) { identifier, password, submitting, language, showsAll ->
         val passwordError = Validators.currentPassword(password.text)
         SignInUiState(
             identifier = identifier,
-            passwordError = passwordError?.messageRes?.takeIf { password.edited },
+            passwordError = passwordError?.messageRes?.takeIf { password.edited || showsAll },
             canSubmit = identifier.isValid && passwordError == null && !submitting,
             isSubmitting = submitting,
             language = language,
@@ -78,6 +81,12 @@ class SignInViewModel @Inject constructor(
     /** Device setting only: nobody is signed in, so there is no profile to save it to. */
     fun selectLanguage(language: AppLanguage) {
         viewModelScope.launch { languageManager.select(language) }
+    }
+
+    /** A tap on "Continue" before the form is finished: every field says what it needs. */
+    fun showAllErrors() {
+        identifierInput.revealErrors()
+        showsAllErrors.value = true
     }
 
     fun submit() {

@@ -70,13 +70,16 @@ class EmployeePasswordViewModel @AssistedInject constructor(
         val confirmationError = Validators.confirmPassword(confirmation.text, new.text)
         EmployeePasswordUiState(
             name = shownName,
-            newPasswordError = newError?.messageRes?.takeIf { new.edited },
-            confirmPasswordError = confirmationError?.messageRes?.takeIf { confirmation.edited },
+            newPasswordError = newError?.messageRes?.takeIf { new.edited || progress.showsAllErrors },
+            confirmPasswordError = confirmationError?.messageRes?.takeIf { confirmation.edited || progress.showsAllErrors },
             canSubmit = newError == null && confirmationError == null && !progress.submitting && !progress.done,
             isSubmitting = progress.submitting,
             isDone = progress.done,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EmployeePasswordUiState(name = shownName))
+
+    /** A tap on "Continue" before both fields pass: each says what it needs, and nothing is sent. */
+    fun showAllErrors() = progress.update { it.copy(showsAllErrors = true) }
 
     fun submit() {
         if (!state.value.canSubmit || userId.isEmpty()) return
@@ -96,5 +99,5 @@ class EmployeePasswordViewModel @AssistedInject constructor(
         }
     }
 
-    private data class Progress(val submitting: Boolean = false, val done: Boolean = false)
+    private data class Progress(val submitting: Boolean = false, val done: Boolean = false, val showsAllErrors: Boolean = false)
 }

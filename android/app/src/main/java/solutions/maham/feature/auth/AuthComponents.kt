@@ -61,6 +61,7 @@ import solutions.maham.designsystem.component.CountryPickerSheet
 import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -170,6 +171,8 @@ internal fun EmailOrMobileField(
 /**
  * The one-time code as a row of boxes, one per digit. It is one text field underneath, so
  * pasting and the keyboard's code suggestion fill it in one go.
+ *
+ * @param error shown under the boxes in the error colour, which also edges the empty boxes.
  */
 @Composable
 internal fun OtpCodeField(
@@ -177,13 +180,39 @@ internal fun OtpCodeField(
     length: Int,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    error: String? = null,
 ) {
     val label = stringResource(R.string.otp_verification_screen_title)
     var focused by remember { mutableStateOf(false) }
+    Column(modifier = modifier.then(errorAnchor(error != null)), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+        OtpBoxes(state, length, label, enabled, isError = error != null, focused = focused, onFocus = { focused = it })
+        if (error != null) {
+            Text(
+                text = error,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OtpBoxes(
+    state: TextFieldState,
+    length: Int,
+    label: String,
+    enabled: Boolean,
+    isError: Boolean,
+    focused: Boolean,
+    onFocus: (Boolean) -> Unit,
+) {
     BasicTextField(
         state = state,
-        modifier = modifier
-            .onFocusChanged { focused = it.isFocused }
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { onFocus(it.isFocused) }
             .semantics {
                 contentDescription = label
                 contentType = ContentType.SmsOtpCode
@@ -205,6 +234,7 @@ internal fun OtpCodeField(
                             digit = code.getOrNull(index)?.toString().orEmpty(),
                             // The box the next digit goes into; the last one once the code is complete.
                             active = focused && index == code.length.coerceAtMost(length - 1),
+                            isError = isError,
                         )
                     }
                 }
@@ -214,11 +244,12 @@ internal fun OtpCodeField(
 }
 
 @Composable
-private fun OtpDigitBox(digit: String, active: Boolean) {
+private fun OtpDigitBox(digit: String, active: Boolean, isError: Boolean) {
     val colors = MaterialTheme.colorScheme
     val borderColor = when {
         active -> colors.primary
         digit.isNotEmpty() -> colors.onSurfaceVariant
+        isError -> colors.error
         else -> colors.outline
     }
     Surface(

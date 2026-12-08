@@ -102,6 +102,16 @@ class TwoFactorViewModelTest {
     }
 
     @Test
+    fun `Verify on an untouched field says the code is needed`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.showAllErrors()
+
+        assertEquals(R.string.please_enter_verification_code, viewModel.state.value.codeError)
+        assertEquals(1, auth.signInCalls.size)
+    }
+
+    @Test
     fun `an incomplete code sends nothing`() = runTest {
         val viewModel = viewModel()
         viewModel.codeField.type("123")

@@ -11,6 +11,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import solutions.maham.core.employee.EMPLOYEE_DOCUMENT_TYPE
 import solutions.maham.core.employee.EmployeeAddress
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeDetailsRules
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormField
@@ -44,6 +45,12 @@ data class SiteSupervisorFormValues(val person: EmployeeFormValues = EmployeeFor
      * ([SiteSupervisorFormRules.offeredSites]), switched-off sites the supervisor keeps included.
      */
     fun chosenSites(offeredSiteIds: Set<String>): List<String> = siteIds.filter { it in offeredSiteIds }.sorted()
+
+    /** The required choices not made yet; the sites count as one, [EmployeeChoice.SITE], until an offered one is ticked. */
+    fun missingChoices(offeredSiteIds: Set<String>): Set<EmployeeChoice> = buildSet {
+        if (chosenSites(offeredSiteIds).isEmpty()) add(EmployeeChoice.SITE)
+        addAll(person.missingPersonChoices())
+    }
 
     /**
      * Every rule passes and every required choice is made, at least one offered site among

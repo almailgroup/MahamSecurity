@@ -46,6 +46,7 @@ import solutions.maham.core.feedback.FeedbackRating
 import solutions.maham.core.feedback.FeedbackTopic
 import solutions.maham.designsystem.component.ChoiceChip
 import solutions.maham.designsystem.component.ChoiceChips
+import solutions.maham.designsystem.component.FieldWithError
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PrimaryButton
@@ -70,6 +71,7 @@ fun FeedbackScreen(viewModel: FeedbackViewModel, onBack: () -> Unit) {
         onTopic = viewModel::chooseTopic,
         onRating = viewModel::chooseRating,
         onSend = viewModel::send,
+        onIncomplete = viewModel::showAllErrors,
     )
 }
 
@@ -82,6 +84,7 @@ internal fun FeedbackContent(
     onTopic: (FeedbackTopic) -> Unit,
     onRating: (FeedbackRating) -> Unit,
     onSend: () -> Unit,
+    onIncomplete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MahamScreen(title = stringResource(R.string.give_feedback), modifier = modifier, onBack = onBack) { padding ->
@@ -103,7 +106,8 @@ internal fun FeedbackContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                val required = stringResource(R.string.error_extra_input_required)
+                FieldWithError(error = required.takeIf { state.topicMissing }) {
                     RequiredLabel(R.string.topic)
                     ChoiceChips(modifier = Modifier.selectableGroup()) {
                         FeedbackTopic.entries.forEach { topic ->
@@ -116,7 +120,7 @@ internal fun FeedbackContent(
                         }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                FieldWithError(error = required.takeIf { state.ratingMissing }) {
                     RequiredLabel(R.string.rating)
                     Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
                         FeedbackRating.entries.forEach { rating ->
@@ -134,6 +138,7 @@ internal fun FeedbackContent(
                     label = stringResource(R.string.description),
                     placeholder = stringResource(R.string.write_feedback_placeholder),
                     helper = "${description.text.length}/${FeedbackDraft.MAX_DESCRIPTION_LENGTH}",
+                    error = stringResource(R.string.please_enter_description).takeIf { state.descriptionMissing },
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 5, maxHeightInLines = 8),
                     maxLength = FeedbackDraft.MAX_DESCRIPTION_LENGTH,
                 )
@@ -143,6 +148,7 @@ internal fun FeedbackContent(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = state.canSend || state.isSending,
                     loading = state.isSending,
+                    onIncomplete = onIncomplete,
                 )
             }
         }

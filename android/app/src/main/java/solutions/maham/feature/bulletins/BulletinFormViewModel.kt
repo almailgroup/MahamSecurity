@@ -53,6 +53,7 @@ enum class BulletinFormPicker { AUDIENCE, ROLES }
 /**
  * @property draft what the form holds now, which saving sends.
  * @property language the language whose title and description are on screen.
+ * @property showsErrors a tap on the unfinished form asked for every refused field's message.
  */
 data class BulletinFormUiState(
     val kind: BulletinKind,
@@ -62,6 +63,7 @@ data class BulletinFormUiState(
     val rolesLoading: Boolean = false,
     val picker: BulletinFormPicker? = null,
     val choosingFileSource: Boolean = false,
+    val showsErrors: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     val isEditing: Boolean
@@ -74,16 +76,19 @@ data class BulletinFormUiState(
     val canAddFiles: Boolean
         get() = BULLETIN_FILE_RULES.hasRoom(draft.fileCount)
 
-    /** A field's error shows once the user has changed it. */
+    /** A field's error shows once the user has changed it, or once a tap asked for every message. */
     fun showsTitleError(language: AppLanguage): Boolean {
         val content = draft.content(language)
-        return content.titleTouched && content.titleError != null
+        return (content.titleTouched || showsErrors) && content.titleError != null
     }
 
     fun showsDescriptionError(language: AppLanguage): Boolean {
         val content = draft.content(language)
-        return content.descriptionTouched && content.descriptionError != null
+        return (content.descriptionTouched || showsErrors) && content.descriptionError != null
     }
+
+    val showsRolesError: Boolean
+        get() = showsErrors && !draft.hasRoles
 
     /** The role names of the choice, for the roles field. */
     val roleSummary: List<String>
@@ -191,6 +196,7 @@ class BulletinFormViewModel @AssistedInject constructor(
             rolesLoading = form.rolesLoading,
             picker = form.picker,
             choosingFileSource = form.choosingFileSource,
+            showsErrors = form.showsErrors,
             isSaving = form.isSaving,
         )
     }
@@ -274,6 +280,15 @@ class BulletinFormViewModel @AssistedInject constructor(
 
     fun removeStoredFile(file: AttachedFile) = form.update { it.copy(storedFiles = it.storedFiles - file) }
 
+    /**
+     * A tap on the button of the unfinished form: every refused field shows why, and the first
+     * language with a refused text comes on screen, as its fields are the only ones a tab shows.
+     */
+    fun showAllErrors() {
+        val draft = state.value.draft
+        form.update { it.copy(showsErrors = true, language = draft.firstInvalidLanguage ?: it.language) }
+    }
+
     /** Uploads the picked files, then saves the item. */
     fun save() {
         val now = state.value
@@ -311,6 +326,7 @@ class BulletinFormViewModel @AssistedInject constructor(
         val rolesLoading: Boolean = false,
         val picker: BulletinFormPicker? = null,
         val choosingFileSource: Boolean = false,
+        val showsErrors: Boolean = false,
         val isSaving: Boolean = false,
     )
 

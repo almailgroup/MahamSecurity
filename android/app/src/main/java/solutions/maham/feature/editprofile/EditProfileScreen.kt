@@ -137,6 +137,8 @@ fun EditProfileScreen(
                             modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
                             enabled = state.canSave || state.isSaving,
                             loading = state.isSaving,
+                            // Off only while a photo is saved; a field that refuses its value says so.
+                            onIncomplete = (viewModel::showAllErrors).takeIf { !state.isBusy },
                         )
                     }
                 }

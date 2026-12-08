@@ -53,6 +53,7 @@ import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.SwitchRow
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -138,7 +139,13 @@ internal fun CompanySettingsScreen(viewModel: CompanySettingsViewModel, messenge
         onBack = onBack,
         bottomBar = {
             if (state.canUpdate) {
-                FormSubmitBar(text = stringResource(R.string.update), enabled = state.canSave, loading = state.isSaving, onClick = viewModel::save)
+                FormSubmitBar(
+                    text = stringResource(R.string.update),
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
+                )
             }
         },
     ) {
@@ -161,6 +168,7 @@ internal fun CompanySettingsScreen(viewModel: CompanySettingsViewModel, messenge
             address = state.address,
             countryRequired = false,
             locked = readOnly,
+            missing = state.missingPlace,
             onOpen = viewModel::openPlace,
             onExplain = viewModel::explainPlace,
         )
@@ -174,7 +182,12 @@ internal fun CompanySettingsScreen(viewModel: CompanySettingsViewModel, messenge
         // The time zone is the one the company was set up with; the form shows it but cannot change it.
         LockedField(label = stringResource(R.string.timezone), value = state.timezone.ifEmpty { null })
         state.errors[CompanyField.TIMEZONE]?.let { error ->
-            Text(companyMessage(error), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            Text(
+                companyMessage(error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = errorAnchor(true),
+            )
         }
         val logo = state.newLogo?.let { AttachmentItem(location = it.path, name = it.name) }
             ?: state.storedLogo?.let { AttachmentItem.of(it) }
@@ -271,7 +284,15 @@ internal fun CommonSettingScreen(viewModel: CommonSettingViewModel, onBack: () -
         onBack = onBack,
         bottomBar = {
             if (state.canUpdate) {
-                FormSubmitBar(text = stringResource(R.string.save), enabled = state.canSave, loading = state.isSaving, onClick = viewModel::save)
+                FormSubmitBar(
+                    text = stringResource(R.string.save),
+                    enabled = state.canSave,
+                    loading = state.isSaving,
+                    onClick = viewModel::save,
+                    // A refused number shows its message as soon as it is typed, so a tap only
+                    // buzzes and scrolls to the first one.
+                    onIncomplete = {},
+                )
             }
         },
     ) {

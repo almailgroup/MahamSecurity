@@ -42,6 +42,7 @@ fun OtpVerificationScreen(
         state = state,
         codeField = viewModel.codeField,
         onSubmit = viewModel::submit,
+        onIncomplete = viewModel::showAllErrors,
         onResend = viewModel::resend,
         onContinue = onVerified,
         onBack = onBack,
@@ -54,6 +55,7 @@ internal fun OtpVerificationContent(
     state: OtpVerificationUiState,
     codeField: TextFieldState,
     onSubmit: () -> Unit,
+    onIncomplete: () -> Unit,
     onResend: () -> Unit,
     onContinue: (ResetPasswordRoute) -> Unit,
     onBack: () -> Unit,
@@ -83,7 +85,12 @@ internal fun OtpVerificationContent(
             )
         }
 
-        OtpCodeField(state = codeField, length = Validators.OTP_CODE_LENGTH, enabled = !busy)
+        OtpCodeField(
+            state = codeField,
+            length = Validators.OTP_CODE_LENGTH,
+            enabled = !busy,
+            error = state.codeError?.let { stringResource(it) },
+        )
 
         PrimaryButton(
             text = stringResource(R.string.continue_button_label),
@@ -91,6 +98,8 @@ internal fun OtpVerificationContent(
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canSubmit || state.isSubmitting,
             loading = state.isSubmitting,
+            // While a new code is requested, or once the code is accepted, the button waits.
+            onIncomplete = onIncomplete.takeIf { !state.isResending && state.verified == null },
         )
 
         Column(

@@ -48,25 +48,33 @@ class ChangePasswordViewModel @Inject constructor(
 
     private val progress = MutableStateFlow(Progress())
 
+    private val showsAllErrors = MutableStateFlow(false)
+
     val state: StateFlow<ChangePasswordUiState> = combine(
         currentPasswordField.edits(),
         newPasswordField.edits(),
         confirmPasswordField.edits(),
         progress,
-    ) { current, new, confirmation, progress ->
+        showsAllErrors,
+    ) { current, new, confirmation, progress, showsAll ->
         val currentError = Validators.currentPassword(current.text)
         val newError = Validators.changedPassword(new.text, current.text)
         val confirmationError = Validators.confirmPassword(confirmation.text, new.text)
         ChangePasswordUiState(
-            currentPasswordError = currentError?.messageRes?.takeIf { current.edited },
-            newPasswordError = newError?.messageRes?.takeIf { new.edited },
-            confirmPasswordError = confirmationError?.messageRes?.takeIf { confirmation.edited },
+            currentPasswordError = currentError?.messageRes?.takeIf { current.edited || showsAll },
+            newPasswordError = newError?.messageRes?.takeIf { new.edited || showsAll },
+            confirmPasswordError = confirmationError?.messageRes?.takeIf { confirmation.edited || showsAll },
             canSubmit = currentError == null && newError == null && confirmationError == null &&
                 !progress.submitting && !progress.done,
             isSubmitting = progress.submitting,
             isDone = progress.done,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ChangePasswordUiState())
+
+    /** A tap on "Continue" before the form is finished: every field says what it needs. */
+    fun showAllErrors() {
+        showsAllErrors.value = true
+    }
 
     fun submit() {
         if (!state.value.canSubmit) return

@@ -284,7 +284,7 @@ fun RichTextEditor(
     val link = linkStyle()
     val transformation = remember(state.document, link) { RichTextTransformation(state.document, link) }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Column(modifier = modifier.then(errorAnchor(error != null)), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
         RichTextToolbar(
             active = state.editing.activeStyles,
             activeList = state.editing.activeList,
@@ -430,6 +430,7 @@ private val ListKind.labelRes: Int
 /**
  * Asks for the text and the address of a link. "OK" waits until both are filled in and the
  * address starts with a known scheme; the address is marked wrong only once something is typed.
+ * A tap on "OK" before that names the empty fields.
  */
 @Composable
 private fun LinkDialog(
@@ -444,11 +445,18 @@ private fun LinkDialog(
     val typedAddress = address.text.toString().trim()
     val addressValid = LinkAddress.isValid(typedAddress)
     val canConfirm = typedText.isNotEmpty() && typedAddress.isNotEmpty() && addressValid
+    var showsMissing by rememberSaveable { mutableStateOf(false) }
+    val required = stringResource(R.string.error_extra_input_required)
     MahamDialog(
         title = stringResource(R.string.insert_url),
         onDismissRequest = onDismiss,
         buttons = {
-            PrimaryButton(text = stringResource(R.string.ok), onClick = { onConfirm(typedText, typedAddress) }, enabled = canConfirm)
+            PrimaryButton(
+                text = stringResource(R.string.ok),
+                onClick = { onConfirm(typedText, typedAddress) },
+                enabled = canConfirm,
+                onIncomplete = { showsMissing = true },
+            )
             SecondaryButton(text = stringResource(R.string.cancel), onClick = onDismiss)
         },
     ) {
@@ -457,13 +465,18 @@ private fun LinkDialog(
                 state = text,
                 label = stringResource(R.string.rich_text_link_text),
                 placeholder = stringResource(R.string.please_enter_text_for_your_link),
+                error = required.takeIf { showsMissing && typedText.isEmpty() },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
             MahamTextField(
                 state = address,
                 label = stringResource(R.string.rich_text_link_address),
                 placeholder = stringResource(R.string.please_enter_the_link_url),
-                error = if (typedAddress.isNotEmpty() && !addressValid) stringResource(R.string.please_enter_valid_link) else null,
+                error = when {
+                    typedAddress.isNotEmpty() && !addressValid -> stringResource(R.string.please_enter_valid_link)
+                    showsMissing && typedAddress.isEmpty() -> required
+                    else -> null
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 textDirection = TextDirection.Ltr,
             )

@@ -1,5 +1,6 @@
 package solutions.maham.feature.editprofile
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import solutions.maham.R
 import solutions.maham.core.country.Countries
 import solutions.maham.core.country.Country
 import solutions.maham.core.model.OtpPurpose
@@ -54,12 +56,16 @@ enum class CredentialStep { VERIFY_CURRENT, ENTER_NEW, VERIFY_NEW }
  *   the code can be sent again at zero.
  * @property verified set once the last code was accepted; the screen hands it back after the
  *   user has acknowledged the success.
+ * @property codeError shown under the code once "Verify" was tapped before it was complete.
+ * @property newValueError shown under the new value once "Continue" was tapped before it could be sent.
  */
 data class ChangeCredentialUiState(
     val kind: CredentialKind,
     val step: CredentialStep = CredentialStep.VERIFY_CURRENT,
     val country: Country = Countries.default,
     val newValue: String = "",
+    @StringRes val codeError: Int? = null,
+    @StringRes val newValueError: Int? = null,
     val canVerify: Boolean = false,
     val canContinue: Boolean = false,
     val isWorking: Boolean = false,
@@ -128,6 +134,8 @@ class ChangeCredentialViewModel @AssistedInject constructor(
             step = progress.step,
             country = progress.country,
             newValue = value,
+            codeError = codeErrorOf(code).takeIf { progress.showsAllErrors && progress.step != CredentialStep.ENTER_NEW },
+            newValueError = newValueErrorOf(typed).takeIf { progress.showsAllErrors && progress.step == CredentialStep.ENTER_NEW },
             canVerify = code.length >= Validators.OTP_CODE_LENGTH && !progress.busy && progress.verified == null,
             canContinue = kind.accepts(typed) && !progress.busy,
             isWorking = progress.working,
@@ -136,6 +144,20 @@ class ChangeCredentialViewModel @AssistedInject constructor(
             choosingCountry = progress.choosingCountry,
             verified = progress.verified,
         )
+    }
+
+    @StringRes
+    private fun codeErrorOf(code: String): Int? = when {
+        code.isEmpty() -> R.string.error_otp_code_required
+        code.length < Validators.OTP_CODE_LENGTH -> R.string.error_otp_code_invalid
+        else -> null
+    }
+
+    @StringRes
+    private fun newValueErrorOf(typed: String): Int? = when {
+        kind.accepts(typed) -> null
+        typed.isBlank() -> if (kind == CredentialKind.MOBILE) R.string.please_enter_mobile_number else R.string.error_email_address_required
+        else -> if (kind == CredentialKind.MOBILE) R.string.error_mobile_invalid_format else R.string.error_email_address_invalid_format
     }
 
     private fun valueOf(typed: String, country: Country): String = when (kind) {
@@ -148,6 +170,9 @@ class ChangeCredentialViewModel @AssistedInject constructor(
     fun closeCountries() = progress.update { it.copy(choosingCountry = false) }
 
     fun chooseCountry(country: Country) = progress.update { it.copy(country = country, choosingCountry = false) }
+
+    /** A tap on the button of the step before its field is right: the field says what it needs. */
+    fun showAllErrors() = progress.update { it.copy(showsAllErrors = true) }
 
     /** Checks the code of the current or of the new value. */
     fun verify() {
@@ -162,7 +187,7 @@ class ChangeCredentialViewModel @AssistedInject constructor(
                     token = verifiedToken
                     timer?.cancel()
                     code.clearText()
-                    progress.update { it.copy(step = CredentialStep.ENTER_NEW) }
+                    progress.update { it.copy(step = CredentialStep.ENTER_NEW, showsAllErrors = false) }
                 } else {
                     progress.update { it.copy(verified = VerifiedCredential(kind, verifiedToken, it.sentTo)) }
                 }
@@ -186,7 +211,7 @@ class ChangeCredentialViewModel @AssistedInject constructor(
             try {
                 token = profiles.sendCodeToNew(kind, token, value)
                 code.clearText()
-                progress.update { it.copy(step = CredentialStep.VERIFY_NEW, sentTo = value) }
+                progress.update { it.copy(step = CredentialStep.VERIFY_NEW, sentTo = value, showsAllErrors = false) }
                 startTimer()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -205,6 +230,8 @@ class ChangeCredentialViewModel @AssistedInject constructor(
             try {
                 token = auth.resendOtp(token = token, type = kind.value)
                 code.clearText()
+                // The new code starts an empty field, which is not a mistake yet.
+                progress.update { it.copy(showsAllErrors = false) }
                 startTimer()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -235,6 +262,7 @@ class ChangeCredentialViewModel @AssistedInject constructor(
         val resending: Boolean = false,
         val choosingCountry: Boolean = false,
         val verified: VerifiedCredential? = null,
+        val showsAllErrors: Boolean = false,
     ) {
         val busy: Boolean get() = working || resending
     }

@@ -100,6 +100,16 @@ class ResetPasswordViewModelTest {
     }
 
     @Test
+    fun `Continue on an untouched form shows both fields' messages`() {
+        viewModel.showAllErrors()
+
+        assertEquals(R.string.error_password_required, viewModel.state.value.passwordError)
+        assertEquals(R.string.error_confirm_password_required, viewModel.state.value.confirmPasswordError)
+        assertFalse(viewModel.state.value.canSubmit)
+        assertEquals(emptyList<ResetCall>(), auth.resetCalls)
+    }
+
+    @Test
     fun `a form that is not valid sends nothing`() = runTest {
         viewModel.passwordField.type("Guard@123")
         viewModel.confirmPasswordField.type("Guard@124")

@@ -55,7 +55,9 @@ sealed interface StaffFormEvent {
 
 /**
  * @property roles the active roles to choose from.
- * @property errors the messages under the fields the user has changed.
+ * @property errors the messages under the fields the user has changed, or under every field
+ *   once a tap on the unfinished form asked for them.
+ * @property roleMissing that tap found no role chosen.
  * @property isPickingRole the role list is open.
  */
 data class StaffFormUiState(
@@ -69,11 +71,16 @@ data class StaffFormUiState(
     val roleTitle: String? = null,
     val mobileCountry: Country = ProfilePhone().country,
     val errors: Map<StaffField, ValidationError> = emptyMap(),
+    val roleMissing: Boolean = false,
     val isPickingRole: Boolean = false,
     val isPickingCountry: Boolean = false,
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
-)
+) {
+    /** The roles are read and nothing is being sent, so a tap on the unfinished form can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && isLoaded && !isSaving
+}
 
 /**
  * "Add Member" and "Edit Member" (Flutter `AddSupervisorView`): full name, email address,
@@ -145,7 +152,8 @@ class StaffFormViewModel @AssistedInject constructor(
             roleId = local.roleId,
             roleTitle = roleTitle(local),
             mobileCountry = local.country,
-            errors = failures.filterKeys { it in local.touched },
+            errors = if (local.showsAllErrors) failures else failures.filterKeys { it in local.touched },
+            roleMissing = local.showsAllErrors && local.roleId.isNullOrEmpty(),
             isPickingRole = local.isPickingRole,
             isPickingCountry = local.isPickingCountry,
             isSaving = local.isSaving,
@@ -229,6 +237,9 @@ class StaffFormViewModel @AssistedInject constructor(
             stored.roleId != local.value.roleId
     }
 
+    /** A tap on the button of an unfinished form: every field and the role say what they need, and nothing is sent. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     /** Sends the account. A change that changes nothing is not sent, and the form closes as if it had been. */
     fun save() {
         if (!state.value.canSave) return
@@ -266,6 +277,7 @@ class StaffFormViewModel @AssistedInject constructor(
         val roleId: String? = null,
         val country: Country,
         val touched: Set<StaffField> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val isPickingRole: Boolean = false,
         val isPickingCountry: Boolean = false,
         val isSaving: Boolean = false,

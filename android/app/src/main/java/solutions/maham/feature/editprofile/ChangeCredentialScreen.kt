@@ -120,13 +120,20 @@ private fun CodeStep(state: ChangeCredentialUiState, viewModel: ChangeCredential
         style = MaterialTheme.typography.bodyLarge,
         textAlign = TextAlign.Center,
     )
-    OtpCodeField(state = viewModel.code, length = Validators.OTP_CODE_LENGTH, enabled = !busy)
+    OtpCodeField(
+        state = viewModel.code,
+        length = Validators.OTP_CODE_LENGTH,
+        enabled = !busy,
+        error = state.codeError?.let { stringResource(it) },
+    )
     PrimaryButton(
         text = stringResource(R.string.verify),
         onClick = viewModel::verify,
         modifier = Modifier.fillMaxWidth(),
         enabled = state.canVerify || state.isWorking,
         loading = state.isWorking,
+        // While a new code is requested, or once the code is accepted, the button waits.
+        onIncomplete = (viewModel::showAllErrors).takeIf { !state.isResending && state.verified == null },
     )
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
         Text(stringResource(R.string.didnt_received_code), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
@@ -169,6 +176,7 @@ private fun NewValueStep(state: ChangeCredentialUiState, viewModel: ChangeCreden
             label = stringResource(R.string.mobile_number),
             placeholder = stringResource(R.string.please_enter_mobile_number),
             leadingIcon = { CountryCodeButton(country = state.country, onClick = viewModel::openCountries, enabled = !state.isWorking) },
+            error = state.newValueError?.let { stringResource(it) },
             inputTransformation = DigitsOnly,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             textDirection = TextDirection.Ltr,
@@ -179,6 +187,7 @@ private fun NewValueStep(state: ChangeCredentialUiState, viewModel: ChangeCreden
             state = viewModel.newValue,
             label = stringResource(R.string.email_address),
             placeholder = stringResource(R.string.enter_your_email_address),
+            error = state.newValueError?.let { stringResource(it) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             textDirection = TextDirection.Ltr,
             enabled = !state.isWorking,
@@ -190,5 +199,6 @@ private fun NewValueStep(state: ChangeCredentialUiState, viewModel: ChangeCreden
         modifier = Modifier.fillMaxWidth(),
         enabled = state.canContinue || state.isWorking,
         loading = state.isWorking,
+        onIncomplete = viewModel::showAllErrors,
     )
 }

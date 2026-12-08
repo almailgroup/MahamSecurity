@@ -52,6 +52,9 @@ import solutions.maham.designsystem.text.uiText
 /** The pickers of the schedule form. */
 enum class ScheduleFormPicker { ASSIGNEE_TYPE, PERSON, SITE, SHIFT, INSTRUCTIONS }
 
+/** A required choice of the schedule form. */
+enum class ScheduleFormField { PERSON, SITE, SHIFT, FROM_DATE, TO_DATE }
+
 /** A shift as the form names it: from the site's shifts, or as the schedule being changed holds it. */
 data class ScheduleShiftOption(val id: String, val name: String?, val startTime: String?, val endTime: String?) {
     companion object {
@@ -68,6 +71,7 @@ data class ScheduleShiftOption(val id: String, val name: String?, val startTime:
  * @property shifts the active shifts of the chosen site; [shiftsLoaded] once they were read.
  * @property instructionTitles the chosen instructions in the order they were ticked.
  * @property missing what has to exist first; empty until everything was read.
+ * @property missingFields the choices still empty, once a tap on the unfinished form asked for them.
  */
 data class ScheduleFormUiState(
     val isEditing: Boolean = false,
@@ -96,9 +100,14 @@ data class ScheduleFormUiState(
     val picker: ScheduleFormPicker? = null,
     val pickingDay: ScheduleDayField? = null,
     val missing: List<SchedulePrerequisite> = emptyList(),
+    val missingFields: Set<ScheduleFormField> = emptySet(),
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
 ) {
+    /** The form is read and idle, so a tap on its unfinished button can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && isLoaded && !isSaving && !shiftsLoading
+
     /** A schedule starts today at the earliest and ends on or after its first day. */
     val fromRange: ClosedRange<LocalDate>
         get() = today..ScheduleRules.LATEST_DAY
@@ -237,10 +246,19 @@ class ScheduleFormViewModel @AssistedInject constructor(
             picker = local.picker,
             pickingDay = local.pickingDay,
             missing = missing,
+            missingFields = if (local.showsAllErrors) missingFields(local) else emptySet(),
             isSaving = local.isSaving,
         )
         val canSave = canUse && local.isLoaded && !local.isSaving && !local.shiftsLoading && missing.isEmpty() && draft(local) != null
         return base.copy(canSave = canSave)
+    }
+
+    /** The shift is asked for only once a site is chosen, as only then can it be picked. */
+    private fun missingFields(local: Local): Set<ScheduleFormField> = buildSet {
+        if (local.personId == null) add(ScheduleFormField.PERSON)
+        if (local.siteId.isNullOrEmpty()) add(ScheduleFormField.SITE) else if (local.shiftId == null) add(ScheduleFormField.SHIFT)
+        if (local.fromDate == null) add(ScheduleFormField.FROM_DATE)
+        if (local.toDate == null) add(ScheduleFormField.TO_DATE)
     }
 
     private fun draft(local: Local): ScheduleDraft? = ScheduleDraft(
@@ -407,6 +425,9 @@ class ScheduleFormViewModel @AssistedInject constructor(
 
     // Saving
 
+    /** A tap on the button of an unfinished form: every empty choice says so, and nothing is sent. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     /** Sends the schedule. On success the screen goes back to the list, which loads again. */
     fun save() {
         if (!state.value.canSave) return
@@ -460,5 +481,6 @@ class ScheduleFormViewModel @AssistedInject constructor(
         val picker: ScheduleFormPicker? = null,
         val pickingDay: ScheduleDayField? = null,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 }

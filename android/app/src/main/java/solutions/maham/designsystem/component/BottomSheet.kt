@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +59,9 @@ fun MahamBottomSheet(
         MessageLayer()
         val scroll = if (scrollsContent) Modifier.verticalScroll(rememberScrollState()) else Modifier
         // A sheet opened from a card's compact actions still gets full-size buttons of its own.
-        CompositionLocalProvider(LocalButtonSize provides ButtonSize.REGULAR) {
+        // Its fields are in a window of their own, so its button scrolls to its own fields.
+        val errorFields = remember { FormErrorFields() }
+        CompositionLocalProvider(LocalButtonSize provides ButtonSize.REGULAR, LocalFormErrorFields provides errorFields) {
             Column(modifier = Modifier.fillMaxWidth().then(scroll).padding(bottom = Spacing.normal)) {
                 if (title != null) {
                     Text(

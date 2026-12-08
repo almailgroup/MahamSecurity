@@ -78,6 +78,23 @@ class OtpVerificationViewModelTest {
     }
 
     @Test
+    fun `Continue before the code is complete says what it needs, and only after the tap`() = runTest {
+        val viewModel = viewModel()
+        viewModel.codeField.type("12")
+        assertNull(viewModel.state.value.codeError)
+
+        viewModel.showAllErrors()
+        assertEquals(R.string.error_otp_code_invalid, viewModel.state.value.codeError)
+
+        viewModel.codeField.type("")
+        assertEquals(R.string.error_otp_code_required, viewModel.state.value.codeError)
+
+        viewModel.codeField.type("1234")
+        assertNull(viewModel.state.value.codeError)
+        assertEquals(emptyList<VerifyCall>(), auth.verifyCalls)
+    }
+
+    @Test
     fun `continue checks the code for a password reset and offers the next step`() = runTest {
         val viewModel = viewModel()
         auth.verifyAnswer = { "verified-token" }

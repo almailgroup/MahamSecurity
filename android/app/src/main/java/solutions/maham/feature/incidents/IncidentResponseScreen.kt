@@ -69,6 +69,7 @@ internal fun IncidentResponseScreen(viewModel: IncidentResponseViewModel, messen
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },

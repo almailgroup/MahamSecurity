@@ -166,6 +166,7 @@ internal fun StaffListScreen(
         state = state.password,
         code = viewModel.passwordCode,
         onVerify = viewModel::verifyCode,
+        onIncomplete = viewModel::showPasswordCodeError,
         onCancel = viewModel::cancelPasswordChange,
         onOpenTwoFactorSetup = viewModel::openTwoFactorSetup,
     )
@@ -282,6 +283,7 @@ internal fun StaffFormScreen(viewModel: StaffFormViewModel, onBack: () -> Unit, 
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canAskForMissing },
                 )
             }
         },
@@ -363,6 +365,7 @@ private fun StaffFields(state: StaffFormUiState, viewModel: StaffFormViewModel) 
         value = state.roleTitle,
         onClick = viewModel::openRolePicker,
         onClear = null,
+        error = stringResource(R.string.role_is_required).takeIf { state.roleMissing },
     )
     if (state.roles.isEmpty()) {
         Text(stringResource(R.string.no_role_list_found), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

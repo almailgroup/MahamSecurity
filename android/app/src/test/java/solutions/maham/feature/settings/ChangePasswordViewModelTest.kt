@@ -97,6 +97,18 @@ class ChangePasswordViewModelTest {
     }
 
     @Test
+    fun `Continue on an untouched form shows the message of all three fields`() {
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertEquals(R.string.error_password_required, state.currentPasswordError)
+        assertEquals(R.string.error_password_required, state.newPasswordError)
+        assertEquals(R.string.error_confirm_password_required, state.confirmPasswordError)
+        assertFalse(state.canSubmit)
+        assertEquals(emptyList<String>(), accounts.calls)
+    }
+
+    @Test
     fun `nothing is sent while the form is not right`() = runTest {
         fill(new = "weak")
 

@@ -59,6 +59,7 @@ class AuthScreenTest : ScreenTest() {
         onSelectLanguage: (AppLanguage) -> Unit = {},
         onForgotPassword: () -> Unit = {},
         onSubmit: () -> Unit = {},
+        onIncomplete: () -> Unit = {},
     ) {
         SignInContent(
             state = state,
@@ -68,25 +69,30 @@ class AuthScreenTest : ScreenTest() {
             onSelectLanguage = onSelectLanguage,
             onForgotPassword = onForgotPassword,
             onSubmit = onSubmit,
+            onIncomplete = onIncomplete,
         )
     }
 
     @Test
-    fun `sign-in shows the form with Continue off until it may be sent`() {
+    fun `sign-in keeps Continue tappable, an unfinished form asks for what is missing and a finished one is sent`() {
         var state by mutableStateOf(SignInUiState())
         var submitted = 0
-        show { SignIn(state = state, onSubmit = { submitted++ }) }
+        var incomplete = 0
+        show { SignIn(state = state, onSubmit = { submitted++ }, onIncomplete = { incomplete++ }) }
 
         compose.onNodeWithText(string(R.string.welcome)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.sign_in_desc)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.email_mobile_title)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.password_field_label)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.continue_button_label)).assertIsNotEnabled()
+        compose.onNodeWithText(string(R.string.continue_button_label)).assertIsEnabled().performScrollTo().performClick()
+        assertEquals(0, submitted)
+        assertEquals(1, incomplete)
 
         state = SignInUiState(canSubmit = true)
         compose.onNodeWithText(string(R.string.continue_button_label)).assertIsEnabled().performScrollTo().performClick()
 
         assertEquals(1, submitted)
+        assertEquals(1, incomplete)
     }
 
     @Test
@@ -165,6 +171,7 @@ class AuthScreenTest : ScreenTest() {
                 state = TwoFactorUiState(codeError = R.string.please_enter_valid_verification_code, canSubmit = true),
                 codeField = TextFieldState(),
                 onSubmit = { submitted++ },
+                onIncomplete = {},
                 onBack = { cancelled++ },
             )
         }
@@ -184,7 +191,7 @@ class AuthScreenTest : ScreenTest() {
     @Test
     fun `the authenticator code field takes six digits and nothing else`() {
         val code = TextFieldState()
-        show { TwoFactorContent(state = TwoFactorUiState(), codeField = code, onSubmit = {}, onBack = {}) }
+        show { TwoFactorContent(state = TwoFactorUiState(), codeField = code, onSubmit = {}, onIncomplete = {}, onBack = {}) }
 
         compose.onNode(hasSetTextAction()).performTextInput("12a 34-5678")
 
@@ -201,6 +208,7 @@ class AuthScreenTest : ScreenTest() {
                 identifierField = TextFieldState(),
                 onSelectCountry = {},
                 onSubmit = { submitted++ },
+                onIncomplete = {},
                 onBack = { back++ },
             )
         }
@@ -226,6 +234,7 @@ class AuthScreenTest : ScreenTest() {
             state = state,
             codeField = codeField,
             onSubmit = {},
+            onIncomplete = {},
             onResend = onResend,
             onContinue = onContinue,
             onBack = {},
@@ -233,6 +242,14 @@ class AuthScreenTest : ScreenTest() {
     }
 
     private val otpState = OtpVerificationUiState(destination = "+965 55512345", sentToMobile = true)
+
+    @Test
+    fun `the code step says under the boxes what the code still needs`() {
+        show { Otp(state = otpState.copy(codeError = R.string.error_otp_code_invalid)) }
+
+        compose.onNodeWithText(string(R.string.error_otp_code_invalid)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.continue_button_label)).assertIsEnabled()
+    }
 
     @Test
     fun `the code step says where the code went and counts down to the resend`() {
@@ -289,12 +306,15 @@ class AuthScreenTest : ScreenTest() {
             ),
         )
         var done = 0
+        var submitted = 0
+        var incomplete = 0
         show {
             ResetPasswordContent(
                 state = state,
                 passwordField = TextFieldState(),
                 confirmPasswordField = TextFieldState(),
-                onSubmit = {},
+                onSubmit = { submitted++ },
+                onIncomplete = { incomplete++ },
                 onDone = { done++ },
                 onBack = {},
             )
@@ -303,7 +323,10 @@ class AuthScreenTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.reset_password_screen_title)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.error_password_invalid_pattern)).assertExists()
         compose.onNodeWithText(string(R.string.error_confirm_password_not_match)).assertExists()
-        compose.onNodeWithText(string(R.string.continue_button_label)).assertIsNotEnabled()
+        // An unfinished form keeps Continue tappable; the tap asks for what is missing.
+        compose.onNodeWithText(string(R.string.continue_button_label)).assertIsEnabled().performScrollTo().performClick()
+        assertEquals(0, submitted)
+        assertEquals(1, incomplete)
 
         state = ResetPasswordUiState(isDone = true)
         compose.onNodeWithText(string(R.string.reset_password_success_title)).assertIsDisplayed()
@@ -357,12 +380,13 @@ class AuthScreenTest : ScreenTest() {
                         passwordError = R.string.error_password_required,
                     ),
                 )
-                1 -> TwoFactorContent(state = TwoFactorUiState(), codeField = TextFieldState(), onSubmit = {}, onBack = {})
+                1 -> TwoFactorContent(state = TwoFactorUiState(), codeField = TextFieldState(), onSubmit = {}, onIncomplete = {}, onBack = {})
                 2 -> ForgotPasswordContent(
                     state = ForgotPasswordUiState(),
                     identifierField = TextFieldState(),
                     onSelectCountry = {},
                     onSubmit = {},
+                    onIncomplete = {},
                     onBack = {},
                 )
                 3 -> Otp(state = otpState.copy(secondsUntilResend = 0))
@@ -371,6 +395,7 @@ class AuthScreenTest : ScreenTest() {
                     passwordField = TextFieldState(),
                     confirmPasswordField = TextFieldState(),
                     onSubmit = {},
+                    onIncomplete = {},
                     onDone = {},
                     onBack = {},
                 )

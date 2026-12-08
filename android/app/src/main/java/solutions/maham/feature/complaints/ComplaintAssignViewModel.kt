@@ -195,6 +195,12 @@ class ComplaintAssignViewModel @AssistedInject constructor(
         edit { it.copy(supervisorId = option.id, error = null) }
     }
 
+    /**
+     * A tap on the button while the chosen role cannot take the complaint: the role's message is
+     * on screen already; anything else missing says so too.
+     */
+    fun showAllErrors() = edit { it.copy(error = it.missing()) }
+
     // Save
 
     fun submit() {

@@ -67,6 +67,7 @@ import solutions.maham.designsystem.component.CountryPickerSheet
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.EmptyState
+import solutions.maham.designsystem.component.FieldWithError
 import solutions.maham.designsystem.component.FileField
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
@@ -80,6 +81,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SwitchRow
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -121,6 +123,7 @@ internal fun VisitorFormScreen(viewModel: VisitorFormViewModel, messenger: AppMe
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -196,12 +199,13 @@ private fun VisitorFields(
     modifier: Modifier = Modifier,
 ) {
     val draft = state.draft
+    val showsAll = state.showsAllErrors
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         MahamTextField(
             state = viewModel.name,
             label = stringResource(R.string.name),
             placeholder = stringResource(R.string.enter_first_name),
-            error = draft.nameError?.takeIf { draft.nameTouched }?.let { textError(it) },
+            error = draft.nameError?.takeIf { draft.nameTouched || showsAll }?.let { textError(it) },
             inputTransformation = PersonNameCharacters,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         )
@@ -209,7 +213,7 @@ private fun VisitorFields(
             state = viewModel.mobile,
             label = stringResource(R.string.mobile_number),
             placeholder = stringResource(R.string.enter_mobile_number),
-            error = draft.mobileError?.takeIf { draft.mobileTouched }?.let { textError(it) },
+            error = draft.mobileError?.takeIf { draft.mobileTouched || showsAll }?.let { textError(it) },
             inputTransformation = DigitsOnly,
             leadingIcon = { CountryCodeButton(country = draft.country, onClick = viewModel::openCountries) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -219,7 +223,7 @@ private fun VisitorFields(
             state = viewModel.email,
             label = stringResource(R.string.email_label),
             placeholder = stringResource(R.string.enter_email_address_hint),
-            error = draft.emailError?.takeIf { draft.emailTouched }?.let { textError(it) },
+            error = draft.emailError?.takeIf { draft.emailTouched || showsAll }?.let { textError(it) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
             textDirection = TextDirection.Ltr,
         )
@@ -233,6 +237,7 @@ private fun VisitorFields(
             } ?: stringResource(R.string.please_select_purpose_of_visit),
             onClick = viewModel::openPurposes,
             onClear = null,
+            error = stringResource(R.string.please_select_purpose_of_visit).takeIf { state.purposeMissing },
         )
         MahamTextField(
             state = viewModel.civilId,
@@ -249,7 +254,7 @@ private fun VisitorFields(
             state = viewModel.passportNumber,
             label = stringResource(R.string.passport_number),
             placeholder = stringResource(R.string.enter_passport_number_hint),
-            error = draft.passportError?.takeIf { draft.passportTouched }?.let { textError(it) },
+            error = draft.passportError?.takeIf { draft.passportTouched || showsAll }?.let { textError(it) },
             inputTransformation = CodeCharacters,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
             textDirection = TextDirection.Ltr,
@@ -260,7 +265,7 @@ private fun VisitorFields(
             state = viewModel.notes,
             label = if (draft.notesRequired) "${stringResource(R.string.notes)} *" else stringResource(R.string.notes),
             placeholder = stringResource(R.string.please_enter_notes),
-            error = draft.notesError?.takeIf { draft.notesTouched }?.let { textError(it) },
+            error = draft.notesError?.takeIf { draft.notesTouched || showsAll }?.let { textError(it) },
             lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 5),
             maxLength = VisitorDraft.NOTES_MAX,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -343,7 +348,8 @@ private fun DocumentField(target: VisitorFileTarget, draft: VisitorDraft, viewMo
 
 @Composable
 private fun WarningNote(text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.Top) {
+    // The note stands for a field that is missing, so a tap on the unfinished form scrolls here.
+    Row(modifier = errorAnchor(true), horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalAlignment = Alignment.Top) {
         Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     }
@@ -377,7 +383,7 @@ private fun VehicleFields(state: VisitorFormUiState, viewModel: VisitorFormViewM
                     number = index + 1,
                     vehicle = vehicle,
                     isDuplicate = vehicle.comparableNo.isNotEmpty() && vehicle.comparableNo in duplicates,
-                    showErrors = state.showVehicleErrors,
+                    showErrors = state.showVehicleErrors || state.showsAllErrors,
                     canRemove = draft.vehicles.size > 1,
                     isReadingPlate = state.readingPlateFor == vehicle.key,
                     viewModel = viewModel,
@@ -419,11 +425,12 @@ private fun VehicleRow(
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.collect { text -> if (text != latest) viewModel.changeVehicleNo(vehicle.key, text) }
     }
+    val hasError = isDuplicate || missingNo || missingPhoto
     Row(
-        modifier = Modifier
+        modifier = errorAnchor(hasError)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .border(BorderStroke(1.dp, if (isDuplicate || missingNo || missingPhoto) colors.error else colors.outlineVariant), MaterialTheme.shapes.medium)
+            .border(BorderStroke(1.dp, if (hasError) colors.error else colors.outlineVariant), MaterialTheme.shapes.medium)
             .padding(Spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         verticalAlignment = Alignment.Top,
@@ -484,8 +491,14 @@ private fun VehicleRow(
 @Composable
 private fun PurposeSheet(state: VisitorFormUiState, viewModel: VisitorFormViewModel) {
     val selected = state.purposeSheet?.selected
+    val showsErrors = state.purposeSheet?.showsErrors == true
+    val reason = viewModel.reason.text.toString().trim()
     MahamBottomSheet(onDismiss = viewModel::closePurposes, title = stringResource(R.string.purpose_of_visit)) {
-        Column(modifier = Modifier.selectableGroup()) {
+        FieldWithError(
+            error = stringResource(R.string.please_select_purpose_of_visit).takeIf { showsErrors && selected == null },
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.Top,
+        ) {
             VisitorPurpose.entries.forEach { purpose ->
                 ChoiceRow(label = stringResource(purpose.labelRes), selected = purpose == selected, onClick = { viewModel.selectPurpose(purpose) })
             }
@@ -496,6 +509,11 @@ private fun PurposeSheet(state: VisitorFormUiState, viewModel: VisitorFormViewMo
                     state = viewModel.reason,
                     label = "${stringResource(R.string.reason)} *",
                     placeholder = stringResource(R.string.please_enter_reason),
+                    error = when {
+                        !showsErrors || reason.length >= VisitorDraft.REASON_MIN -> null
+                        reason.isEmpty() -> stringResource(R.string.error_extra_input_required)
+                        else -> stringResource(R.string.minimum_minlength_characters_required, VisitorDraft.REASON_MIN)
+                    },
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 3),
                     maxLength = VisitorDraft.REASON_MAX,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -506,6 +524,7 @@ private fun PurposeSheet(state: VisitorFormUiState, viewModel: VisitorFormViewMo
                 onClick = viewModel::confirmPurpose,
                 enabled = state.canConfirmPurpose(viewModel.reason.text.toString()),
                 modifier = Modifier.fillMaxWidth(),
+                onIncomplete = viewModel::showPurposeErrors,
             )
         }
     }

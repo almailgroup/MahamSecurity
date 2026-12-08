@@ -145,6 +145,7 @@ internal fun SiteSupervisorListScreen(
         state = state.password,
         code = viewModel.passwordCode,
         onVerify = viewModel::verifyCode,
+        onIncomplete = viewModel::showPasswordCodeError,
         onCancel = viewModel::cancelPasswordChange,
         onOpenTwoFactorSetup = viewModel::openTwoFactorSetup,
     )

@@ -47,7 +47,7 @@ fun FileField(
     error: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+    Column(modifier = modifier.then(errorAnchor(error != null)).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         if (items.isEmpty()) {
             Row(

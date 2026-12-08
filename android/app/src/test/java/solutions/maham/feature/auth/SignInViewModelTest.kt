@@ -142,6 +142,23 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun `Continue on an untouched form shows every field's message and sends nothing`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.showAllErrors()
+
+        assertEquals(R.string.error_email_mobile_required, viewModel.state.value.identifier.error)
+        assertEquals(R.string.error_password_required, viewModel.state.value.passwordError)
+        assertFalse(viewModel.state.value.canSubmit)
+        assertEquals(emptyList<SignInCall>(), auth.signInCalls)
+
+        viewModel.fill()
+        assertNull(viewModel.state.value.identifier.error)
+        assertNull(viewModel.state.value.passwordError)
+        assertTrue(viewModel.state.value.canSubmit)
+    }
+
+    @Test
     fun `a form that is not valid sends nothing`() = runTest {
         val viewModel = viewModel()
 

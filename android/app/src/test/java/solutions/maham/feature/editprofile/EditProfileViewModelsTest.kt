@@ -150,6 +150,24 @@ class EditProfileViewModelTest {
     }
 
     @Test
+    fun `Save while a field refuses its value shows every refused field and sends nothing`() = runTest {
+        val viewModel = viewModel(employee)
+        val shown = record(messenger)
+
+        viewModel.height.type("400")
+        viewModel.mobileNumber.type("123")
+        assertFalse(viewModel.state.value.canSave)
+        assertNull("only the field being typed in speaks so far", viewModel.state.value.errors[ProfileField.HEIGHT])
+
+        viewModel.showAllErrors()
+
+        assertEquals(ProfileFieldError.HEIGHT_FORMAT, viewModel.state.value.errors[ProfileField.HEIGHT])
+        assertEquals(ProfileFieldError.MOBILE_INVALID, viewModel.state.value.errors[ProfileField.MOBILE])
+        assertTrue(server.changeRequests.isEmpty())
+        assertEquals("the messages are under the fields, not in a banner", emptyList<AppMessage>(), shown)
+    }
+
+    @Test
     fun `an employee asks for the changed fields only`() = runTest {
         val viewModel = viewModel(employee)
         val shown = record(messenger)
@@ -338,5 +356,49 @@ class ChangeCredentialViewModelTest {
         viewModel.submitNewValue()
 
         assertEquals(Triple(CredentialKind.EMAIL, "t-verified", "new@example.com"), profiles.newCodes.single())
+    }
+
+    @Test
+    fun `Verify before the code is complete says what it needs, and each step starts quiet`() = runTest {
+        auth.verifyAnswer = { "t-verified" }
+        val viewModel = viewModel(CredentialKind.MOBILE)
+        assertNull(viewModel.state.value.codeError)
+
+        viewModel.showAllErrors()
+        assertEquals(R.string.error_otp_code_required, viewModel.state.value.codeError)
+        viewModel.code.type("12")
+        assertEquals(R.string.error_otp_code_invalid, viewModel.state.value.codeError)
+        assertTrue(auth.verifyCalls.isEmpty())
+
+        viewModel.code.type("1234")
+        viewModel.verify()
+
+        assertEquals(CredentialStep.ENTER_NEW, viewModel.state.value.step)
+        assertNull(viewModel.state.value.codeError)
+        assertNull(viewModel.state.value.newValueError)
+    }
+
+    @Test
+    fun `Continue before the new value can be sent says what it needs`() = runTest {
+        auth.verifyAnswer = { "t-verified" }
+        val mobile = viewModel(CredentialKind.MOBILE)
+        mobile.code.type("1234")
+        mobile.verify()
+
+        mobile.showAllErrors()
+        assertEquals(R.string.please_enter_mobile_number, mobile.state.value.newValueError)
+        mobile.newValue.type("512")
+        assertEquals(R.string.error_mobile_invalid_format, mobile.state.value.newValueError)
+        mobile.newValue.type("51234567")
+        assertNull(mobile.state.value.newValueError)
+
+        val email = viewModel(CredentialKind.EMAIL)
+        email.code.type("1234")
+        email.verify()
+        email.showAllErrors()
+        assertEquals(R.string.error_email_address_required, email.state.value.newValueError)
+        email.newValue.type("new.example.com")
+        assertEquals(R.string.error_email_address_invalid_format, email.state.value.newValueError)
+        assertTrue(profiles.newCodes.isEmpty())
     }
 }

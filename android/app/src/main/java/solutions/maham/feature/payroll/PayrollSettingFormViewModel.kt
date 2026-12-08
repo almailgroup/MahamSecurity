@@ -43,7 +43,9 @@ import solutions.maham.designsystem.text.uiText
 /**
  * @property setting null when the list no longer holds the record (the app was restarted on
  *   this screen); the form then says so and offers to go back.
- * @property errors the message under each field that was typed in.
+ * @property errors the message under each field that was typed in, or under every refused one
+ *   once a tap on the unfinished form asked for them.
+ * @property monthMissing no effective month is chosen, shown once a tap asked for it.
  * @property firstMonth the first month the picker offers: the company's current one.
  */
 data class PayrollSettingFormUiState(
@@ -53,10 +55,15 @@ data class PayrollSettingFormUiState(
     val effectiveMonth: YearMonth? = null,
     val firstMonth: YearMonth,
     val errors: Map<PayrollSettingField, TaskTextError> = emptyMap(),
+    val monthMissing: Boolean = false,
     val canSave: Boolean = false,
     val isSaving: Boolean = false,
     val showsMonthPicker: Boolean = false,
 ) {
+    /** The form is there to fill in and nothing is being sent, so a tap can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && setting != null && !isSaving
+
     val pickerStart: YearMonth
         get() = PayrollSettingForm.pickerStart(effectiveMonth, firstMonth)
 }
@@ -121,7 +128,14 @@ class PayrollSettingFormViewModel @AssistedInject constructor(
     private fun describe(session: SessionState, local: Local, texts: Map<PayrollSettingField, String>): PayrollSettingFormUiState {
         val canUse = Access.of(session).allows(PayrollAccess.UPDATE)
         val errors = PayrollSettingField.entries.mapNotNull { field ->
-            PayrollSettingForm.error(field, texts[field].orEmpty(), field in local.touched)?.let { field to it }
+            val text = texts[field].orEmpty()
+            val touched = field in local.touched
+            val error = if (local.showsAllErrors) {
+                PayrollSettingForm.currentError(field, text, touched)
+            } else {
+                PayrollSettingForm.error(field, text, touched)
+            }
+            error?.let { field to it }
         }.toMap()
         val canSave = canUse && setting != null && !local.isSaving && local.effectiveMonth.isNotBlank() &&
             !setting.personId.isNullOrEmpty() && PayrollSettingForm.isValid(texts, local.touched)
@@ -132,6 +146,7 @@ class PayrollSettingFormViewModel @AssistedInject constructor(
             effectiveMonth = PayrollSettingForm.parseMonth(local.effectiveMonth),
             firstMonth = firstMonth(session),
             errors = errors,
+            monthMissing = local.showsAllErrors && local.effectiveMonth.isBlank(),
             canSave = canSave,
             isSaving = local.isSaving,
             showsMonthPicker = local.picking,
@@ -151,6 +166,9 @@ class PayrollSettingFormViewModel @AssistedInject constructor(
         if (month.monthValue !in monthsOf(month.year)) return
         local.update { it.copy(effectiveMonth = PayrollSettingForm.monthValue(month), picking = false) }
     }
+
+    /** A tap on "Update" while the form is unfinished: every refused field and an empty month say so. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
 
     fun save() {
         val state = state.value
@@ -185,6 +203,7 @@ class PayrollSettingFormViewModel @AssistedInject constructor(
     private data class Local(
         val effectiveMonth: String,
         val touched: Set<PayrollSettingField> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val isSaving: Boolean = false,
         val picking: Boolean = false,
     )

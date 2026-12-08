@@ -1,7 +1,13 @@
 package solutions.maham.designsystem.component
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -12,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import solutions.maham.designsystem.theme.Spacing
 
 /**
  * The fields of a screen that show an error message right now. A tap on the button of an
@@ -76,4 +83,33 @@ internal fun errorAnchor(hasError: Boolean): Modifier {
     return Modifier
         .bringIntoViewRequester(requester)
         .onGloballyPositioned { fields.place(key, it) }
+}
+
+/**
+ * A field made of its own parts, such as a row of chips, a group of checkboxes or a card that
+ * opens a picker, with its message under it while [error] is set. Like a text field, it is found
+ * by the scroll to the first field that says what it needs.
+ */
+@Composable
+fun FieldWithError(
+    error: String?,
+    modifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(Spacing.small),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.then(errorAnchor(error != null)), verticalArrangement = verticalArrangement) {
+        content()
+        if (error != null) FieldErrorMessage(error)
+    }
+}
+
+/** The message under a field, in the error colour, as text fields and pickers show it. */
+@Composable
+fun FieldErrorMessage(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.padding(start = Spacing.normal),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+    )
 }

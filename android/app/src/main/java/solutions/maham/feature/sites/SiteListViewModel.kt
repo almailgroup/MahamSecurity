@@ -259,6 +259,8 @@ class SiteListViewModel @Inject constructor(
 
     fun verifyCode() = passwordCheck.verify { target -> eventChannel.trySend(SiteListEvent.OpenPasswordReset(target)) }
 
+    fun showPasswordCodeError() = passwordCheck.showCodeError()
+
     private data class Local(
         val status: ActiveStatusFilter = ActiveStatusFilter.ALL,
         val statusDraft: ActiveStatusFilter? = null,

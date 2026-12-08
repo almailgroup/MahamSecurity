@@ -114,6 +114,9 @@ class IncidentResponseViewModel @AssistedInject constructor(
 
     private fun touch(change: (IncidentResponseDraft) -> IncidentResponseDraft) = form.update { it.copy(draft = change(it.draft)) }
 
+    /** A tap on the button before the response is right: the response says what it needs. */
+    fun showAllErrors() = touch { it.copy(responseTouched = true) }
+
     fun openActions() = form.update { it.copy(choosingAction = true) }
 
     fun closeActions() = form.update { it.copy(choosingAction = false) }

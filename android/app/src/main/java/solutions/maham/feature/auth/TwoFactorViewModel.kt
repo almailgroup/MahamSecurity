@@ -41,11 +41,13 @@ class TwoFactorViewModel @Inject constructor(
 
     private val submitting = MutableStateFlow(false)
 
-    val state: StateFlow<TwoFactorUiState> = combine(codeField.edits(), submitting) { code, submitting ->
+    private val showsAllErrors = MutableStateFlow(false)
+
+    val state: StateFlow<TwoFactorUiState> = combine(codeField.edits(), submitting, showsAllErrors) { code, submitting, showsAll ->
         val normalized = Validators.normalizedAuthenticatorCode(code.text)
         TwoFactorUiState(
             codeError = when {
-                !code.edited -> null
+                !code.edited && !showsAll -> null
                 normalized.isEmpty() -> R.string.please_enter_verification_code
                 Validators.authenticatorCode(code.text) != null -> R.string.please_enter_valid_verification_code
                 else -> null
@@ -54,6 +56,11 @@ class TwoFactorViewModel @Inject constructor(
             isSubmitting = submitting,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TwoFactorUiState())
+
+    /** A tap on "Verify" before the code is complete: the field says what it needs. */
+    fun showAllErrors() {
+        showsAllErrors.value = true
+    }
 
     fun submit() {
         if (!state.value.canSubmit) return

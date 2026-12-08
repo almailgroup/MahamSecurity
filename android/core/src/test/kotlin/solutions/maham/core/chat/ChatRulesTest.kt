@@ -34,6 +34,22 @@ class ChatRulesTest {
     }
 
     @Test
+    fun `Send has something to send once there are words, files or a place, and an edit needs words`() {
+        val empty = ChatState()
+        assertFalse(empty.hasMessageToSend(""))
+        assertFalse("spaces are not a message", empty.hasMessageToSend("   "))
+        assertTrue(empty.hasMessageToSend("On my way"))
+
+        val file = PendingChatMedia(localPath = "/tmp/a.jpg", name = "a.jpg", kind = ChatAttachmentKind.IMAGE)
+        assertTrue(empty.copy(pendingMedia = listOf(file)).hasMessageToSend(""))
+        assertTrue(empty.copy(pendingLocation = ChatPendingLocation(29.37, 47.98, "Gate 2")).hasMessageToSend(""))
+
+        val editing = empty.copy(editingId = "m-1")
+        assertFalse(editing.hasMessageToSend(" "))
+        assertTrue(editing.hasMessageToSend("Corrected"))
+    }
+
+    @Test
     fun `an attachment's kind comes from its media type first, then from its name`() {
         assertEquals(ChatAttachmentKind.IMAGE, ChatAttachmentKind.detect("scan", "image/heic"))
         assertEquals(ChatAttachmentKind.PDF, ChatAttachmentKind.detect("a.bin", "application/pdf"))

@@ -453,6 +453,21 @@ class ComplaintReplyViewModelTest {
     }
 
     @Test
+    fun `Save on an empty reply shows the reply's message and sends nothing`() = runTest {
+        records.remember(approved.copy(reply = ""))
+        val viewModel = viewModel(AccountType.COMPANY)
+        // The screen shows the reply's message only once it is touched.
+        assertFalse("an untouched reply says nothing yet", viewModel.state.value.draft.replyTouched)
+
+        viewModel.showAllErrors()
+
+        assertTrue(viewModel.state.value.draft.replyTouched)
+        assertNotNull(viewModel.state.value.draft.replyError)
+        assertFalse(viewModel.state.value.canSave)
+        assertTrue(server.replies.isEmpty())
+    }
+
+    @Test
     fun `a role needs complaint_reply`() = runTest {
         records.remember(approved)
         assertFalse(viewModel(AccountType.COMPANY_ROLE, Permission.COMPLAINT_LIST).state.value.canOpen)
@@ -502,6 +517,26 @@ class ComplaintAssignViewModelTest {
         val viewModel = viewModel(reassign = true)
         viewModel.chooseRole(server.roles[1])
         assertFalse(viewModel.state.value.canSubmit)
+    }
+
+    @Test
+    fun `a tap on an unfinished assignment names what is missing and sends nothing`() = runTest {
+        server.defaultSites = ComplaintDefaultSites(
+            sites = listOf(ComplaintAssigneeOption("s-1", "North")),
+            supervisors = listOf(ComplaintAssigneeOption("ss-1", "Ali"), ComplaintAssigneeOption("ss-2", "Omar")),
+        )
+        records.remember(waiting)
+        val viewModel = viewModel(reassign = true)
+        viewModel.chooseRole(server.roles[1])
+
+        viewModel.showAllErrors()
+
+        assertTrue("the role's own message stays under the members", viewModel.state.value.draft.roleHasNoMembers)
+        assertNull("a chosen role is not missing", viewModel.state.value.draft.error)
+        viewModel.chooseKind(ComplaintAssignType.SITE_SUPERVISOR)
+        viewModel.showAllErrors()
+        assertEquals(ComplaintAssignmentError.SITE_SUPERVISOR_MISSING, viewModel.state.value.draft.error)
+        assertTrue(server.assignments.isEmpty())
     }
 
     @Test

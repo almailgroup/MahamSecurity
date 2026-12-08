@@ -311,6 +311,37 @@ class VisitorFormViewModelTest {
     }
 
     @Test
+    fun `a tap on Create asks for the name, the purpose and the notes, and sends nothing`() = runTest {
+        val viewModel = viewModel(VisitorFormRoute(siteId = "s-1"))
+        assertFalse(viewModel.state.value.purposeMissing)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.showsAllErrors)
+        assertTrue(state.purposeMissing)
+        assertEquals(VisitorTextError.REQUIRED, state.draft.nameError)
+        assertEquals(VisitorTextError.NOTES_REQUIRED, state.draft.notesError)
+        viewModel.save()
+        assertTrue(server.added.isEmpty())
+    }
+
+    @Test
+    fun `Continue in the purpose list before a choice or the reason of Other asks for them`() = runTest {
+        val viewModel = viewModel(VisitorFormRoute(siteId = "s-1"))
+        viewModel.openPurposes()
+        assertFalse(viewModel.state.value.purposeSheet?.showsErrors == true)
+
+        viewModel.showPurposeErrors()
+        viewModel.selectPurpose(VisitorPurpose.OTHER)
+
+        // A new choice keeps the messages, so the reason of "Other" says it is needed.
+        assertEquals(VisitorPurposeSheet(selected = VisitorPurpose.OTHER, showsErrors = true), viewModel.state.value.purposeSheet)
+        viewModel.confirmPurpose()
+        assertNull(viewModel.state.value.draft.purpose)
+    }
+
+    @Test
     fun `a vehicle photo is read for its number`() = runTest {
         val shown = record(messenger)
         plates.answer = "KA53J2497"

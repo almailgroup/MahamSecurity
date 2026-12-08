@@ -22,6 +22,7 @@ import solutions.maham.core.model.TaskDay
 import solutions.maham.core.model.TaskPerson
 import solutions.maham.core.task.LocalFile
 import solutions.maham.core.task.TaskAssignee
+import solutions.maham.core.task.TaskChoice
 import solutions.maham.core.task.TaskFormMode
 import solutions.maham.core.task.TaskPriority
 import solutions.maham.core.task.TaskRecords
@@ -120,6 +121,26 @@ class TaskFormViewModelTest {
         )
         assertEquals(TaskFormEvent.Saved, viewModel.events.first())
         assertEquals(listOf(AppMessage(uiText(R.string.task_created_successfully), MessageKind.SUCCESS)), shown)
+    }
+
+    @Test
+    fun `a tap on the unfinished form shows the texts' and empty pickers' messages and sends nothing`() = runTest {
+        server.schedules = { listOf(schedule, schedule.copy(scheduleId = "s-2")) }
+        val viewModel = viewModel(TaskFormRoute(TaskFormMode.ADD.name, workforce = 5))
+        assertTrue(viewModel.state.value.canAskForMissing)
+        assertEquals(emptySet<TaskChoice>(), viewModel.state.value.missingChoices)
+        assertFalse(viewModel.state.value.showsAllErrors)
+
+        viewModel.showAllErrors()
+
+        val asked = viewModel.state.value
+        assertEquals(setOf(TaskChoice.ASSIGNEE), asked.missingChoices)
+        assertTrue(asked.showsAllErrors)
+        assertTrue(asked.draft.titleError != null && asked.draft.descriptionError != null)
+        // Once there is an assignee with two schedules, the schedule is the one left to pick.
+        viewModel.chooseAssignee(asked.assignees.single())
+        assertEquals(setOf(TaskChoice.SCHEDULE), viewModel.state.value.missingChoices)
+        assertTrue(server.saved.isEmpty())
     }
 
     @Test

@@ -25,6 +25,7 @@ import solutions.maham.core.companysettings.CompanySettingsDraft
 import solutions.maham.core.companysettings.CompanySettingsRules
 import solutions.maham.core.employee.EmployeeAddress
 import solutions.maham.core.employee.EmployeeAddressKind
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.media.MediaUrls
 import solutions.maham.core.policy.PolicyTextError
 import solutions.maham.core.policy.PolicyTextRule
@@ -64,6 +65,8 @@ sealed interface CompanySettingsEvent {
  * @property timezone the company's zone, shown and sent back as it was read.
  * @property storedLogo the address of the stored logo, until it is taken off; [newLogo] a logo picked now.
  * @property place the country, state or city list that is open.
+ * @property missingPlace the country, state or city still to pick, once a tap on the unfinished
+ *   form asked for it.
  */
 data class CompanySettingsUiState(
     val canView: Boolean = false,
@@ -77,6 +80,7 @@ data class CompanySettingsUiState(
     val storedLogo: String? = null,
     val newLogo: LocalFile? = null,
     val errors: Map<CompanyField, CompanyFieldError> = emptyMap(),
+    val missingPlace: EmployeeChoice? = null,
     val place: PlaceLevel? = null,
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
@@ -155,7 +159,12 @@ class CompanySettingsViewModel @Inject constructor(
             storedLogo = local.storedLogo?.let(mediaUrls::fileUrl),
             newLogo = local.newLogo,
             // The Flutter form ignores input without the update key, so it never shows a message then.
-            errors = if (canUpdate) failures.filterKeys { it in local.touched } else emptyMap(),
+            errors = when {
+                !canUpdate -> emptyMap()
+                local.showsAllErrors -> failures
+                else -> failures.filterKeys { it in local.touched }
+            },
+            missingPlace = local.address.missingPlace?.takeIf { canUpdate && local.showsAllErrors },
             place = local.place,
             isSaving = local.isSaving,
             canSave = canUpdate && local.isLoaded && !local.isSaving && local.address.isComplete && failures.isEmpty(),
@@ -274,6 +283,9 @@ class CompanySettingsViewModel @Inject constructor(
 
     // Saving
 
+    /** A tap on "Update" while the form is unfinished: every refused field and the missing place say so. */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     /** Stores a new logo, then saves. A state or city the lists do not have is left out. */
     fun save() {
         val now = state.value
@@ -324,6 +336,7 @@ class CompanySettingsViewModel @Inject constructor(
         val storedLogo: String? = null,
         val newLogo: LocalFile? = null,
         val touched: Set<CompanyField> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val place: PlaceLevel? = null,
         val isSaving: Boolean = false,
     )

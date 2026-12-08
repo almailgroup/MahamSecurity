@@ -52,6 +52,27 @@ class FeedbackViewModelTest {
     }
 
     @Test
+    fun `Submit before the form is finished marks each missing answer, and an answer clears its mark`() = runTest {
+        val viewModel = FeedbackViewModel(server, messenger, time)
+        val untouched = viewModel.state.value
+        assertFalse(untouched.topicMissing || untouched.ratingMissing || untouched.descriptionMissing)
+
+        viewModel.showAllErrors()
+
+        with(viewModel.state.value) {
+            assertTrue(topicMissing && ratingMissing && descriptionMissing)
+        }
+        viewModel.chooseTopic(FeedbackTopic.SUGGESTION)
+        viewModel.description.type("Bigger buttons")
+        with(viewModel.state.value) {
+            assertFalse(topicMissing)
+            assertTrue(ratingMissing)
+            assertFalse(descriptionMissing)
+        }
+        assertTrue(server.sent.isEmpty())
+    }
+
+    @Test
     fun `sending dates the feedback, thanks the user and closes`() = runTest {
         val viewModel = FeedbackViewModel(server, messenger, time)
         val shown = record(messenger)

@@ -62,14 +62,22 @@ internal class EmailOrMobileInput {
     // Picking a country counts as an edit, as in the Flutter field.
     private val countryPicked = MutableStateFlow(false)
 
+    // A tap on the button of the unfinished form shows the error of an untouched field too.
+    private val revealed = MutableStateFlow(false)
+
     val ui: Flow<EmailOrMobileUi> =
-        combine(field.edits(), country, countryPicked) { text, country, picked ->
-            describe(text.text, country, edited = text.edited || picked)
+        combine(field.edits(), country, countryPicked, revealed) { text, country, picked, revealed ->
+            describe(text.text, country, edited = text.edited || picked || revealed)
         }
 
     fun selectCountry(choice: Country) {
         country.value = choice
         countryPicked.value = true
+    }
+
+    /** Shows the field's error whether or not it was edited. */
+    fun revealErrors() {
+        revealed.value = true
     }
 
     /** The value as the server takes it. Call it only while the field is valid. */

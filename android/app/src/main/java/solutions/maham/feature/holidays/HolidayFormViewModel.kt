@@ -44,6 +44,7 @@ sealed interface HolidayFormEvent {
  * @property firstDay tomorrow on the company's calendar, the first day the calendar offers.
  * @property isDayTaken the chosen day already is a holiday, which the form refuses.
  * @property titleError the message under the title, once the user has typed in it.
+ * @property dayMissing "Continue" was tapped before a day was chosen.
  */
 data class HolidayFormUiState(
     val canUse: Boolean = false,
@@ -53,6 +54,7 @@ data class HolidayFormUiState(
     val isPickingDay: Boolean = false,
     val isDayTaken: Boolean = false,
     val titleError: TaskTextError? = null,
+    val dayMissing: Boolean = false,
     val isSaving: Boolean = false,
     val canSave: Boolean = false,
 )
@@ -104,6 +106,7 @@ class HolidayFormViewModel @AssistedInject constructor(
             isPickingDay = local.isPickingDay,
             isDayTaken = isTaken,
             titleError = failure.takeIf { typed.isNotEmpty() || local.titleTouched },
+            dayMissing = local.showsAllErrors && local.day == null,
             isSaving = local.isSaving,
             canSave = canUse && !local.isSaving && local.day != null && !isTaken && failure == null,
         )
@@ -130,6 +133,9 @@ class HolidayFormViewModel @AssistedInject constructor(
         local.update { it.copy(day = kept, isPickingDay = false) }
     }
 
+    /** A tap on "Continue" before the form is finished: the day and the title say what they need. */
+    fun showAllErrors() = local.update { it.copy(titleTouched = true, showsAllErrors = true) }
+
     fun save() {
         if (!state.value.canSave) return
         val day = local.value.day ?: return
@@ -154,6 +160,7 @@ class HolidayFormViewModel @AssistedInject constructor(
         val day: LocalDate? = null,
         val isPickingDay: Boolean = false,
         val titleTouched: Boolean = false,
+        val showsAllErrors: Boolean = false,
         val isSaving: Boolean = false,
     )
 }

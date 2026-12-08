@@ -67,9 +67,10 @@ internal fun PeriodChangeScreen(viewModel: PeriodChangeViewModel, onBack: () -> 
             if (state.canUse && !state.loading && state.loadError == null) {
                 FormSubmitBar(
                     text = stringResource(R.string.submit),
-                    enabled = state.canSubmit,
+                    enabled = state.canSubmit && state.isComplete,
                     loading = state.isSubmitting,
                     onClick = viewModel::submit,
+                    onIncomplete = (viewModel::showAllErrors).takeIf { state.canSubmit },
                 )
             }
         },

@@ -264,6 +264,7 @@ internal fun InstructionFormScreen(viewModel: InstructionFormViewModel, onBack: 
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -315,6 +316,7 @@ private fun InstructionFields(state: InstructionFormUiState, viewModel: Instruct
                 value = state.siteTitle,
                 onClick = viewModel::openSites,
                 onClear = null,
+                error = stringResource(R.string.please_select_site).takeIf { state.siteMissing },
             )
         } else {
             LockedField(label = stringResource(R.string.site), value = state.siteTitle)

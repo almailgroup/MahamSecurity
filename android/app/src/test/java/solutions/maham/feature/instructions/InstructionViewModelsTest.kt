@@ -177,6 +177,23 @@ class InstructionFormViewModelTest {
     }
 
     @Test
+    fun `a tap on Create before anything is filled in asks for the site and both texts, and sends nothing`() = runTest {
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.value.siteMissing)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.siteMissing)
+        assertEquals(TaskTextError.REQUIRED, state.titleError)
+        assertEquals(TaskTextError.REQUIRED, state.descriptionError)
+        viewModel.save()
+        assertTrue(server.created.isEmpty())
+        viewModel.chooseSite(siteOptions[0])
+        assertFalse(viewModel.state.value.siteMissing)
+    }
+
+    @Test
     fun `an edit keeps its site, and an untouched text goes back as it came`() = runTest {
         val viewModel = viewModel(visitors)
 

@@ -69,6 +69,32 @@ class EmployeeFormTest {
     }
 
     @Test
+    fun anUnfinishedAddress_asksForTheCountry_thenTheState_thenTheCity() {
+        assertNull(permanent.missingPlace)
+        assertEquals(EmployeeChoice.COUNTRY, EmployeeAddress(line = "Block 1").missingPlace)
+        assertEquals(EmployeeChoice.STATE, EmployeeAddress(countryId = "c-1", countryName = "Kuwait", states = kuwait).missingPlace)
+        assertEquals(
+            EmployeeChoice.CITY,
+            EmployeeAddress(countryId = "c-1", countryName = "Kuwait", stateName = "Hawalli", states = kuwait, cities = hawalli).missingPlace,
+        )
+        assertNull("a country without states needs neither", EmployeeAddress(countryId = "c-9", countryName = "Monaco", states = emptyList()).missingPlace)
+    }
+
+    @Test
+    fun theMissingChoices_nameEveryPickerLeftEmpty_andNoneOnceAllAreMade() {
+        assertTrue(valid.missingChoices().isEmpty())
+        assertEquals(
+            setOf(
+                EmployeeChoice.EMPLOYEE_TYPE, EmployeeChoice.SITE, EmployeeChoice.GENDER, EmployeeChoice.BIRTH_DATE,
+                EmployeeChoice.JOIN_DATE, EmployeeChoice.NATIONALITY, EmployeeChoice.LEAVE_POLICY, EmployeeChoice.COUNTRY,
+            ),
+            EmployeeFormValues().missingChoices(),
+        )
+        assertEquals("a site supervisor has neither type nor single site", 6, EmployeeFormValues().missingPersonChoices().size)
+        assertEquals(setOf(EmployeeChoice.CITY), valid.copy(permanent = permanent.copy(cityId = null, cityName = "")).missingChoices())
+    }
+
+    @Test
     fun aState_isChosenOnceTheCountryHasSome_andACityOnceTheStateHasSome() {
         val country = EmployeeAddress(countryId = "c-1", countryName = "Kuwait")
         assertFalse(country.canChooseState)

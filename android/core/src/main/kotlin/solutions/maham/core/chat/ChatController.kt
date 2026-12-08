@@ -560,10 +560,10 @@ class ChatController(
         val groupChat = s.isGroupChat
         val text = composer.text.trim()
         if ((!groupChat && peer == null) || s.isStopped || s.uploading) return
+        if (!s.hasMessageToSend(text)) return
 
         val editing = s.editingId
         if (editing != null) {
-            if (text.isEmpty()) return
             if (text.length > ChatLimits.MESSAGE_MAX) {
                 notify(ChatNotice.TooLong)
                 return
@@ -582,7 +582,6 @@ class ChatController(
 
         val location = s.pendingLocation
         val outgoing = location?.address?.trim() ?: text
-        if (outgoing.isEmpty() && location == null && s.pendingMedia.isEmpty()) return
         if (text.length > ChatLimits.MESSAGE_MAX) {
             notify(ChatNotice.TooLong)
             return

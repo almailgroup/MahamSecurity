@@ -228,6 +228,21 @@ class RoleFormViewModelTest {
     }
 
     @Test
+    fun `a tap on the unfinished role asks for the name and a permission, and sends nothing`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.canAskForMissing)
+        assertFalse(viewModel.state.value.permissionsMissing)
+
+        viewModel.showAllErrors()
+
+        assertEquals(TaskTextError.REQUIRED, viewModel.state.value.nameError)
+        assertTrue(viewModel.state.value.permissionsMissing)
+        viewModel.toggle(listSites)
+        assertFalse(viewModel.state.value.permissionsMissing)
+        assertTrue(server.savedRoles.isEmpty())
+    }
+
+    @Test
     fun `a change starts from the role's permissions and keeps an id the catalogue lost`() = runTest {
         val viewModel = viewModel(desk)
         val shown = record(messenger)
@@ -374,6 +389,20 @@ class StaffFormViewModelTest {
     private suspend fun viewModel(member: StaffMember? = null, user: User = company, vararg permissions: Permission) =
         StaffFormViewModel(StaffFormRoute.of(member).input, server, changes, signedInSession(user, *permissions), messenger)
             .also { Snapshot.sendApplyNotifications() }
+
+    @Test
+    fun `a tap on the unfinished account shows every field's message and the role's, and sends nothing`() = runTest {
+        val viewModel = viewModel()
+        assertTrue(viewModel.state.value.canAskForMissing)
+
+        viewModel.showAllErrors()
+
+        assertEquals(setOf(StaffField.NAME, StaffField.EMAIL, StaffField.MOBILE, StaffField.PASSWORD), viewModel.state.value.errors.keys)
+        assertTrue(viewModel.state.value.roleMissing)
+        viewModel.chooseRole(night)
+        assertFalse(viewModel.state.value.roleMissing)
+        assertTrue(server.createdStaff.isEmpty())
+    }
 
     @Test
     fun `a new account reads every active role and saves once each field passes`() = runTest {

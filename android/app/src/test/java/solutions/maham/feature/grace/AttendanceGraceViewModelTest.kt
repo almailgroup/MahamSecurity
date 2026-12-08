@@ -262,6 +262,45 @@ class AttendanceGraceViewModelTest {
     }
 
     @Test
+    fun `a tap on Save before the site and the minutes are fine marks the site and the minutes, and sends nothing`() = runTest {
+        grace.baselines = { CompanyGraceBaseline("c-1", 10, 5, "COMPANY") }
+        sites.rows = { listOf(gate, tower) }
+        val viewModel = viewModel()
+        viewModel.select(GraceSection.SITES)
+        viewModel.mainAction()
+        val form = viewModel.minutesForm
+        form.late.type("300")
+        assertFalse(form.state.value.isComplete)
+        assertFalse(form.state.value.targetMissing)
+        assertFalse(form.state.value.earlyError)
+
+        form.showAllErrors()
+
+        val state = form.state.value
+        assertTrue(state.targetMissing && state.lateError)
+        assertFalse("the early minutes are fine", state.earlyError)
+        assertEquals(emptyList<GraceConfigDraft>(), grace.drafts)
+        form.chooseTarget(state.targets.first())
+        form.late.type("12")
+        assertTrue(form.state.value.isComplete)
+        assertFalse(form.state.value.targetMissing)
+    }
+
+    @Test
+    fun `a tap on Save of a group without a name asks for it`() = runTest {
+        val viewModel = viewModel()
+        viewModel.select(GraceSection.GROUPS)
+        viewModel.mainAction()
+        val form = viewModel.groupForm
+        assertFalse(form.state.value.isComplete)
+
+        form.showAllErrors()
+
+        assertEquals(GraceTextError.REQUIRED, form.state.value.nameError)
+        assertTrue(grace.groupSaves.isEmpty())
+    }
+
+    @Test
     fun `a refused save keeps the form open with the server's reason`() = runTest {
         sites.rows = { listOf(gate) }
         grace.changeFailure = httpFailure(409, "A grace config already exists for this target")
@@ -451,6 +490,22 @@ class AttendanceGraceViewModelTest {
         settleSearch()
         assertFalse(viewModel.state.value.groupSearchApplied)
         assertEquals(listOf(night), viewModel.state.value.groups.items)
+    }
+
+    @Test
+    fun `Calculate before a person is chosen asks for one and reads nothing`() = runTest {
+        employees.rows = { listOf(omar, lina) }
+        val viewModel = viewModel()
+        viewModel.select(GraceSection.PREVIEW)
+        assertFalse(viewModel.state.value.preview.personMissing)
+
+        viewModel.showPreviewMissing()
+
+        assertTrue(viewModel.state.value.preview.personMissing)
+        viewModel.calculatePreview()
+        assertTrue(grace.calls.none { it.startsWith("preview(") })
+        viewModel.choosePreviewPerson(viewModel.state.value.preview.options.first())
+        assertFalse(viewModel.state.value.preview.personMissing)
     }
 
     @Test

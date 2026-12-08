@@ -30,6 +30,7 @@ import solutions.maham.core.employee.EMPLOYEE_PHOTO_FOLDER
 import solutions.maham.core.employee.EmployeeAddress
 import solutions.maham.core.employee.EmployeeAddressKind
 import solutions.maham.core.employee.EmployeeChanges
+import solutions.maham.core.employee.EmployeeChoice
 import solutions.maham.core.employee.EmployeeFieldError
 import solutions.maham.core.employee.EmployeeFormField
 import solutions.maham.core.employee.EmployeeFormValues
@@ -87,7 +88,9 @@ sealed interface SiteSupervisorFormEvent {
 
 /**
  * @property values what the form holds, the typed fields included.
- * @property errors the messages under the fields the user has changed.
+ * @property errors the messages under the fields the user has changed, or under every field
+ *   once a tap on the unfinished form asked for them.
+ * @property missingChoices the required pickers still empty, once that tap asked for them.
  * @property sites the company's sites, switched-off ones included.
  * @property assignedSiteIds the sites the supervisor had as the change opened; empty for a new one.
  * @property policies the site leave policies, the supervisor's own one included.
@@ -103,6 +106,7 @@ data class SiteSupervisorFormUiState(
     val isRefreshing: Boolean = false,
     val values: SiteSupervisorFormValues = SiteSupervisorFormValues(),
     val errors: Map<EmployeeFormField, EmployeeFieldError> = emptyMap(),
+    val missingChoices: Set<EmployeeChoice> = emptySet(),
     override val countries: List<Nationality> = emptyList(),
     override val nationalityNames: List<String> = emptyList(),
     val sites: List<EmployeeSite> = emptyList(),
@@ -126,6 +130,12 @@ data class SiteSupervisorFormUiState(
         get() = values.person
 
     override fun error(field: EmployeeFormField): EmployeeFieldError? = errors[field]
+
+    override fun missing(choice: EmployeeChoice): Boolean = choice in missingChoices
+
+    /** The form is read and idle, so a tap on its unfinished button can say what is missing. */
+    val canAskForMissing: Boolean
+        get() = canUse && isLoaded && optionsLoaded && !isBusy
 
     // A supervisor's picture is taken as it is: neither the server nor the Flutter form looks for a face.
     override val isProcessingPhoto: Boolean
@@ -256,7 +266,9 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
             isLoaded = local.isLoaded,
             isRefreshing = local.isRefreshing,
             values = values,
-            errors = local.touched.mapNotNull { field -> values.failure(field, isEditing)?.let { field to it } }.toMap(),
+            errors = (if (local.showsAllErrors) EmployeeFormField.entries else local.touched)
+                .mapNotNull { field -> values.failure(field, isEditing)?.let { field to it } }.toMap(),
+            missingChoices = if (local.showsAllErrors) values.missingChoices(offeredSiteIds(local)) else emptySet(),
             countries = local.countries,
             nationalityNames = local.countries.pickerNames(),
             sites = local.sites,
@@ -589,6 +601,12 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
 
     // Saving
 
+    /**
+     * A tap on the button of an unfinished form: every field and picker that keeps it from
+     * being saved says so, and nothing is sent.
+     */
+    fun showAllErrors() = local.update { it.copy(showsAllErrors = true) }
+
     /** Stores the new files and the picture, then saves. A change is always sent, as in the Flutter form. */
     fun save() {
         val snapshot = state.value
@@ -674,6 +692,7 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
         val isRefreshing: Boolean = false,
         val choices: SiteSupervisorFormValues = SiteSupervisorFormValues(),
         val touched: Set<EmployeeFormField> = emptySet(),
+        val showsAllErrors: Boolean = false,
         val countries: List<Nationality> = emptyList(),
         val sites: List<EmployeeSite> = emptyList(),
         val policies: List<LeavePolicyOption> = emptyList(),
