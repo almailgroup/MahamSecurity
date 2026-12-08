@@ -166,7 +166,7 @@ private struct RoleCardView: View {
                     .font(MahamFont.bodyStrong)
                     .foregroundStyle(MahamColor.textPrimary)
                     .multilineTextAlignment(.leading)
-                StatusChip(localizer(role.isActiveStatus ? .active : .inactive), tone: role.isActiveStatus ? .success : .danger)
+                StatusChip(localizer(role.isActiveStatus ? LKey.active : LKey.inactive), tone: role.isActiveStatus ? .success : .danger)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

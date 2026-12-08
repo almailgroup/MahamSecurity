@@ -33,6 +33,11 @@ public enum SiteSupervisorRules {
     /// again on a change but never as a new site (`areAssignableCompanySites`), so a new
     /// supervisor is offered active sites only.
     ///
+    /// Only sites on the company's site list are offered, and so sent. A site the
+    /// supervisor's record names that the list leaves out has been deleted, and the server
+    /// refuses it on save; it is dropped, as the Android app drops it.
+    ///
+    /// - Parameter sites: the company's site list.
     /// - Parameter assigned: the sites the supervisor had when the form opened.
     public static func offeredSites(
         _ sites: [EmployeeSiteOption],

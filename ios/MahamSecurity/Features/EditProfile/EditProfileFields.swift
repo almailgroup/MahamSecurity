@@ -173,7 +173,7 @@ private struct EmployeePersonalFields: View {
         }
         .keyboardType(.numberPad)
         .textContentType(.telephoneNumber)
-        .environment(\.layoutDirection, .leftToRight)
+        .phoneNumberField()
     }
 
     private var genderPicker: some View {

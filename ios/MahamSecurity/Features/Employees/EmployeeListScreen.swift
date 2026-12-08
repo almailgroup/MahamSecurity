@@ -232,7 +232,7 @@ private struct EmployeeCardLineView: View {
 
     var body: some View {
         Label {
-            Text(line.text)
+            Text(line.kind == .phone ? DirectionalText.leftToRight(line.text) : line.text)
                 .font(MahamFont.caption)
                 .foregroundStyle(MahamColor.textPrimary)
                 .multilineTextAlignment(.leading)

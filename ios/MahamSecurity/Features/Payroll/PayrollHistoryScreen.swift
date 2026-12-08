@@ -59,7 +59,7 @@ private struct PayrollHistoryContent: View {
                         .accessibilityAddTraits(.isHeader)
                     SiteLine(text: model.email, systemImage: "envelope")
                     SiteLine(text: model.mobile, systemImage: "phone")
-                        .environment(\.layoutDirection, .leftToRight)
+                        .phoneNumberLayout()
                 }
             }
             if model.isEmpty {

@@ -140,7 +140,7 @@ private struct ShiftCardView: View {
             InfoRow(localizer(.shift), value: card.hours)
             InfoRow(localizer(.name), value: card.siteName)
             InfoRow(localizer(.email), value: card.siteEmail)
-            InfoRow(localizer(.mobile), value: card.siteMobile)
+            InfoRow(localizer(.mobile), value: DirectionalText.leftToRight(card.siteMobile))
             InfoRow(localizer(.fromDate), value: card.fromDate)
             InfoRow(localizer(.toDate), value: card.toDate)
             InfoRow(localizer(.address), value: card.address)

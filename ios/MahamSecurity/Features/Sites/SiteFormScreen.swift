@@ -159,7 +159,7 @@ private struct SiteFormBody: View {
         }
         .keyboardType(.numberPad)
         .textContentType(.telephoneNumber)
-        .environment(\.layoutDirection, .leftToRight)
+        .phoneNumberField()
     }
 
     /// The chosen position's address; a tap opens the map.

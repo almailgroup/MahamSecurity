@@ -239,10 +239,8 @@ class AttendanceFlowTest : ScreenTest() {
         button(string(R.string.submit_verification)).performClick()
 
         compose.onNodeWithText("You are not within the site location.").assertIsDisplayed()
-        // The message lies over the button until it goes.
-        compose.mainClock.advanceTimeBy(MESSAGE_SHOWN_MS)
-        compose.onNodeWithText("You are not within the site location.").assertDoesNotExist()
 
+        // The message is shown under the top bar, so the button can be tapped again at once.
         attendance.checkInAnswer = { home.attendanceAnswer = { openPunch() } }
         button(string(R.string.submit_verification)).performClick()
 
@@ -277,10 +275,5 @@ class AttendanceFlowTest : ScreenTest() {
 
         compose.onNodeWithText(string(R.string.total_hours)).performScrollTo().assertIsDisplayed()
         assertTrue(attendance.checkIns.isEmpty())
-    }
-
-    private companion object {
-        /** Longer than an error message stays. */
-        const val MESSAGE_SHOWN_MS = 11_000L
     }
 }

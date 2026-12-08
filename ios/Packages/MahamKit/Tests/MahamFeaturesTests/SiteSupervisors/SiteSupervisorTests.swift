@@ -411,18 +411,37 @@ struct SiteSupervisorFormTests {
         #expect(harness.supervisors.updated.get().first?.draft.siteIDs == ["s-1"])
     }
 
-    @Test("a site of the supervisor's that the site list leaves out stays on the form")
+    @Test("a site of the supervisor's that the site list leaves out was deleted: neither offered nor sent")
     func assignedSiteMissingFromList() async {
         let harness = await SupervisorHarness(.company)
         harness.employees.siteList.set(.success([EmployeeSiteOption(id: "s-1", name: "Tower A", isActive: 1)]))
         let model = harness.form(.edit(supervisorID: "u-1"))
         await model.start()
 
-        #expect(model.offeredSites.map(\.id) == ["s-1", "s-2"])
-        #expect(model.offeredSites.last?.name == "Tower B" && model.offeredSites.last?.isActiveSite == false)
+        #expect(model.offeredSites.map(\.id) == ["s-1"])
+        #expect(model.chosenSites.map(\.id) == ["s-1"])
+        #expect(model.sitesTitle == "Tower A")
+        #expect(!model.canToggleSite(id: "s-2"))
+        #expect(model.canSave)
         await model.save()
 
-        #expect(harness.supervisors.updated.get().first?.draft.siteIDs == ["s-1", "s-2"])
+        #expect(harness.supervisors.updated.get().first?.draft.siteIDs == ["s-1"])
+    }
+
+    @Test("a supervisor whose only site was deleted must be given a site before saving")
+    func onlySiteDeleted() async {
+        let harness = await SupervisorHarness(.company)
+        harness.employees.siteList.set(.success([EmployeeSiteOption(id: "s-3", name: "Tower C", isActive: 1)]))
+        let model = harness.form(.edit(supervisorID: "u-1"))
+        await model.start()
+
+        #expect(model.offeredSites.map(\.id) == ["s-3"])
+        #expect(model.chosenSites.isEmpty && model.sitesTitle == nil && !model.canSave)
+        model.toggleSite(id: "s-3")
+        #expect(model.canSave)
+        await model.save()
+
+        #expect(harness.supervisors.updated.get().first?.draft.siteIDs == ["s-3"])
     }
 
     @Test("a change of policy goes through the employee's policy change")
@@ -473,6 +492,13 @@ struct SiteSupervisorSiteRuleTests {
     func offered() {
         #expect(SiteSupervisorRules.offeredSites(sites, assigned: []).map(\.id) == ["s-1"])
         #expect(SiteSupervisorRules.offeredSites(sites, assigned: ["s-2"]).map(\.id) == ["s-1", "s-2"])
+    }
+
+    @Test("a site of the supervisor's missing from the company's list is neither offered nor sent")
+    func deletedSite() {
+        let offered = SiteSupervisorRules.offeredSites(sites, assigned: ["s-1", "s-gone"])
+        #expect(offered.map(\.id) == ["s-1"])
+        #expect(SiteSupervisorRules.sentSiteIDs(offered, chosen: ["s-1", "s-gone"]) == ["s-1"])
     }
 
     @Test("an inactive site can only be unticked, and only when the supervisor has it")

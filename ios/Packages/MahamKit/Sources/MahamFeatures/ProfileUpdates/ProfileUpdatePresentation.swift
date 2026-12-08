@@ -132,9 +132,12 @@ enum ProfileUpdateText {
     }
 
     /// A value: a dash for nothing, a moment as its day in the company's zone, a gender by
-    /// its translated name, anything else as sent.
+    /// its translated name, a mobile number kept left to right, anything else as sent.
     static func value(_ text: String?, field: String, clock: CompanyClock) -> DisplayText {
         guard let text, !text.isEmpty, text != "—" else { return .verbatim("—") }
+        if field == "mobile" {
+            return .verbatim(DirectionalText.leftToRight(text))
+        }
         if field == "gender" {
             switch text.lowercased() {
             case "male": return .key(.male)

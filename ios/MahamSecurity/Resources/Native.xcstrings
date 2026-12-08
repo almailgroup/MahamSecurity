@@ -639,6 +639,35 @@
         }
       }
     },
+    "holidayDayTaken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This day is already a holiday. Choose another day."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا اليوم عطلة بالفعل. اختر يومًا آخر."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह दिन पहले से ही छुट्टी है। कोई दूसरा दिन चुनें।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ دن پہلے سے ہی چھٹی ہے۔ کوئی دوسرا دن منتخب کریں۔"
+          }
+        }
+      }
+    },
     "incidentRoleWithoutPermission" : {
       "extractionState" : "manual",
       "localizations" : {

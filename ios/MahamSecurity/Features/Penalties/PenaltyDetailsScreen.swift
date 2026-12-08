@@ -162,7 +162,7 @@ private struct PenaltyPersonCard: View {
                 MahamRowDivider()
                 DetailField(title: localizer(.employee), value: model.personName)
                 if let mobile = model.mobile {
-                    DetailField(title: localizer(.mobileNumber), value: mobile)
+                    DetailField(title: localizer(.mobileNumber), value: DirectionalText.leftToRight(mobile))
                 }
                 if let email = model.email {
                     DetailField(title: localizer(.emailLabel), value: email)

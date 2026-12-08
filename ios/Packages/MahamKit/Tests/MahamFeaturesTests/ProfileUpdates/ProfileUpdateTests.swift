@@ -192,13 +192,14 @@ struct ProfileUpdateDetailsTests {
             ProfileUpdateChange(field: "gender", currentValue: "male", requestedValue: "female"),
             ProfileUpdateChange(field: "profileImage", currentValue: "https://cdn.example/old.jpg", requestedValue: "https://cdn.example/new.jpg"),
             ProfileUpdateChange(field: "bloodGroup", currentValue: "", requestedValue: "O+"),
+            ProfileUpdateChange(field: "mobile", currentValue: "+965 55512345", requestedValue: nil),
         ])
         let model = harness.details(initial: request)
 
         #expect(model.summary?.requestedText == "2023-11-15")
         #expect(model.summary?.imageURL?.absoluteString == "https://cdn.example/a.jpg")
         let rows = model.rows
-        #expect(rows.map(\.title) == [.key(.dateOfBirth), .key(.gender), .verbatim("Profile Image"), .verbatim("Blood Group")])
+        #expect(rows.map(\.title) == [.key(.dateOfBirth), .key(.gender), .verbatim("Profile Image"), .verbatim("Blood Group"), .key(.phoneNumber)])
         #expect(rows[0].current == .verbatim("—"))
         #expect(rows[0].requested == .verbatim("02 May 1990"))
         #expect(rows[1].requested == .key(.female))
@@ -206,6 +207,9 @@ struct ProfileUpdateDetailsTests {
         #expect(rows[2].requestedPicture?.absoluteString == "https://cdn.example/new.jpg")
         #expect(!rows[3].isPicture)
         #expect(rows[3].requested == .verbatim("O+"))
+        // A mobile number keeps its order in Arabic and Urdu.
+        #expect(rows[4].current == .verbatim("\u{2066}+965 55512345\u{2069}"))
+        #expect(rows[4].requested == .verbatim("—"))
     }
 
     @Test("each reviewer answers while their step is open, a staff role with the manage permission")

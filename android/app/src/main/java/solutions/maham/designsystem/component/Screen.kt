@@ -228,6 +228,7 @@ fun MahamTopBar(
             titleContentColor = colors.onSurface,
             actionIconContentColor = colors.onSurface,
         ),
+        expandedHeight = Sizes.topBarHeight,
         scrollBehavior = scrollBehavior,
     )
 }

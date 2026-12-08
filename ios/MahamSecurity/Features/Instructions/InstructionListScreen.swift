@@ -182,7 +182,7 @@ private struct InstructionCardView: View {
                 }
                 if let mobile = card.siteMobile {
                     SiteLine(text: mobile, systemImage: "phone")
-                        .environment(\.layoutDirection, .leftToRight)
+                        .phoneNumberLayout()
                 }
                 if let email = card.siteEmail {
                     SiteLine(text: email, systemImage: "envelope")

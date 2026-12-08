@@ -2,10 +2,7 @@ package solutions.maham.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,19 +10,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import solutions.maham.core.navigation.AppRoute
 import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
-import solutions.maham.designsystem.message.MahamSnackbarHost
+import solutions.maham.designsystem.message.MessageBannerHost
 import solutions.maham.feature.unavailable.NotAvailableScreen
 
 /**
@@ -78,7 +72,7 @@ internal fun SignedOutNavHost(
             notAvailableScreen(navigator)
             features.addSignedOutScreens(ScreenScope(this, navigator))
         }
-        MahamSnackbarHost(messages, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
+        MessageBannerHost(messages)
     }
 
     LaunchedEffect(entry) { navController.showEntry(entry) }
@@ -132,8 +126,6 @@ internal fun SignedInNavHost(
     }
     // Read through a state inside the graph, so that switching tabs does not rebuild the graph.
     val currentNavigation by rememberUpdatedState(navigation)
-    val current by navController.currentBackStackEntryAsState()
-    val onShell = current?.destination?.hasRoute<AppRoute.Main>() != false
 
     Box(modifier = modifier.fillMaxSize()) {
         NavHost(navController = navController, startDestination = AppRoute.Main) {
@@ -145,20 +137,14 @@ internal fun SignedInNavHost(
                         navigator = navigator,
                         onSelect = { destination -> onSelectTab(destination) },
                         onBack = onBackOnShell,
-                        // Inside the shell's own frame, so that messages sit above the bottom bar.
-                        messageHost = { MahamSnackbarHost(messages) },
                     )
                 }
             }
             notAvailableScreen(navigator)
             features.addSignedInScreens(ScreenScope(this, navigator))
         }
-        if (!onShell) {
-            MahamSnackbarHost(
-                messages,
-                Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing),
-            )
-        }
+        // Over the shell and over every pushed screen alike, under their top bars.
+        MessageBannerHost(messages)
     }
     features.signedInEffects().forEach { effect -> effect(navigator) }
 }

@@ -44,6 +44,12 @@ object Sizes {
 
     val avatar = 40.dp
 
+    /**
+     * The height of a screen's top bar, below the status bar. Messages are shown just under
+     * it, clear of the buttons at the foot of a screen.
+     */
+    val topBarHeight = 64.dp
+
     /** Forms and empty views stop growing here on tablets and in landscape. */
     val contentMaxWidth = 600.dp
 }

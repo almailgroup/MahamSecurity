@@ -32,6 +32,7 @@ struct IdentifierFieldView: View {
         .textContentType(.username)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+        .phoneNumberField(field.kind == .mobile)
         .sheet(isPresented: $showsCountries) {
             CountryPickerSheet(selection: field.country) { (country: Country) in
                 field.select(country)

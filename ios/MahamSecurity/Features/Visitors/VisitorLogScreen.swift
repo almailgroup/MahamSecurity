@@ -251,7 +251,11 @@ private struct VisitorCardLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
             if let contact = card.contact {
-                InfoRow(localizer(contact.label), value: contact.value, systemImage: contact.isMobile ? "iphone" : "envelope")
+                InfoRow(
+                    localizer(contact.label),
+                    value: contact.isMobile ? DirectionalText.leftToRight(contact.value) : contact.value,
+                    systemImage: contact.isMobile ? "iphone" : "envelope"
+                )
             }
             InfoRow(localizer(.checkin), value: card.checkIn, systemImage: "arrow.forward")
             if let checkOut = card.checkOut {

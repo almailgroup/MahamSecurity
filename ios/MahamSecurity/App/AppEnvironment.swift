@@ -97,6 +97,7 @@ final class AppEnvironment {
     @ObservationIgnored let attendanceApprovalRepository: any AttendanceApprovalRepository
     @ObservationIgnored let payrollRepository: any PayrollRepository
     @ObservationIgnored let roleRepository: any RoleRepository
+    @ObservationIgnored let holidayRepository: any HolidayRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -176,6 +177,8 @@ final class AppEnvironment {
     /// Lets the role and staff lists know that a role or a staff account was saved on its
     /// form.
     @ObservationIgnored let roleChanges: RoleChangeLog
+    /// Lets the holiday list know that a holiday was added on the form.
+    @ObservationIgnored let holidayChanges: HolidayChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -264,6 +267,7 @@ final class AppEnvironment {
         self.attendanceApprovalRepository = LiveAttendanceApprovalRepository(client: client)
         self.payrollRepository = LivePayrollRepository(client: client)
         self.roleRepository = LiveRoleRepository(client: client)
+        self.holidayRepository = LiveHolidayRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -288,6 +292,7 @@ final class AppEnvironment {
         self.approvalChanges = ApprovalChangeLog()
         self.payrollChanges = PayrollChangeLog()
         self.roleChanges = RoleChangeLog()
+        self.holidayChanges = HolidayChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1798,6 +1803,29 @@ final class AppEnvironment {
             messages: messages,
             roles: roleRepository,
             changes: roleChanges
+        )
+    }
+
+    // MARK: Holidays
+
+    func makeHolidayListModel() -> HolidayListModel {
+        HolidayListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            holidays: holidayRepository,
+            changes: holidayChanges
+        )
+    }
+
+    func makeHolidayFormModel(arguments: HolidayFormArguments) -> HolidayFormModel {
+        HolidayFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            holidays: holidayRepository,
+            changes: holidayChanges
         )
     }
 

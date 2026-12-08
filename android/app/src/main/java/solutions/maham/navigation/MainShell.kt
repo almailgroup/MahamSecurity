@@ -43,7 +43,6 @@ internal fun MainShell(
     navigator: AppNavigator,
     onSelect: (MainDestination) -> Unit,
     onBack: () -> Unit,
-    messageHost: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // On Home the system closes the app; on any other tab back selects Home.
@@ -53,7 +52,6 @@ internal fun MainShell(
     Scaffold(
         modifier = modifier,
         bottomBar = { MainBottomBar(navigation, onSelect) },
-        snackbarHost = messageHost,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->

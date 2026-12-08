@@ -201,7 +201,7 @@ private struct ScheduleCardView: View {
                     }
                     if let mobile = card.siteMobile {
                         SiteLine(text: mobile, systemImage: "phone")
-                            .environment(\.layoutDirection, .leftToRight)
+                            .phoneNumberLayout()
                     }
                 }
                 section(localizer(.shiftDetails)) {
@@ -256,7 +256,7 @@ private struct ScheduleCardView: View {
                     .foregroundStyle(MahamColor.textSecondary)
                 if let mobile = card.personMobile {
                     SiteLine(text: mobile, systemImage: "phone")
-                        .environment(\.layoutDirection, .leftToRight)
+                        .phoneNumberLayout()
                 }
                 StatusChip(localizer(card.statusTitle), tone: card.isActive ? .success : .danger)
             }

@@ -159,7 +159,8 @@ private struct PermissionGroupCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(isChecked ? [.isHeader, .isSelected] : .isHeader)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityAddTraits(isChecked ? .isSelected : [])
         } else {
             Text(group.name)
                 .font(MahamFont.heading)

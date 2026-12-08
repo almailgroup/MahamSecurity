@@ -128,6 +128,8 @@ public extension LKey {
     static let manualEntryDayRequestsSubmittedNote = LKey("manualEntryDayRequestsSubmittedNote", table: nativeTable)
     /// A manual entry request filed without a reason.
     static let manualEntryNoReason = LKey("manualEntryNoReason", table: nativeTable)
+    /// Under the day of "Add Holiday" when the list already holds a holiday on it.
+    static let holidayDayTaken = LKey("holidayDayTaken", table: nativeTable)
 
     static let nativeTable = "Native"
 
@@ -199,5 +201,6 @@ public extension LKey {
         .manualEntryDayRequestsNote,
         .manualEntryDayRequestsSubmittedNote,
         .manualEntryNoReason,
+        .holidayDayTaken,
     ]
 }

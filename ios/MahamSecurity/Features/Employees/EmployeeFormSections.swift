@@ -138,7 +138,7 @@ struct EmployeeAccountSection: View {
         }
         .keyboardType(.numberPad)
         .textContentType(.telephoneNumber)
-        .environment(\.layoutDirection, .leftToRight)
+        .phoneNumberField()
     }
 }
 

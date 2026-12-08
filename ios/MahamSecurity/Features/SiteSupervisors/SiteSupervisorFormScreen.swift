@@ -225,7 +225,7 @@ private struct SiteSupervisorAccountSection: View {
         }
         .keyboardType(.numberPad)
         .textContentType(.telephoneNumber)
-        .environment(\.layoutDirection, .leftToRight)
+        .phoneNumberField()
     }
 
     private var genderField: some View {

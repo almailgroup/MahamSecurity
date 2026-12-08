@@ -148,7 +148,7 @@ private struct MonthlySalaryCardView: View {
                 }
                 if !card.mobile.isEmpty {
                     SiteLine(text: card.mobile, systemImage: "phone")
-                        .environment(\.layoutDirection, .leftToRight)
+                        .phoneNumberLayout()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

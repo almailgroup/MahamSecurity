@@ -331,12 +331,26 @@ struct RouteScreen: View {
             EmployeeAvailabilityScreen(initialTab: .employees)
         case .siteSupervisorAvailability:
             EmployeeAvailabilityScreen(initialTab: .siteSupervisors)
+        case .rolePermission:
+            RolePermissionScreen()
+        case .roleList:
+            RoleListScreen()
+        case .roleForm(let arguments):
+            RoleFormScreen(arguments: arguments)
+        case .staffList:
+            StaffListScreen()
+        case .staffForm(let arguments):
+            StaffFormScreen(arguments: arguments)
+        case .holidaySetting:
+            HolidayListScreen()
+        case .holidayForm(let arguments):
+            HolidayFormScreen(arguments: arguments)
         case .selfieVerification:
             // Opened from notifications; its feature is not built yet.
             FeatureUnavailableView(title: route.title)
         case .leavePolicies,
-             .rolePermission, .commonSetting, .attendanceGraceSettings,
-             .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
+             .commonSetting, .attendanceGraceSettings,
+             .companySettings, .selfieReminderSettings, .sendNotifications, .sendEmails,
              .myLeavePolicy, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }

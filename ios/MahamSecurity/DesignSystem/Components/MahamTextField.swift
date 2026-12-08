@@ -19,12 +19,14 @@ import SwiftUI
 /// helper text and turns the border red. The password variant adds the show/hide button.
 ///
 /// A control that belongs in front of the text, such as the country of a mobile number,
-/// goes in the trailing `leading` closure:
+/// goes in the trailing `leading` closure. A phone number's box reads left to right in
+/// every language with `phoneNumberField()`:
 ///
 /// ```swift
 /// MahamTextField(localizer(.mobileNumber), text: $model.number) {
 ///     CountryCodeButton(country: model.country) { showsCountries = true }
 /// }
+/// .phoneNumberField()
 /// ```
 struct MahamTextField<Leading: View>: View {
     private let label: String
@@ -40,6 +42,8 @@ struct MahamTextField<Leading: View>: View {
     @State private var isRevealed: Bool = false
     @FocusState private var isFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.isPhoneNumberField) private var isPhoneNumberField
     @Environment(Localizer.self) private var localizer
 
     init(
@@ -71,6 +75,7 @@ struct MahamTextField<Leading: View>: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .accessibilityHidden(true)
             fieldRow
+                .environment(\.layoutDirection, isPhoneNumberField ? .leftToRight : layoutDirection)
             if let footnote {
                 Text(footnote)
                     .font(MahamFont.caption)

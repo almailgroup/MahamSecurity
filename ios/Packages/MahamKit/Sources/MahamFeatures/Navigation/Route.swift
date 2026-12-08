@@ -336,6 +336,8 @@ public enum Route: Sendable, Hashable {
     case selfieReminderSettings
     /// `/home/holiday-setting`
     case holidaySetting
+    /// "Add Holiday" (`/home/holiday-setting/add-holiday`).
+    case holidayForm(HolidayFormArguments)
     /// `/home/send-notifications`
     case sendNotifications
     /// `/home/send-emails`
@@ -716,6 +718,7 @@ public extension Route {
         case .companySettings: return .companySettings
         case .selfieReminderSettings: return .selfieReminderSettings
         case .holidaySetting: return .holidaySetting
+        case .holidayForm: return .addHoliday
         case .sendNotifications: return .sendNotification
         case .sendEmails: return .sendEmail
         case .managePolicies: return .createPolicy

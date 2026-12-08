@@ -119,7 +119,7 @@ private struct SiteHeaderCard: View {
                     VStack(alignment: .leading, spacing: MahamSpacing.small) {
                         if let mobile = header.mobile {
                             SiteLine(text: mobile, systemImage: "phone")
-                                .environment(\.layoutDirection, .leftToRight)
+                                .phoneNumberLayout()
                         }
                         if let email = header.email {
                             SiteLine(text: email, systemImage: "envelope")

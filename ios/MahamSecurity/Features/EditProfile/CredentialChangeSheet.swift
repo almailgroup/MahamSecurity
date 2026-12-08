@@ -204,7 +204,7 @@ private struct NewCredentialStep: View {
             }
             .keyboardType(.numberPad)
             .textContentType(.telephoneNumber)
-            .environment(\.layoutDirection, .leftToRight)
+            .phoneNumberField()
         case .email:
             MahamTextField(
                 localizer(.emailAddress),

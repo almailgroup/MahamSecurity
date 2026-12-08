@@ -199,7 +199,7 @@ private struct SiteSupervisorCardSummary: View {
             }
             if let mobile = card.mobile {
                 SiteLine(text: mobile, systemImage: "phone")
-                    .environment(\.layoutDirection, .leftToRight)
+                    .phoneNumberLayout()
             }
             if let email = card.email {
                 SiteLine(text: email, systemImage: "envelope")

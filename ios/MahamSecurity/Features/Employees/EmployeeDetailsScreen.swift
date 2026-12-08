@@ -191,7 +191,7 @@ struct EmployeeHeaderCard: View {
                 }
                 if let mobile = header.mobile {
                     contactLine(mobile, systemImage: "phone")
-                        .environment(\.layoutDirection, .leftToRight)
+                        .phoneNumberLayout()
                 }
                 if let location = header.location {
                     contactLine(location, systemImage: "mappin.and.ellipse")
@@ -272,7 +272,7 @@ struct EmployeeSectionCard: View {
                     VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                         InfoRow(
                             localizer(row.field.title),
-                            value: row.value.map { (text: ComposedText) in localizer.composed(text) } ?? "-",
+                            value: value(of: row),
                             systemImage: EmployeeDetailText.symbol(row.field)
                         )
                         if row.field == .leavePolicy, let onViewBalance {
@@ -282,6 +282,12 @@ struct EmployeeSectionCard: View {
                 }
             }
         }
+    }
+
+    /// A phone number keeps its order in right-to-left languages.
+    private func value(of row: EmployeeDetailRow) -> String {
+        guard let text = row.value.map({ (text: ComposedText) in localizer.composed(text) }) else { return "-" }
+        return row.field == .phone ? DirectionalText.leftToRight(text) : text
     }
 
     private func balanceButton(_ action: @escaping () -> Void) -> some View {

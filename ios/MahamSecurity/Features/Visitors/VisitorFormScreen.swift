@@ -219,6 +219,7 @@ private struct VisitorContactFields: View {
             }
             .keyboardType(.numberPad)
             .textContentType(.telephoneNumber)
+            .phoneNumberField()
             MahamTextField(
                 localizer(.emailLabel),
                 text: email,

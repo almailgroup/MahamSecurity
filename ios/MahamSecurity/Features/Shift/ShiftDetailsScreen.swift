@@ -23,12 +23,12 @@ struct ShiftDetailsScreen: View {
             ShiftSectionCard(title: localizer(.employeeDetails), systemImage: "person.badge.shield.checkmark") {
                 InfoRow(localizer(.name), value: details.personName, systemImage: "person")
                 InfoRow(localizer(.email), value: details.personEmail, systemImage: "envelope")
-                InfoRow(localizer(.mobile), value: details.personMobile, systemImage: "phone")
+                InfoRow(localizer(.mobile), value: DirectionalText.leftToRight(details.personMobile), systemImage: "phone")
             }
             ShiftSectionCard(title: localizer(.siteDetails), systemImage: "building.2") {
                 InfoRow(localizer(.name), value: details.siteName, systemImage: "tag")
                 InfoRow(localizer(.email), value: details.siteEmail, systemImage: "envelope")
-                InfoRow(localizer(.mobile), value: details.siteMobile, systemImage: "phone")
+                InfoRow(localizer(.mobile), value: DirectionalText.leftToRight(details.siteMobile), systemImage: "phone")
             }
             if !details.instructions.isEmpty {
                 ShiftInstructionsCard(instructions: details.instructions)

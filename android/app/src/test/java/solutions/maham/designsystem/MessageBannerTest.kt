@@ -1,0 +1,87 @@
+package solutions.maham.designsystem
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MESSAGE_BANNER_TAG
+import solutions.maham.designsystem.message.MessageBannerHost
+import solutions.maham.designsystem.message.MessageEffect
+import solutions.maham.designsystem.message.MessageKind
+import solutions.maham.designsystem.text.uiText
+import solutions.maham.designsystem.theme.MahamTheme
+import solutions.maham.designsystem.theme.Sizes
+import solutions.maham.testing.ScreenTest
+
+/** Messages are shown at the top, under the top bar, so they never cover a screen's buttons. */
+class MessageBannerTest : ScreenTest() {
+
+    private val messenger = AppMessenger()
+    private var submits by mutableIntStateOf(0)
+
+    private fun showScreen() {
+        compose.setContent {
+            MahamTheme {
+                val messages = remember { SnackbarHostState() }
+                MessageEffect(messenger.messages, messages)
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MahamScreen(
+                        title = "Selfie",
+                        bottomBar = { BottomActionBar { PrimaryButton(text = "Submit", onClick = { submits++ }) } },
+                    ) { padding -> Text("Take a selfie", modifier = Modifier.padding(padding)) }
+                    MessageBannerHost(messages)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the button at the foot of a screen can be tapped while an error is shown`() {
+        showScreen()
+        messenger.show(uiText("You are not within the site location."), MessageKind.ERROR)
+
+        compose.onNodeWithText("You are not within the site location.").assertIsDisplayed()
+        compose.onNode(hasText("Submit") and hasClickAction()).performClick()
+        compose.onNode(hasText("Submit") and hasClickAction()).performClick()
+
+        assertEquals(2, submits)
+        compose.onNodeWithText("You are not within the site location.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a message sits under the top bar and goes with a tap`() {
+        showScreen()
+        messenger.showSuccess(uiText("Saved"))
+
+        val banner = compose.onNodeWithTag(MESSAGE_BANNER_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Selfie").getUnclippedBoundsInRoot()
+        val button = compose.onNode(hasText("Submit") and hasClickAction()).getUnclippedBoundsInRoot()
+        assertTrue("The banner starts below the top bar", banner.top >= title.bottom)
+        assertTrue("The banner ends above the button", banner.bottom <= button.top)
+        assertTrue("The banner is big enough to tap", banner.height >= Sizes.touchTarget)
+
+        compose.onNodeWithTag(MESSAGE_BANNER_TAG).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Saved").assertDoesNotExist()
+    }
+}

@@ -159,7 +159,7 @@ private struct ComplaintReporterView: View {
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.textSecondary)
                     .lineLimit(1)
-                Text(reporter.mobile)
+                Text(DirectionalText.leftToRight(reporter.mobile))
                     .font(MahamFont.caption)
                     .foregroundStyle(MahamColor.textSecondary)
                     .lineLimit(1)

@@ -235,7 +235,8 @@ private struct PayrollPayslipLines: View {
     }
 
     private func value(_ line: PayrollPayslipLine) -> some View {
-        Text(line.value.isEmpty ? "-" : line.value)
+        // A phone number keeps its order in right-to-left languages.
+        Text(line.value.isEmpty ? "-" : (line.title == .mobile ? DirectionalText.leftToRight(line.value) : line.value))
             .font(MahamFont.bodyStrong)
             .foregroundStyle(MahamColor.textPrimary)
     }
