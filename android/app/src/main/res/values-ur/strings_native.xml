@@ -127,4 +127,6 @@
     <string name="announcements_tab">اعلانات</string>
     <!-- Above a reject reason field: the last reasons this person typed, one tap each. -->
     <string name="recent_reasons">حالیہ وجوہات</string>
+    <!-- Visitors: shown as the one-tap Check-out opens the visitor's form instead, because the stored civil ID or passport, or its pictures, cannot go to the server as they are. The words of the iOS app's visitorCheckOutNeedsIdentity. -->
+    <string name="visitor_check_out_needs_identity">اس وزیٹر کو چیک آؤٹ کرنے کے لیے سول آئی ڈی یا پاسپورٹ اور اس کی تصاویر مکمل کریں، پھر اپڈیٹ پر ٹیپ کریں۔</string>
 </resources>

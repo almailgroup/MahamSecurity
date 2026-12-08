@@ -267,7 +267,8 @@ class VisitorListViewModelTest {
         assertEquals(VisitorListEvent.OpenForm(visitorId = "v-1", checkOutNow = true), viewModel.events.first())
         // The form fills in from the visitor as read again, with its pages.
         assertEquals(stored, records.visitor("v-1"))
-        assertTrue(shown.isEmpty())
+        assertEquals(listOf(uiText(R.string.visitor_check_out_needs_identity)), shown.map { it.text })
+        assertEquals(MessageKind.INFO, shown.single().kind)
         assertEquals(loads, server.queries.size)
         assertNull(viewModel.state.value.checkingOut)
     }
@@ -419,7 +420,8 @@ class VisitorDetailsViewModelTest {
         assertEquals(listOf("history(v-1)", "history(v-1)"), server.calls)
         assertEquals(VisitorDetailsEvent.OpenFormToCheckOut("v-1"), viewModel.events.first())
         assertEquals(stored, records.visitor("v-1"))
-        assertTrue(shown.isEmpty())
+        assertEquals(listOf(uiText(R.string.visitor_check_out_needs_identity)), shown.map { it.text })
+        assertEquals(MessageKind.INFO, shown.single().kind)
         assertEquals(versions, records.version.value)
         assertFalse(viewModel.state.value.isCheckingOut)
         assertTrue(viewModel.state.value.canCheckOut)

@@ -267,6 +267,7 @@ class VisitorListViewModel @AssistedInject constructor(
                     is VisitorCheckOut.Incomplete -> {
                         records.remember(result.visitor)
                         eventChannel.trySend(VisitorListEvent.OpenForm(visitorId = result.visitor.id, checkOutNow = true))
+                        messenger.show(uiText(R.string.visitor_check_out_needs_identity), MessageKind.INFO)
                     }
                 }
             } catch (cancelled: CancellationException) {
