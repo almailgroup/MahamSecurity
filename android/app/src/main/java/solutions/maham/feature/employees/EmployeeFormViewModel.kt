@@ -330,11 +330,9 @@ class EmployeeFormViewModel @AssistedInject constructor(
             }
             local.update { it.copy(loading = false, isLoaded = true) }
             readOptions()
-            if (employeeId == null) {
-                readDefaults()
-                prefillNew()
-            }
+            if (employeeId == null) readDefaults()
             places.resolveStored(local.value.countries)
+            if (employeeId == null) prefillNew()
         }
     }
 

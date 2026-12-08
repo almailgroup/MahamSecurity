@@ -302,8 +302,8 @@ class SiteSupervisorFormViewModel @AssistedInject constructor(
             }
             local.update { it.copy(loading = false, isLoaded = true) }
             readOptions()
-            if (supervisorId == null) prefillNew()
             places.resolveStored(local.value.countries)
+            if (supervisorId == null) prefillNew()
         }
     }
 

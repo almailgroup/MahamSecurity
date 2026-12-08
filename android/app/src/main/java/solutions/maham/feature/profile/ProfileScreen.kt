@@ -215,7 +215,8 @@ private fun ProfileHeader(state: ProfileUiState, onEditProfile: () -> Unit) {
         }
         if (state.showsUserProfileButton) {
             PrimaryButton(
-                text = stringResource(R.string.user_profile),
+                // The button says what it does: it opens the form that changes the profile.
+                text = stringResource(R.string.edit_profile),
                 onClick = onEditProfile,
                 modifier = Modifier.padding(top = Spacing.small),
             )

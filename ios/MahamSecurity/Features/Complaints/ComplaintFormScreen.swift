@@ -46,6 +46,7 @@ private struct ComplaintForm: View {
                 prompt: localizer(.pleaseEnterTitle),
                 error: localizer.text(model.subjectError)
             )
+            .formField(ComplaintFormField.subject)
             MahamTextArea(
                 localizer(.description),
                 text: description,
@@ -53,7 +54,9 @@ private struct ComplaintForm: View {
                 error: localizer.text(model.descriptionError),
                 maxLength: ComplaintFormModel.descriptionLimit
             )
+            .formField(ComplaintFormField.description)
             ComplaintRoleField(model: model)
+                .formField(ComplaintFormField.role)
             ComplaintPriorityField(model: model)
             DocumentFilesField(
                 title: localizer(.documents),
@@ -64,15 +67,13 @@ private struct ComplaintForm: View {
                 onAdd: askForFiles
             )
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
+            BottomActionButton(title: localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
-            .padding(.horizontal, MahamSpacing.normal)
-            .padding(.vertical, MahamSpacing.small)
         }
         .overlay {
             if model.isSaving {
@@ -125,7 +126,7 @@ private struct ComplaintRoleField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.assignTo)) {
+        LabeledField(localizer(.assignTo), error: localizer.text(model.roleError)) {
             if model.isLoadingRoles {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
@@ -242,6 +243,7 @@ private struct ComplaintReplyForm: View {
                 error: localizer.text(model.replyError),
                 maxLength: ComplaintReplyModel.replyLimit
             )
+            .formField(ComplaintReplyField.reply)
             DocumentFilesField(
                 title: localizer(.documents),
                 storedFiles: storedFiles,
@@ -251,15 +253,13 @@ private struct ComplaintReplyForm: View {
                 onAdd: askForFiles
             )
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
-            MahamButton(localizer(.update), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
+            BottomActionButton(title: localizer(.update), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
-            .padding(.horizontal, MahamSpacing.normal)
-            .padding(.vertical, MahamSpacing.small)
         }
         .overlay {
             if model.isSaving {

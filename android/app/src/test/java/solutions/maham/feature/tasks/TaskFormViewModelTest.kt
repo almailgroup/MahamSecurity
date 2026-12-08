@@ -138,13 +138,28 @@ class TaskFormViewModelTest {
 
     @Test
     fun `the end can be picked only after the start`() = runTest {
+        // A new task starts today, so its start is there from the first moment; an extra task
+        // for a day starts without one.
+        records.rememberDay(TaskDay(id = "d-1", task = managedTask("t-1"), guard = TaskPerson(id = "g-1", name = "Omar")))
         val shown = record(messenger)
-        val viewModel = viewModel(TaskFormRoute(TaskFormMode.ADD.name))
+        val viewModel = viewModel(TaskFormRoute(TaskFormMode.EXTRA.name, dayId = "d-1"))
 
         viewModel.pickEndDate()
 
         assertNull(viewModel.state.value.pickingDate)
         assertEquals(listOf(AppMessage(uiText(R.string.please_select_start_date_first), MessageKind.ERROR)), shown)
+    }
+
+    @Test
+    fun `a new task starts as one time, of medium priority, today on the company's clock`() = runTest {
+        val viewModel = viewModel(TaskFormRoute(TaskFormMode.ADD.name))
+
+        val draft = viewModel.state.value.draft
+        assertEquals(TaskType.ONE_TIME, draft.type)
+        assertEquals(TaskPriority.MEDIUM, draft.priority)
+        assertEquals(viewModel.state.value.today, draft.startDate)
+        viewModel.pickEndDate()
+        assertNull("a one-time task has no end", viewModel.state.value.draft.endDate)
     }
 
     @Test

@@ -246,7 +246,7 @@ class AccountFlowTest : ScreenTest() {
         pressBack()
         assertOnProfileMenu()
 
-        tap(R.string.user_profile)
+        tap(R.string.edit_profile)
         compose.onNodeWithText(string(R.string.feature_unavailable_title)).assertIsDisplayed()
     }
 

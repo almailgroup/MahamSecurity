@@ -368,6 +368,16 @@ class SiteFormViewModelTest {
     }
 
     @Test
+    fun `a new site starts in Kuwait with an empty radius, and a list without Kuwait presets nothing`() = runTest {
+        val viewModel = viewModel()
+        assertEquals("c-1", viewModel.state.value.values.address.countryId)
+        assertEquals("", viewModel.input(SiteFormField.RADIUS).text.toString())
+
+        profiles.nationalities = listOf(Nationality("c-2", "Oman", "Omani"))
+        assertNull(viewModel().state.value.values.address.countryId)
+    }
+
+    @Test
     fun `a new site is saved once every rule passes, and Save stays off until then`() = runTest {
         val viewModel = viewModel()
         val shown = record(messenger)

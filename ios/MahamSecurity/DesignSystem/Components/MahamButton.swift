@@ -20,6 +20,8 @@ import SwiftUI
 /// little smaller than its words. A screen has one primary button. While `isLoading` is
 /// true the title gives way to a spinner, the button keeps its size, and taps are ignored.
 /// Disable it with the standard `.disabled(_:)`: the label turns grey but stays readable.
+/// The main button of a form is not disabled because the form is unfinished: it shows
+/// what is missing when tapped (`FormCheck`).
 ///
 /// Two or more buttons in a row go in a `MahamButtonRow`, which stacks them when their
 /// words do not fit side by side.
@@ -228,11 +230,17 @@ struct MahamTintedButtonStyle: ButtonStyle {
 ///     }
 /// }
 /// ```
+///
+/// On a form ("Save", "Submit", "Send") it stays tappable while the form is unfinished: the
+/// model's action shows what is missing instead (`FormCheck`, `formCheckFeedback(_:)`).
+/// While it is sent, `isLoading` shows a spinner and ignores taps.
 struct BottomActionButton: View {
     let title: String
     let systemImage: String
     var size: MahamButton.Size = .regular
     var isLoading: Bool = false
+    /// False only while the person may not take the action (a permission), never because
+    /// a form is unfinished.
     var isEnabled: Bool = true
     let action: () -> Void
 

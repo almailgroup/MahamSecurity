@@ -172,7 +172,10 @@ class EmployeeFormViewModelTest {
         val shown = record(messenger)
 
         assertTrue(viewModel.state.value.canUse && viewModel.state.value.isLoaded)
-        assertEquals(listOf("allTypes(1)", "sites", "leavePolicies", "formDefaults"), server.calls)
+        // Kuwait is preset as the permanent address's country, so its states are read once.
+        assertEquals(listOf("allTypes(1)", "sites", "leavePolicies", "formDefaults", "states(c-1)"), server.calls)
+        assertEquals("c-1", viewModel.state.value.values.permanent.countryId)
+        assertEquals(LocalDate.of(2026, 12, 7), viewModel.state.value.values.joinDate)
         assertEquals(listOf(guardType), viewModel.state.value.typeChoices)
         assertEquals(listOf("Kuwaiti"), viewModel.state.value.nationalityNames)
         assertTrue("the company's setting starts the switch", viewModel.state.value.values.assetReturnEnabled)

@@ -300,6 +300,14 @@ class SiteSupervisorFormViewModelTest {
             time,
         ).also { Snapshot.sendApplyNotifications() }
 
+    @Test
+    fun `a new site supervisor joins today and lives in Kuwait until changed`() = runTest {
+        val viewModel = viewModel()
+
+        assertEquals(LocalDate.of(2026, 12, 7), viewModel.state.value.person.joinDate)
+        assertEquals("c-1", viewModel.state.value.person.permanent.countryId)
+    }
+
     private fun SiteSupervisorFormViewModel.pickDate(field: EmployeeDateField, date: LocalDate) {
         openDatePicker(field)
         chooseDate(date)

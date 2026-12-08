@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The complaint form's fields that can be missing, top to bottom.
+public enum ComplaintFormField: Hashable, Sendable {
+    case subject, description, role
+}
+
 /// Raising a complaint, or changing one that waits for review (Flutter
 /// `AddComplaintView` and `AddComplaintCubit`): a title, a description, the role it is
 /// meant for, a priority and up to six files.
@@ -28,6 +33,8 @@ public final class ComplaintFormModel {
     public private(set) var storedDocuments: [TaskDocument]
     public private(set) var newFiles: [PickedFile] = []
     public private(set) var isSaving = false
+    /// Shows every missing field once "Create" or "Update" is tapped.
+    public private(set) var check = FormCheck<ComplaintFormField>()
 
     @ObservationIgnored private var isSubjectEdited = false
     @ObservationIgnored private var isDescriptionEdited = false
@@ -124,13 +131,15 @@ public final class ComplaintFormModel {
     }
 
     public var subjectError: DisplayText? {
-        guard isSubjectEdited, let subjectFailure else { return nil }
-        return Self.subjectRule.message(for: subjectFailure)
+        check.shows(subjectFailure.map(Self.subjectRule.message(for:)), early: isSubjectEdited)
     }
 
     public var descriptionError: DisplayText? {
-        guard isDescriptionEdited, let descriptionFailure else { return nil }
-        return Self.descriptionRule.message(for: descriptionFailure)
+        check.shows(descriptionFailure.map(Self.descriptionRule.message(for:)), early: isDescriptionEdited)
+    }
+
+    public var roleError: DisplayText? {
+        check.shows(selectedRole == nil ? .key(.roleIsRequired) : nil)
     }
 
     // MARK: Files
@@ -167,10 +176,19 @@ public final class ComplaintFormModel {
 
     // MARK: Saving
 
-    /// Every field passes its rule and a role is chosen. The button is disabled until
-    /// then, as in the Flutter form.
+    /// The fields that still need something, top to bottom.
+    var invalidFields: [ComplaintFormField] {
+        FormCheck.failing(
+            (.subject, subjectFailure != nil),
+            (.description, descriptionFailure != nil),
+            (.role, selectedRole == nil)
+        )
+    }
+
+    /// Every field passes its rule and a role is chosen. Until then a tap on the button
+    /// shows what is missing instead of saving.
     public var canSave: Bool {
-        !isSaving && subjectFailure == nil && descriptionFailure == nil && selectedRole != nil
+        !isSaving && invalidFields.isEmpty
     }
 
     /// Whether a change of a complaint changes anything (Flutter `isComplaintDataChanged`).
@@ -189,7 +207,7 @@ public final class ComplaintFormModel {
     /// Uploads the new files and saves the complaint. A change that changes nothing
     /// closes the form as saved, as the Flutter form does.
     public func save() async {
-        guard canSave, let role = selectedRole else { return }
+        guard !isSaving, check.attempt(invalidFields), let role = selectedRole else { return }
         guard hasChanges else {
             messages.showSuccess(.key(.complaintUpdatedSuccessfully))
             navigation.pop()

@@ -49,6 +49,7 @@ private struct ComplaintAssignForm: View {
                     ComplaintAssignTypeField(model: model)
                 }
                 assigneeFields
+                    .formField(ComplaintAssignField.assignee)
                 MahamTextArea(
                     localizer(.assignmentNotes),
                     text: notes,
@@ -63,6 +64,7 @@ private struct ComplaintAssignForm: View {
                 }
                 actions
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSubmitting)
         .task {
@@ -95,7 +97,6 @@ private struct ComplaintAssignForm: View {
                     await model.submit()
                 }
             }
-            .disabled(!model.canSubmit)
             MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }
@@ -340,17 +341,5 @@ struct NoticeBox: View {
                 RoundedRectangle.mahamRounded(MahamRadius.small)
                     .strokeBorder(isError ? MahamColor.error : MahamColor.outline, lineWidth: 1)
             }
-    }
-}
-
-/// The red line under a field.
-struct FieldErrorText: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(MahamFont.caption)
-            .foregroundStyle(MahamColor.error)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

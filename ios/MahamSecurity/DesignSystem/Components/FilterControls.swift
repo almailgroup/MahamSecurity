@@ -20,13 +20,16 @@ struct ListFilterButton: View {
     }
 }
 
-/// A labelled field of a filter sheet or a form.
+/// A labelled field of a filter sheet or a form, with the red line of its error under it
+/// when there is one (a choice that is missing, for example).
 struct LabeledField<Content: View>: View {
     let label: String
+    let error: String?
     let content: Content
 
-    init(_ label: String, @ViewBuilder content: () -> Content) {
+    init(_ label: String, error: String? = nil, @ViewBuilder content: () -> Content) {
         self.label = label
+        self.error = error
         self.content = content()
     }
 
@@ -36,6 +39,9 @@ struct LabeledField<Content: View>: View {
                 .font(MahamFont.fieldLabel)
                 .foregroundStyle(MahamColor.textSecondary)
             content
+            if let error, !error.isEmpty {
+                FieldErrorText(text: error)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

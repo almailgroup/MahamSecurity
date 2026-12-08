@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The reply form's field that can be missing.
+public enum ComplaintReplyField: Hashable, Sendable {
+    case reply
+}
+
 /// "Reply Complaint" (Flutter `UpdateComplaintView` and `UpdateComplaintCubit`): the
 /// assignee sets the status, writes the answer and attaches up to six files.
 @MainActor
@@ -21,6 +26,8 @@ public final class ComplaintReplyModel {
     public private(set) var storedDocuments: [TaskDocument]
     public private(set) var newFiles: [PickedFile] = []
     public private(set) var isSaving = false
+    /// Shows the reply's message once "Update" is tapped.
+    public private(set) var check = FormCheck<ComplaintReplyField>()
 
     @ObservationIgnored private var isReplyEdited = false
     @ObservationIgnored private var removedDocumentIDs: [String] = []
@@ -74,8 +81,7 @@ public final class ComplaintReplyModel {
     }
 
     public var replyError: DisplayText? {
-        guard isReplyEdited, let replyFailure else { return nil }
-        return Self.replyRule.message(for: replyFailure)
+        check.shows(replyFailure.map(Self.replyRule.message(for:)), early: isReplyEdited)
     }
 
     // MARK: Files
@@ -112,8 +118,13 @@ public final class ComplaintReplyModel {
 
     // MARK: Saving
 
+    var invalidFields: [ComplaintReplyField] {
+        FormCheck.failing((.reply, replyFailure != nil))
+    }
+
+    /// The answer passes its rule. Until then a tap on "Update" shows what is missing.
     public var canSave: Bool {
-        canUse && !isSaving && replyFailure == nil
+        canUse && !isSaving && invalidFields.isEmpty
     }
 
     /// Whether the answer changes anything (Flutter `isComplaintDataChanged`, which
@@ -128,7 +139,7 @@ public final class ComplaintReplyModel {
     /// Uploads the new files and sends the answer. An answer that changes nothing closes
     /// the screen without a request, as the Flutter screen does.
     public func save() async {
-        guard canSave else { return }
+        guard canUse, !isSaving, check.attempt(invalidFields) else { return }
         guard hasChanges else {
             navigation.pop()
             return

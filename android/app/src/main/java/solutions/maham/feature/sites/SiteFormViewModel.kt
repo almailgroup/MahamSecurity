@@ -178,8 +178,8 @@ class SiteFormViewModel @AssistedInject constructor(
                 }
             }
             local.update { it.copy(loading = false, isLoaded = true) }
-            if (siteId == null) prefillCountry()
             places.resolveStored(local.value.countries)
+            if (siteId == null) prefillCountry()
         }
     }
 

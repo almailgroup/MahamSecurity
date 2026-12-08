@@ -44,6 +44,14 @@ class ProfileContentRulesTest {
     // Feedback
 
     @Test
+    fun `Kuwait is found by its English name in the server's country list, or nothing is preset`() {
+        val kuwait = Nationality("c-1", " kuwait ", "Kuwaiti")
+        assertEquals(kuwait, listOf(Nationality("c-2", "Oman", "Omani"), kuwait).homeCountry())
+        assertNull(listOf(Nationality("c-2", "Oman", "Omani")).homeCountry())
+        assertNull("a country without an id cannot be chosen", listOf(Nationality(null, "Kuwait", "Kuwaiti")).homeCountry())
+    }
+
+    @Test
     fun feedbackNeedsATopicARatingAndAFewWords() {
         assertFalse(FeedbackDraft().isValid)
         assertFalse(FeedbackDraft(FeedbackTopic.BUG, FeedbackRating.SAD, "   ").isValid)

@@ -208,7 +208,8 @@ private val ProfileMenuItem.labelRes: Int
         ProfileMenuItem.TASK -> R.string.task
         ProfileMenuItem.TASK_LIST -> R.string.task_list
         ProfileMenuItem.TASK_PENALTIES -> R.string.task_penalties
-        ProfileMenuItem.COMPLAINT_GROUP, ProfileMenuItem.COMPLAINT -> R.string.complain_title
+        // One word for one thing on both apps: "Complaints", not "Complain".
+        ProfileMenuItem.COMPLAINT_GROUP, ProfileMenuItem.COMPLAINT -> R.string.complaints
         ProfileMenuItem.COMPLAINT_SITE_MANAGEMENT, ProfileMenuItem.ACCOUNT_DELETE_SITE_MANAGEMENT -> R.string.sites_management
         ProfileMenuItem.COMPLAINT_SITE_SUPERVISOR,
         ProfileMenuItem.COMPLAINT_OWN,
@@ -217,7 +218,8 @@ private val ProfileMenuItem.labelRes: Int
         ProfileMenuItem.SOS -> R.string.sos
         ProfileMenuItem.SOS_ALERTS -> R.string.sos_alerts_title
         ProfileMenuItem.NOTES -> R.string.notes
-        ProfileMenuItem.MARK_OR_NOTE -> R.string.mark_or_note
+        // A guard's notes are named as everybody else's.
+        ProfileMenuItem.MARK_OR_NOTE -> R.string.notes
         ProfileMenuItem.PROFILE_UPDATE_REQUESTS -> R.string.profile_update_requests
         ProfileMenuItem.ACCOUNT_DELETE_REQUESTS -> R.string.account_delete_request
         ProfileMenuItem.ACCOUNT_DELETE_COMPANY_ROLE -> R.string.company_role

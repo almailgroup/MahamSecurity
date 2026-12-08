@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The approval sheet's field that can be missing or wrong: who the complaint goes to.
+public enum ComplaintAssignField: Hashable, Sendable {
+    case assignee
+}
+
 /// The approval sheet of a complaint (Flutter `_ApproveComplaintDialog`): the company
 /// approves a complaint that waits for review, or gives an escalated one a new assignee.
 /// It goes to a role (optionally to some of its members), to the site supervisor of a
@@ -32,6 +37,9 @@ public final class ComplaintAssignModel {
     public private(set) var notes: String
     public private(set) var assigneeError: DisplayText?
     public private(set) var isSubmitting = false
+    /// Scrolls to the assignee and gives a warning tap when it is missing or cannot take
+    /// the complaint.
+    public private(set) var check = FormCheck<ComplaintAssignField>()
     /// Why the last attempt failed, shown in the sheet.
     public private(set) var failure: DisplayText?
     /// Set once the server accepted; the sheet closes.
@@ -213,20 +221,22 @@ public final class ComplaintAssignModel {
         assignType == .siteSupervisor ? .noSiteSupervisorForEmployeeSite : .noDataFound
     }
 
-    /// The button stays off while the chosen role cannot take the complaint.
+    /// The chosen role cannot take the complaint: its field says why.
+    var isRoleRefused: Bool {
+        assignType == .role && selectedRole != nil && (roleLacksPermission || roleHasNoMembers)
+    }
+
+    /// False while the chosen role cannot take the complaint; a tap then points at the
+    /// role instead of sending.
     public var canSubmit: Bool {
-        guard !isSubmitting else { return false }
-        if assignType == .role && selectedRole != nil && (roleLacksPermission || roleHasNoMembers) {
-            return false
-        }
-        return true
+        !isSubmitting && !isRoleRefused
     }
 
     // MARK: Submitting
 
     /// Checks the assignee (Flutter `_onSubmitTap`), then approves or reassigns.
     public func submit() async {
-        guard canSubmit else { return }
+        guard !isSubmitting else { return }
         assigneeError = nil
         failure = nil
         switch assignType {
@@ -239,7 +249,7 @@ public final class ComplaintAssignModel {
         default:
             break
         }
-        guard assigneeError == nil else { return }
+        guard check.attempt(FormCheck.failing((.assignee, assigneeError != nil || isRoleRefused))) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         let assignment = ComplaintAssignment(

@@ -82,9 +82,10 @@ class ProfileScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `the user profile button opens the profile`() {
+    fun `the Edit Profile button opens the profile form`() {
         show { Profile(state(AccountType.COMPANY)) }
-        compose.onNodeWithText(string(R.string.user_profile)).performClick()
+        compose.onAllNodesWithText(string(R.string.user_profile)).assertCountEquals(0)
+        compose.onNodeWithText(string(R.string.edit_profile)).performClick()
         assertEquals(1, editProfile)
     }
 
@@ -92,7 +93,7 @@ class ProfileScreenTest : ScreenTest() {
     fun `without the permission there is no user profile button, and without a company no company line`() {
         show { Profile(state(AccountType.COMPANY_ROLE).copy(showsUserProfileButton = false, companyName = null)) }
 
-        compose.onAllNodesWithText(string(R.string.user_profile)).assertCountEquals(0)
+        compose.onAllNodesWithText(string(R.string.edit_profile)).assertCountEquals(0)
         compose.onAllNodesWithText("Al Noor Security").assertCountEquals(0)
         compose.onNodeWithText(string(R.string.company_role)).assertIsDisplayed()
     }
@@ -101,8 +102,10 @@ class ProfileScreenTest : ScreenTest() {
     fun `a guard's lines are there under their names and a tap reports the line`() {
         show { Profile(state(AccountType.GUARD)) }
 
-        listOf(R.string.attendance, R.string.mark_or_note, R.string.my_news, R.string.deactive_account, R.string.logout)
+        listOf(R.string.attendance, R.string.complaints, R.string.notes, R.string.my_news, R.string.deactive_account, R.string.logout)
             .forEach { compose.onNodeWithText(string(it)).performScrollTo().assertIsDisplayed() }
+        compose.onAllNodesWithText(string(R.string.mark_or_note)).assertCountEquals(0)
+        compose.onAllNodesWithText(string(R.string.complain_title)).assertCountEquals(0)
 
         compose.onNodeWithText(string(R.string.payslips)).performScrollTo().performClick()
         compose.onNodeWithText(string(R.string.logout)).performScrollTo().performClick()

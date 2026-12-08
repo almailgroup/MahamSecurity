@@ -1,5 +1,6 @@
 package solutions.maham.feature.leave
 
+import androidx.compose.runtime.snapshots.Snapshot
 import java.time.LocalDate
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -174,6 +175,7 @@ class LeaveListViewModelTest {
         val asked = server.queries.size
 
         viewModel.clearFilterAndSearch()
+        Snapshot.sendApplyNotifications()
         advanceTimeBy(600)
         runCurrent()
 
