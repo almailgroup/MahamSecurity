@@ -108,4 +108,5 @@
     <string name="manual_entry_day_requests_note">اسی شفٹ کے دن اس گارڈ کے لیے جمع کی گئی تمام دستی اندراج کی درخواستوں کا جائزہ لیں۔</string>
     <string name="manual_entry_day_requests_submitted_note">اس دن اس ملازم کے لیے پہلے سے جمع کی گئی دستی اندراج کی درخواستیں اور ہر ایک پر کی گئی کارروائی۔</string>
     <string name="manual_entry_no_reason">کوئی وجہ نہیں</string>
+    <string name="holiday_day_taken">یہ دن پہلے سے ہی چھٹی ہے۔ کوئی دوسرا دن منتخب کریں۔</string>
 </resources>

@@ -110,4 +110,5 @@
     <string name="manual_entry_day_requests_note">Review all manual entry requests submitted for this guard on the same shift day.</string>
     <string name="manual_entry_day_requests_submitted_note">Manual entry requests already submitted for this employee on this day and the action performed on each.</string>
     <string name="manual_entry_no_reason">No reason</string>
+    <string name="holiday_day_taken">This day is already a holiday. Choose another day.</string>
 </resources>

@@ -108,4 +108,5 @@
     <string name="manual_entry_day_requests_note">راجع جميع طلبات الإدخال اليدوي المقدمة لهذا الحارس في يوم الوردية نفسه.</string>
     <string name="manual_entry_day_requests_submitted_note">طلبات الإدخال اليدوي المقدمة بالفعل لهذا الموظف في هذا اليوم والإجراء المتخذ على كل منها.</string>
     <string name="manual_entry_no_reason">لا يوجد سبب</string>
+    <string name="holiday_day_taken">هذا اليوم عطلة بالفعل. اختر يومًا آخر.</string>
 </resources>
