@@ -260,7 +260,7 @@ private struct SelfieCameraView: View {
     /// The shutter, with its word under it so a guard knows what it does.
     private var shutter: some View {
         Button {
-            capture()
+            takePhoto()
         } label: {
             VStack(spacing: MahamSpacing.small) {
                 Circle()
@@ -288,7 +288,7 @@ private struct SelfieCameraView: View {
         .accessibilityLabel(localizer(.captureSelfie))
     }
 
-    private func capture() {
+    private func takePhoto() {
         Task {
             await capture.capture()
         }
