@@ -105,8 +105,6 @@ public final class VisitorFormModel {
     private var isPassportEdited = false
     private var isNotesEdited = false
     private var removedVehicleIDs: [String] = []
-    /// The older single vehicle number, which the form does not show but sends back.
-    private var legacyVehicleNo = ""
     private var hasTouchedVehicles = false
     private var hasTouchedDocuments = false
     @ObservationIgnored private var hasStarted = false
@@ -160,7 +158,6 @@ public final class VisitorFormModel {
         civilID = visitor.civilID ?? ""
         passportNumber = visitor.passportNumber ?? ""
         notes = visitor.notes ?? ""
-        legacyVehicleNo = visitor.vehicleNo ?? ""
         storedCivilIDImages = visitor.civilIDImages
         storedPassportImages = visitor.passportImages
         hasVehicle = !visitor.vehicles.isEmpty
@@ -681,17 +678,6 @@ public final class VisitorFormModel {
         return false
     }
 
-    /// The older single vehicle number: none, or at least two characters.
-    private static let legacyVehicleRule = ExtraInputRule(minLength: 2, maxLength: 10_000, isRequired: false)
-
-    /// Under the vehicles, from the start: the single vehicle number an older record keeps
-    /// breaks today's rule. The form does not show that number but sends it back as
-    /// stored, so it alone would stop "Save" without a word. The number is kept as it is.
-    public var legacyVehicleNoError: DisplayText? {
-        guard Self.legacyVehicleRule.failure(for: legacyVehicleNo) != nil else { return nil }
-        return .key(.visitorLegacyVehicleNoInvalid, [legacyVehicleNo.trimmingCharacters(in: .whitespacesAndNewlines)])
-    }
-
     private var areVehiclesValid: Bool {
         guard hasVehicle else { return true }
         return !vehicles.isEmpty && !hasDuplicateVehicles && vehicles.allSatisfy {
@@ -730,7 +716,7 @@ public final class VisitorFormModel {
             (.civilID, !isCivilIDComplete),
             (.passport, !isPassportComplete),
             (.notes, Self.notesFailure(notes, isRequired: notesAreRequired) != nil),
-            (.vehicles, legacyVehicleNoError != nil || !areVehiclesValid)
+            (.vehicles, !areVehiclesValid)
         )
     }
 
@@ -760,7 +746,8 @@ public final class VisitorFormModel {
                     name: name.trimmingCharacters(in: .whitespacesAndNewlines),
                     mobile: mobileText,
                     email: email.trimmingCharacters(in: .whitespacesAndNewlines),
-                    vehicleNo: legacyVehicleNo.trimmingCharacters(in: .whitespacesAndNewlines),
+                    // A new visitor has no single vehicle number: each vehicle carries its own.
+                    vehicleNo: "",
                     purpose: purpose.rawValue,
                     reason: purpose == .other ? reason.trimmingCharacters(in: .whitespacesAndNewlines) : "",
                     notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -810,7 +797,6 @@ public final class VisitorFormModel {
             email: email.trimmingCharacters(in: .whitespacesAndNewlines),
             checkIn: checkIn,
             checkOut: checkOut,
-            vehicleNo: legacyVehicleNo.trimmingCharacters(in: .whitespacesAndNewlines),
             purpose: purpose.rawValue,
             reason: purpose == .other ? reason.trimmingCharacters(in: .whitespacesAndNewlines) : "",
             notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),

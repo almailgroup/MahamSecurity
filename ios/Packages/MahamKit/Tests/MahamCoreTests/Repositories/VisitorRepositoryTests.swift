@@ -194,7 +194,6 @@ struct VisitorRepositoryTests {
             email: "sara@x.com",
             checkIn: "2023-11-14T09:30:00.000",
             checkOut: nil,
-            vehicleNo: "",
             purpose: 6,
             reason: "Courier",
             notes: "",

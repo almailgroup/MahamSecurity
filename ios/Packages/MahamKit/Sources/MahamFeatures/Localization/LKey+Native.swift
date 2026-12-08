@@ -102,9 +102,6 @@ public extension LKey {
     /// Above the last reasons the person rejected with, on the reject sheets. The same
     /// words as on Android.
     static let rejectRecentReasons = LKey("rejectRecentReasons", table: nativeTable)
-    /// Under a visitor's vehicles, when the single vehicle number an older record keeps
-    /// breaks today's rule; %1$@ is that number. The Android app has no such words.
-    static let visitorLegacyVehicleNoInvalid = LKey("visitorLegacyVehicleNoInvalid", table: nativeTable)
 
     /// The employee list's filter of employees with an expired document. The Flutter app
     /// shows the English word in every language.
@@ -260,6 +257,5 @@ public extension LKey {
         .tasksCheckInFirst,
         .announcementsTab,
         .rejectRecentReasons,
-        .visitorLegacyVehicleNoInvalid,
     ]
 }

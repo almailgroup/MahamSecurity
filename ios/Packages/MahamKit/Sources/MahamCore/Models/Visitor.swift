@@ -580,7 +580,8 @@ public struct VisitorRequest: Sendable, Hashable {
 
     /// A change of a visitor, as Flutter `GuardRepository.updateVisitor` sends it: the
     /// civil ID and the passport number go as they are, empty or not, with their pictures
-    /// (an empty list removes them).
+    /// (an empty list removes them). The older single `vehicleNo` is not sent: the server's
+    /// update ignores it, and the vehicles carry their own numbers.
     public static func update(
         visitorID: String,
         name: String,
@@ -588,7 +589,6 @@ public struct VisitorRequest: Sendable, Hashable {
         email: String,
         checkIn: String,
         checkOut: String?,
-        vehicleNo: String,
         purpose: Int,
         reason: String,
         notes: String,
@@ -607,7 +607,6 @@ public struct VisitorRequest: Sendable, Hashable {
             email: filled(email),
             checkIn: checkIn,
             checkOut: checkOut,
-            vehicleNo: filled(vehicleNo),
             purpose: purpose,
             reason: filled(reason),
             notes: notes,
