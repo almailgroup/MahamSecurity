@@ -96,6 +96,7 @@ final class AppEnvironment {
     @ObservationIgnored let scheduleRepository: any ScheduleRepository
     @ObservationIgnored let attendanceApprovalRepository: any AttendanceApprovalRepository
     @ObservationIgnored let payrollRepository: any PayrollRepository
+    @ObservationIgnored let roleRepository: any RoleRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -172,6 +173,9 @@ final class AppEnvironment {
     /// Lets the payroll list and month dashboard know that wages, bank details, bonuses or
     /// a release were saved above them.
     @ObservationIgnored let payrollChanges: PayrollChangeLog
+    /// Lets the role and staff lists know that a role or a staff account was saved on its
+    /// form.
+    @ObservationIgnored let roleChanges: RoleChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -259,6 +263,7 @@ final class AppEnvironment {
         self.scheduleRepository = LiveScheduleRepository(client: client)
         self.attendanceApprovalRepository = LiveAttendanceApprovalRepository(client: client)
         self.payrollRepository = LivePayrollRepository(client: client)
+        self.roleRepository = LiveRoleRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -282,6 +287,7 @@ final class AppEnvironment {
         self.scheduleChanges = ScheduleChangeLog()
         self.approvalChanges = ApprovalChangeLog()
         self.payrollChanges = PayrollChangeLog()
+        self.roleChanges = RoleChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1746,6 +1752,52 @@ final class AppEnvironment {
                 approvalChanges: approvalChanges,
                 payrollChanges: payrollChanges
             )
+        )
+    }
+
+    // MARK: Roles and staff accounts
+
+    func makeRoleListModel() -> RoleListModel {
+        RoleListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            roles: roleRepository,
+            changes: roleChanges
+        )
+    }
+
+    func makeRoleFormModel(arguments: RoleFormArguments) -> RoleFormModel {
+        RoleFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            roles: roleRepository,
+            changes: roleChanges
+        )
+    }
+
+    func makeStaffListModel() -> StaffListModel {
+        StaffListModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            roles: roleRepository,
+            users: userRepository,
+            changes: roleChanges,
+            passwordChanges: employeeChanges
+        )
+    }
+
+    func makeStaffFormModel(arguments: StaffFormArguments) -> StaffFormModel {
+        StaffFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            roles: roleRepository,
+            changes: roleChanges
         )
     }
 
