@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -127,6 +128,44 @@ class LeaveFormViewModelTest {
         assertEquals(LeaveFormEvent.Saved, viewModel.events.first())
         assertEquals(AppMessage(uiText(R.string.leave_applied_successfully), MessageKind.SUCCESS), shown.single())
         assertEquals(1, records.version.value)
+    }
+
+    @Test
+    fun `the only leave type of the policy is chosen by itself and shown as fixed`() = runTest {
+        val viewModel = viewModel(LeaveFormRoute(), guard)
+
+        assertEquals("type-1", viewModel.state.value.draft.leaveTypeId)
+        assertEquals("Sick", viewModel.state.value.draft.leaveTypeLabel)
+        assertTrue(viewModel.state.value.hasOnlyLeaveType)
+    }
+
+    @Test
+    fun `a tap on an unfinished leave turns on every missing field's message`() = runTest {
+        val annual = LeaveTypeOption(id = "type-2", leaveName = "Annual", leaveCode = "AL", leaveType = 1, numberOfDaysPerYear = 30.0)
+        server.types = { _, _ -> listOf(sick, annual) }
+        val viewModel = viewModel(LeaveFormRoute(), guard)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.showsAllErrors)
+        assertFalse("the days are missing", state.draft.hasRange)
+        assertTrue(state.draft.leaveTypeTouched && state.draft.leaveTypeId == null)
+        assertTrue(state.draft.noteTouched)
+        assertNotNull(state.draft.noteError)
+        assertTrue(server.saved.isEmpty())
+    }
+
+    @Test
+    fun `with two leave types none is chosen and the picker stays`() = runTest {
+        val annual = LeaveTypeOption(id = "type-2", leaveName = "Annual", leaveCode = "AL", leaveType = 1, numberOfDaysPerYear = 30.0)
+        server.types = { _, _ -> listOf(sick, annual) }
+        val viewModel = viewModel(LeaveFormRoute(), guard)
+
+        assertNull(viewModel.state.value.draft.leaveTypeId)
+        assertFalse(viewModel.state.value.hasOnlyLeaveType)
+        viewModel.chooseLeaveType(annual)
+        assertFalse(viewModel.state.value.hasOnlyLeaveType)
     }
 
     @Test

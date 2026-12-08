@@ -122,4 +122,6 @@
     <string name="sos_instructions">Press SOS. You have 5 seconds to cancel. Your location is sent to your supervisor and your company.</string>
     <!-- The button next to a phone number that dials it. -->
     <string name="contact_call">Call</string>
+    <!-- The empty list of a filter or search that found nothing, above its "Clear" button. -->
+    <string name="empty_list_no_matches">Nothing matches the filter or search.</string>
 </resources>

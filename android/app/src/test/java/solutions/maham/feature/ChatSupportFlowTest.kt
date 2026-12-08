@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -164,7 +165,7 @@ class ChatSupportFlowTest : ScreenTest() {
 
     @Test
     fun `a guard writes a ticket for a role from the empty list, and the list loads again`() {
-        server.roles = listOf(AssignableRole(id = "r-1", roleName = "Ops"))
+        server.roles = listOf(AssignableRole(id = "r-1", roleName = "Ops"), AssignableRole(id = "r-2", roleName = "HR"))
         open(testUser(AccountType.GUARD))
 
         tap("to support")
@@ -181,6 +182,23 @@ class ChatSupportFlowTest : ScreenTest() {
         assertEquals(listOf(CreateSupportTicketBody("Broken gate", 2, "The north gate does not close.", emptyList(), "r-1")), server.created)
         compose.onNodeWithText(string(R.string.support_ticket)).assertIsDisplayed()
         assertEquals(2, server.queries.size)
+    }
+
+    @Test
+    fun `with one role the ticket form shows it as chosen, with no picker, and sends the ticket to it`() {
+        server.roles = listOf(AssignableRole(id = "r-1", roleName = "Ops"))
+        open(testUser(AccountType.GUARD))
+
+        tap("to support")
+        compose.onNode(hasContentDescription(string(R.string.create_new_ticket)) and hasClickAction()).performClick()
+
+        compose.onNodeWithText("Ops", substring = true).assertIsDisplayed().assert(hasClickAction().not())
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Broken gate")
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("The north gate does not close.")
+        tap(string(R.string.submit))
+
+        compose.waitForIdle()
+        assertEquals(listOf(CreateSupportTicketBody("Broken gate", 2, "The north gate does not close.", emptyList(), "r-1")), server.created)
     }
 
     @Test

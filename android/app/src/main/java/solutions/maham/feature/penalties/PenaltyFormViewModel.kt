@@ -63,6 +63,7 @@ enum class PenaltyFormPicker { WORKFORCE, SITE, PERSON, OPTION }
  * @property address where the phone is, as it names the place.
  * @property pickerLoading the open pick list is read for the first time.
  * @property pickerSearching the site or person list is searched on the server.
+ * @property hasOnlySite the site supervisor has one site, and it was chosen by itself.
  */
 data class PenaltyFormUiState(
     val draft: PenaltyDraft,
@@ -79,6 +80,7 @@ data class PenaltyFormUiState(
     val choosingFileSource: Boolean = false,
     val isSaving: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
+    val hasOnlySite: Boolean = false,
 )
 
 sealed interface PenaltyFormEvent {
@@ -155,6 +157,23 @@ class PenaltyFormViewModel @AssistedInject constructor(
         if (canAdd && local.value.draft.requiresLocation) {
             if (locator.hasPermission()) locate() else eventChannel.trySend(PenaltyFormEvent.AskLocationPermission)
         }
+        if (canAdd && accountType == AccountType.SITE_SUPERVISOR) chooseOnlySite()
+    }
+
+    // A site supervisor with one site has no site to choose, so it is chosen by itself. When the
+    // list cannot be read the picker stays, and says why when it is opened.
+    private fun chooseOnlySite() {
+        viewModelScope.launch {
+            val sites = try {
+                repository.sites()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@launch
+            }
+            val only = sites.singleOrNull() ?: return@launch
+            local.update { now -> if (now.draft.site != null) now else now.copy(draft = now.draft.withSite(only), onlySiteId = only.id) }
+        }
     }
 
     private fun describe(local: Local, texts: Pair<String, String>) = PenaltyFormUiState(
@@ -172,6 +191,7 @@ class PenaltyFormViewModel @AssistedInject constructor(
         choosingFileSource = local.choosingFileSource,
         isSaving = local.isSaving,
         zone = zone,
+        hasOnlySite = local.onlySiteId != null && local.onlySiteId == local.draft.site?.id,
     )
 
     private fun editDraft(change: (PenaltyDraft) -> PenaltyDraft) = local.update { it.copy(draft = change(it.draft)) }
@@ -377,5 +397,6 @@ class PenaltyFormViewModel @AssistedInject constructor(
         val pickingDate: Boolean = false,
         val choosingFileSource: Boolean = false,
         val isSaving: Boolean = false,
+        val onlySiteId: String? = null,
     )
 }

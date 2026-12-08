@@ -235,6 +235,43 @@ class EmployeeFormViewModelTest {
     }
 
     @Test
+    fun `a new employee takes the only type, active site and leave policy by themselves`() = runTest {
+        server.sites = { listOf(gate, tower.copy(isActive = 2)) }
+        server.policies = listOf(standard)
+        val viewModel = viewModel()
+
+        val state = viewModel.state.value
+        assertEquals("t-1", state.values.employeeTypeId)
+        assertEquals("Guard", state.typeTitle)
+        assertEquals("s-1", state.values.siteId)
+        assertEquals("lp-1", state.values.leavePolicyId)
+        assertTrue(state.hasOnlyType && state.hasOnlySite && state.hasOnlyPolicy)
+    }
+
+    @Test
+    fun `two active sites or two policies are left to choose`() = runTest {
+        val viewModel = viewModel()
+
+        val state = viewModel.state.value
+        assertNull(state.values.siteId)
+        assertNull(state.values.leavePolicyId)
+        assertFalse(state.hasOnlySite || state.hasOnlyPolicy)
+        viewModel.chooseSite(tower)
+        assertFalse("a choice among two stays changeable", viewModel.state.value.hasOnlySite)
+    }
+
+    @Test
+    fun `a change keeps the employee's own choices, and no policy change is started by itself`() = runTest {
+        server.policies = listOf(senior)
+        val viewModel = viewModel("g-1")
+
+        assertEquals("lp-1", viewModel.state.value.values.leavePolicyId)
+        assertFalse(viewModel.state.value.hasOnlyPolicy)
+        assertNull(viewModel.state.value.policyChange)
+        assertTrue(server.calls.none { it.startsWith("leavePolicyChangeCheck") })
+    }
+
+    @Test
     fun `the form cannot be saved while the company lacks a type, a policy or an active site`() = runTest {
         server.typeRows = emptyList()
         server.policies = emptyList()

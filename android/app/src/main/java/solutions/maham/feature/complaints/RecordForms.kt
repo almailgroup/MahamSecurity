@@ -98,9 +98,18 @@ internal fun RecordFileSourceSheet(picker: FilePicker, rules: AttachmentRules, o
 /**
  * The button at the foot of a form, or of any screen whose main action it is: a key action,
  * across the width, with a tick unless [leadingIcon] names a better icon.
+ *
+ * @param onIncomplete keeps the button of an unfinished form tappable; see [KeyActionButton].
  */
 @Composable
-internal fun FormSubmitBar(text: String, enabled: Boolean, loading: Boolean, onClick: () -> Unit, leadingIcon: Painter? = null) {
+internal fun FormSubmitBar(
+    text: String,
+    enabled: Boolean,
+    loading: Boolean,
+    onClick: () -> Unit,
+    leadingIcon: Painter? = null,
+    onIncomplete: (() -> Unit)? = null,
+) {
     BottomActionBar {
         KeyActionButton(
             text = text,
@@ -108,6 +117,7 @@ internal fun FormSubmitBar(text: String, enabled: Boolean, loading: Boolean, onC
             onClick = onClick,
             enabled = enabled || loading,
             loading = loading,
+            onIncomplete = onIncomplete,
         )
     }
 }

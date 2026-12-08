@@ -60,6 +60,48 @@ fun EmptyState(
 }
 
 /**
+ * The empty state of a list, which is never a dead end. A list that is empty because of its
+ * filter or search says so and offers "Clear"; any other empty list offers its main action, such
+ * as "Add Complaint", next to the same button at the foot of the screen.
+ *
+ * @param isFiltered a filter or a search is applied; with [onClear] the list then says that
+ *   nothing matches instead of [title].
+ * @param onClear takes the filter and the search out.
+ * @param actionText the words of the list's main action; null for a list without one.
+ */
+@Composable
+fun EmptyListState(
+    title: String,
+    icon: Painter,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    isFiltered: Boolean = false,
+    onClear: (() -> Unit)? = null,
+    actionText: String? = null,
+    onAction: () -> Unit = {},
+    actionIcon: Painter = painterResource(R.drawable.ic_add),
+) {
+    if (isFiltered && onClear != null) {
+        EmptyState(
+            title = stringResource(R.string.empty_list_no_matches),
+            icon = painterResource(R.drawable.ic_search),
+            modifier = modifier,
+            action = {
+                SecondaryButton(text = stringResource(R.string.clear), onClick = onClear, leadingIcon = painterResource(R.drawable.ic_close_circle))
+            },
+        )
+    } else {
+        EmptyState(
+            title = title,
+            message = message,
+            icon = icon,
+            modifier = modifier,
+            action = actionText?.let { text -> { PrimaryButton(text = text, onClick = onAction, leadingIcon = actionIcon) } },
+        )
+    }
+}
+
+/**
  * Fills its area when a screen could not load.
  *
  * @param onRetry shows a "Try Again" button; null when trying again cannot help.

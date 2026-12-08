@@ -83,7 +83,7 @@ fun MahamTextField(
         }
     OutlinedTextField(
         state = state,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = Sizes.touchTarget),
+        modifier = modifier.then(errorAnchor(error != null)).fillMaxWidth().defaultMinSize(minHeight = Sizes.touchTarget),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = LocalTextStyle.current.copy(textDirection = textDirection, textAlign = alignment),

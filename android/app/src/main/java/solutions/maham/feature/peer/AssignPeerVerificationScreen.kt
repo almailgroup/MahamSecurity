@@ -96,6 +96,7 @@ internal fun AssignPeerVerificationScreen(viewModel: AssignPeerVerificationViewM
                         label = "${stringResource(R.string.peer_verification_select_site)} *",
                         value = state.siteName,
                         onClick = { picker = PeerPicker.SITE },
+                        isOnlyOption = state.siteId != null && state.sites.singleOrNull()?.id == state.siteId,
                     )
                     PickerOrProgress(
                         loading = state.loadingGuards,
@@ -155,14 +156,14 @@ internal fun AssignPeerVerificationScreen(viewModel: AssignPeerVerificationViewM
 }
 
 @Composable
-private fun PickerOrProgress(loading: Boolean, label: String, value: String?, onClick: () -> Unit) {
+private fun PickerOrProgress(loading: Boolean, label: String, value: String?, onClick: () -> Unit, isOnlyOption: Boolean = false) {
     if (loading) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SmallProgress()
         }
     } else {
-        PickerField(label = label, value = value?.trim()?.ifEmpty { null }, onClick = onClick, onClear = null)
+        PickerField(label = label, value = value?.trim()?.ifEmpty { null }, onClick = onClick, onClear = null, isOnlyOption = isOnlyOption)
     }
 }
 

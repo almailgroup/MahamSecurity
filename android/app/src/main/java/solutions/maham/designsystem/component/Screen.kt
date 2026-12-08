@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -248,15 +249,18 @@ fun MahamScreen(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = { MahamTopBar(title = title, onBack = onBack, actions = actions, scrollBehavior = scrollBehavior) },
-        bottomBar = bottomBar,
-        floatingActionButton = floatingActionButton,
-        containerColor = MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        content = content,
-    )
+    val errorFields = remember { FormErrorFields() }
+    CompositionLocalProvider(LocalFormErrorFields provides errorFields) {
+        Scaffold(
+            modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = { MahamTopBar(title = title, onBack = onBack, actions = actions, scrollBehavior = scrollBehavior) },
+            bottomBar = bottomBar,
+            floatingActionButton = floatingActionButton,
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            content = content,
+        )
+    }
 }
 
 /**

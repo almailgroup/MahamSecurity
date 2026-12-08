@@ -456,6 +456,30 @@ class PenaltyFormViewModelTest {
     }
 
     @Test
+    fun `a site supervisor with one site has it chosen by itself, shown as fixed`() = runTest {
+        val viewModel = viewModel(AccountType.SITE_SUPERVISOR, TaskWorkforce.EMPLOYEES, FakeDeviceLocator())
+
+        assertEquals("s-1", viewModel.state.value.draft.site?.id)
+        assertTrue(viewModel.state.value.hasOnlySite)
+        viewModel.openPicker(PenaltyFormPicker.PERSON)
+        assertEquals("the person list opens at once", Triple(TaskWorkforce.EMPLOYEES, "s-1", true), server.peopleCalls.single())
+    }
+
+    @Test
+    fun `a site supervisor with two sites picks one, and the company is not asked up front`() = runTest {
+        server.sites = listOf(SiteOption(id = "s-1", name = "Tower"), SiteOption(id = "s-2", name = "Mall"))
+        val supervisor = viewModel(AccountType.SITE_SUPERVISOR, TaskWorkforce.EMPLOYEES, FakeDeviceLocator())
+        assertNull(supervisor.state.value.draft.site)
+        assertFalse(supervisor.state.value.hasOnlySite)
+
+        server.sites = listOf(SiteOption(id = "s-1", name = "Tower"))
+        server.siteSearches.clear()
+        val company = viewModel(AccountType.COMPANY, TaskWorkforce.EMPLOYEES, FakeDeviceLocator())
+        assertNull(company.state.value.draft.site)
+        assertTrue(server.siteSearches.isEmpty())
+    }
+
+    @Test
     fun `the site and person lists search on the server once the typing stops`() = runTest {
         val viewModel = viewModel(AccountType.COMPANY, TaskWorkforce.EMPLOYEES, FakeDeviceLocator())
 

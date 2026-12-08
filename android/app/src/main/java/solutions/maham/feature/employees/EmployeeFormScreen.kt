@@ -146,6 +146,7 @@ private fun AccountFields(state: EmployeeFormUiState, viewModel: EmployeeFormVie
         value = state.typeTitle,
         onClick = { viewModel.openSheet(EmployeeFormSheet.TypeList) },
         onClear = null,
+        isOnlyOption = state.hasOnlyType,
     )
     PersonBodyFields(state, viewModel, locked = state.locksPersonalDetails)
 }
@@ -169,12 +170,18 @@ private fun WorkFields(state: EmployeeFormUiState, viewModel: EmployeeFormViewMo
             value = state.siteTitle,
             onClick = { viewModel.openSheet(EmployeeFormSheet.SiteList) },
             onClear = null,
+            isOnlyOption = state.hasOnlySite,
         )
     } else {
         // A change keeps the employee at their site.
         LockedField(requiredLabel(stringResource(R.string.site)), state.siteTitle)
     }
-    LeavePolicyField(title = state.policyTitle, isChecking = state.isCheckingPolicy, onClick = { viewModel.openSheet(EmployeeFormSheet.PolicyList) })
+    LeavePolicyField(
+        title = state.policyTitle,
+        isChecking = state.isCheckingPolicy,
+        onClick = { viewModel.openSheet(EmployeeFormSheet.PolicyList) },
+        isOnlyOption = state.hasOnlyPolicy,
+    )
     MahamTextField(
         state = viewModel.input(EmployeeFormField.EMPLOYEE_NUMBER),
         label = requiredLabel(stringResource(R.string.employee_id_label), state.isEditing),
@@ -261,9 +268,15 @@ private fun FormSheet(sheet: EmployeeFormSheet, state: EmployeeFormUiState, view
 
 /** The leave policy picker, with a spinner while a change of policy is being checked. */
 @Composable
-internal fun LeavePolicyField(title: String?, isChecking: Boolean, onClick: () -> Unit) {
+internal fun LeavePolicyField(title: String?, isChecking: Boolean, onClick: () -> Unit, isOnlyOption: Boolean = false) {
     Box {
-        PickerField(label = requiredLabel(stringResource(R.string.leave_policy)), value = title, onClick = onClick, onClear = null)
+        PickerField(
+            label = requiredLabel(stringResource(R.string.leave_policy)),
+            value = title,
+            onClick = onClick,
+            onClear = null,
+            isOnlyOption = isOnlyOption,
+        )
         if (isChecking) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.normal).size(20.dp),

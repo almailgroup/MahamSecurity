@@ -380,6 +380,29 @@ class ScheduleFormViewModelTest {
     }
 
     @Test
+    fun `a site with one active shift has it chosen by itself, shown as fixed`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.choosePerson(viewModel.state.value.people.first { it.id == "g-1" })
+
+        assertEquals("sh-1", viewModel.state.value.shift?.id)
+        assertTrue(viewModel.state.value.hasOnlyShift)
+    }
+
+    @Test
+    fun `a site with two active shifts leaves the shift to choose`() = runTest {
+        shiftings.siteShifts = { listOf(morning, evening) }
+        val viewModel = viewModel()
+
+        viewModel.choosePerson(viewModel.state.value.people.first { it.id == "g-1" })
+
+        assertNull(viewModel.state.value.shift)
+        assertFalse(viewModel.state.value.hasOnlyShift)
+        viewModel.chooseShift(viewModel.state.value.shifts.last())
+        assertFalse(viewModel.state.value.hasOnlyShift)
+    }
+
+    @Test
     fun `a site supervisor comes with their first site, and a new first day after the last takes the last out`() = runTest {
         val viewModel = viewModel()
 

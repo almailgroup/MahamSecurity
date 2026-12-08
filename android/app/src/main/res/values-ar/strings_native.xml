@@ -116,4 +116,6 @@
     <string name="attendance_location_unavailable">تعذّر تحديد موقعك. يرجى المحاولة مرة أخرى.</string>
     <string name="sos_instructions">اضغط على زر الطوارئ. لديك 5 ثوانٍ للإلغاء. يُرسَل موقعك إلى مشرفك وإلى شركتك.</string>
     <string name="contact_call">اتصال</string>
+    <!-- The empty list of a filter or search that found nothing, above its "Clear" button. -->
+    <string name="empty_list_no_matches">لا يوجد ما يطابق الفلتر أو البحث.</string>
 </resources>

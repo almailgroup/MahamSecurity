@@ -269,6 +269,7 @@ private fun ScheduleField(state: TaskFormUiState, viewModel: TaskFormViewModel) 
             value = state.draft.schedule?.label,
             onClick = { viewModel.openPicker(TaskFormPicker.SCHEDULE) },
             onClear = null,
+            isOnlyOption = state.schedules.singleOrNull()?.let { it == state.draft.schedule } == true,
         )
     }
 }

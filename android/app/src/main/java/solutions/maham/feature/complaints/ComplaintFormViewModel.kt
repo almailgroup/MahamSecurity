@@ -47,6 +47,8 @@ enum class ComplaintFormPicker { ROLE, PRIORITY }
  * @property missing the complaint being changed is no longer known, for example after the app
  *   was restored; the form then cannot be filled in.
  * @property roles the roles the complaint can go to, picked by their names.
+ * @property showsAllErrors "Create" was tapped before the form was finished: every missing
+ *   field says so, not only the ones the user changed.
  */
 data class ComplaintFormUiState(
     val draft: ComplaintDraft,
@@ -56,12 +58,21 @@ data class ComplaintFormUiState(
     val picker: ComplaintFormPicker? = null,
     val choosingFileSource: Boolean = false,
     val isSaving: Boolean = false,
+    val showsAllErrors: Boolean = false,
 ) {
     val isEdit: Boolean
         get() = draft.isEdit
 
+    /** Shown under the role field once every missing field is to say so. */
+    val roleMissing: Boolean
+        get() = showsAllErrors && !rolesLoading && draft.roleIdIn(roles) == null
+
     val roleNames: List<String>
         get() = roles.mapNotNull { it.roleName?.takeIf(String::isNotEmpty) }
+
+    /** There is one role to send the complaint to, and it was chosen by itself. */
+    val hasOnlyRole: Boolean
+        get() = roleNames.size == 1 && draft.roleName == roleNames.single()
 
     val canSave: Boolean
         get() = draft.isValid(roles) && !isSaving && !rolesLoading
@@ -129,11 +140,13 @@ class ComplaintFormViewModel @AssistedInject constructor(
         picker = local.picker,
         choosingFileSource = local.choosingFileSource,
         isSaving = local.isSaving,
+        showsAllErrors = local.showsAllErrors,
     )
 
     private fun touch(change: (ComplaintDraft) -> ComplaintDraft) = form.update { it.copy(draft = change(it.draft)) }
 
-    // The role a stored complaint was made for is picked once the roles are known.
+    // The role a stored complaint was made for, or else the only role there is, is picked once
+    // the roles are known.
     private fun loadRoles() {
         form.update { it.copy(rolesLoading = true) }
         viewModelScope.launch {
@@ -141,6 +154,7 @@ class ComplaintFormViewModel @AssistedInject constructor(
                 val roles = repository.roles()
                 form.update { now ->
                     val roleName = original?.let { ComplaintDraft.originalRoleName(it, roles) }
+                        ?: roles.mapNotNull { it.roleName?.takeIf(String::isNotEmpty) }.singleOrNull()
                     val draft = if (now.draft.roleName.isEmpty() && roleName != null) now.draft.copy(roleName = roleName) else now.draft
                     now.copy(roles = roles, draft = draft)
                 }
@@ -160,6 +174,11 @@ class ComplaintFormViewModel @AssistedInject constructor(
     }
 
     fun closePicker() = form.update { it.copy(picker = null) }
+
+    /** A tap on "Create" before the form is finished: every missing field says what it needs. */
+    fun showAllErrors() = form.update {
+        it.copy(showsAllErrors = true, draft = it.draft.copy(titleTouched = true, descriptionTouched = true))
+    }
 
     fun chooseRole(roleName: String) {
         touch { it.copy(roleName = roleName) }
@@ -237,6 +256,7 @@ class ComplaintFormViewModel @AssistedInject constructor(
         val picker: ComplaintFormPicker? = null,
         val choosingFileSource: Boolean = false,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 
     private companion object {

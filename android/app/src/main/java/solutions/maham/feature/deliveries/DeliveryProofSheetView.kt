@@ -108,6 +108,7 @@ internal fun DeliveryProofSheetView(
                         value = draft.type?.titleFor(language),
                         onClick = { choosingType = true },
                         onClear = null,
+                        isOnlyOption = sheet.types.singleOrNull()?.let { it == draft.type } == true,
                     )
                 }
             }

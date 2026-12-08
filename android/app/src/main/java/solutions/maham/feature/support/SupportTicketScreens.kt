@@ -119,7 +119,15 @@ internal fun SupportTicketFormScreen(viewModel: SupportTicketFormViewModel, mess
     MahamScreen(
         title = stringResource(R.string.create_new_ticket),
         onBack = onBack,
-        bottomBar = { FormSubmitBar(text = stringResource(R.string.submit), enabled = state.canSubmit, loading = state.isSaving, onClick = viewModel::submit) },
+        bottomBar = {
+            FormSubmitBar(
+                text = stringResource(R.string.submit),
+                enabled = state.canSubmit,
+                loading = state.isSaving,
+                onClick = viewModel::submit,
+                onIncomplete = viewModel::showAllErrors,
+            )
+        },
     ) { padding ->
         Box(
             modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()),
@@ -153,6 +161,8 @@ internal fun SupportTicketFormScreen(viewModel: SupportTicketFormViewModel, mess
                             value = draft.roleName.ifEmpty { null },
                             onClick = viewModel::openRolePicker,
                             onClear = null,
+                            error = stringResource(R.string.error_extra_input_required).takeIf { state.roleMissing },
+                            isOnlyOption = state.hasOnlyRole,
                         )
                     }
                 }

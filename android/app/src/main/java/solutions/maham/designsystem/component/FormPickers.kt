@@ -77,6 +77,8 @@ private const val LIST_HEIGHT_FRACTION = 0.55f
  * @param onClear null for a field that always has a value.
  * @param error shown under the field in the error colour.
  * @param placeholder shown in place of an empty [value], such as what must be done first.
+ * @param isOnlyOption [value] is the only option there is and was chosen by itself: the field
+ *   reads as plain text and opens nothing, because a list of one is two taps for no choice.
  */
 @Composable
 fun PickerField(
@@ -88,10 +90,15 @@ fun PickerField(
     @DrawableRes iconRes: Int = R.drawable.ic_arrow_down,
     error: String? = null,
     placeholder: String? = null,
+    isOnlyOption: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    if (isOnlyOption && value != null) {
+        FixedField(label = label, value = value, modifier = modifier, error = error)
+        return
+    }
     val outline = if (error != null) colors.error else colors.outline
-    Column(modifier = modifier) {
+    Column(modifier = modifier.then(errorAnchor(error != null))) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -132,6 +139,33 @@ fun PickerField(
                     tint = colors.onSurfaceVariant,
                 )
             }
+        }
+        if (error != null) {
+            Text(
+                text = error,
+                modifier = Modifier.padding(start = Spacing.normal, top = Spacing.xSmall),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.error,
+            )
+        }
+    }
+}
+
+/** The only option of a [PickerField]: its label over the value, as text that opens nothing. */
+@Composable
+private fun FixedField(label: String, value: String, modifier: Modifier, error: String?) {
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = modifier.then(errorAnchor(error != null))) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Sizes.touchTarget)
+                .padding(horizontal = Spacing.medium, vertical = Spacing.small)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Text(text = value, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
         }
         if (error != null) {
             Text(

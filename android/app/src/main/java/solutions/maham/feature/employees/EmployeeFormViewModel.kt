@@ -162,6 +162,18 @@ data class EmployeeFormUiState(
     val typeChoices: List<EmployeeType>
         get() = types.filter { it.displayTitle.isNotEmpty() }
 
+    /** The company has one employee type, and the employee has it. */
+    val hasOnlyType: Boolean
+        get() = typeChoices.singleOrNull()?.id?.let { it == values.employeeTypeId } == true
+
+    /** The company has one active site, and the employee is at it. */
+    val hasOnlySite: Boolean
+        get() = activeSites.singleOrNull()?.id?.let { it == values.siteId } == true
+
+    /** The company has one leave policy, and the employee has it. */
+    val hasOnlyPolicy: Boolean
+        get() = policies.singleOrNull()?.id?.let { it == values.leavePolicyId } == true
+
     override val fileCount: Int
         get() = storedDocuments.size + newFiles.size
 
@@ -355,11 +367,21 @@ class EmployeeFormViewModel @AssistedInject constructor(
             val sites = repository.sites()
             val policies = repository.leavePolicies()
             local.update { it.copy(types = types, sites = sites, policies = policies, optionsLoaded = true) }
+            if (employeeId == null) chooseOnlyOptions()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             messenger.showError(failure)
         }
+    }
+
+    // A list of one leaves nothing to choose: a new employee takes the only type, active site
+    // and leave policy by themselves. A change keeps what the employee has.
+    private fun chooseOnlyOptions() {
+        val now = local.value
+        if (now.choices.employeeTypeId == null) now.types.filter { it.displayTitle.isNotEmpty() }.singleOrNull()?.let(::chooseType)
+        if (now.choices.siteId == null) now.sites.filter { it.isActiveSite }.singleOrNull()?.let(::chooseSite)
+        if (now.choices.leavePolicyId == null) now.policies.singleOrNull()?.let(::chooseLeavePolicy)
     }
 
     /** Without the setting the switch starts off; the Flutter form does the same. */

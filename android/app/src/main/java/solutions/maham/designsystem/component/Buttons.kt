@@ -19,12 +19,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import solutions.maham.R
 import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
@@ -96,6 +100,10 @@ fun ButtonSize.labelStyle(): TextStyle =
  * @param destructive draws the button in the deep red of [MahamTheme.destructive], for delete,
  *   reject and sign-out. Confirm such an action before it runs.
  * @param leadingIcon stands next to the words; give one to every main action.
+ * @param onIncomplete makes the button of a form that is not finished yet stay tappable instead
+ *   of grey: a tap while [enabled] is false runs this (have it turn on every missing field's
+ *   message), gives a warning buzz and scrolls to the first field with a message. Null keeps a
+ *   button that is off greyed out and silent.
  */
 @Composable
 fun PrimaryButton(
@@ -107,13 +115,27 @@ fun PrimaryButton(
     destructive: Boolean = false,
     leadingIcon: Painter? = null,
     size: ButtonSize = LocalButtonSize.current,
+    onIncomplete: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val danger = MahamTheme.destructive
+    val haptics = LocalHapticFeedback.current
+    val errorFields = LocalFormErrorFields.current
+    val scope = rememberCoroutineScope()
     Button(
-        onClick = { if (!loading) onClick() },
+        onClick = {
+            when {
+                loading -> Unit
+                enabled -> onClick()
+                onIncomplete != null -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                    onIncomplete()
+                    if (errorFields != null) scope.launch { errorFields.revealFirst() }
+                }
+            }
+        },
         modifier = modifier.heightIn(min = size.minHeight).loadingState(loading),
-        enabled = enabled,
+        enabled = enabled || onIncomplete != null,
         shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (destructive) danger.container else colors.primary,
@@ -302,6 +324,7 @@ fun KeyActionButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     destructive: Boolean = false,
+    onIncomplete: (() -> Unit)? = null,
 ) {
     PrimaryButton(
         text = text,
@@ -312,6 +335,7 @@ fun KeyActionButton(
         destructive = destructive,
         leadingIcon = icon,
         size = ButtonSize.KEY,
+        onIncomplete = onIncomplete,
     )
 }
 

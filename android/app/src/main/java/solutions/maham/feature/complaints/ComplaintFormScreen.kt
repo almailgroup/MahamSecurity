@@ -65,6 +65,7 @@ internal fun ComplaintFormScreen(viewModel: ComplaintFormViewModel, messenger: A
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -122,6 +123,8 @@ private fun ComplaintFormFields(state: ComplaintFormUiState, viewModel: Complain
                 value = draft.roleName.takeIf { it.isNotEmpty() },
                 onClick = { viewModel.openPicker(ComplaintFormPicker.ROLE) },
                 onClear = null,
+                error = stringResource(R.string.error_extra_input_required).takeIf { state.roleMissing },
+                isOnlyOption = state.hasOnlyRole,
             )
         }
         PickerField(

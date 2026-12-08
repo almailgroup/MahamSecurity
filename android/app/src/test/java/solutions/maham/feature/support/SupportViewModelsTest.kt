@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,6 +72,7 @@ private val waiting = SupportTicket(
 private val approved = waiting.copy(ticketId = "t-2", reviewStatus = SupportTicketReviewStatus.APPROVED.value, canApprove = false)
 
 private val ops = AssignableRole(id = "r-1", roleName = "Ops")
+private val hr = AssignableRole(id = "r-2", roleName = "HR")
 
 private suspend fun session(type: AccountType, vararg permissions: Permission): SessionManager =
     signedInSession(testUser(type), *permissions)
@@ -217,7 +219,7 @@ class SupportTicketFormViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private val server = ScriptedSupportTicketRepository().apply { roles = listOf(ops) }
+    private val server = ScriptedSupportTicketRepository().apply { roles = listOf(ops, hr) }
     private val uploads = ScriptedUploadRepository().apply { answer = { "support/a.jpg" } }
     private val updates = SupportTicketUpdates()
     private val messenger = AppMessenger()
@@ -253,6 +255,43 @@ class SupportTicketFormViewModelTest {
         )
         assertEquals(SupportTicketFormEvent.Saved, viewModel.events.first())
         assertEquals("the lists load again", 1, updates.version.value)
+    }
+
+    @Test
+    fun `the only role is chosen by itself and the ticket goes to it`() = runTest {
+        server.roles = listOf(AssignableRole(id = "r-9", roleName = ""), ops)
+        val viewModel = viewModel(AccountType.GUARD)
+
+        assertEquals("Ops", viewModel.state.value.draft.roleName)
+        assertTrue(viewModel.state.value.hasOnlyRole)
+        viewModel.fill()
+        viewModel.submit()
+
+        assertEquals("r-1", server.created.single().assignToRoleId)
+    }
+
+    @Test
+    fun `a tap on an unfinished ticket turns on every missing field's message`() = runTest {
+        val viewModel = viewModel(AccountType.GUARD)
+        assertNull(viewModel.state.value.draft.titleError)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.roleMissing)
+        assertNotNull(state.draft.titleError)
+        assertNotNull(state.draft.messageError)
+        assertTrue(server.created.isEmpty())
+    }
+
+    @Test
+    fun `with two roles none is chosen, and the field stays a picker`() = runTest {
+        val viewModel = viewModel(AccountType.SITE_SUPERVISOR)
+
+        assertEquals("", viewModel.state.value.draft.roleName)
+        assertFalse(viewModel.state.value.hasOnlyRole)
+        viewModel.chooseRole(hr)
+        assertFalse("a choice among two stays changeable", viewModel.state.value.hasOnlyRole)
     }
 
     @Test

@@ -141,6 +141,7 @@ private fun PenaltyFormFields(
             onClick = { viewModel.openPicker(PenaltyFormPicker.SITE) },
             onClear = null,
             error = stringResource(R.string.please_select_site).takeIf { shows && draft.siteMissing },
+            isOnlyOption = state.hasOnlySite,
         )
         PickerField(
             label = "${stringResource(if (supervisors) R.string.select_site_supervisor else R.string.select_employee)} *",

@@ -71,6 +71,8 @@ enum class LeaveFormPicker { WORKFORCE, PERSON, LEAVE_TYPE }
  * @property showsWorkforce the company side is shown the kind of person, an employee or a site supervisor.
  * @property people the employees or site supervisors the person field offers.
  * @property today the company's today.
+ * @property showsAllErrors "Apply" was tapped before the form was finished: every missing field
+ *   says so, not only the ones the user changed.
  */
 data class LeaveFormUiState(
     val draft: LeaveDraft,
@@ -86,6 +88,7 @@ data class LeaveFormUiState(
     val zone: ZoneId = ZoneId.systemDefault(),
     val today: LocalDate = LocalDate.MIN,
     val isSaving: Boolean = false,
+    val showsAllErrors: Boolean = false,
 ) {
     val isEdit: Boolean
         get() = draft.mode == LeaveFormMode.EDIT
@@ -99,6 +102,10 @@ data class LeaveFormUiState(
     /** The leave type field can be opened: types are known, and a person without any day left still has types to pick. */
     val canPickLeaveType: Boolean
         get() = !facts.typesLoading && !(check.hasNoBalance && facts.balances?.leaveBalances.isNullOrEmpty())
+
+    /** The person's policy has one leave type, and it was chosen by itself. */
+    val hasOnlyLeaveType: Boolean
+        get() = !facts.typesLoading && facts.types.singleOrNull()?.id?.let { it == draft.leaveTypeId } == true
 }
 
 sealed interface LeaveFormEvent {
@@ -212,6 +219,7 @@ class LeaveFormViewModel @AssistedInject constructor(
             zone = zone,
             today = today,
             isSaving = local.isSaving,
+            showsAllErrors = local.showsAllErrors,
         )
     }
 
@@ -351,7 +359,15 @@ class LeaveFormViewModel @AssistedInject constructor(
         } finally {
             updateFactsFor(personId) { it.copy(typesLoading = false) }
             matchEditedType()
+            chooseOnlyType()
         }
+    }
+
+    // A policy with one type leaves nothing to choose, so that type is chosen by itself.
+    private fun chooseOnlyType() {
+        val now = describe(form.value, note.text.toString())
+        val only = now.facts.types.singleOrNull() ?: return
+        if (now.draft.leaveTypeId == null && !now.draft.isReadOnly && now.canPickLeaveType) touch { it.withLeaveType(only) }
     }
 
     // The answer of a person who is no longer chosen is dropped.
@@ -393,6 +409,11 @@ class LeaveFormViewModel @AssistedInject constructor(
     }
 
     fun closePicker() = form.update { it.copy(picker = null) }
+
+    /** A tap on "Apply" before the form is finished: every missing field says what it needs. */
+    fun showAllErrors() = form.update {
+        it.copy(showsAllErrors = true, draft = it.draft.copy(leaveTypeTouched = true, noteTouched = true))
+    }
 
     fun chooseWorkforce(workforce: LeaveWorkforce) {
         closePicker()
@@ -518,6 +539,7 @@ class LeaveFormViewModel @AssistedInject constructor(
         val picker: LeaveFormPicker? = null,
         val pickingDates: Boolean = false,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 
     private companion object {

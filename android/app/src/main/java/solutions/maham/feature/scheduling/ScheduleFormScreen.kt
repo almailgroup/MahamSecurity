@@ -148,6 +148,7 @@ private fun ScheduleFields(state: ScheduleFormUiState, viewModel: ScheduleFormVi
                 value = state.shift?.let { ShiftHoursText.label(it.name, it.startTime, it.endTime, locale) },
                 onClick = { viewModel.openPicker(ScheduleFormPicker.SHIFT) },
                 onClear = null,
+                isOnlyOption = state.hasOnlyShift,
             )
             PickerField(
                 label = instructionLabel,

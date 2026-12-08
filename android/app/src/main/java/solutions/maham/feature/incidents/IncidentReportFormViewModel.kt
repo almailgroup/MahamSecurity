@@ -66,6 +66,8 @@ enum class IncidentDateStep { DAY, TIME }
  * @property locating the phone's position is being read for a new report.
  * @property locationDenied the user refused the location; the report goes without it.
  * @property pickedDay the day chosen in the first step of picking the moment.
+ * @property showsAllErrors "Create" was tapped before the form was finished: every missing
+ *   field says so.
  */
 data class IncidentReportFormUiState(
     val draft: IncidentReportDraft,
@@ -83,6 +85,7 @@ data class IncidentReportFormUiState(
     val isSaving: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
     val today: LocalDate = LocalDate.MIN,
+    val showsAllErrors: Boolean = false,
 ) {
     val isEdit: Boolean
         get() = draft.isEdit
@@ -192,6 +195,7 @@ class IncidentReportFormViewModel @AssistedInject constructor(
         pickedDay = local.pickedDay,
         choosingFileSource = local.choosingFileSource,
         isSaving = local.isSaving,
+        showsAllErrors = local.showsAllErrors,
         zone = zone,
         today = time.now().dayAt(zone),
     )
@@ -272,6 +276,11 @@ class IncidentReportFormViewModel @AssistedInject constructor(
     }
 
     fun closePicker() = form.update { it.copy(picker = null) }
+
+    /** A tap on "Create" before the form is finished: every missing field says what it needs. */
+    fun showAllErrors() = form.update {
+        it.copy(showsAllErrors = true, draft = it.draft.checked().copy(subjectTouched = true))
+    }
 
     fun chooseType(type: IncidentType) {
         touch { it.copy(incidentTypeId = type.id.orEmpty()) }
@@ -361,6 +370,7 @@ class IncidentReportFormViewModel @AssistedInject constructor(
         val pickedDay: LocalDate? = null,
         val choosingFileSource: Boolean = false,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 
     private companion object {

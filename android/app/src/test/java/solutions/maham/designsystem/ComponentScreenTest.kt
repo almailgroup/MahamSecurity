@@ -14,7 +14,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,6 +47,7 @@ import solutions.maham.designsystem.component.MahamPasswordField
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.NoticeDialog
 import solutions.maham.designsystem.component.PaginatedList
+import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.ThemeModePicker
@@ -80,6 +83,25 @@ class ComponentScreenTest : ScreenTest() {
 
         compose.onNodeWithText(string(R.string.no_data_found)).assertExists()
         compose.onNodeWithText(string(R.string.internet_error_title)).assertExists()
+    }
+
+    @Test
+    fun `a picker whose only option was chosen reads as text and opens nothing, one with more options opens its list`() {
+        var opened = 0
+        show {
+            Column {
+                PickerField(label = "Assign to", value = "Ops", onClick = { opened++ }, onClear = { opened++ }, isOnlyOption = true)
+                PickerField(label = "Shift", value = "Morning", onClick = { opened++ }, onClear = null)
+            }
+        }
+
+        compose.onNodeWithText("Ops").assertIsDisplayed()
+        compose.onNode(hasText("Ops") and hasClickAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("${string(R.string.clear)}: Assign to").assertDoesNotExist()
+        compose.onNodeWithText("Ops").performClick()
+        assertEquals(0, opened)
+        compose.onNodeWithText("Morning").performClick()
+        assertEquals(1, opened)
     }
 
     @Test

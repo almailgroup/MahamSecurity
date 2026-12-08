@@ -116,4 +116,6 @@
     <string name="attendance_location_unavailable">آپ کا مقام معلوم نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔</string>
     <string name="sos_instructions">ایس او ایس دبائیں۔ منسوخ کرنے کے لیے آپ کے پاس 5 سیکنڈ ہیں۔ آپ کا مقام آپ کے سپروائزر اور آپ کی کمپنی کو بھیجا جاتا ہے۔</string>
     <string name="contact_call">کال کریں</string>
+    <!-- The empty list of a filter or search that found nothing, above its "Clear" button. -->
+    <string name="empty_list_no_matches">فلٹر یا تلاش سے کچھ نہیں ملا۔</string>
 </resources>

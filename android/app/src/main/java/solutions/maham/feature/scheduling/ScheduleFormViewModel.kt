@@ -105,6 +105,10 @@ data class ScheduleFormUiState(
 
     val toRange: ClosedRange<LocalDate>
         get() = (fromDate ?: today)..ScheduleRules.LATEST_DAY
+
+    /** The site has one active shift, and the schedule is in it. */
+    val hasOnlyShift: Boolean
+        get() = shifts.singleOrNull()?.let { it.id == shift?.id } == true
 }
 
 sealed interface ScheduleFormEvent {
@@ -282,7 +286,17 @@ class ScheduleFormViewModel @AssistedInject constructor(
                     val instructions = async { instructionRepository.siteInstructions(siteId) }
                     shifts.await() to instructions.await()
                 }
-                local.update { it.copy(shifts = shifts, instructions = instructions, shiftsLoading = false, shiftsLoaded = true) }
+                // A site with one active shift leaves nothing to choose, so that shift is chosen by itself.
+                val onlyShift = shifts.filter { it.isActiveShift }.mapNotNull(ScheduleShiftOption::of).singleOrNull()
+                local.update {
+                    it.copy(
+                        shifts = shifts,
+                        instructions = instructions,
+                        shiftsLoading = false,
+                        shiftsLoaded = true,
+                        shiftId = it.shiftId ?: onlyShift?.id,
+                    )
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {

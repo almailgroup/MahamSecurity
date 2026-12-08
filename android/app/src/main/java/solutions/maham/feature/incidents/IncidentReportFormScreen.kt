@@ -87,6 +87,7 @@ internal fun IncidentReportFormScreen(viewModel: IncidentReportFormViewModel, me
                     enabled = state.canSave,
                     loading = state.isSaving,
                     onClick = viewModel::save,
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -170,6 +171,7 @@ private fun IncidentFormFields(
                     onClick = { viewModel.openPicker(IncidentFormPicker.SITE) },
                     onClear = null,
                     error = stringResource(R.string.error_extra_input_required).takeIf { draft.siteTouched && draft.siteMissing },
+                    isOnlyOption = state.sites.singleOrNull()?.let { it == state.selectedSite } == true,
                 )
             }
         }
@@ -182,6 +184,7 @@ private fun IncidentFormFields(
                 value = state.selectedType?.pickerName(),
                 onClick = { viewModel.openPicker(IncidentFormPicker.TYPE) },
                 onClear = null,
+                error = stringResource(R.string.error_extra_input_required).takeIf { state.showsAllErrors && draft.incidentTypeId.isBlank() },
             )
         }
         MahamTextField(

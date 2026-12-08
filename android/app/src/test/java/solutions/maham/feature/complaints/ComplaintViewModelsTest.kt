@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -342,6 +343,48 @@ class ComplaintFormViewModelTest {
             listOf(uiText(R.string.files_unsupported_type_desc), uiText(R.string.complaint_added)),
             shown.map { it.text },
         )
+    }
+
+    @Test
+    fun `the only role is chosen by itself and shown as fixed`() = runTest {
+        val viewModel = viewModel()
+
+        assertEquals("Ops", viewModel.state.value.draft.roleName)
+        assertTrue(viewModel.state.value.hasOnlyRole)
+        viewModel.title.type("Leak")
+        viewModel.description.type("Water leak in the lobby")
+        viewModel.save()
+
+        assertEquals("r-1", server.saved.single().assignToRoleId)
+    }
+
+    @Test
+    fun `a tap on an unfinished complaint turns on every missing field's message`() = runTest {
+        server.roles = listOf(AssignableRole(id = "r-1", roleName = "Ops"), AssignableRole(id = "r-2", roleName = "HR"))
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.value.roleMissing)
+        assertNull("an untouched subject says nothing yet", viewModel.state.value.draft.titleError?.takeIf { viewModel.state.value.draft.titleTouched })
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.showsAllErrors && state.roleMissing)
+        assertTrue(state.draft.titleTouched && state.draft.descriptionTouched)
+        assertNotNull(state.draft.titleError)
+        assertNotNull(state.draft.descriptionError)
+        viewModel.chooseRole("HR")
+        assertFalse("a chosen role says nothing", viewModel.state.value.roleMissing)
+    }
+
+    @Test
+    fun `with two roles none is chosen until the guard picks one`() = runTest {
+        server.roles = listOf(AssignableRole(id = "r-1", roleName = "Ops"), AssignableRole(id = "r-2", roleName = "HR"))
+        val viewModel = viewModel()
+
+        assertEquals("", viewModel.state.value.draft.roleName)
+        assertFalse(viewModel.state.value.hasOnlyRole)
+        viewModel.chooseRole("HR")
+        assertFalse(viewModel.state.value.hasOnlyRole)
     }
 
     @Test

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -278,6 +279,22 @@ class IncidentReportFormViewModelTest {
         assertNull(body.incidentReportId)
         assertEquals(1, records.version.value)
         assertEquals(uiText(R.string.incident_report_added), shown.last().text)
+    }
+
+    @Test
+    fun `a tap on an unfinished report turns on every missing field's message and sends nothing`() = runTest {
+        lookups.sites = listOf(SiteOption(id = "s-1", name = "North"), SiteOption(id = "s-2", name = "South"))
+        val viewModel = viewModel(AccountType.SITE_SUPERVISOR, FakeDeviceLocator())
+        assertFalse(viewModel.state.value.canSave)
+
+        viewModel.showAllErrors()
+
+        val state = viewModel.state.value
+        assertTrue(state.showsAllErrors)
+        assertTrue(state.draft.siteTouched && state.draft.siteMissing)
+        assertNotNull("the subject says it is needed", state.draft.subjectError)
+        assertNotNull("the description says it is needed", state.draft.descriptionError)
+        assertTrue(server.saved.isEmpty())
     }
 
     @Test

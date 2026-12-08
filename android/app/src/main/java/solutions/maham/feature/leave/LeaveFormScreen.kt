@@ -67,6 +67,7 @@ import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.errorAnchor
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.currentLocale
@@ -109,6 +110,7 @@ internal fun LeaveFormScreen(viewModel: LeaveFormViewModel, messenger: AppMessen
                     loading = state.isSaving,
                     onClick = viewModel::save,
                     leadingIcon = painterResource(R.drawable.ic_leave),
+                    onIncomplete = viewModel::showAllErrors,
                 )
             }
         },
@@ -186,6 +188,7 @@ private fun LeaveFormFields(
                     value = draft.subject?.label,
                     onClick = { viewModel.openPicker(LeaveFormPicker.PERSON) },
                     onClear = null,
+                    error = stringResource(R.string.error_extra_input_required).takeIf { state.showsAllErrors && draft.subject == null },
                 )
             }
         }
@@ -253,13 +256,14 @@ private fun FormNote(text: String) {
 private fun DateCard(state: LeaveFormUiState, formats: LeaveFormats, onClick: () -> Unit) {
     val draft = state.draft
     val colors = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+    val missing = state.showsAllErrors && !draft.hasRange
+    Column(modifier = errorAnchor(missing), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
         Text(stringResource(R.string.select_date), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.medium)
-                .border(BorderStroke(1.dp, colors.outline), MaterialTheme.shapes.medium)
+                .border(BorderStroke(1.dp, if (missing) colors.error else colors.outline), MaterialTheme.shapes.medium)
                 .clickable(enabled = !draft.isReadOnly, role = Role.Button, onClick = onClick)
                 .padding(horizontal = Spacing.normal, vertical = Spacing.normal),
             verticalAlignment = Alignment.CenterVertically,
@@ -267,6 +271,14 @@ private fun DateCard(state: LeaveFormUiState, formats: LeaveFormats, onClick: ()
             DateEnd(stringResource(R.string.start_date), formats.short(draft.start), Modifier.weight(1f), alignEnd = false)
             if (draft.hasRange) StatusChip(label = dayCount(draft.leaveDays), tone = StatusTone.INFO)
             DateEnd(stringResource(R.string.end_date), formats.short(draft.end), Modifier.weight(1f), alignEnd = true)
+        }
+        if (missing) {
+            Text(
+                text = stringResource(R.string.please_select_date),
+                modifier = Modifier.padding(start = Spacing.normal),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.error,
+            )
         }
     }
 }
@@ -295,7 +307,7 @@ private fun LeaveTypeField(state: LeaveFormUiState, viewModel: LeaveFormViewMode
     val selected = check.selectedType
     val error = when {
         check.hasNoBalance -> stringResource(R.string.zero_leave_balance)
-        draft.leaveTypeTouched && draft.leaveTypeId == null -> stringResource(R.string.error_extra_input_required)
+        (draft.leaveTypeTouched || state.showsAllErrors) && draft.leaveTypeId == null -> stringResource(R.string.error_extra_input_required)
         else -> null
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
@@ -305,6 +317,7 @@ private fun LeaveTypeField(state: LeaveFormUiState, viewModel: LeaveFormViewMode
             onClick = { viewModel.openPicker(LeaveFormPicker.LEAVE_TYPE) },
             onClear = null,
             error = error,
+            isOnlyOption = state.hasOnlyLeaveType,
         )
         if (selected != null) {
             val balance = state.facts.balances?.balanceOf(selected.id)

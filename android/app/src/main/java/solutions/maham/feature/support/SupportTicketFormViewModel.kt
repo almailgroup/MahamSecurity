@@ -37,6 +37,8 @@ import solutions.maham.designsystem.text.uiText
 
 /**
  * @property rolesFailed the roles could not be read; the picker then offers nothing.
+ * @property showsAllErrors "Submit" was tapped before the form was finished: every missing
+ *   field says so.
  */
 data class SupportTicketFormUiState(
     val draft: SupportTicketDraft,
@@ -45,12 +47,21 @@ data class SupportTicketFormUiState(
     val choosingRole: Boolean = false,
     val choosingFileSource: Boolean = false,
     val isSaving: Boolean = false,
+    val showsAllErrors: Boolean = false,
 ) {
+    /** Shown under the role field once every missing field is to say so. */
+    val roleMissing: Boolean
+        get() = showsAllErrors && draft.needsRole && !rolesLoading && draft.roleIdIn(roles) == null
+
     val canSubmit: Boolean
         get() = draft.isValid(roles) && !isSaving && !rolesLoading
 
     val canAddFiles: Boolean
         get() = SUPPORT_TICKET_FILE_RULES.hasRoom(draft.files.size)
+
+    /** There is one role to send the ticket to, and it was chosen by itself. */
+    val hasOnlyRole: Boolean
+        get() = roles.mapNotNull { it.roleName?.takeIf(String::isNotEmpty) }.singleOrNull()?.let { it == draft.roleName } == true
 }
 
 sealed interface SupportTicketFormEvent {
@@ -101,6 +112,7 @@ class SupportTicketFormViewModel @Inject constructor(
         choosingRole = local.choosingRole,
         choosingFileSource = local.choosingFileSource,
         isSaving = local.isSaving,
+        showsAllErrors = local.showsAllErrors,
     )
 
     private fun edit(change: (SupportTicketDraft) -> SupportTicketDraft) = form.update { it.copy(draft = change(it.draft)) }
@@ -110,7 +122,11 @@ class SupportTicketFormViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val roles = repository.roles()
-                form.update { it.copy(roles = roles) }
+                val onlyRole = roles.mapNotNull { it.roleName?.takeIf(String::isNotEmpty) }.singleOrNull()
+                form.update { now ->
+                    val draft = if (now.draft.roleName.isEmpty() && onlyRole != null) now.draft.copy(roleName = onlyRole) else now.draft
+                    now.copy(roles = roles, draft = draft)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -119,6 +135,12 @@ class SupportTicketFormViewModel @Inject constructor(
                 form.update { it.copy(rolesLoading = false) }
             }
         }
+    }
+
+    /** A tap on "Submit" before the form is finished: every missing field says what it needs. */
+    fun showAllErrors() {
+        form.update { it.copy(showsAllErrors = true) }
+        edit { it.copy(titleTouched = true, messageTouched = true) }
     }
 
     fun openRolePicker() {
@@ -185,6 +207,7 @@ class SupportTicketFormViewModel @Inject constructor(
         val choosingRole: Boolean = false,
         val choosingFileSource: Boolean = false,
         val isSaving: Boolean = false,
+        val showsAllErrors: Boolean = false,
     )
 
     companion object {

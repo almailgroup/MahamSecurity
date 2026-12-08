@@ -116,4 +116,6 @@
     <string name="attendance_location_unavailable">आपका स्थान नहीं मिल सका। कृपया फिर से प्रयास करें।</string>
     <string name="sos_instructions">एसओएस दबाएँ। रद्द करने के लिए आपके पास 5 सेकंड हैं। आपकी लोकेशन आपके सुपरवाइज़र और आपकी कंपनी को भेजी जाती है।</string>
     <string name="contact_call">कॉल करें</string>
+    <!-- The empty list of a filter or search that found nothing, above its "Clear" button. -->
+    <string name="empty_list_no_matches">फ़िल्टर या खोज से कुछ नहीं मिला।</string>
 </resources>
