@@ -101,6 +101,7 @@ final class AppEnvironment {
     @ObservationIgnored let broadcastRepository: any BroadcastRepository
     @ObservationIgnored let sendEmailRepository: any SendEmailRepository
     @ObservationIgnored let companySettingsRepository: any CompanySettingsRepository
+    @ObservationIgnored let companyLeavePolicyRepository: any CompanyLeavePolicyRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -184,6 +185,9 @@ final class AppEnvironment {
     @ObservationIgnored let holidayChanges: HolidayChangeLog
     @ObservationIgnored let broadcastChanges: BroadcastChangeLog
     @ObservationIgnored let sendEmailChanges: SendEmailChangeLog
+    /// Lets the company's leave policy list know that a policy or one of its leave types
+    /// was saved above it.
+    @ObservationIgnored let leavePolicyChanges: LeavePolicyChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -276,6 +280,7 @@ final class AppEnvironment {
         self.broadcastRepository = LiveBroadcastRepository(client: client)
         self.sendEmailRepository = LiveSendEmailRepository(client: client)
         self.companySettingsRepository = LiveCompanySettingsRepository(client: client)
+        self.companyLeavePolicyRepository = LiveCompanyLeavePolicyRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -303,6 +308,7 @@ final class AppEnvironment {
         self.holidayChanges = HolidayChangeLog()
         self.broadcastChanges = BroadcastChangeLog()
         self.sendEmailChanges = SendEmailChangeLog()
+        self.leavePolicyChanges = LeavePolicyChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1914,6 +1920,37 @@ final class AppEnvironment {
             messages: messages,
             settings: companySettingsRepository,
             directory: directoryRepository
+        )
+    }
+
+    // MARK: Leave policies
+
+    func makeLeavePolicyListModel() -> LeavePolicyListModel {
+        LeavePolicyListModel(
+            session: session,
+            navigation: navigation,
+            policies: companyLeavePolicyRepository,
+            changes: leavePolicyChanges
+        )
+    }
+
+    func makeLeavePolicyDetailsModel(policy: CompanyLeavePolicy) -> LeavePolicyDetailsModel {
+        LeavePolicyDetailsModel(
+            policy: policy,
+            session: session,
+            messages: messages,
+            policies: companyLeavePolicyRepository,
+            changes: leavePolicyChanges
+        )
+    }
+
+    func makeLeavePolicyFormModel() -> LeavePolicyFormModel {
+        LeavePolicyFormModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            policies: companyLeavePolicyRepository,
+            changes: leavePolicyChanges
         )
     }
 

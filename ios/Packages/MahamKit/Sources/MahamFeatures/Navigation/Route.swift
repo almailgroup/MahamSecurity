@@ -134,6 +134,10 @@ public enum Route: Sendable, Hashable {
     case employeeAvailability
     /// `/home/profile/leave-policy`
     case leavePolicies
+    /// "Leave Policy Details" (`/home/profile/leave-policy/details`).
+    case leavePolicyDetails(CompanyLeavePolicy)
+    /// "Add Leave Policy" (`/home/profile/leave-policy/add-leave-policy`).
+    case leavePolicyForm
     /// `/home/profile/leave`
     case leaves
     /// The company's leaves at one site, opened from the site's own screen
@@ -639,6 +643,8 @@ public extension Route {
         case .scheduleForm(let arguments): return arguments.isEditing ? .updateSchedule : .addSchedule
         case .employeeAvailability: return .employeeAvailability
         case .leavePolicies, .myLeavePolicy: return .leavePolicy
+        case .leavePolicyDetails: return .leavePolicyDetails
+        case .leavePolicyForm: return .addLeavePolicy
         case .leaves: return .leave
         case .siteLeaves: return .leaveList
         case .leaveForm(let arguments):

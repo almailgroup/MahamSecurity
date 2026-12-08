@@ -364,7 +364,13 @@ struct RouteScreen: View {
             SelfieReminderSettingsScreen()
         case .myLeavePolicy:
             MyLeavePolicyScreen()
-        case .leavePolicies, .attendanceGraceSettings, .legalDocumentEditor:
+        case .leavePolicies:
+            LeavePolicyListScreen()
+        case .leavePolicyDetails(let policy):
+            LeavePolicyDetailsScreen(policy: policy)
+        case .leavePolicyForm:
+            LeavePolicyFormScreen()
+        case .attendanceGraceSettings, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }
     }
