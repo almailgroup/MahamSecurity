@@ -54,6 +54,7 @@ public final class AttendanceDayModel {
     @ObservationIgnored private let changes: AttendanceChangeLog
     @ObservationIgnored private let timekeeper: Timekeeper
     @ObservationIgnored private var hasAppeared = false
+    @ObservationIgnored private var seenRevision: Int
 
     public init(
         day: DailyAttendance,
@@ -71,6 +72,7 @@ public final class AttendanceDayModel {
         self.attendances = attendances
         self.changes = changes
         self.timekeeper = timekeeper
+        self.seenRevision = changes.revision
     }
 
     public var clock: CompanyClock {
@@ -90,6 +92,14 @@ public final class AttendanceDayModel {
         if let fresh = try? await attendances.attendanceDay(id: id) {
             day = fresh
         }
+    }
+
+    /// Back from a screen above: a manual entry or an answer there changed the day, which
+    /// is fetched again.
+    public func reappeared() async {
+        guard changes.revision != seenRevision else { return }
+        seenRevision = changes.revision
+        await reload()
     }
 
     /// Fetches the day again while the user waits, after a screen above this one may have
@@ -225,6 +235,7 @@ public final class AttendanceDayModel {
         do {
             try await attendances.deleteVisit(id: visitID)
             changes.recordChange()
+            seenRevision = changes.revision
             if let id = day.id {
                 day = try await attendances.attendanceDay(id: id)
             }
@@ -242,12 +253,18 @@ public final class AttendanceDayModel {
 
     public func edit(_ visit: AttendanceVisitRow) {
         guard visit.canEdit else { return }
-        navigation.push(.manualAttendance(ManualAttendanceArguments(day: day, purpose: .edit)))
+        navigation.push(.manualAttendance(ManualAttendanceArguments(day: day, purpose: .edit, visit: visit.period)))
     }
 
-    /// The manual entry list, where a pending change is answered.
+    /// The manual entry list on this person's pending requests, in the tab of their kind
+    /// of account, where a pending change is answered.
     public func reviewManualEntries() {
-        navigation.push(.manualEntries)
+        let workforce: Workforce = day.person?.accountType == .siteSupervisor ? .siteSupervisors : .employees
+        navigation.push(.manualEntryReview(ManualEntryListArguments(
+            search: day.person?.name,
+            status: .pending,
+            workforce: workforce
+        )))
     }
 
     public func answer(_ line: AttendancePunchLine, approve: Bool) {

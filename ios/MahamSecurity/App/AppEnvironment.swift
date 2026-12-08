@@ -94,6 +94,7 @@ final class AppEnvironment {
     @ObservationIgnored let shiftingRepository: any ShiftingRepository
     @ObservationIgnored let instructionRepository: any InstructionRepository
     @ObservationIgnored let scheduleRepository: any ScheduleRepository
+    @ObservationIgnored let attendanceApprovalRepository: any AttendanceApprovalRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -164,6 +165,9 @@ final class AppEnvironment {
     /// Lets the schedule lists know that a schedule was saved or a period changed above
     /// them.
     @ObservationIgnored let scheduleChanges: ScheduleChangeLog
+    /// Lets the attendance approval and manual entry lists know that a request was
+    /// answered, withdrawn or revoked above them, or filed on a day of attendance.
+    @ObservationIgnored let approvalChanges: ApprovalChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -249,6 +253,7 @@ final class AppEnvironment {
         self.shiftingRepository = LiveShiftingRepository(client: client)
         self.instructionRepository = LiveInstructionRepository(client: client)
         self.scheduleRepository = LiveScheduleRepository(client: client)
+        self.attendanceApprovalRepository = LiveAttendanceApprovalRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -270,6 +275,7 @@ final class AppEnvironment {
         self.shiftingChanges = ShiftingChangeLog()
         self.instructionChanges = InstructionChangeLog()
         self.scheduleChanges = ScheduleChangeLog()
+        self.approvalChanges = ApprovalChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -723,6 +729,125 @@ final class AppEnvironment {
 
     func makeSendSelfieReminderModel() -> SendSelfieReminderModel {
         SendSelfieReminderModel(messages: messages, requests: selfieRequestRepository, directory: directoryRepository)
+    }
+
+    // MARK: Attendance approval and manual entry
+
+    /// What an answer, a withdrawal, a revoke or a manual entry changes: the request lists,
+    /// the attendance lists and days, and the menus' counts.
+    private var attendanceRequestChanges: AttendanceRequestChanges {
+        AttendanceRequestChanges(approvals: approvalChanges, attendance: attendanceChanges, counts: pendingCounts)
+    }
+
+    func makeAttendanceApprovalListModel() -> AttendanceApprovalListModel {
+        AttendanceApprovalListModel(
+            session: session,
+            navigation: navigation,
+            approvals: attendanceApprovalRepository,
+            changes: approvalChanges,
+            counts: pendingCounts
+        )
+    }
+
+    func makeAttendanceApprovalDetailsModel(approval: AttendanceApproval) -> AttendanceApprovalDetailsModel {
+        AttendanceApprovalDetailsModel(
+            approval: approval,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges
+        )
+    }
+
+    /// An answer from a list's card, in a sheet the list closes itself.
+    func makeAttendanceApprovalDecisionModel(approval: AttendanceApproval, approves: Bool) -> AttendanceApprovalDecisionModel {
+        AttendanceApprovalDecisionModel(
+            requestID: approval.id,
+            approval: approval,
+            approves: approves,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges
+        )
+    }
+
+    /// An answer from a day of attendance, on a screen of its own that closes once done.
+    func makeAttendanceApprovalDecisionModel(arguments: AttendanceApprovalDecisionArguments) -> AttendanceApprovalDecisionModel {
+        AttendanceApprovalDecisionModel(
+            requestID: arguments.requestID,
+            approves: arguments.approves,
+            closesScreen: true,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges
+        )
+    }
+
+    func makeApprovalRevokeModel(approval: AttendanceApproval) -> PenaltyRevokeModel {
+        PenaltyRevokeModel(approval: approval, approvals: attendanceApprovalRepository, changes: attendanceRequestChanges, messages: messages)
+    }
+
+    func makeManualEntryListModel(arguments: ManualEntryListArguments) -> ManualEntryListModel {
+        ManualEntryListModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges,
+            counts: pendingCounts
+        )
+    }
+
+    func makeManualEntryDetailsModel(request: ManualEntryRequest) -> ManualEntryDetailsModel {
+        ManualEntryDetailsModel(
+            request: request,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges
+        )
+    }
+
+    func makeManualEntryApproveModel(request: ManualEntryRequest) -> ManualEntryApproveModel {
+        ManualEntryApproveModel(
+            request: request,
+            session: session,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges
+        )
+    }
+
+    func makeManualEntryRejectModel(request: ManualEntryRequest) -> ManualEntryRejectModel {
+        ManualEntryRejectModel(
+            request: request,
+            session: session,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges
+        )
+    }
+
+    func makeManualEntryRevokeModel(request: ManualEntryRequest) -> PenaltyRevokeModel {
+        PenaltyRevokeModel(manualEntry: request, approvals: attendanceApprovalRepository, changes: attendanceRequestChanges, messages: messages)
+    }
+
+    func makeManualAttendanceFormModel(arguments: ManualAttendanceArguments) -> ManualAttendanceFormModel {
+        ManualAttendanceFormModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            approvals: attendanceApprovalRepository,
+            changes: attendanceRequestChanges
+        )
     }
 
     // MARK: Visitors

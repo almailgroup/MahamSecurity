@@ -97,6 +97,11 @@ private struct AttendanceDayContent: View {
         .task {
             await model.appear()
         }
+        .onAppear {
+            Task {
+                await model.reappeared()
+            }
+        }
         .sheet(item: $map) { (request: AttendanceMapRequest) in
             AttendanceMapSheet(request: request)
         }

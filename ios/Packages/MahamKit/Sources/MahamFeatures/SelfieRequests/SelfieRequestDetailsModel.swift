@@ -205,27 +205,38 @@ public final class SelfieRequestDetailsModel {
     }
 
     public func existingActionRows(languageCode: String) -> [SelfieExistingActionRow] {
-        let clock = clock
-        return (history?.existingActions ?? []).enumerated().map { index, action in
+        SelfieExistingActionRow.rows(history?.existingActions ?? [], clock: clock, languageCode: languageCode)
+    }
+
+    /// `05/12/2026 02:30 PM`, as the Flutter table writes its times.
+    nonisolated static func tableMoment(_ date: Date?, clock: CompanyClock, languageCode: String) -> String {
+        guard let date else { return SelfieRequestText.dash }
+        return clock.text(date, pattern: "dd/MM/yyyy hh:mm a", languageCode: languageCode)
+    }
+}
+
+extension SelfieExistingActionRow {
+    /// The rows of the other actions of a shift, in the order the server sent them.
+    static func rows(
+        _ actions: [SelfieExistingAction],
+        clock: CompanyClock,
+        languageCode: String,
+        readsRequestType: Bool = false
+    ) -> [SelfieExistingActionRow] {
+        actions.enumerated().map { index, action in
             let actor = SelfieRequestText.actor(name: action.performedByName, accountType: action.performedByType)
             return SelfieExistingActionRow(
                 id: "action-\(index)",
                 number: String(action.requestNumber ?? index + 1),
                 requestType: SelfieRequestText.requestType(action.type),
-                scheduledTime: Self.tableMoment(action.scheduledTime, clock: clock, languageCode: languageCode),
+                scheduledTime: SelfieRequestDetailsModel.tableMoment(action.scheduledTime, clock: clock, languageCode: languageCode),
                 actualTimeLabel: SelfieRequestText.actualTimeLabel(action.type),
-                actualTime: Self.tableMoment(action.actualTime, clock: clock, languageCode: languageCode),
-                action: SelfieRequestText.existingAction(action),
+                actualTime: SelfieRequestDetailsModel.tableMoment(action.actualTime, clock: clock, languageCode: languageCode),
+                action: SelfieRequestText.existingAction(action, readsRequestType: readsRequestType),
                 actorName: actor.name,
                 actorRole: actor.role,
-                performedAt: Self.tableMoment(action.performedAt, clock: clock, languageCode: languageCode)
+                performedAt: SelfieRequestDetailsModel.tableMoment(action.performedAt, clock: clock, languageCode: languageCode)
             )
         }
-    }
-
-    /// `05/12/2026 02:30 PM`, as the Flutter table writes its times.
-    static func tableMoment(_ date: Date?, clock: CompanyClock, languageCode: String) -> String {
-        guard let date else { return SelfieRequestText.dash }
-        return clock.text(date, pattern: "dd/MM/yyyy hh:mm a", languageCode: languageCode)
     }
 }

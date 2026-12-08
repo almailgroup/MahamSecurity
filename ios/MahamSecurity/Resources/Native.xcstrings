@@ -59,6 +59,35 @@
         }
       }
     },
+    "attendanceApprovalApproveRecordNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This will record your approval for this attendance request."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيؤدي هذا إلى تسجيل موافقتك على طلب الحضور هذا."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इससे इस उपस्थिति अनुरोध के लिए आपकी स्वीकृति दर्ज हो जाएगी।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس سے اس حاضری کی درخواست کے لیے آپ کی منظوری درج ہو جائے گی۔"
+          }
+        }
+      }
+    },
     "attendanceDayOverview" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -726,6 +755,412 @@
         }
       }
     },
+    "manualEntryActionDelete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete attendance"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف الحضور"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उपस्थिति हटाएं"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حاضری حذف کریں"
+          }
+        }
+      }
+    },
+    "manualEntryActionPenaltyAmount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deduct penalty from salary (KWD %1$@)"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خصم غرامة من الراتب (KWD %1$@)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वेतन से जुर्माना काटें (KWD %1$@)"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تنخواہ سے جرمانہ کاٹیں (KWD %1$@)"
+          }
+        }
+      }
+    },
+    "manualEntryActionTimes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check-in / Check-out"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسجيل الدخول / تسجيل الخروج"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चेक इन / चेक आउट"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "چیک ان / چیک آؤٹ"
+          }
+        }
+      }
+    },
+    "manualEntryAppliedDayNoticeCompany" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A manual entry action is already applied for this day. You can add check-in/out times or submit a new action to replace the previous one."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تطبيق إجراء إدخال يدوي لهذا اليوم بالفعل. يمكنك إضافة أوقات الدخول والخروج أو تقديم إجراء جديد ليحل محل الإجراء السابق."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस दिन के लिए एक मैन्युअल प्रविष्टि कार्रवाई पहले से लागू है। आप चेक इन/आउट समय जोड़ सकते हैं या पिछली कार्रवाई को बदलने के लिए नई कार्रवाई सबमिट कर सकते हैं।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس دن کے لیے دستی اندراج کی ایک کارروائی پہلے سے لاگو ہے۔ آپ چیک ان/آؤٹ کے اوقات شامل کر سکتے ہیں یا پچھلی کارروائی کی جگہ نئی کارروائی جمع کر سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "manualEntryAppliedDayNoticeSite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A manual entry action was already applied for this day. You can submit a new action request; after company approval, the latest approved request will replace the previous action on daily attendance."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تطبيق إجراء إدخال يدوي لهذا اليوم بالفعل. يمكنك تقديم طلب إجراء جديد؛ وبعد موافقة الشركة سيحل أحدث طلب معتمد محل الإجراء السابق في الحضور اليومي."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस दिन के लिए एक मैन्युअल प्रविष्टि कार्रवाई पहले ही लागू की जा चुकी है। आप नई कार्रवाई का अनुरोध सबमिट कर सकते हैं; कंपनी की स्वीकृति के बाद, नवीनतम स्वीकृत अनुरोध दैनिक उपस्थिति पर पिछली कार्रवाई की जगह ले लेगा।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس دن کے لیے دستی اندراج کی ایک کارروائی پہلے ہی لاگو ہو چکی ہے۔ آپ نئی کارروائی کی درخواست جمع کر سکتے ہیں؛ کمپنی کی منظوری کے بعد تازہ ترین منظور شدہ درخواست روزانہ حاضری پر پچھلی کارروائی کی جگہ لے لے گی۔"
+          }
+        }
+      }
+    },
+    "manualEntryApproveDeleteQuestion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to approve this request to delete the attendance?"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل أنت متأكد أنك تريد الموافقة على طلب حذف الحضور هذا؟"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या आप वाकई उपस्थिति हटाने के इस अनुरोध को स्वीकृत करना चाहते हैं?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کیا آپ واقعی حاضری حذف کرنے کی اس درخواست کو منظور کرنا چاہتے ہیں؟"
+          }
+        }
+      }
+    },
+    "manualEntryApproveReviewNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review the details below and select the appropriate action to apply."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "راجع التفاصيل أدناه واختر الإجراء المناسب لتطبيقه."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे दिए गए विवरण की समीक्षा करें और लागू करने के लिए उपयुक्त कार्रवाई चुनें।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نیچے دی گئی تفصیلات کا جائزہ لیں اور لاگو کرنے کے لیے مناسب کارروائی منتخب کریں۔"
+          }
+        }
+      }
+    },
+    "manualEntryCompanyAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Company Action"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إجراء الشركة"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कंपनी की कार्रवाई"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کمپنی کی کارروائی"
+          }
+        }
+      }
+    },
+    "manualEntryDayRequestsNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review all manual entry requests submitted for this guard on the same shift day."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "راجع جميع طلبات الإدخال اليدوي المقدمة لهذا الحارس في يوم الوردية نفسه."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसी शिफ्ट दिवस पर इस गार्ड के लिए सबमिट किए गए सभी मैन्युअल प्रविष्टि अनुरोधों की समीक्षा करें।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسی شفٹ کے دن اس گارڈ کے لیے جمع کی گئی تمام دستی اندراج کی درخواستوں کا جائزہ لیں۔"
+          }
+        }
+      }
+    },
+    "manualEntryDayRequestsSubmittedNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual entry requests already submitted for this employee on this day and the action performed on each."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طلبات الإدخال اليدوي المقدمة بالفعل لهذا الموظف في هذا اليوم والإجراء المتخذ على كل منها."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस दिन इस कर्मचारी के लिए पहले से सबमिट किए गए मैन्युअल प्रविष्टि अनुरोध और प्रत्येक पर की गई कार्रवाई।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس دن اس ملازم کے لیے پہلے سے جمع کی گئی دستی اندراج کی درخواستیں اور ہر ایک پر کی گئی کارروائی۔"
+          }
+        }
+      }
+    },
+    "manualEntryDayRequestsTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual entry requests for this day"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طلبات الإدخال اليدوي لهذا اليوم"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस दिन के मैन्युअल प्रविष्टि अनुरोध"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس دن کی دستی اندراج کی درخواستیں"
+          }
+        }
+      }
+    },
+    "manualEntryNoReason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reason"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد سبب"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई कारण नहीं"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کوئی وجہ نہیں"
+          }
+        }
+      }
+    },
+    "manualEntryPendingDayNotice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A manual entry request is pending company approval. You can add check-in/out times or submit another action for this day."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوجد طلب إدخال يدوي بانتظار موافقة الشركة. يمكنك إضافة أوقات الدخول والخروج أو تقديم إجراء آخر لهذا اليوم."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक मैन्युअल प्रविष्टि अनुरोध कंपनी की स्वीकृति के लिए लंबित है। आप इस दिन के लिए चेक इन/आउट समय जोड़ सकते हैं या कोई अन्य कार्रवाई सबमिट कर सकते हैं।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ایک دستی اندراج کی درخواست کمپنی کی منظوری کی منتظر ہے۔ آپ اس دن کے لیے چیک ان/آؤٹ کے اوقات شامل کر سکتے ہیں یا کوئی اور کارروائی جمع کر سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "manualEntrySiteAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site Action"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إجراء الموقع"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "साइट की कार्रवाई"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سائٹ کی کارروائی"
+          }
+        }
+      }
+    },
     "moreActions" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -751,6 +1186,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "مزید"
+          }
+        }
+      }
+    },
+    "reasonMinimumLength" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please enter at least 2 characters."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرجى إدخال حرفين على الأقل."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कृपया कम से कम 2 अक्षर दर्ज करें।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "براہ کرم کم از کم 2 حروف درج کریں۔"
           }
         }
       }

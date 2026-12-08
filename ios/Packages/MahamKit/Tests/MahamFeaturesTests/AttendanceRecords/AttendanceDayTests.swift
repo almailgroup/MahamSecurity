@@ -280,8 +280,8 @@ struct AttendanceDayModelTests {
 
         #expect(harness.pushed == [
             .manualAttendance(ManualAttendanceArguments(day: day, purpose: .add)),
-            .manualAttendance(ManualAttendanceArguments(day: day, purpose: .edit)),
-            .manualEntries,
+            .manualAttendance(ManualAttendanceArguments(day: day, purpose: .edit, visit: day.periods[0])),
+            .manualEntryReview(ManualEntryListArguments(search: "sara ahmed", status: .pending, workforce: .employees)),
         ])
 
         day.periods[0].checkInApproval = pendingRequest()
@@ -298,6 +298,49 @@ struct AttendanceDayModelTests {
             .attendanceApprovalDecision(AttendanceApprovalDecisionArguments(requestID: "appr-1", approves: false)),
         ])
         #expect(harness.pushed.count == 5)
+    }
+
+    @Test("the manual entry list of a site supervisor's day opens on the site supervisors")
+    func reviewSupervisorEntries() async {
+        let harness = await RecordsHarness(.company)
+        var day = RecordSample.day()
+        day.person?.accountType = .siteSupervisor
+        let model = harness.dayModel(day)
+
+        model.reviewManualEntries()
+
+        #expect(harness.pushed == [
+            .manualEntryReview(ManualEntryListArguments(search: "sara ahmed", status: .pending, workforce: .siteSupervisors)),
+        ])
+    }
+
+    @Test("coming back fetches the day again only when a screen above changed attendance")
+    func reappeared() async {
+        let harness = await RecordsHarness(.company)
+        let fresh = RecordSample.day(periods: [])
+        harness.attendance.dayOutcomes.set([.success(fresh)])
+        let model = harness.dayModel(RecordSample.day())
+
+        await model.reappeared()
+        #expect(harness.attendance.dayRequests.get().isEmpty)
+
+        harness.changes.recordChange()
+        await model.reappeared()
+        await model.reappeared()
+
+        #expect(harness.attendance.dayRequests.get() == ["day-1"])
+        #expect(model.day == fresh)
+    }
+
+    @Test("a deletion on the day itself does not fetch it once more on the way back")
+    func reappearedAfterDelete() async {
+        let harness = await RecordsHarness(.company)
+        let model = harness.dayModel(RecordSample.day())
+
+        await model.delete(model.visits[0])
+        await model.reappeared()
+
+        #expect(harness.attendance.dayRequests.get() == ["day-1"])
     }
 
     @Test("the day overview and the map are read from the current record")

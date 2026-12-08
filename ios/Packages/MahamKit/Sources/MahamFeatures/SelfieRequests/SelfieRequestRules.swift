@@ -234,8 +234,9 @@ public enum SelfieRequestText {
         }
     }
 
-    /// What another request of the shift ended with (`_existingActionLabel`).
-    public static func existingAction(_ action: SelfieExistingAction) -> DisplayText {
+    /// What another request of the shift ended with (`_existingActionLabel`). The
+    /// approval screens read a pending request's type, which the server sends as `type`.
+    public static func existingAction(_ action: SelfieExistingAction, readsRequestType: Bool = false) -> DisplayText {
         let status = action.companyStatus ?? action.status
         if action.rejectionActionType == 2, status == 3 {
             return .key(.selfieReminderActionHalfDay)
@@ -253,7 +254,10 @@ public enum SelfieRequestText {
         if action.siteApprovedAt != nil || action.siteStatus == 2 {
             return .key(.attendanceApprovalActionPartiallyApproved)
         }
-        // The other requests of a shift carry no request type here, as in the Flutter row.
+        // The selfie screens name every pending request a late check-in, as the Flutter row does.
+        if readsRequestType, action.type == AttendanceApprovalType.earlyCheckOut.rawValue {
+            return .key(.attendanceApprovalActionPendingEarlyCheckout)
+        }
         return .key(.attendanceApprovalActionPendingLateCheckin)
     }
 

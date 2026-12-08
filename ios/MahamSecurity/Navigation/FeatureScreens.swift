@@ -282,10 +282,20 @@ struct RouteScreen: View {
             SupportTicketConversationScreen(route: route, source: .notification(arguments))
         case .supportTicketForm:
             SupportTicketFormScreen()
-        case .manualAttendance, .attendanceApprovalDecision:
-            // Reached from a day of attendance; manual entry and attendance approval are
-            // later stages.
-            FeatureUnavailableView(title: route.title)
+        case .manualAttendance(let arguments):
+            ManualAttendanceFormScreen(arguments: arguments)
+        case .attendanceApprovalDecision(let arguments):
+            AttendanceApprovalDecisionScreen(arguments: arguments)
+        case .attendanceApproval:
+            AttendanceApprovalScreen()
+        case .attendanceApprovalDetails(let approval):
+            AttendanceApprovalDetailsScreen(approval: approval)
+        case .manualEntries:
+            ManualEntryScreen()
+        case .manualEntryReview(let arguments):
+            ManualEntryScreen(arguments: arguments)
+        case .manualEntryDetails(let request):
+            ManualEntryDetailsScreen(request: request)
         case .shiftings:
             ShiftingListScreen()
         case .shiftingForm(let arguments):
@@ -307,7 +317,6 @@ struct RouteScreen: View {
             FeatureUnavailableView(title: route.title)
         case .leavePolicies,
              .companyPayroll,
-             .attendanceApproval, .manualEntries,
              .rolePermission, .commonSetting, .attendanceGraceSettings,
              .companySettings, .selfieReminderSettings, .holidaySetting, .sendNotifications, .sendEmails,
              .myLeavePolicy, .legalDocumentEditor:

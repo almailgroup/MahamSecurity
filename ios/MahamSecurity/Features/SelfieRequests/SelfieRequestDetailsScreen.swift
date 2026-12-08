@@ -320,8 +320,8 @@ private struct SelfieExistingActionsPanel: View {
 }
 
 /// One of the shift's other actions. The Flutter table's seven columns read as lines here,
-/// which fit a phone at every text size.
-private struct SelfieExistingActionView: View {
+/// which fit a phone at every text size. The attendance approval screens show theirs alike.
+struct SelfieExistingActionView: View {
     let row: SelfieExistingActionRow
 
     @Environment(Localizer.self) private var localizer

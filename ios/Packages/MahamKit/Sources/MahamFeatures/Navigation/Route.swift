@@ -210,8 +210,16 @@ public enum Route: Sendable, Hashable {
     case attendanceApprovalDecision(AttendanceApprovalDecisionArguments)
     /// `/home/profile/attendance-approval`
     case attendanceApproval
+    /// One late check-in or early check-out request in full. The Flutter app pushes it
+    /// without a route name and shows the list's row while it fetches the request again.
+    case attendanceApprovalDetails(AttendanceApproval)
     /// `/home/profile/manual-entry`
     case manualEntries
+    /// The manual entry list opened on one person's requests, from the day they belong to
+    /// (`/home/profile/manual-entry` with its extra).
+    case manualEntryReview(ManualEntryListArguments)
+    /// One manual entry request in full, pushed without a route name in the Flutter app.
+    case manualEntryDetails(ManualEntryRequest)
     /// `/home/profile/missed-selfie-actions`
     case missedSelfieActions
     /// One requested selfie in full (`.../missed-selfie-actions/details`). The Flutter app
@@ -470,10 +478,13 @@ public struct ManualAttendanceArguments: Sendable, Hashable {
 
     public let day: DailyAttendance
     public let purpose: Purpose
+    /// The visit whose times change; without one, the day's last visit.
+    public let visit: AttendancePeriod?
 
-    public init(day: DailyAttendance, purpose: Purpose) {
+    public init(day: DailyAttendance, purpose: Purpose, visit: AttendancePeriod? = nil) {
         self.day = day
         self.purpose = purpose
+        self.visit = visit
     }
 }
 
@@ -629,8 +640,8 @@ public extension Route {
         case .attendanceDay: return .viewAttendanceInfo
         case .manualAttendance(let arguments):
             return arguments.purpose == .edit ? .editAttendance : .addAttendance
-        case .attendanceApproval, .attendanceApprovalDecision: return .attendanceApproval
-        case .manualEntries: return .attendanceApprovalManualEntry
+        case .attendanceApproval, .attendanceApprovalDecision, .attendanceApprovalDetails: return .attendanceApproval
+        case .manualEntries, .manualEntryReview, .manualEntryDetails: return .attendanceApprovalManualEntry
         case .missedSelfieActions: return .missedSelfieActions
         case .selfieRequestDetails: return .selfieReminderDetails
         case .peerVerifications, .peerVerificationCapture: return .peerVerification

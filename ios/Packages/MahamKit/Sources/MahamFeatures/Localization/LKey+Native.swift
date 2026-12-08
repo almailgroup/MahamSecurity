@@ -102,6 +102,33 @@ public extension LKey {
     /// replaces the older hints that pointed to a button in the bottom right corner.
     static let addWithBottomButton = LKey("addWithBottomButton", table: nativeTable)
 
+    /// A rejection reason shorter than the two characters the server accepts.
+    static let reasonMinimumLength = LKey("reasonMinimumLength", table: nativeTable)
+    /// Names of manual entry actions the Flutter app writes in English in every language.
+    /// The amount variant takes 1 argument: the penalty amount.
+    static let manualEntryActionPenaltyAmount = LKey("manualEntryActionPenaltyAmount", table: nativeTable)
+    static let manualEntryActionDelete = LKey("manualEntryActionDelete", table: nativeTable)
+    /// A manual entry that only sets the check-in and check-out times.
+    static let manualEntryActionTimes = LKey("manualEntryActionTimes", table: nativeTable)
+    /// What the manual attendance form says about a day that already has a manual entry.
+    static let manualEntryPendingDayNotice = LKey("manualEntryPendingDayNotice", table: nativeTable)
+    static let manualEntryAppliedDayNoticeSite = LKey("manualEntryAppliedDayNoticeSite", table: nativeTable)
+    static let manualEntryAppliedDayNoticeCompany = LKey("manualEntryAppliedDayNoticeCompany", table: nativeTable)
+    /// Under the approve button of an attendance approval request.
+    static let attendanceApprovalApproveRecordNote = LKey("attendanceApprovalApproveRecordNote", table: nativeTable)
+    /// The manual entry approval form: the action the site asked for and the one the
+    /// company applies, with the form's explanations.
+    static let manualEntryCompanyAction = LKey("manualEntryCompanyAction", table: nativeTable)
+    static let manualEntrySiteAction = LKey("manualEntrySiteAction", table: nativeTable)
+    static let manualEntryApproveReviewNote = LKey("manualEntryApproveReviewNote", table: nativeTable)
+    static let manualEntryApproveDeleteQuestion = LKey("manualEntryApproveDeleteQuestion", table: nativeTable)
+    /// The other manual entry requests of the same person and shift day.
+    static let manualEntryDayRequestsTitle = LKey("manualEntryDayRequestsTitle", table: nativeTable)
+    static let manualEntryDayRequestsNote = LKey("manualEntryDayRequestsNote", table: nativeTable)
+    static let manualEntryDayRequestsSubmittedNote = LKey("manualEntryDayRequestsSubmittedNote", table: nativeTable)
+    /// A manual entry request filed without a reason.
+    static let manualEntryNoReason = LKey("manualEntryNoReason", table: nativeTable)
+
     static let nativeTable = "Native"
 
     static let nativeKeys: [LKey] = [
@@ -156,5 +183,21 @@ public extension LKey {
         .sendExpiredDocumentNotificationMessage,
         .addComplaint,
         .addWithBottomButton,
+        .reasonMinimumLength,
+        .manualEntryActionPenaltyAmount,
+        .manualEntryActionDelete,
+        .manualEntryActionTimes,
+        .manualEntryPendingDayNotice,
+        .manualEntryAppliedDayNoticeSite,
+        .manualEntryAppliedDayNoticeCompany,
+        .attendanceApprovalApproveRecordNote,
+        .manualEntryCompanyAction,
+        .manualEntrySiteAction,
+        .manualEntryApproveReviewNote,
+        .manualEntryApproveDeleteQuestion,
+        .manualEntryDayRequestsTitle,
+        .manualEntryDayRequestsNote,
+        .manualEntryDayRequestsSubmittedNote,
+        .manualEntryNoReason,
     ]
 }
