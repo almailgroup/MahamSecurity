@@ -12,11 +12,19 @@ import solutions.maham.core.companysettings.CommonSettingsDraft
 import solutions.maham.core.companysettings.CompanySettings
 import solutions.maham.core.companysettings.CompanySettingsDraft
 import solutions.maham.core.companysettings.SelfieReminderConfiguration
+import solutions.maham.core.leavepolicy.CompanyLeavePolicy
+import solutions.maham.core.leavepolicy.CompanyLeavePolicyDraft
+import solutions.maham.core.leavepolicy.CompanyLeaveType
+import solutions.maham.core.leavepolicy.CompanyLeaveTypeDraft
+import solutions.maham.core.leavepolicy.LeavePolicyAudience
+import solutions.maham.core.leavepolicy.LeavePolicyQuery
+import solutions.maham.core.leavepolicy.LeaveYearType
 import solutions.maham.core.model.Holiday
 import solutions.maham.core.model.RoleTemplate
 import solutions.maham.core.model.SiteOption
 import solutions.maham.core.paging.Page
 import solutions.maham.core.repository.BroadcastRepository
+import solutions.maham.core.repository.CompanyLeavePolicyRepository
 import solutions.maham.core.repository.CompanySettingsRepository
 import solutions.maham.core.repository.HolidayRepository
 
@@ -171,4 +179,59 @@ class ScriptedCompanySettingsRepository : CompanySettingsRepository {
         calls += "sites"
         return siteRows()
     }
+}
+
+/** A leave policy server that answers what the test tells it to and remembers what it was asked. */
+class ScriptedCompanyLeavePolicyRepository : CompanyLeavePolicyRepository {
+
+    val calls = mutableListOf<String>()
+    val queries = mutableListOf<LeavePolicyQuery>()
+    val addedPolicies = mutableListOf<CompanyLeavePolicyDraft>()
+    val addedTypes = mutableListOf<CompanyLeaveTypeDraft>()
+    val updatedTypes = mutableListOf<Pair<String, CompanyLeaveTypeDraft>>()
+
+    var rows: List<CompanyLeavePolicy> = emptyList()
+    var types: suspend (String) -> List<CompanyLeaveType> = { emptyList() }
+    var yearIsFree: (LeaveYearType, LeavePolicyAudience) -> Boolean = { _, _ -> true }
+
+    /** Thrown by every change while set. */
+    var changeFailure: Exception? = null
+
+    private fun change(call: String) {
+        calls += call
+        changeFailure?.let { throw it }
+    }
+
+    override suspend fun policies(page: Int, pageSize: Int, query: LeavePolicyQuery): Page<CompanyLeavePolicy> {
+        calls += "policies($page)"
+        queries += query
+        return Page(rows.drop((page - 1) * pageSize).take(pageSize), total = rows.size)
+    }
+
+    override suspend fun leaveTypes(policyId: String): List<CompanyLeaveType> {
+        calls += "leaveTypes($policyId)"
+        return types(policyId)
+    }
+
+    override suspend fun canAddPolicy(yearType: LeaveYearType, audience: LeavePolicyAudience): Boolean {
+        calls += "canAddPolicy(${yearType.code},${audience.code})"
+        return yearIsFree(yearType, audience)
+    }
+
+    override suspend fun addPolicy(draft: CompanyLeavePolicyDraft) {
+        change("addPolicy")
+        addedPolicies += draft
+    }
+
+    override suspend fun addLeaveType(draft: CompanyLeaveTypeDraft, policyId: String) {
+        change("addLeaveType($policyId)")
+        addedTypes += draft
+    }
+
+    override suspend fun updateLeaveType(draft: CompanyLeaveTypeDraft, leaveTypeId: String) {
+        change("updateLeaveType($leaveTypeId)")
+        updatedTypes += leaveTypeId to draft
+    }
+
+    override suspend fun toggleLeaveTypeStatus(leaveTypeId: String) = change("toggleLeaveTypeStatus($leaveTypeId)")
 }

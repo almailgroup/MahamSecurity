@@ -39,7 +39,7 @@ class CompanyLeavePolicyRepositoryTest {
     }
 
     private fun ok(data: String, total: Int? = null) =
-        encryptedResponse("""{"message":"ok","data":$data${total?.let { ""","total":$it""" }.orEmpty()}}""")
+        encryptedResponse("""{"message":"ok","data":$data${total?.let { ""","meta":{"total":$it}""" }.orEmpty()}}""")
 
     private fun HttpUrl.parameters(): Map<String, String?> = queryParameterNames.associateWith(::queryParameter)
 

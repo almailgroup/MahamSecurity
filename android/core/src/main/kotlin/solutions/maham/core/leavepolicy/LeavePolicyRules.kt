@@ -32,8 +32,11 @@ object LeavePolicyRules {
     /** `01/04/2026`, as the policy screens write a day. */
     fun dayText(day: LocalDate): String = day.format(DAY_FORMAT)
 
-    /** The financial year's last day: a year after the first, less a day. */
-    fun endDay(start: LocalDate): LocalDate = start.plusYears(1).minusDays(1)
+    /**
+     * The financial year's last day: a year after the first, less a day. The same day next year
+     * overflows as Dart's `DateTime` does, so 29 February ends on 28 February.
+     */
+    fun endDay(start: LocalDate): LocalDate = start.withDayOfMonth(1).plusYears(1).plusDays(start.dayOfMonth - 2L)
 
     /** A leave name takes English letters and spaces, as the Flutter field does. */
     fun leaveName(text: String): String = text.filter { (it in 'a'..'z' || it in 'A'..'Z') || it.isWhitespace() }

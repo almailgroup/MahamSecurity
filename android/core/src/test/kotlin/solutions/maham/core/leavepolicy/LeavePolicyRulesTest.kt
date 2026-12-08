@@ -14,7 +14,7 @@ class LeavePolicyRulesTest {
 
     @Test
     fun theFieldsTakeWhatTheFlutterFieldsTake_andDaysReadAsTheScreensWriteThem() {
-        assertEquals("Sick leave", LeavePolicyRules.leaveName("Sick leave 2!"))
+        assertEquals("Sick leave ", LeavePolicyRules.leaveName("Sick leave 2!"))
         assertEquals("ABCDEF", LeavePolicyRules.leaveCode("AB-CD1EFG"))
         assertEquals("3", LeavePolicyRules.number(3.0))
         assertEquals("1.5", LeavePolicyRules.number(1.5))
