@@ -78,6 +78,7 @@ public final class ChatHub {
     @ObservationIgnored private let realtime: RealtimeSession
     @ObservationIgnored private var listeners: [UUID: @MainActor (ChatServerEvent, JSONValue) -> Void] = [:]
     @ObservationIgnored private var connectObservers: [UUID: @MainActor () -> Void] = [:]
+    @ObservationIgnored private var screens: [OpenChatScreen] = []
 
     public init(realtime: RealtimeSession, session: SessionStore) {
         self.realtime = realtime
@@ -144,6 +145,30 @@ public final class ChatHub {
         connectObservers[token] = nil
     }
 
+    // MARK: The open chat screen
+
+    /// A chat screen started: a conversation from a notification may be handed to it.
+    func addScreen(_ model: ChatModel) {
+        screens.removeAll { $0.model == nil || $0.model === model }
+        screens.append(OpenChatScreen(model: model))
+    }
+
+    /// The chat screen was taken off the stack.
+    func removeScreen(_ model: ChatModel) {
+        screens.removeAll { $0.model == nil || $0.model === model }
+    }
+
+    /// Opens a conversation on the chat screen that is open, which leaves the conversation
+    /// it showed, as the one Android chat controller does. False, and nothing done, when no
+    /// chat screen or more than one is open: which one is shown is then not known here.
+    public func openOnScreen(_ arguments: ChatOpenArguments) -> Bool {
+        screens.removeAll { $0.model == nil }
+        let live = screens.compactMap { $0.model }.filter { $0.takesConversations }
+        guard live.count == 1, let screen = live.first else { return false }
+        screen.openConversation(arguments)
+        return true
+    }
+
     // MARK: Events
 
     private func received(_ event: ChatServerEvent, payload: JSONValue) {
@@ -205,4 +230,9 @@ enum ChatPayload {
         guard let value, value.objectValue != nil else { return nil }
         return value.decoded(as: type)
     }
+}
+
+/// A chat screen's model, held weakly: the screen owns it.
+private struct OpenChatScreen {
+    weak var model: ChatModel?
 }

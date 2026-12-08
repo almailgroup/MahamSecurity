@@ -109,6 +109,7 @@ private struct CompanyPolicyContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noPolicyFound),
+            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
             emptySystemImage: "doc.text.magnifyingglass"
         ) { (entry: PolicyEntry) in
             PolicyCardView(

@@ -358,6 +358,7 @@ final class AppEnvironment {
         self.realtime = realtime
         let chatHub = ChatHub(realtime: realtime, session: session)
         self.chatHub = chatHub
+        navigation.handConversations(to: chatHub)
         let home = HomeModel(
             session: session,
             navigation: navigation,

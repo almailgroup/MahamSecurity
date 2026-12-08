@@ -11,7 +11,8 @@ func planningRequired(_ text: String) -> String {
 }
 
 /// A field that opens a list to choose one value from. While `blockedMessage` is set the
-/// field says why it cannot be chosen yet instead of opening.
+/// field says why it cannot be chosen yet instead of opening. `hint` is shown under the
+/// field, for example why a locked field cannot be chosen yet.
 struct ChoiceField: View {
     let label: String
     let listTitle: String
@@ -23,6 +24,7 @@ struct ChoiceField: View {
     var isEnabled: Bool = true
     var blockedMessage: LKey? = nil
     var error: String? = nil
+    var hint: String? = nil
     let onSelect: (String) -> Void
 
     @Environment(MessageCenter.self) private var messages
@@ -33,6 +35,9 @@ struct ChoiceField: View {
                 field
                 if let error {
                     FieldErrorText(text: error)
+                }
+                if let hint {
+                    FieldHintText(text: hint)
                 }
             }
         }
@@ -88,6 +93,7 @@ struct MultiChoiceField: View {
     var isEnabled: Bool = true
     var blockedMessage: LKey? = nil
     var error: String? = nil
+    var hint: String? = nil
     let onDone: ([String]) -> Void
 
     @Environment(MessageCenter.self) private var messages
@@ -98,6 +104,9 @@ struct MultiChoiceField: View {
                 field
                 if let error {
                     FieldErrorText(text: error)
+                }
+                if let hint {
+                    FieldHintText(text: hint)
                 }
             }
         }
@@ -135,6 +144,19 @@ struct MultiChoiceField: View {
             .accessibilityLabel(label)
             .accessibilityValue(value ?? placeholder)
         }
+    }
+}
+
+/// A line under a field that says why it cannot be used yet, always visible rather than
+/// shown only after a tap.
+struct FieldHintText: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(MahamFont.caption)
+            .foregroundStyle(MahamColor.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

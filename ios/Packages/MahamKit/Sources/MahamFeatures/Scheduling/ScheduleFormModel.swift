@@ -242,6 +242,13 @@ public final class ScheduleFormModel {
     }
 
     /// What the empty shift list says.
+    /// The shift comes from the site's shifts, so it is chosen after the site.
+    public var canChooseShift: Bool { siteID != nil }
+
+    /// Shown under the locked shift and instruction fields until a site is chosen, so no
+    /// tap leads nowhere.
+    public var siteFirstHint: LKey? { siteID == nil ? .pleaseSelectSiteFirst : nil }
+
     public var shiftEmptyText: LKey {
         siteID == nil ? .pleaseSelectSite : .noShiftAvailableForThisSite
     }

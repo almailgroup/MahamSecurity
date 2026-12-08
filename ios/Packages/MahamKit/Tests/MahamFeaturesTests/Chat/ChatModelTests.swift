@@ -82,6 +82,78 @@ struct ChatStackTests {
         navigation.popToRoot()
         #expect(!navigation.isOnStack(.chat))
     }
+
+    @Test("two conversations opened in a row: the chat screen stays and leaves only the first")
+    func secondNotification() async {
+        let harness = await ChatHarness(accountType: .guard)
+        let navigation = NavigationState()
+        navigation.start(for: .guard)
+        navigation.handConversations(to: harness.hub)
+        let first = Route.chatConversation(ChatOpenArguments(commonID: "c-1", senderID: "u-1"))
+        navigation.open(first, in: .home)
+        let model = harness.model(initial: ChatOpenArguments(commonID: "c-1", senderID: "u-1"))
+        await model.start()
+
+        navigation.open(.chatConversation(ChatOpenArguments(commonID: "c-2", senderID: "u-2")), in: .home)
+
+        #expect(navigation.path(for: .home) == [first])
+        #expect(model.activeCommonID == "c-2")
+        #expect(model.activePeer?.id == "u-2")
+        #expect(harness.payloads(ChatClientEvent.leave) == [["commonId": "c-1"]])
+        #expect(harness.payloads(ChatClientEvent.join) == [["commonId": "c-1"], ["commonId": "c-2"]])
+
+        // The same notification again, after the user moved on to another conversation.
+        model.openConversation(ChatOpenArguments(commonID: "c-3"))
+        navigation.open(first, in: .home)
+        #expect(model.activeCommonID == "c-1")
+        #expect(harness.payloads(ChatClientEvent.leave) == [["commonId": "c-1"], ["commonId": "c-2"], ["commonId": "c-3"]])
+    }
+
+    @Test("a chat on another tab is shown with nothing above it, and only one chat screen stays")
+    func chatOnAnotherTab() async {
+        let harness = await ChatHarness(accountType: .guard)
+        let navigation = NavigationState()
+        navigation.start(for: .guard)
+        navigation.handConversations(to: harness.hub)
+        navigation.select(.setting)
+        navigation.push(.profileMenu)
+        navigation.push(.chat)
+        navigation.push(.notifications)
+        navigation.select(.home)
+        let model = harness.model()
+        await model.start()
+
+        navigation.open(.chatConversation(ChatOpenArguments(commonID: "c-2")), in: .home)
+
+        #expect(navigation.selection == .setting)
+        #expect(navigation.path(for: .setting) == [.profileMenu, .chat])
+        #expect(navigation.path(for: .home).isEmpty)
+        #expect(model.pane == .thread)
+        #expect(model.activeCommonID == "c-2")
+        #expect(harness.payloads(ChatClientEvent.leave).isEmpty)
+    }
+
+    @Test("without an open chat screen, or once it closed, the conversation opens on a new screen")
+    func noOpenChat() async {
+        let harness = await ChatHarness(accountType: .guard)
+        let navigation = NavigationState()
+        navigation.start(for: .guard)
+        navigation.handConversations(to: harness.hub)
+        let second = Route.chatConversation(ChatOpenArguments(commonID: "c-2"))
+
+        navigation.open(second, in: .home)
+        #expect(navigation.path(for: .home) == [second])
+
+        let model = harness.model(initial: ChatOpenArguments(commonID: "c-2"))
+        await model.start()
+        model.close()
+        navigation.select(.setting)
+        let third = Route.chatConversation(ChatOpenArguments(commonID: "c-3"))
+        navigation.open(third, in: .home)
+        #expect(navigation.selection == .home)
+        #expect(navigation.path(for: .home) == [third])
+        #expect(model.activeCommonID == "c-2")
+    }
 }
 
 @Suite("Chat: inbox and contacts")
@@ -511,6 +583,29 @@ struct ChatGroupTests {
         #expect(harness.payloads(ChatClientEvent.createGroup) == [["name": "Night shift", "memberIds": ["u-2"]]])
 
         harness.deliver(.groupCreated, ["commonId": "group_9"])
+        #expect(model.pane == .inbox)
+        #expect(harness.notice == .key(.chatGroupCreated))
+    }
+
+    @Test("a group someone else created leaves a member where they are; its creator goes to the inbox")
+    func groupCreatedElsewhere() async {
+        let harness = await ChatHarness(accountType: .guard)
+        let model = harness.model()
+        await model.start()
+        harness.deliver(.inbox, ChatSample.inbox([ChatSample.groupThread("group_1", name: "Night", createdBy: "u-9")]))
+        model.openThread(model.threads[0])
+        let inboxRequests = harness.payloads(ChatClientEvent.getInbox).count
+
+        harness.deliver(.groupCreated, ["commonId": "group_9", "group": ["_id": "id-group_9", "name": "Day", "createdBy": "u-9"]])
+
+        #expect(model.pane == .thread)
+        #expect(model.activeCommonID == "group_1")
+        #expect(harness.notice == nil)
+        #expect(harness.payloads(ChatClientEvent.getInbox).count == inboxRequests + 1)
+        #expect(harness.payloads(ChatClientEvent.leave).isEmpty)
+
+        harness.deliver(.groupCreated, ["commonId": "group_8", "group": ["_id": "id-group_8", "name": "Eve", "createdBy": .string(harness.myID)]])
+
         #expect(model.pane == .inbox)
         #expect(harness.notice == .key(.chatGroupCreated))
     }

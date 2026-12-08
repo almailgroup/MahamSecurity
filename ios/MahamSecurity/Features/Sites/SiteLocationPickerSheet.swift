@@ -4,9 +4,9 @@ import MahamFeatures
 import MapKit
 import SwiftUI
 
-/// "Select Location": a map the site's position is chosen on. A tap or a search result
-/// moves the pin; "Add more location details" shows the pin's address, takes a line of
-/// details and saves the position.
+/// "Select Location": a map the site's position is chosen on. A tap, a search result or
+/// "Use my location" moves the pin; "Add more location details" shows the pin's address,
+/// takes a line of details and saves the position.
 struct SiteLocationPickerSheet: View {
     let initial: SiteLocationChoice?
     let onChoose: (SiteLocationChoice) -> Void
@@ -113,7 +113,6 @@ private struct SiteLocationPickerContent: View {
                 }
             }
             .mapControls {
-                MapUserLocationButton()
                 MapCompass()
             }
             .onTapGesture(coordinateSpace: .local) { (point: CGPoint) in
@@ -150,6 +149,7 @@ private struct SiteLocationPickerContent: View {
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textSecondary)
             }
+            useMyLocationButton
             MahamButton(localizer(.addMoreLocationDetails), systemImage: "plus") {
                 isSearchFocused = false
                 showsDetails = true
@@ -159,6 +159,29 @@ private struct SiteLocationPickerContent: View {
         .padding(MahamSpacing.normal)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.regularMaterial)
+    }
+
+    /// A worded button in place of the map's icon-only location control.
+    @ViewBuilder
+    private var useMyLocationButton: some View {
+        MahamButton(
+            localizer(.siteLocationUseCurrent),
+            systemImage: "location.fill",
+            kind: .secondary,
+            isLoading: model.isLocating
+        ) {
+            isSearchFocused = false
+            Task {
+                await model.useMyLocation()
+            }
+        }
+        .disabled(model.phase == .locating)
+        if model.isLocationUnavailable {
+            Text(localizer(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings))
+                .font(MahamFont.body)
+                .foregroundStyle(MahamColor.errorText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func choose(_ suggestion: PlaceSuggestion) {

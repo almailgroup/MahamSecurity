@@ -177,6 +177,7 @@ public final class ChatModel {
         connectToken = hub.addConnectObserver { [weak self] in
             self?.restoreConnection()
         }
+        hub.addScreen(self)
         loadInbox()
         openInitialConversation()
         await hub.ensureConnected()
@@ -195,6 +196,7 @@ public final class ChatModel {
     public func close() {
         guard hasStarted, !isClosed else { return }
         isClosed = true
+        hub.removeScreen(self)
         if let listenerToken { hub.removeListener(listenerToken) }
         if let connectToken { hub.removeListener(connectToken) }
         deleteUnsentUploads(pendingMedia)
@@ -219,10 +221,19 @@ public final class ChatModel {
 
     private func openInitialConversation() {
         guard let initial else { return }
-        let commonID = initial.commonID.trimmingCharacters(in: .whitespacesAndNewlines)
+        openConversation(initial)
+    }
+
+    /// Whether a conversation from a notification may be opened here.
+    var takesConversations: Bool { hasStarted && !isClosed }
+
+    /// Opens the conversation a notification names, in place of what the screen shows;
+    /// the conversation that was open is left.
+    public func openConversation(_ arguments: ChatOpenArguments) {
+        let commonID = arguments.commonID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !commonID.isEmpty else { return }
         let isGroup = ChatText.isGroupCommonID(commonID)
-        let sender = initial.senderID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let sender = arguments.senderID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         openThread(ChatThread(
             commonID: commonID,
             conversationType: isGroup ? "group" : "direct",

@@ -77,6 +77,21 @@ struct PeriodChangeTests {
         #expect(model.isFinished)
     }
 
+    @Test("opened from an inactive site, the site starts empty; an active one stays chosen")
+    func inactiveOpeningSite() async {
+        let harness = await Self.harness()
+        let inactive = harness.periodChange(.open(workforce: .employees, site: SiteOption(id: "s-2", name: "Tower B")))
+        #expect(inactive.siteID == "s-2")
+        await inactive.start()
+        #expect(inactive.siteID == nil && inactive.siteTitle == nil)
+        #expect(!inactive.canChooseShift)
+        #expect(inactive.sites.map(\.id) == ["s-1", "s-3"])
+
+        let active = harness.periodChange(.open(workforce: .employees, site: PlanningSample.site))
+        await active.start()
+        #expect(active.siteID == "s-1" && active.siteTitle != nil)
+    }
+
     @Test("a shift with hours of its own lets the server name the new hours")
     func customShift() async {
         let harness = await Self.harness()

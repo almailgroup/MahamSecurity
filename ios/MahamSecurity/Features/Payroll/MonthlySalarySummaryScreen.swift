@@ -147,7 +147,7 @@ private struct MonthlySalaryCardView: View {
                     SiteLine(text: card.email, systemImage: "envelope")
                 }
                 if !card.mobile.isEmpty {
-                    SiteLine(text: card.mobile, systemImage: "phone")
+                    SiteLine(text: DirectionalText.leftToRight(card.mobile), systemImage: "phone")
                         .phoneNumberLayout()
                 }
             }

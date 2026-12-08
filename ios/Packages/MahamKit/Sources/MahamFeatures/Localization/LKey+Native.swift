@@ -133,6 +133,9 @@ public extension LKey {
     /// A selfie asked for by a notification that names no visit, sent while the person has
     /// none open.
     static let selfieVerificationNotCheckedIn = LKey("selfieVerificationNotCheckedIn", table: nativeTable)
+    /// The worded button of the site's map that moves the pin to the device's position, in
+    /// place of the map's icon-only control.
+    static let siteLocationUseCurrent = LKey("siteLocationUseCurrent", table: nativeTable)
 
     static let nativeTable = "Native"
 
@@ -206,5 +209,6 @@ public extension LKey {
         .manualEntryNoReason,
         .holidayDayTaken,
         .selfieVerificationNotCheckedIn,
+        .siteLocationUseCurrent,
     ]
 }

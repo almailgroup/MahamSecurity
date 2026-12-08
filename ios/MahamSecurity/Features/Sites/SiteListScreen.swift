@@ -192,7 +192,7 @@ private struct SiteCardSummary: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let mobile = card.mobile {
-                SiteLine(text: mobile, systemImage: "phone")
+                SiteLine(text: DirectionalText.leftToRight(mobile), systemImage: "phone")
                     .phoneNumberLayout()
             }
             if let email = card.email {

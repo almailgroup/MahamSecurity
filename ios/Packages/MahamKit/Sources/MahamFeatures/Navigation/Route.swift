@@ -754,3 +754,13 @@ public extension LegalDocumentType {
         }
     }
 }
+
+extension Route {
+    /// The chat screen, opened on the inbox or on a conversation.
+    var isChatScreen: Bool {
+        switch self {
+        case .chat, .chatConversation: return true
+        default: return false
+        }
+    }
+}

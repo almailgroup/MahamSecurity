@@ -213,6 +213,22 @@ struct EmployeeFormTests {
         #expect(draft?.removedDocumentIDs == ["d-1"] && draft?.siteID == "s-1" && draft?.leavePolicyID == "p-1")
     }
 
+    @Test("an employee without a site who is given one has a change to save")
+    func editGivesSite() async {
+        let harness = await EmployeeHarness(.company)
+        harness.employees.detailOutcome.set(.success(EmployeeSample.employee(siteID: nil)))
+        let model = harness.form(.edit(employeeID: "g-1"))
+        await model.start()
+        #expect(model.showsSiteField)
+        #expect(!model.hasChanges)
+
+        model.selectSite(id: "s-1")
+
+        #expect(model.hasChanges && model.canSave)
+        await model.save()
+        #expect(harness.employees.updated.get().first?.siteID == "s-1")
+    }
+
     @Test("an employee whose site is switched off cannot be changed")
     func inactiveSite() async {
         let harness = await EmployeeHarness(.company)

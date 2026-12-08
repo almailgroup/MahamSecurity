@@ -384,6 +384,39 @@ struct SiteLocationPickerTests {
         #expect(harness.location.asks.isEmpty)
     }
 
+    @Test("Use my location moves the pin and the map to the device's position")
+    func useMyLocation() async {
+        let harness = await SiteHarness(.company)
+        let model = harness.picker(SiteLocationChoice(fullAddress: "Gate 2", latitude: 29.1, longitude: 47.1))
+        await model.start()
+
+        await model.useMyLocation()
+
+        #expect(!model.isLocating && !model.isLocationUnavailable)
+        #expect(model.pin == AttendanceSample.atSite && model.cameraTarget == AttendanceSample.atSite)
+        #expect(model.address == AttendanceSample.address.fullAddress)
+        #expect(harness.location.asks.count == 1)
+    }
+
+    @Test("Use my location without a position says so and keeps the pin")
+    func useMyLocationRefused() async {
+        let harness = await SiteHarness(.company)
+        let model = harness.picker(SiteLocationChoice(fullAddress: "Gate 2", latitude: 29.1, longitude: 47.1))
+        await model.start()
+        harness.location.status = .notAsked
+        harness.location.answer = .refused
+
+        await model.useMyLocation()
+
+        #expect(harness.location.permissionRequests == 1)
+        #expect(model.isLocationUnavailable)
+        #expect(model.pin == DevicePosition(latitude: 29.1, longitude: 47.1) && model.address == "Gate 2")
+
+        harness.location.status = .granted
+        await model.useMyLocation()
+        #expect(!model.isLocationUnavailable && model.pin == AttendanceSample.atSite)
+    }
+
     @Test("a tap moves the pin; without an address the coordinates stand in")
     func tap() async {
         let harness = await SiteHarness(.company)

@@ -63,6 +63,10 @@ public final class SiteLocationPickerModel {
     public private(set) var isSearching = false
     /// The search found nothing for the last text.
     public private(set) var searchFoundNothing = false
+    /// "Use my location" is waiting for the device's position.
+    public private(set) var isLocating = false
+    /// "Use my location" found no position: no permission, location services off, or no fix.
+    public private(set) var isLocationUnavailable = false
 
     private var storedDetails = ""
 
@@ -129,6 +133,23 @@ public final class SiteLocationPickerModel {
     }
 
     // MARK: The pin
+
+    /// "Use my location": the pin and the map move to the device's position, asking for
+    /// the permission first when it was never asked.
+    public func useMyLocation() async {
+        guard hasStarted, !isLocating else { return }
+        isLocating = true
+        let position = await devicePosition()
+        isLocating = false
+        guard let position else {
+            isLocationUnavailable = true
+            return
+        }
+        isLocationUnavailable = false
+        pin = position
+        cameraTarget = position
+        await lookUpAddress(of: position)
+    }
 
     /// A tap on the map.
     public func place(at position: DevicePosition) async {

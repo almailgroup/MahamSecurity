@@ -262,6 +262,7 @@ struct LeaveListTab: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noLeaveListFound),
+            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
             emptySystemImage: "calendar.badge.exclamationmark"
         ) { (entry: LeaveEntry) in
             LeaveCardView(

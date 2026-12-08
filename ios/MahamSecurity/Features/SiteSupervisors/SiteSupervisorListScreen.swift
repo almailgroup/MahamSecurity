@@ -198,7 +198,7 @@ private struct SiteSupervisorCardSummary: View {
                 SiteLine(text: localizer(.siteSupervisorId) + ": " + number, systemImage: "person.text.rectangle")
             }
             if let mobile = card.mobile {
-                SiteLine(text: mobile, systemImage: "phone")
+                SiteLine(text: DirectionalText.leftToRight(mobile), systemImage: "phone")
                     .phoneNumberLayout()
             }
             if let email = card.email {

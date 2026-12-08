@@ -199,8 +199,12 @@ public final class SelfieVerificationModel {
                 messages.show(.key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings), kind: .error)
                 return false
             }
-            // A device that knows no position is treated as standing at zero, as in Flutter.
-            let here = found ?? DevicePosition(latitude: 0, longitude: 0)
+            // Without a position nothing is stored or sent: the server refuses 0,0 as outside
+            // the site, and "outside the radius" would name the wrong problem.
+            guard let here = found else {
+                messages.show(.key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings), kind: .error)
+                return false
+            }
             guard home.isWithinSiteRadius(here) else {
                 messages.show(.key(.youAreOutsideTheAllowedSiteLocationRadiusForSelfie), kind: .error)
                 return false

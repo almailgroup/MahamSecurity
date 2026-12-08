@@ -1509,6 +1509,35 @@
         }
       }
     },
+    "siteLocationUseCurrent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use my location"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم موقعي"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेरी लोकेशन इस्तेमाल करें"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "میرا مقام استعمال کریں"
+          }
+        }
+      }
+    },
     "taskPriorityHigh" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -48,12 +48,22 @@ public enum AttendanceApprovalRules {
     }
 
     /// Whose turn it is: a site supervisor while neither step answered, the company while
-    /// its own step waits.
+    /// its own step waits and the site has answered or passed the request on. The server
+    /// refuses the company with `Site_approval_required` before that, so a request still
+    /// waiting for the site is read-only there.
     public static func isOpen(_ approval: AttendanceApproval, for accountType: AccountType) -> Bool {
         switch accountType {
         case .siteSupervisor: return isPending(approval.siteStatus) && isPending(approval.companyStatus)
-        case .company, .companyRole: return isPending(approval.companyStatus)
+        case .company, .companyRole: return isPending(approval.companyStatus) && siteHasAnswered(approval.siteStatus)
         default: return false
+        }
+    }
+
+    /// The site step the company may act after (`isAttendanceCompanyVisibleSiteStatus`).
+    static func siteHasAnswered(_ status: Int?) -> Bool {
+        switch status.flatMap(AttendanceApprovalStatus.init(rawValue:)) {
+        case .approved?, .rejected?, .escalated?: return true
+        case .pending?, nil: return false
         }
     }
 

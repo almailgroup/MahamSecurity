@@ -50,6 +50,21 @@ struct ScheduleFormTests {
         #expect(harness.pushed.isEmpty)
     }
 
+    @Test("shift and instructions stay locked, with the hint under them, until a site is chosen")
+    func lockedUntilSite() async {
+        let harness = await Self.harness()
+        let model = harness.scheduleForm()
+        await model.start()
+        #expect(model.siteID == nil)
+        #expect(!model.canChooseShift && !model.canChooseInstructions)
+        #expect(model.siteFirstHint == .pleaseSelectSiteFirst)
+
+        await model.selectSite(id: "s-1")
+
+        #expect(model.canChooseShift && model.canChooseInstructions)
+        #expect(model.siteFirstHint == nil)
+    }
+
     @Test("a site without shifts is named among what is missing")
     func siteWithoutShifts() async {
         let harness = await Self.harness()

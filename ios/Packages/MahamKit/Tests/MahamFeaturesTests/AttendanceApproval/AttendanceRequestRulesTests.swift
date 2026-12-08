@@ -5,17 +5,21 @@ import MahamCore
 
 @Suite("Attendance approval: the rules and the words")
 struct AttendanceApprovalRuleTests {
-    @Test("a site supervisor answers while neither step did; the company while its own step waits")
+    @Test("a site supervisor answers while neither step did; the company once the site answered and its own step waits")
     func whoseTurn() {
         let fresh = ApprovalSample.approval()
         #expect(AttendanceApprovalRules.isOpen(fresh, for: .siteSupervisor))
-        #expect(AttendanceApprovalRules.isOpen(fresh, for: .company))
-        #expect(AttendanceApprovalRules.isOpen(fresh, for: .companyRole))
+        #expect(!AttendanceApprovalRules.isOpen(fresh, for: .company))
+        #expect(!AttendanceApprovalRules.isOpen(fresh, for: .companyRole))
         #expect(!AttendanceApprovalRules.isOpen(fresh, for: .guard))
+        #expect(!AttendanceApprovalRules.isOpen(ApprovalSample.approval(siteStatus: nil), for: .company))
 
         let siteAnswered = ApprovalSample.approval(siteStatus: .approved)
         #expect(!AttendanceApprovalRules.isOpen(siteAnswered, for: .siteSupervisor))
         #expect(AttendanceApprovalRules.isOpen(siteAnswered, for: .company))
+        #expect(AttendanceApprovalRules.isOpen(siteAnswered, for: .companyRole))
+        #expect(AttendanceApprovalRules.isOpen(ApprovalSample.approval(siteStatus: .rejected), for: .company))
+        #expect(AttendanceApprovalRules.isOpen(ApprovalSample.approval(siteStatus: .escalated), for: .company))
 
         let decided = ApprovalSample.approval(siteStatus: .escalated, companyStatus: .approved)
         #expect(!AttendanceApprovalRules.isOpen(decided, for: .company))

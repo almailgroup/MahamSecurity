@@ -57,7 +57,8 @@ private struct ChatFlowView: View {
             }
             .onDisappear {
                 // Covered by another screen or tab, the chat keeps its place; taken off the
-                // stack, it leaves its conversation.
+                // stack, it leaves its conversation. A conversation from a notification is
+                // handed to this screen rather than to a second one (`NavigationState.open`).
                 if !navigation.isOnStack(route) {
                     model.close()
                 }

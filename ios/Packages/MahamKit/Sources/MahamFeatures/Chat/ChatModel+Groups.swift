@@ -274,7 +274,12 @@ extension ChatModel {
         patchGroup(ChatPayload.text(payload["commonId"]) ?? group?.commonID, group)
     }
 
-    func groupCreated() {
+    /// Every member hears of a new group; only its creator, or the user whose form is
+    /// waiting for it, leaves for the inbox with the notice. The hub asks for the inbox
+    /// again for everyone, so the others stay where they are.
+    func groupCreated(_ payload: JSONValue) {
+        let group = ChatPayload.object(ChatGroup.self, payload["group"])
+        guard isCreator(group) || isSubmittingGroup else { return }
         groupName = ""
         groupDescription = ""
         pane = .inbox

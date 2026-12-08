@@ -20,7 +20,18 @@ public final class NavigationState {
     /// shows its root screen.
     public var paths: [MainDestination: [Route]] = [:]
 
+    /// Hands a conversation to the chat screen that is open; true when it took it.
+    @ObservationIgnored private var conversationTaker: (@MainActor (ChatOpenArguments) -> Bool)?
+
     public init() {}
+
+    /// Lets a conversation opened from outside the stack go to the chat screen that is
+    /// already open (see `open(_:in:)`).
+    public func handConversations(to hub: ChatHub) {
+        conversationTaker = { [weak hub] (arguments: ChatOpenArguments) -> Bool in
+            hub?.openOnScreen(arguments) ?? false
+        }
+    }
 
     public var destinations: [MainDestination] {
         MainDestination.destinations(for: accountType)
@@ -71,10 +82,31 @@ public final class NavigationState {
 
     /// Selects a destination and shows a screen on top of its root, replacing whatever was
     /// pushed there. For arriving from outside the current stack, such as a notification.
+    ///
+    /// A conversation opened while a chat screen is on a stack goes to that screen instead,
+    /// which leaves the conversation it showed; the screen is shown with nothing above it.
+    /// A new screen in its place would keep the old one's conversation joined, and a
+    /// second chat screen on another destination would stay behind.
     public func open(_ route: Route, in destination: MainDestination) {
         guard destinations.contains(destination) else { return }
+        if case .chatConversation(let arguments) = route, showOpenChat(handing: arguments) { return }
         selection = destination
         paths[destination] = [route]
+    }
+
+    /// The one chat screen on the stacks takes the conversation and is shown.
+    private func showOpenChat(handing arguments: ChatOpenArguments) -> Bool {
+        let holders = destinations.filter { (holder: MainDestination) -> Bool in
+            path(for: holder).contains { $0.isChatScreen }
+        }
+        guard holders.count == 1, let holder = holders.first else { return false }
+        let stack = path(for: holder)
+        guard stack.filter({ $0.isChatScreen }).count == 1,
+              let index = stack.firstIndex(where: { $0.isChatScreen }),
+              conversationTaker?(arguments) == true else { return false }
+        selection = holder
+        paths[holder] = Array(stack.prefix(through: index))
+        return true
     }
 
     /// Removes the top screen of the selected destination. Does nothing at the root.

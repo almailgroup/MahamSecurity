@@ -487,6 +487,36 @@ struct SupportTicketConversationTests {
         #expect(SupportTicketConversationModel.messageType(of: [ChatSample.image()]) == .image)
     }
 
+    @Test("a failed send gives back the text and the files, and shows the error")
+    func failedSend() async {
+        let harness = await SupportHarness(.guard)
+        let model = harness.conversation(SupportSample.ticket())
+        await model.start()
+        let picture = ChatSample.image()
+
+        harness.tickets.writeOutcome.set(.failure(.noConnection))
+        model.addFiles([picture])
+        model.text = "  Gate is locked "
+        await model.send()
+
+        #expect(model.text == "Gate is locked")
+        #expect(model.files == [picture])
+        #expect(model.messages.isEmpty)
+        #expect(harness.notice == .key(.internetErrorDescription))
+
+        harness.uploads.outcome.set(.failure(.noConnection))
+        await model.send()
+        #expect(model.text == "Gate is locked")
+        #expect(model.files == [picture])
+
+        harness.uploads.outcome.set(.success(UploadedFile(key: "support/a.jpg")))
+        harness.tickets.writeOutcome.set(.success(()))
+        await model.send()
+        #expect(model.text.isEmpty)
+        #expect(model.files.isEmpty)
+        #expect(harness.tickets.sent.get().last == SupportMessageDraft(ticketID: "t-1", type: .image, message: "Gate is locked", mediaMessage: ["support/a.jpg"]))
+    }
+
     @Test("the owner closes an open ticket; the lists hear of it")
     func close() async {
         let harness = await SupportHarness(.company)

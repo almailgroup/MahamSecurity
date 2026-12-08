@@ -843,6 +843,8 @@ struct EmployeeFormSnapshot: Hashable {
     var email: String
     var mobile: String
     var employeeTypeID: String?
+    /// An employee without a site is given one on a change; that alone is worth saving.
+    var siteID: String?
     var gender: Gender?
     var dateOfBirth: String?
     var height: String
@@ -874,6 +876,7 @@ extension EmployeeFormModel {
             email: email.trimmingCharacters(in: .whitespacesAndNewlines),
             mobile: fullMobile,
             employeeTypeID: employeeTypeID,
+            siteID: siteID,
             gender: gender,
             dateOfBirth: dayText(dateOfBirth),
             height: height,

@@ -118,7 +118,7 @@ private struct SiteHeaderCard: View {
                     MahamRowDivider()
                     VStack(alignment: .leading, spacing: MahamSpacing.small) {
                         if let mobile = header.mobile {
-                            SiteLine(text: mobile, systemImage: "phone")
+                            SiteLine(text: DirectionalText.leftToRight(mobile), systemImage: "phone")
                                 .phoneNumberLayout()
                         }
                         if let email = header.email {

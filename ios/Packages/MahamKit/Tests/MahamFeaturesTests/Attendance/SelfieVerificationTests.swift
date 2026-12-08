@@ -330,6 +330,25 @@ struct SelfieVerificationTests {
         #expect(model.isSubmitting == false)
     }
 
+    @Test("without a position fix the selfie is not stored or sent, and the location message is shown")
+    func noPosition() async {
+        let harness = await AttendanceHarness(as: .guard)
+        let model = await harness.openVerification(Self.reminder)
+        await takePhoto(model)
+        harness.location.precise = nil
+        harness.location.rough = nil
+        harness.location.lastKnown = nil
+
+        await model.submit()
+
+        #expect(harness.errorText == .key(.pleaseEnableLocationServicesOrGrantPermissionInAppSettings))
+        #expect(harness.uploads.requests.get().isEmpty)
+        #expect(harness.selfieRequests.isEmpty)
+        #expect(harness.pushed == [.selfieVerification(Self.reminder)])
+        #expect(!model.isSubmitting)
+        #expect(model.selfie.photo != nil)
+    }
+
     @Test("a selfie that cannot be stored is reported, and nothing is sent")
     func uploadFails() async {
         let harness = await AttendanceHarness(as: .guard)

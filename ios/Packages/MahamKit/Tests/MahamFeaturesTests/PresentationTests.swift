@@ -158,3 +158,20 @@ struct MessageCenterTests {
         center.dismiss()
     }
 }
+
+@Suite("Phone numbers in right-to-left text")
+struct PhoneNumberDirectionTests {
+    @Test("in Arabic, +965 55512345 keeps its order: the number sits in a left-to-right isolate")
+    func arabicLine() {
+        let number = "+965 55512345"
+        let line = "الهاتف: " + DirectionalText.leftToRight(number)
+        let scalars = Array(line.unicodeScalars)
+        let start = scalars.firstIndex(of: "\u{2066}")
+        let end = scalars.lastIndex(of: "\u{2069}")
+        #expect(start != nil && end == scalars.index(before: scalars.endIndex))
+        if let start, let end {
+            #expect(String(String.UnicodeScalarView(scalars[(start + 1)..<end])) == number)
+        }
+        #expect(DirectionalText.leftToRight("-") == "\u{2066}-\u{2069}")
+    }
+}

@@ -169,7 +169,9 @@ private struct ScheduleForm: View {
             placeholder: localizer(.selectShift),
             options: model.shiftChoices.map { (choice: ScheduleChoice) in OptionChoice(id: choice.id, label: choice.label) },
             selectedID: model.shiftID,
-            emptyTitle: localizer(model.shiftEmptyText)
+            emptyTitle: localizer(model.shiftEmptyText),
+            isEnabled: model.canChooseShift,
+            hint: siteFirstHint
         ) { (id: String) in
             model.selectShift(id: id)
         }
@@ -184,10 +186,17 @@ private struct ScheduleForm: View {
             options: model.instructionChoices.map { (choice: ScheduleChoice) in OptionChoice(id: choice.id, label: choice.label) },
             selectedIDs: model.instructionIDs,
             emptyTitle: localizer(.noDataFound),
-            blockedMessage: model.canChooseInstructions ? nil : .pleaseSelectSiteFirst
+            isEnabled: model.canChooseInstructions,
+            hint: siteFirstHint
         ) { (ids: [String]) in
             model.setInstructions(ids)
         }
+    }
+
+    /// "Please select site first" under the locked shift and instruction fields.
+    private var siteFirstHint: String? {
+        guard let key: LKey = model.siteFirstHint else { return nil }
+        return localizer(key)
     }
 
     /// Once the schedule has started its first day stays; a tap says so.

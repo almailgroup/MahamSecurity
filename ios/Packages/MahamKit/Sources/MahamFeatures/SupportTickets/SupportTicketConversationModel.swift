@@ -423,6 +423,9 @@ public final class SupportTicketConversationModel {
             try await tickets.sendMessage(draft)
             appendSent(message: message, type: type, paths: paths)
         } catch {
+            // What was written stays, to be sent again; text typed meanwhile is kept.
+            if text.isEmpty { text = message }
+            files = picked + files
             TaskErrors.report(error, to: messageCenter)
         }
     }

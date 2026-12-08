@@ -153,6 +153,7 @@ public final class PeriodChangeModel {
                 supervisors: supervisors,
                 includesSupervisors: true
             )
+            dropInactiveOpeningSite()
             phase = .loaded
         } catch {
             if error is CancellationError || (error as? APIError) == .cancelled {
@@ -165,6 +166,15 @@ public final class PeriodChangeModel {
     }
 
     // MARK: Site
+
+    /// The site the sheet was opened from starts chosen only while it is active: the server
+    /// answers `Site_not_found` for an inactive one, which the list does not offer either.
+    private func dropInactiveOpeningSite() {
+        guard !isLocked, let id = siteID, !directory.activeSites.contains(where: { $0.id == id }) else { return }
+        siteID = nil
+        clearShift()
+        siteShifts = []
+    }
 
     /// The active sites; a locked schedule's site stays in the list even when it is not.
     public var sites: [ScheduleChoice] {

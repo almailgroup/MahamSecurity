@@ -20,7 +20,7 @@ extension ChatModel {
         case .error: refused(payload)
         case .groupEligibleContacts: eligibleArrived(payload)
         case .groupMembers: groupMembersArrived(payload)
-        case .groupCreated: groupCreated()
+        case .groupCreated: groupCreated(payload)
         case .groupUpdated: groupUpdated(payload)
         case .groupDeleted: closeRemovedGroup(ChatPayload.text(payload["commonId"]))
         case .groupRemoved:

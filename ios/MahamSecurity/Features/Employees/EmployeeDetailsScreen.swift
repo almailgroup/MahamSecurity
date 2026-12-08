@@ -55,13 +55,6 @@ private struct EmployeeDetailsContent: View {
     var body: some View {
         if model.canView {
             phaseContent
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        MahamToolbarButton(localizer(.payrollHistory), systemImage: "banknote") {
-                            model.openPayrollHistory()
-                        }
-                    }
-                }
                 .fullScreenCover(item: $viewer) { (request: AttachmentRequest) in
                     AttachmentViewer(attachment: request.attachment)
                 }
@@ -95,6 +88,10 @@ private struct EmployeeDetailsContent: View {
                 }
             }
             EmployeeStatsGrid(stats: model.stats)
+            // A worded button in the page: a toolbar item is small and easy to miss.
+            MahamButton(localizer(.payrollHistory), systemImage: "banknote", kind: .secondary) {
+                model.openPayrollHistory()
+            }
             ForEach(model.sections) { (section: EmployeeDetailSection) in
                 EmployeeSectionCard(section: section, onViewBalance: openBalances)
                 if section.kind == .professional {

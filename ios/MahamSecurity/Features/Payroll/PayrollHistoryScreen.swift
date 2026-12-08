@@ -58,7 +58,7 @@ private struct PayrollHistoryContent: View {
                         .foregroundStyle(MahamColor.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     SiteLine(text: model.email, systemImage: "envelope")
-                    SiteLine(text: model.mobile, systemImage: "phone")
+                    SiteLine(text: DirectionalText.leftToRight(model.mobile), systemImage: "phone")
                         .phoneNumberLayout()
                 }
             }
