@@ -10,7 +10,7 @@ struct LegalDocumentModelTests {
 
     @Test("who may read and who may edit", arguments: [
         (AccountType.company, [PermissionKey](), true, true),
-        (.siteSupervisor, [], true, true),
+        (.siteSupervisor, [], true, false),
         (.guard, [], true, false),
         (.companyRole, [], false, false),
         (.companyRole, [.companyCmsPageView], true, false),

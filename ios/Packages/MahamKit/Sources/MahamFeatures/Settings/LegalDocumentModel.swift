@@ -9,10 +9,16 @@ public enum LegalAccess {
         access.allows(.companyCmsPageView)
     }
 
-    /// The Flutter app's rule for the way into the editor: everyone but a guard, and a
-    /// Company role only with `company_cms_update`.
+    /// The server's rule for saving (`/cms/add-cms`): the company, and a Company role with
+    /// `company_cms_update`. Flutter also offered the editor to site supervisors, whose
+    /// save the server refuses.
     public static func canEdit(_ access: AccessControl) -> Bool {
-        access.accountType != .guard && access.accountType != .unknown && access.allows(.companyCmsUpdate)
+        switch access.accountType {
+        case .company, .companyRole:
+            return access.allows(.companyCmsUpdate)
+        default:
+            return false
+        }
     }
 }
 

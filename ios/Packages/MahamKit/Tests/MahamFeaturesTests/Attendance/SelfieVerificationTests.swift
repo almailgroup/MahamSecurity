@@ -440,8 +440,10 @@ struct SelfieVerificationTests {
         AccountType.guard, .siteSupervisor,
     ])
     func homeOpensSelfie(accountType: AccountType) async {
-        let harness = await AttendanceHarness(as: accountType, image: nil)
+        // A guard needs a profile picture to check in; a site supervisor does not.
+        let harness = await AttendanceHarness(as: accountType, image: accountType == .guard ? "profile/me.jpg" : nil)
         _ = await harness.openScanner()
+        #expect(harness.pushed == [.attendanceScan])
 
         harness.scanner.see(AttendanceSample.code)
 

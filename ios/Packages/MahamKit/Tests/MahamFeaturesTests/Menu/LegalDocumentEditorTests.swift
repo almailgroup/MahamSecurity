@@ -71,9 +71,9 @@ struct LegalDocumentEditorTests {
         #expect(harness.legal.translationRequests.get() == [.privacyPolicy, .privacyPolicy])
     }
 
-    @Test("who may edit: the owner, a site supervisor as in Flutter, and staff with both permissions", arguments: [
+    @Test("who may edit: the owner and staff with both permissions, as the server allows", arguments: [
         (AccountType.company, [PermissionKey](), true),
-        (.siteSupervisor, [], true),
+        (.siteSupervisor, [], false),
         (.companyRole, [.companyCmsPageView, .companyCmsUpdate], true),
         (.companyRole, [.companyCmsUpdate], false),
         (.companyRole, [.companyCmsPageView], false),
