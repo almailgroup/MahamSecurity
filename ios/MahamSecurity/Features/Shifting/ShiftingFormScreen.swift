@@ -72,36 +72,42 @@ private struct ShiftingForm: View {
                     )
                 }
                 siteField
+                    .formField(ShiftingFormField.site)
                 nameField
+                    .formField(ShiftingFormField.name)
                 OptionalTimeField(
                     label: localizer(.fromTime),
                     time: model.fromTime,
                     placeholder: localizer(.fromTime),
-                    clock: app.session.companyClock()
+                    clock: app.session.companyClock(),
+                    error: localizer.text(model.error(for: .fromTime))
                 ) { (time: ShiftTime) in
                     model.setFromTime(time)
                 }
+                .formField(ShiftingFormField.fromTime)
                 OptionalTimeField(
                     label: localizer(.toTime),
                     time: model.toTime,
                     placeholder: localizer(.toTime),
                     clock: app.session.companyClock(),
                     isEnabled: model.canChooseToTime,
-                    error: localizer.text(model.timeError)
+                    error: localizer.text(model.error(for: .toTime))
                 ) { (time: ShiftTime) in
                     model.setToTime(time)
                 }
+                .formField(ShiftingFormField.toTime)
             }
             .padding(MahamSpacing.normal)
             .frame(maxWidth: MahamSize.readableWidth)
             .frame(maxWidth: .infinity)
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             BottomActionButton(
                 title: localizer(model.saveTitle),
                 systemImage: "checkmark",
                 isLoading: model.isSaving,
-                isEnabled: model.canSave
+                isEnabled: model.isSaveAvailable
             ) {
                 Task {
                     await model.save()
@@ -124,7 +130,8 @@ private struct ShiftingForm: View {
             options: model.activeSites.map { (site: EmployeeSiteOption) in OptionChoice(id: site.id, label: site.label) },
             selectedID: model.siteID,
             emptyTitle: localizer(.noSiteAvailable),
-            isEnabled: model.canChooseSite
+            isEnabled: model.canChooseSite,
+            error: localizer.text(model.error(for: .site))
         ) { (id: String) in
             model.selectSite(id: id)
         }
@@ -133,7 +140,7 @@ private struct ShiftingForm: View {
     /// A shift with hours of its own keeps the name the server gave it.
     @ViewBuilder
     private var nameField: some View {
-        LabeledField(localizer(.dutyType)) {
+        LabeledField(localizer(.dutyType), error: localizer.text(model.error(for: .name))) {
             if let kept = model.keptName {
                 FieldValueLabel(text: kept, placeholder: localizer(.selectDutyType), isEnabled: false)
             } else {

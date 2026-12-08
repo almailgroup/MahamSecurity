@@ -291,13 +291,13 @@ struct BulletinFormTests {
         #expect(owner.form(.announcement, BulletinSample.bulletin()).mayOpen)
     }
 
-    @Test("every language and a role are needed before Create is enabled")
+    @Test("every language and a role are needed before an item is complete; Create stays tappable")
     func validation() async {
         let harness = await BulletinHarness(.company)
         let form = harness.form()
         await form.start()
         #expect(form.audience == .company)
-        #expect(!form.canSave)
+        #expect(!form.canSave && form.isSaveAvailable)
 
         fill(form)
         #expect(!form.canSave)
@@ -316,6 +316,30 @@ struct BulletinFormTests {
         #expect(form.descriptionError(for: .hindi) == .key(.descriptionMinLengthError, ["10"]))
         form.setDescription(RichTextDocument(html: "<p>12345678901</p>"), for: .hindi)
         #expect(form.descriptionError(for: .hindi) == .key(.pleaseEnterAValidInput))
+    }
+
+    @Test("an early tap on Create brings the first unfinished language forward and shows what is missing")
+    func createShowsWhatIsMissing() async {
+        let harness = await BulletinHarness(.company)
+        let form = harness.form()
+        await form.start()
+        fill(form)
+        form.setTitle("", for: .hindi)
+        form.language = .urdu
+        #expect(form.rolesError == nil)
+
+        await form.save()
+
+        #expect(harness.bulletins.saved.get().isEmpty)
+        #expect(form.language == .hindi)
+        #expect(form.check.firstInvalidField == .content)
+        #expect(form.titleError(for: .hindi) == .key(.errorExtraInputRequired))
+        #expect(form.rolesError == .key(.errorExtraInputRequired))
+        form.setTitle("Hindi title", for: .hindi)
+        await form.save()
+        #expect(form.check.firstInvalidField == .roles)
+        form.toggle(form.roleOptions[1])
+        #expect(form.rolesError == nil && form.canSave)
     }
 
     @Test("All stands alone, and the codes sent are each role's code, else its id")

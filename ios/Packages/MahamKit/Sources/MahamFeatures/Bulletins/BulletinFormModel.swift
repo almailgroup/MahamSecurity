@@ -2,10 +2,20 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The parts of a news item or an announcement that can be missing, in the order of the
+/// screen.
+public enum BulletinFormField: Sendable, Hashable, CaseIterable {
+    /// The title and the text of the language on show.
+    case content
+    case roles
+}
+
 /// Writing a news item or an announcement, or changing one (Flutter `AddNewsView` and
 /// `AddAnnouncementView`): a title and a rich text in each of the four languages, who it
-/// is sent to, the roles of an item for the company's staff, and up to six files. "Create"
-/// stays disabled until every language and, for the company's staff, a role is filled in.
+/// is sent to, the roles of an item for the company's staff, and up to six files. A tap on
+/// "Create" before every language and, for the company's staff, a role is filled in
+/// brings the first unfinished language to the front and shows what is missing
+/// (`FormCheck`).
 @MainActor
 @Observable
 public final class BulletinFormModel {
@@ -40,6 +50,7 @@ public final class BulletinFormModel {
     public private(set) var storedDocuments: [TaskDocument]
     public private(set) var newFiles: [PickedFile] = []
     public private(set) var isSaving = false
+    public private(set) var check = FormCheck<BulletinFormField>()
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -174,6 +185,11 @@ public final class BulletinFormModel {
 
     private var rolesAreValid: Bool { audience != .company || !selectedRoleIDs.isEmpty }
 
+    /// Under the roles once "Create" was tapped without one.
+    public var rolesError: DisplayText? {
+        check.shows(rolesAreValid ? nil : .key(.errorExtraInputRequired))
+    }
+
     /// What is sent for the chosen roles: `all`, or each role's code, else its id.
     var roleCodes: [String] {
         guard audience == .company else { return [] }
@@ -221,15 +237,23 @@ public final class BulletinFormModel {
         return rule.failure(for: descriptionText(for: language))
     }
 
-    /// Shown once the user has typed in the title of that language.
+    /// Shown once the user has typed in the title of that language, or tapped "Create".
     public func titleError(for language: AppLanguage) -> DisplayText? {
-        guard editedTitles.contains(language), let failure = titleFailure(for: language) else { return nil }
-        return Self.message(failure, rule: Self.titleRule, minimumKey: .titleMinLengthError)
+        let message = titleFailure(for: language).map { (failure: ExtraInputFailure) in
+            Self.message(failure, rule: Self.titleRule, minimumKey: .titleMinLengthError)
+        }
+        return check.shows(message, early: editedTitles.contains(language))
     }
 
     public func descriptionError(for language: AppLanguage) -> DisplayText? {
-        guard editedDescriptions.contains(language), let failure = descriptionFailure(for: language) else { return nil }
-        return Self.message(failure, rule: Self.descriptionRule, minimumKey: .descriptionMinLengthError)
+        let message = descriptionFailure(for: language).map { (failure: ExtraInputFailure) in
+            Self.message(failure, rule: Self.descriptionRule, minimumKey: .descriptionMinLengthError)
+        }
+        return check.shows(message, early: editedDescriptions.contains(language))
+    }
+
+    private func isComplete(_ language: AppLanguage) -> Bool {
+        titleFailure(for: language) == nil && descriptionFailure(for: language) == nil
     }
 
     /// Whether a language tab is marked as needing attention.
@@ -277,14 +301,30 @@ public final class BulletinFormModel {
 
     /// Every language passes its rules and, for the company's staff, a role is chosen.
     public var canSave: Bool {
-        guard mayOpen, !isSaving, rolesAreValid else { return false }
-        return Self.languages.allSatisfy { titleFailure(for: $0) == nil && descriptionFailure(for: $0) == nil }
+        isSaveAvailable && invalidFields.isEmpty
     }
 
-    /// Stores the new files and sends the item. On success the screen goes back to the
-    /// list, which loads again.
+    /// The button is tappable unless the item is being sent. An unfinished form does not
+    /// grey it.
+    public var isSaveAvailable: Bool {
+        mayOpen && !isSaving
+    }
+
+    private var invalidFields: [BulletinFormField] {
+        var fields: [BulletinFormField] = []
+        if !Self.languages.allSatisfy(isComplete) { fields.append(.content) }
+        if !rolesAreValid { fields.append(.roles) }
+        return fields
+    }
+
+    /// Stores the new files and sends the item. An unfinished language is brought to the
+    /// front first. On success the screen goes back to the list, which loads again.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable else { return }
+        if let incomplete = Self.languages.first(where: { !isComplete($0) }) {
+            language = incomplete
+        }
+        guard check.attempt(invalidFields) else { return }
         isSaving = true
         defer { isSaving = false }
         do {

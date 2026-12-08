@@ -28,19 +28,24 @@ public struct SiteLocationChoice: Sendable, Hashable {
 @MainActor
 @Observable
 public final class SiteFormModel {
-    /// The fields that can show a message.
+    /// The fields that can show a message, in screen order. `places` is the country,
+    /// state and city; `location` the position on the map.
     public enum Field: String, Sendable, Hashable, CaseIterable {
         case name
         case email
         case mobile
         case password
         case address
+        case places
+        case location
         case radius
     }
 
     public let arguments: SiteFormArguments
     public private(set) var phase: LoadPhase = .idle
     public private(set) var isSaving = false
+    /// Set by a tap on "Create" or "Save" while a field is missing or wrong.
+    public private(set) var check = FormCheck<Field>()
     public private(set) var countries: [NationalityOption] = []
     public private(set) var address = EmployeeAddressState()
     public private(set) var mobileCountry: Country = .kuwait
@@ -308,10 +313,14 @@ public final class SiteFormModel {
 
     // MARK: Messages
 
-    /// The message under a field, once the user has changed it.
+    /// The message under a field, once the user has changed it or tapped the button.
     public func error(for field: Field) -> DisplayText? {
-        edited.contains(field) ? failure(of: field) : nil
+        check.shows(failure(of: field), early: edited.contains(field))
     }
+
+    /// Under the country, state and city once the button was tapped before they were
+    /// chosen.
+    public var placesError: DisplayText? { error(for: .places) }
 
     func failure(of field: Field) -> DisplayText? {
         switch field {
@@ -321,18 +330,29 @@ public final class SiteFormModel {
         case .password: return isEditing ? nil : EmployeeRules.passwordFailure(storedPassword)?.displayText
         case .address: return EmployeeRules.addressError(address.line)
         case .radius: return SiteRules.radiusError(storedRadius)
+        case .places: return address.missingPlace
+        case .location: return location == nil ? .key(.pleaseSelectLocation) : nil
         }
     }
 
     // MARK: Validity
 
     /// Every rule passes, the country, state and city are chosen, and so is the position.
-    public var isValid: Bool {
-        Field.allCases.allSatisfy { failure(of: $0) == nil } && address.isComplete && location != nil
+    public var isValid: Bool { invalidFields.isEmpty }
+
+    /// The form is complete and may be sent now.
+    public var canSave: Bool {
+        isSaveAvailable && isValid
     }
 
-    public var canSave: Bool {
-        canUse && phase == .loaded && !isSaving && isValid
+    /// The button is tappable: the lists are read and nothing is being sent. An
+    /// unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUse && phase == .loaded && !isSaving
+    }
+
+    private var invalidFields: [Field] {
+        Field.allCases.filter { (field: Field) in failure(of: field) != nil }
     }
 
     /// `+965 55512345`.
@@ -369,7 +389,7 @@ public final class SiteFormModel {
     }
 
     public func save() async {
-        guard canSave, let draft = makeDraft() else { return }
+        guard isSaveAvailable, check.attempt(invalidFields), let draft = makeDraft() else { return }
         isSaving = true
         defer { isSaving = false }
         do {

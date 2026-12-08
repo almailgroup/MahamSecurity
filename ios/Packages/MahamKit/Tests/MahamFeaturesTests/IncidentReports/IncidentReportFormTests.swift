@@ -109,6 +109,27 @@ struct IncidentReportFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("an early tap shows every missing field, goes to the first and sends nothing")
+    func addShowsWhatIsMissing() async {
+        let harness = await IncidentHarness(.siteSupervisor)
+        let model = harness.form()
+        await model.start()
+        #expect(model.isSaveAvailable && !model.canSave)
+        #expect(model.typeError == nil && model.siteError == nil)
+
+        await model.save()
+
+        #expect(harness.reports.added.get().isEmpty)
+        #expect(model.check.firstInvalidField == .site)
+        #expect(model.siteError == .key(.errorExtraInputRequired))
+        #expect(model.typeError == .key(.errorExtraInputRequired))
+        #expect(model.subjectError == .key(.errorExtraInputRequired))
+        #expect(model.descriptionError == .key(.errorExtraInputRequired))
+        model.selectSite(id: "site-2")
+        model.selectType(id: "t-1")
+        #expect(model.siteError == nil && model.typeError == nil)
+    }
+
     @Test("without the position the form warns and the report goes without it")
     func locationDenied() async {
         let harness = await IncidentHarness(.guard)
@@ -232,7 +253,10 @@ struct IncidentReportSheetTests {
         #expect(!model.isSiteSide && !model.isUpdate)
         #expect(model.actions == [.pending, .underInvestigation, .close])
         #expect(model.action == .pending)
-        #expect(!model.canSubmit)
+        #expect(!model.canSubmit && model.responseError == nil)
+        await model.submit()
+        #expect(model.check.firstInvalidField == .response && model.responseError == .key(.errorExtraInputRequired))
+        #expect(harness.reports.companyResponses.get().isEmpty)
         model.selectAction(.underInvestigation)
         model.setResponse("Looking into it")
 
@@ -320,10 +344,15 @@ struct IncidentReportSheetTests {
         #expect(model.target == .role && model.hint == .incidentAssignTypeHint)
         #expect(model.roleLabel(IncidentSample.roles[1]) == .key(.incidentRoleWithoutPermission, ["Clerks"]))
         #expect(model.roleLabel(IncidentSample.roles[0]) == .verbatim("Supervisors"))
-        #expect(!model.canSubmit)
+        #expect(!model.canSubmit && model.isSubmitAvailable)
+        await model.submit()
+        #expect(model.check.firstInvalidField == .role && model.error(for: .role) == .key(.roleIsRequired))
         await model.selectRole(id: "r-1")
         #expect(harness.reports.memberRequests.get() == ["r-1"])
         #expect(!model.canSubmit)
+        #expect(model.error(for: .members) == .key(.incidentSelectAtLeastOneUser))
+        await model.submit()
+        #expect(model.check.firstInvalidField == .members && harness.reports.assignments.get().isEmpty)
         model.toggleMember(id: "u-1")
         model.notes = "  Please check "
 
@@ -356,6 +385,8 @@ struct IncidentReportSheetTests {
         await model.selectTarget(.siteManagement)
         #expect(harness.reports.siteCalls.get() == 1)
         #expect(!model.canSubmit)
+        await model.submit()
+        #expect(model.error(for: .site) == .key(.pleaseSelectSiteManagement))
         model.selectSite(id: "site-2")
         await model.submit()
         #expect(harness.reports.assignments.get().last == IncidentAssignmentDraft(reportID: "ir-1", target: .siteManagement(siteID: "site-2")))

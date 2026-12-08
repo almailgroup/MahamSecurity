@@ -65,6 +65,7 @@ private struct CommonSettingsForm: View {
         MahamScreen(spacing: MahamSpacing.normal) {
             ForEach(CommonSettingField.allCases) { (field: CommonSettingField) in
                 CommonSettingNumberField(model: model, field: field)
+                    .formField(field)
             }
             SettingSwitchCard(
                 title: localizer(.allowEmployeesToReturnAssets),
@@ -86,17 +87,19 @@ private struct CommonSettingsForm: View {
             .disabled(!model.canUpdate)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             if model.canUpdate {
                 MahamButton(localizer(.save), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                     KeyboardControl.dismiss()
+                    guard model.checkBeforeSaving() else { return }
                     if model.asksWhoAssetReturnAppliesTo {
                         asksApplyTo = true
                     } else {
                         save(applyToAll: false)
                     }
                 }
-                .disabled(!model.canSave)
+                .disabled(!model.isSaveAvailable)
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.vertical, MahamSpacing.small)
                 .frame(maxWidth: MahamSize.readableWidth)

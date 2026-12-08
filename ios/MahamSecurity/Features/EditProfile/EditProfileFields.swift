@@ -17,6 +17,7 @@ struct AccountProfileFields: View {
                 prompt: localizer(.fullName),
                 error: localizer.text(model.error(for: .name))
             )
+            .formField(ProfileField.name)
             .textContentType(.name)
             credentialRow(
                 label: localizer(.emailAddress),
@@ -33,9 +34,8 @@ struct AccountProfileFields: View {
                 kind: .mobile
             )
             if let error = localizer.text(model.error(for: .mobile)) {
-                Text(error)
-                    .font(MahamFont.caption)
-                    .foregroundStyle(MahamColor.error)
+                FieldErrorText(text: error)
+                    .formField(ProfileField.mobile)
             }
         }
     }
@@ -87,12 +87,14 @@ struct EmployeeProfileFields: View {
                 prompt: localizer(.enterQualification),
                 error: localizer.text(model.error(for: .qualification))
             )
+            .formField(ProfileField.qualification)
             MahamTextField(
                 localizer(.experience),
                 text: $model.experience,
                 prompt: localizer(.enterExperience),
                 error: localizer.text(model.error(for: .experience))
             )
+            .formField(ProfileField.experience)
             .keyboardType(.numberPad)
             ProfileSectionTitle(localizer(.identificationDocuments))
             EmployeeDocumentFields(model: model)
@@ -130,6 +132,7 @@ private struct EmployeePersonalFields: View {
                 prompt: localizer(.fullName),
                 error: localizer.text(model.error(for: .name))
             )
+            .formField(ProfileField.name)
             .textContentType(.name)
             MahamTextField(
                 localizer(.emailAddress),
@@ -137,6 +140,7 @@ private struct EmployeePersonalFields: View {
                 prompt: localizer(.enterYourEmailAddress),
                 error: localizer.text(model.error(for: .email))
             )
+            .formField(ProfileField.email)
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -150,6 +154,7 @@ private struct EmployeePersonalFields: View {
             ) { (date: Date?) in
                 model.dateOfBirth = date
             }
+            .formField(ProfileField.dateOfBirth)
             genderPicker
             NationalityField(model: model)
             measures
@@ -173,6 +178,7 @@ private struct EmployeePersonalFields: View {
                 choosesCountry = true
             }
         }
+        .formField(ProfileField.mobile)
         .keyboardType(.numberPad)
         .textContentType(.telephoneNumber)
         .phoneNumberField()
@@ -206,6 +212,7 @@ private struct EmployeePersonalFields: View {
             prompt: localizer(.enterHeight),
             error: localizer.text(model.error(for: .height))
         )
+        .formField(ProfileField.height)
         .keyboardType(.decimalPad)
     }
 
@@ -216,6 +223,7 @@ private struct EmployeePersonalFields: View {
             prompt: localizer(.enterWeight),
             error: localizer.text(model.error(for: .weight))
         )
+        .formField(ProfileField.weight)
         .keyboardType(.decimalPad)
     }
 
@@ -272,6 +280,7 @@ private struct EmployeeDocumentFields: View {
                 prompt: localizer(.enterCivilId),
                 error: localizer.text(model.error(for: .civilID))
             )
+            .formField(ProfileField.civilID)
             .keyboardType(.numberPad)
             expiry(localizer(.civilIdExpiryDateLabel), date: $model.civilIDExpiry, field: .civilIDExpiryDate)
             MahamTextField(
@@ -280,6 +289,7 @@ private struct EmployeeDocumentFields: View {
                 prompt: localizer(.enterPassportNumber),
                 error: localizer.text(model.error(for: .passportNumber))
             )
+            .formField(ProfileField.passportNumber)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
             expiry(localizer(.passportExpiryDate), date: $model.passportExpiry, field: .passportExpiryDate)
@@ -289,6 +299,7 @@ private struct EmployeeDocumentFields: View {
                 prompt: localizer(.enterDrivingLicenceNumber),
                 error: localizer.text(model.error(for: .drivingLicence))
             )
+            .formField(ProfileField.drivingLicence)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
             expiry(localizer(.drivingLicenceExpiryDate), date: $model.drivingLicenceExpiry, field: .drivingLicenceExpiryDate)
@@ -305,6 +316,7 @@ private struct EmployeeDocumentFields: View {
         ) { (chosen: Date?) in
             date.wrappedValue = chosen
         }
+        .formField(field)
     }
 }
 

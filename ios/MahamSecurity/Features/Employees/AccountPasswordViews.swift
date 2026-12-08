@@ -76,17 +76,19 @@ private struct AccountPasswordCodeSheet: View {
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                MahamTextField(localizer(.enterVerificationCode), text: $typed)
+                MahamTextField(localizer(.enterVerificationCode), text: $typed, error: localizer.text(gate.codeError))
                     .keyboardType(.asciiCapableNumberPad)
                     .textContentType(.oneTimeCode)
+                    .formField(AccountPasswordField.code)
                 MahamButton(localizer(.verify), systemImage: "checkmark.shield", size: .key, isLoading: gate.isVerifying) {
                     KeyboardControl.dismiss()
                     Task {
                         await gate.verify()
                     }
                 }
-                .disabled(!gate.canVerify)
+                .disabled(!gate.isVerifyAvailable)
             }
+            .formCheckFeedback(gate.check)
         }
         .onAppear {
             typed = gate.code
@@ -144,9 +146,10 @@ private struct AccountPasswordResetForm: View {
             MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key, isLoading: model.isSubmitting) {
                 submit()
             }
-            .disabled(!model.canSubmit)
+            .disabled(model.isSubmitting)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .mahamDialog(
             localizer(.changePasswordSuccessTitle),
             isPresented: showsCompleted,
@@ -170,6 +173,7 @@ private struct AccountPasswordResetForm: View {
                 maxLength: InputLimits.passwordMaxLength
             )
             .textContentType(.newPassword)
+            .formField(AccountPasswordField.newPassword)
             MahamTextField(
                 localizer(.confirmPasswordFieldLabel),
                 text: $model.confirmation,
@@ -181,6 +185,7 @@ private struct AccountPasswordResetForm: View {
             .textContentType(.newPassword)
             .submitLabel(.done)
             .onSubmit(submit)
+            .formField(AccountPasswordField.confirmation)
         }
     }
 

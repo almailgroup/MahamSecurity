@@ -59,10 +59,11 @@ private struct EditProfileContent: View {
                         await model.save()
                     }
                 }
-                .disabled(!model.canSave)
+                .disabled(!model.isSaveAvailable)
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .overlay {
             if model.isProcessingPhoto || model.isSaving {
                 BlockingLoaderView()

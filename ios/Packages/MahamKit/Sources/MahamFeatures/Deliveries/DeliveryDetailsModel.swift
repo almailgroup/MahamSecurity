@@ -242,6 +242,11 @@ public final class DeliveryDetailsModel {
     }
 }
 
+/// The one field of the transfer sheet that can be missing.
+public enum DeliveryTransferField: Sendable, Hashable {
+    case person
+}
+
 /// Passing an expected delivery to another guard of the site (Flutter
 /// `DeliveryAssignSheet`): the guards to choose from, a guard, and an optional comment.
 @MainActor
@@ -254,6 +259,8 @@ public final class DeliveryTransferModel {
     public private(set) var isLoading = false
     public private(set) var selectedGuardID: String?
     public private(set) var error: DisplayText?
+    /// A tap without a guard goes back to the field with a warning tap.
+    public private(set) var check = FormCheck<DeliveryTransferField>()
     public private(set) var isSaving = false
     /// The delivery as the server answered; the sheet closes once it is set.
     public private(set) var saved: Delivery?
@@ -297,7 +304,8 @@ public final class DeliveryTransferModel {
 
     public func submit() async {
         guard canSubmit, saved == nil else { return }
-        guard let guardID = selectedGuardID, !guardID.isEmpty else {
+        let hasGuard = !(selectedGuardID ?? "").isEmpty
+        guard check.attempt(hasGuard ? [] : [.person]), let guardID = selectedGuardID else {
             error = .key(.deliveryTransferGuardRequired)
             return
         }

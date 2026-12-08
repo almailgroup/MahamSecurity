@@ -2,14 +2,24 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The fields of the shift form, in the order of the screen.
+public enum ShiftingFormField: Sendable, Hashable, CaseIterable {
+    case site
+    case name
+    case fromTime
+    case toTime
+}
+
 /// "Add Shifting" and "Edit Shifting" (Flutter `CreateShiftingScreen`): the name of the
 /// shift, its site and its hours. A change keeps the site; a shift with hours of its own
-/// keeps the name the server gave it, which the server would keep anyway.
+/// keeps the name the server gave it, which the server would keep anyway. A tap on the
+/// button before everything is chosen says what is missing (`FormCheck`).
 @MainActor
 @Observable
 public final class ShiftingFormModel {
     public let arguments: ShiftingFormArguments
     public private(set) var phase: LoadPhase = .idle
+    public private(set) var check = FormCheck<ShiftingFormField>()
     public private(set) var isSaving = false
     public private(set) var sites: [EmployeeSiteOption] = []
     public private(set) var siteID: String?
@@ -145,6 +155,22 @@ public final class ShiftingFormModel {
         return .key(.fromAndToTimeCannotBeTheSame)
     }
 
+    /// The message under a field: the same start and end at once, anything missing once
+    /// the button was tapped.
+    public func error(for field: ShiftingFormField) -> DisplayText? {
+        check.shows(failure(of: field), early: field == .toTime && timeError != nil)
+    }
+
+    func failure(of field: ShiftingFormField) -> DisplayText? {
+        switch field {
+        case .site: return (siteID ?? "").isEmpty ? .key(.pleaseSelectSite) : nil
+        case .name: return nameToSend == nil ? .key(.selectDutyType) : nil
+        case .fromTime: return fromTime == nil ? .key(.pleaseSelectTime) : nil
+        // The end is chosen after the start, so it is asked for once the start is there.
+        case .toTime: return fromTime != nil && toTime == nil ? .key(.pleaseSelectTime) : timeError
+        }
+    }
+
     // MARK: Prerequisites
 
     /// What has to exist before a shift can be saved (Flutter `_missingPrerequisiteItems`).
@@ -174,15 +200,24 @@ public final class ShiftingFormModel {
         return shiftName?.rawValue
     }
 
+    /// The form is complete and may be sent now.
     public var canSave: Bool {
-        guard canUse, !isSaving, phase == .loaded, missingPrerequisites.isEmpty else { return false }
-        guard let siteID, !siteID.isEmpty, nameToSend != nil, fromTime != nil, toTime != nil else { return false }
-        return timeError == nil
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable: the sites are read, the site is active (the banner says so
+    /// otherwise) and nothing is being sent. An unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUse && !isSaving && phase == .loaded && missingPrerequisites.isEmpty
+    }
+
+    private var invalidFields: [ShiftingFormField] {
+        ShiftingFormField.allCases.filter { (field: ShiftingFormField) in failure(of: field) != nil }
     }
 
     /// Sends the shift. On success the screen goes back to the list, which loads again.
     public func save() async {
-        guard canSave, let draft else { return }
+        guard isSaveAvailable, check.attempt(invalidFields), let draft else { return }
         isSaving = true
         defer { isSaving = false }
         do {

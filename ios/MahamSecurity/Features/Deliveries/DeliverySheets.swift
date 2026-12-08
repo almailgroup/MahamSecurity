@@ -252,6 +252,7 @@ private struct DeliveryTransferForm: View {
                     .foregroundStyle(MahamColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 guardField
+                    .formField(DeliveryTransferField.person)
                 MahamTextArea(
                     localizer(.deliveryOptionalComment),
                     text: comment,
@@ -277,6 +278,7 @@ private struct DeliveryTransferForm: View {
                 }
                 .padding(.top, MahamSpacing.small)
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSaving)
         .task {

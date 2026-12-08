@@ -15,6 +15,19 @@ import MahamCore
 @MainActor
 @Observable
 public final class TaskFormModel {
+    /// The fields of the form, in the order of the screen.
+    public enum Field: Sendable, Hashable, CaseIterable {
+        case kind
+        case title
+        case assignee
+        case schedule
+        case startDate
+        case endDate
+        case weekdays
+        case priority
+        case description
+    }
+
     public enum Mode: Sendable, Hashable {
         case add
         case edit
@@ -61,6 +74,7 @@ public final class TaskFormModel {
     public private(set) var isDescriptionEdited = false
     /// Set when moving the start date past the end date emptied the end date.
     public private(set) var isEndDateCleared = false
+    public private(set) var check = FormCheck<Field>()
 
     @ObservationIgnored private let task: TaskSummary?
     @ObservationIgnored private let fallbackAssigneeName: String
@@ -309,13 +323,41 @@ public final class TaskFormModel {
     }
 
     public var titleError: DisplayText? {
-        guard isTitleEdited, let titleFailure else { return nil }
-        return Self.message(titleFailure, rule: Self.titleRule)
+        check.shows(failure(of: .title), early: isTitleEdited)
     }
 
     public var descriptionError: DisplayText? {
-        guard isDescriptionEdited, let descriptionFailure else { return nil }
-        return Self.message(descriptionFailure, rule: Self.descriptionRule)
+        check.shows(failure(of: .description), early: isDescriptionEdited)
+    }
+
+    /// The message under a choice once the button was tapped before it was made.
+    public func error(for field: Field) -> DisplayText? {
+        switch field {
+        case .title: return titleError
+        case .description: return descriptionError
+        case .endDate: return endDateError
+        case .weekdays: return weekdaysError
+        case .kind, .assignee, .schedule, .startDate, .priority: return check.shows(failure(of: field))
+        }
+    }
+
+    func failure(of field: Field) -> DisplayText? {
+        switch field {
+        case .kind: return kind == nil ? .key(.pleaseSelectTaskType) : nil
+        case .title: return titleFailure.map { Self.message($0, rule: Self.titleRule) }
+        case .assignee:
+            guard (assigneeID ?? "").isEmpty else { return nil }
+            return .key(workforce == .employees ? .penaltyPleaseSelectGuard : .pleaseSelectSiteSupervisor)
+        case .schedule: return showsSchedule && scheduleID == nil ? .key(.selectSchedule) : nil
+        case .startDate: return startDate == nil ? .key(.pleaseSelectDate) : nil
+        case .endDate:
+            guard needsEndDate else { return nil }
+            if let startDate, let endDate, endDate < startDate { return .key(.endDateCannotBeEarlierThanStartDate) }
+            return endDate == nil ? .key(.errorExtraInputRequired) : nil
+        case .weekdays: return showsWeekdays && daysOfWeek.isEmpty ? .key(.taskSelectAtLeastOneDay) : nil
+        case .priority: return priority == nil ? .key(.selectPriority) : nil
+        case .description: return descriptionFailure.map { Self.message($0, rule: Self.descriptionRule) }
+        }
     }
 
     static func message(_ failure: ExtraInputFailure, rule: ExtraInputRule) -> DisplayText {
@@ -379,11 +421,10 @@ public final class TaskFormModel {
         messages.show(.key(.pleaseSelectStartDateFirst), kind: .error)
     }
 
+    /// An end before the start, or an end cleared by a later start, shows at once; an end
+    /// never chosen once the button was tapped.
     public var endDateError: DisplayText? {
-        guard needsEndDate else { return nil }
-        if let startDate, let endDate, endDate < startDate { return .key(.endDateCannotBeEarlierThanStartDate) }
-        if endDate == nil && isEndDateCleared { return .key(.errorExtraInputRequired) }
-        return nil
+        check.shows(failure(of: .endDate), early: endDate != nil || isEndDateCleared)
     }
 
     public func dayText(_ date: Date?) -> String? {
@@ -411,7 +452,7 @@ public final class TaskFormModel {
     }
 
     public var weekdaysError: DisplayText? {
-        showsWeekdays && daysOfWeek.isEmpty ? .key(.taskSelectAtLeastOneDay) : nil
+        failure(of: .weekdays)
     }
 
     // MARK: Files
@@ -447,18 +488,19 @@ public final class TaskFormModel {
 
     // MARK: Saving
 
-    /// Every required field is filled and passes its rule. The button is disabled until
-    /// then, as in the Flutter form.
+    /// Every required field is filled and passes its rule.
     public var canSave: Bool {
-        guard canUse, !isSaving, kind != nil, priority != nil, startDate != nil else { return false }
-        guard titleFailure == nil, descriptionFailure == nil else { return false }
-        guard let assigneeID, !assigneeID.isEmpty else { return false }
-        if needsEndDate {
-            guard let endDate, let startDate, endDate >= startDate else { return false }
-        }
-        if showsSchedule && scheduleID == nil { return false }
-        if showsWeekdays && daysOfWeek.isEmpty { return false }
-        return true
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable while the form may be sent at all. Unlike the Flutter form,
+    /// which greys it, a tap on an unfinished form shows every missing field.
+    public var isSaveAvailable: Bool {
+        canUse && !isSaving
+    }
+
+    private var invalidFields: [Field] {
+        Field.allCases.filter { (field: Field) in failure(of: field) != nil }
     }
 
     /// What the form would send now.
@@ -502,7 +544,7 @@ public final class TaskFormModel {
     /// Uploads the new files and saves the task. A change that changes nothing closes the
     /// form as saved, as the Flutter form does.
     public func save() async {
-        guard canSave, var pending = draft else { return }
+        guard isSaveAvailable, check.attempt(invalidFields), var pending = draft else { return }
         guard hasChanges else {
             messages.showSuccess(.key(.taskUpdatedSuccessfully))
             navigation.pop()

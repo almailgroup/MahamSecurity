@@ -94,6 +94,7 @@ private struct SiteSupervisorFormBody: View {
             SiteSupervisorExtrasSection(model: model, onAddFiles: askForFiles)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
@@ -101,7 +102,7 @@ private struct SiteSupervisorFormBody: View {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
             .frame(maxWidth: MahamSize.readableWidth)
@@ -165,6 +166,7 @@ private struct SiteSupervisorAccountSection: View {
                 error: localizer.text(model.error(for: .name))
             )
             .textContentType(.name)
+            .formField(SiteSupervisorFormModel.Field.name)
             MahamTextField(
                 localizer(.emailAddress),
                 text: $model.email,
@@ -175,7 +177,9 @@ private struct SiteSupervisorAccountSection: View {
             .textContentType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .formField(SiteSupervisorFormModel.Field.email)
             mobileField
+                .formField(SiteSupervisorFormModel.Field.mobile)
             if model.showsMobileOrEmailMessage {
                 EmployeeFormWarning(text: localizer(.mobileOrEmailRequiredError))
             }
@@ -189,8 +193,10 @@ private struct SiteSupervisorAccountSection: View {
                     maxLength: InputLimits.passwordMaxLength
                 )
                 .textContentType(.newPassword)
+                .formField(SiteSupervisorFormModel.Field.password)
             }
             genderField
+                .formField(SiteSupervisorFormModel.Field.gender)
             EmployeeDateField(
                 title: localizer(.dateOfBirth),
                 label: requiredLabel(localizer(.dateOfBirth)),
@@ -198,11 +204,16 @@ private struct SiteSupervisorAccountSection: View {
                 range: model.birthRange,
                 suggested: model.suggestedDate(in: model.birthRange, isBirthday: true),
                 clock: model.clock,
-                error: nil
+                error: localizer.text(model.error(for: .dateOfBirth))
             ) { (date: Date?) in
                 model.setDateOfBirth(date)
             }
+            .formField(SiteSupervisorFormModel.Field.dateOfBirth)
             measures
+                .formField(SiteSupervisorFormModel.Field.height)
+                // The two measures sit side by side or one under the other, so the
+                // weight is found at the same place as the height.
+                .background { Color.clear.formField(SiteSupervisorFormModel.Field.weight) }
         }
         .sheet(isPresented: $choosesCountry) {
             CountryPickerSheet(selection: model.mobileCountry) { (country: Country) in
@@ -229,7 +240,7 @@ private struct SiteSupervisorAccountSection: View {
     }
 
     private var genderField: some View {
-        LabeledField(requiredLabel(localizer(.gender))) {
+        LabeledField(requiredLabel(localizer(.gender)), error: localizer.text(model.error(for: .gender))) {
             Menu {
                 ForEach(SiteSupervisorFormModel.genders, id: \.self) { (gender: Gender) in
                     Button(localizer(Self.title(of: gender))) {
@@ -301,8 +312,11 @@ private struct SiteSupervisorWorkSection: View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
             EmployeeFormHeading(title: localizer(.professionalDetails))
             nationalityField
+                .formField(SiteSupervisorFormModel.Field.nationality)
             sitesField
+                .formField(SiteSupervisorFormModel.Field.sites)
             policyField
+                .formField(SiteSupervisorFormModel.Field.leavePolicy)
             MahamTextField(
                 localizer(.siteSupervisorId),
                 text: $model.supervisorNumber,
@@ -312,6 +326,7 @@ private struct SiteSupervisorWorkSection: View {
             )
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
+            .formField(SiteSupervisorFormModel.Field.supervisorNumber)
             EmployeeDateField(
                 title: localizer(.joinDate),
                 label: requiredLabel(localizer(.joinDate)),
@@ -319,15 +334,16 @@ private struct SiteSupervisorWorkSection: View {
                 range: model.joinRange,
                 suggested: model.suggestedDate(in: model.joinRange, isBirthday: false),
                 clock: model.clock,
-                error: nil
+                error: localizer.text(model.error(for: .joinDate))
             ) { (date: Date?) in
                 model.setJoinDate(date)
             }
+            .formField(SiteSupervisorFormModel.Field.joinDate)
         }
     }
 
     private var nationalityField: some View {
-        LabeledField(requiredLabel(localizer(.nationalityLabel))) {
+        LabeledField(requiredLabel(localizer(.nationalityLabel)), error: localizer.text(model.error(for: .nationality))) {
             NavigationLink {
                 OptionListScreen(
                     title: localizer(.nationalityLabel),
@@ -350,7 +366,7 @@ private struct SiteSupervisorWorkSection: View {
 
     /// Several sites, chosen on a list of their own.
     private var sitesField: some View {
-        LabeledField(requiredLabel(localizer(.site))) {
+        LabeledField(requiredLabel(localizer(.site)), error: localizer.text(model.error(for: .sites))) {
             NavigationLink {
                 SiteSupervisorSitesScreen(model: model)
             } label: {
@@ -361,7 +377,7 @@ private struct SiteSupervisorWorkSection: View {
     }
 
     private var policyField: some View {
-        LabeledField(requiredLabel(localizer(.leavePolicy))) {
+        LabeledField(requiredLabel(localizer(.leavePolicy)), error: localizer.text(model.error(for: .leavePolicy))) {
             NavigationLink {
                 OptionListScreen(
                     title: localizer(.leavePolicy),
@@ -469,6 +485,7 @@ private struct SiteSupervisorExtrasSection: View {
                 prompt: localizer(.enterQualification),
                 error: localizer.text(model.error(for: .qualification))
             )
+            .formField(SiteSupervisorFormModel.Field.qualification)
             MahamTextField(
                 localizer(.experience),
                 text: $model.experience,
@@ -476,6 +493,7 @@ private struct SiteSupervisorExtrasSection: View {
                 error: localizer.text(model.error(for: .experience))
             )
             .keyboardType(.numberPad)
+            .formField(SiteSupervisorFormModel.Field.experience)
             EmployeeWeekOffField(selected: model.weekOffDays, hint: .siteSupervisorWeekOffHint) { (day: Int) in
                 model.toggleWeekOff(day)
             }
@@ -486,6 +504,7 @@ private struct SiteSupervisorExtrasSection: View {
                 error: localizer.text(model.error(for: .notes)),
                 maxLength: EmployeeRules.notesLimit
             )
+            .formField(SiteSupervisorFormModel.Field.notes)
             DocumentFilesField(
                 title: localizer(.siteSupervisorDocument),
                 storedFiles: StoredFileItem.items(model.storedDocuments, configuration: app.configuration),

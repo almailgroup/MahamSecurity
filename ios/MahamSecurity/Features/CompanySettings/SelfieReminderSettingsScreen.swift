@@ -64,9 +64,11 @@ private struct SelfieReminderSettingsForm: View {
     var body: some View {
         MahamScreen(spacing: MahamSpacing.normal) {
             SelfieCompanyCard(model: model)
+                .formField(SelfieReminderFormPart.company)
             SelfieSiteOverridesCard(model: model, onRemove: askToRemove)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             if model.canUpdate {
                 MahamButton(localizer(.save), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
@@ -75,7 +77,7 @@ private struct SelfieReminderSettingsForm: View {
                         await model.save()
                     }
                 }
-                .disabled(!model.canSave)
+                .disabled(!model.isSaveAvailable)
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.vertical, MahamSpacing.small)
                 .frame(maxWidth: MahamSize.readableWidth)
@@ -171,6 +173,7 @@ private struct SelfieSiteOverridesCard: View {
                 } else {
                     ForEach(model.rows) { (row: SelfieSiteOverrideRow) in
                         SelfieSiteOverrideCard(model: model, row: row, onRemove: onRemove)
+                            .formField(SelfieReminderFormPart.site(row.siteID))
                     }
                 }
             }

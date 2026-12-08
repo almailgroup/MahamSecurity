@@ -64,9 +64,11 @@ private struct BulletinForm: View {
         ScrollView {
             VStack(alignment: .leading, spacing: MahamSpacing.normal) {
                 BulletinContentFields(model: model)
+                    .formField(BulletinFormField.content)
                 BulletinAudienceField(model: model)
                 if model.showsRoles {
                     BulletinRolesField(model: model)
+                        .formField(BulletinFormField.roles)
                 }
                 DocumentFilesField(
                     title: localizer(.documents),
@@ -82,6 +84,7 @@ private struct BulletinForm: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
@@ -89,7 +92,7 @@ private struct BulletinForm: View {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
             .frame(maxWidth: MahamSize.readableWidth)
@@ -151,7 +154,7 @@ private struct BulletinRolesField: View {
     @State private var showsRoles: Bool = false
 
     var body: some View {
-        LabeledField(localizer(.roles) + " *") {
+        LabeledField(localizer(.roles) + " *", error: localizer.text(model.rolesError)) {
             Button {
                 showsRoles = true
             } label: {

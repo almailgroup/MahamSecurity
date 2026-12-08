@@ -2,6 +2,13 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The fields of the steps that set another account's password, in screen order.
+public enum AccountPasswordField: Sendable, Hashable {
+    case code
+    case newPassword
+    case confirmation
+}
+
 /// The step before another account's password is set (Flutter
 /// `presentGuardPasswordChangeFlow`). Without two-factor authentication on their own
 /// account the user is offered its setup and the flow stops; with it they confirm a code
@@ -19,6 +26,9 @@ public final class AccountPasswordGate {
 
     public private(set) var step: Step = .idle
     public private(set) var isVerifying = false
+    /// Set by a tap on "Verify" before the six digits are there; each new code starts
+    /// without it.
+    public private(set) var check = FormCheck<AccountPasswordField>()
     private var storedCode = ""
 
     @ObservationIgnored private var target: AccountPasswordResetArguments?
@@ -39,6 +49,7 @@ public final class AccountPasswordGate {
         guard step == .idle, !isVerifying else { return }
         target = arguments
         storedCode = ""
+        check.reset()
         step = session.user?.isTwoFactorEnabled == true ? .askingCode : .needsTwoFactor
     }
 
@@ -50,7 +61,17 @@ public final class AccountPasswordGate {
 
     /// "Verify" is enabled once the code has its six digits.
     public var canVerify: Bool {
-        step == .askingCode && !isVerifying && InputValidator.authenticatorCode(storedCode) == nil
+        isVerifyAvailable && InputValidator.authenticatorCode(storedCode) == nil
+    }
+
+    /// "Verify" is tappable while the code is asked for and nothing is being checked.
+    public var isVerifyAvailable: Bool {
+        step == .askingCode && !isVerifying
+    }
+
+    /// Under the code once "Verify" was tapped too early.
+    public var codeError: DisplayText? {
+        check.shows(InputValidator.authenticatorCode(storedCode)?.displayText)
     }
 
     /// "Continue" of the two-factor message: opens the setup, and the flow ends there.
@@ -70,7 +91,7 @@ public final class AccountPasswordGate {
     /// Checks the code; a correct one opens the password screen. A wrong one is shown as
     /// a message and the flow ends, as in the Flutter app.
     public func verify() async {
-        guard canVerify, let target else { return }
+        guard isVerifyAvailable, let target, check.attempt(canVerify ? [] : [.code]) else { return }
         let code = storedCode
         step = .idle
         storedCode = ""
@@ -96,6 +117,8 @@ public final class AccountPasswordResetModel {
     /// True from the moment the password was stored until the user has confirmed the
     /// success message.
     public private(set) var showsCompleted = false
+    /// Set by a tap on "Continue" while a field is missing or wrong.
+    public private(set) var check = FormCheck<AccountPasswordField>()
 
     private var storedNew = ""
     private var storedConfirmation = ""
@@ -149,22 +172,27 @@ public final class AccountPasswordResetModel {
     }
 
     public var newPasswordError: DisplayText? {
-        isNewEdited ? EmployeeRules.passwordFailure(storedNew)?.displayText : nil
+        check.shows(EmployeeRules.passwordFailure(storedNew)?.displayText, early: isNewEdited)
     }
 
     public var confirmationError: DisplayText? {
-        guard isConfirmationEdited else { return nil }
-        return InputValidator.confirmPassword(storedConfirmation, matching: storedNew)?.displayText
+        check.shows(InputValidator.confirmPassword(storedConfirmation, matching: storedNew)?.displayText, early: isConfirmationEdited)
     }
 
+    /// Both passwords are acceptable and nothing is being sent.
     public var canSubmit: Bool {
-        !isSubmitting
-            && EmployeeRules.passwordFailure(storedNew) == nil
-            && InputValidator.confirmPassword(storedConfirmation, matching: storedNew) == nil
+        !isSubmitting && invalidFields.isEmpty
+    }
+
+    private var invalidFields: [AccountPasswordField] {
+        FormCheck<AccountPasswordField>.failing(
+            (.newPassword, EmployeeRules.passwordFailure(storedNew) != nil),
+            (.confirmation, InputValidator.confirmPassword(storedConfirmation, matching: storedNew) != nil)
+        )
     }
 
     public func submit() async {
-        guard canSubmit, !showsCompleted else { return }
+        guard !isSubmitting, !showsCompleted, check.attempt(invalidFields) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         do {

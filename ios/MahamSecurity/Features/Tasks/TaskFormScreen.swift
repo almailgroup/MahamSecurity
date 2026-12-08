@@ -65,26 +65,32 @@ private struct TaskForm: View {
     var body: some View {
         MahamScreen {
             TaskKindField(model: model)
+                .formField(TaskFormModel.Field.kind)
             MahamTextField(
                 localizer(.title),
                 text: title,
                 prompt: localizer(.taskTitleDesc),
                 error: localizer.text(model.titleError)
             )
+            .formField(TaskFormModel.Field.title)
             if model.showsAssigneeType {
                 LabeledField(localizer(.assigneeType)) {
                     FieldValueLabel(text: localizer(model.workforce.assigneeTitle), placeholder: localizer(.selectAssigneeType), isEnabled: false)
                 }
             }
             TaskAssigneeField(model: model)
+                .formField(TaskFormModel.Field.assignee)
             if model.showsSchedule {
                 TaskScheduleField(model: model)
+                    .formField(TaskFormModel.Field.schedule)
             }
             TaskDatesFields(model: model)
             if model.showsWeekdays {
                 TaskWeekdaysField(model: model)
+                    .formField(TaskFormModel.Field.weekdays)
             }
             TaskPriorityField(model: model)
+                .formField(TaskFormModel.Field.priority)
             MahamTextArea(
                 localizer(.description),
                 text: description,
@@ -92,15 +98,17 @@ private struct TaskForm: View {
                 error: localizer.text(model.descriptionError),
                 maxLength: TaskFormModel.descriptionLimit
             )
+            .formField(TaskFormModel.Field.description)
             TaskFormFiles(model: model, onAdd: askForFiles)
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
         }
@@ -148,7 +156,7 @@ private struct TaskKindField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.taskType)) {
+        LabeledField(localizer(.taskType), error: localizer.text(model.error(for: .kind))) {
             if model.isKindLocked {
                 FieldValueLabel(text: kindText, placeholder: localizer(.pleaseSelectTaskType), isEnabled: false)
             } else {
@@ -178,7 +186,7 @@ private struct TaskAssigneeField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(model.workforce.assigneeTitle)) {
+        LabeledField(localizer(model.workforce.assigneeTitle), error: error) {
             if model.isLoadingAssignees && model.assigneeLabel == nil {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
@@ -213,6 +221,11 @@ private struct TaskAssigneeField: View {
         localizer(model.workforce == .employees ? .selectEmployee : .siteSupervisor)
     }
 
+    /// With nobody to assign, the field already says so in red.
+    private var error: String? {
+        model.hasNoAssignees ? nil : localizer.text(model.error(for: .assignee))
+    }
+
     private var choices: [OptionChoice] {
         model.assigneeChoices.map { (choice: TaskAssigneeChoice) in OptionChoice(id: choice.id, label: choice.label) }
     }
@@ -225,7 +238,7 @@ private struct TaskScheduleField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.schedule)) {
+        LabeledField(localizer(.schedule), error: error) {
             if model.isLoadingSchedules {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
@@ -251,6 +264,11 @@ private struct TaskScheduleField: View {
             }
         }
     }
+
+    /// Without schedules, the field already says so in red.
+    private var error: String? {
+        model.hasLoadedSchedules && model.schedules.isEmpty ? nil : localizer.text(model.error(for: .schedule))
+    }
 }
 
 /// Start and end date. The end date is asked for daily and weekly tasks, after the start.
@@ -260,7 +278,7 @@ private struct TaskDatesFields: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.startDate)) {
+        LabeledField(localizer(.startDate), error: localizer.text(model.error(for: .startDate))) {
             if model.isStartDateLocked {
                 Button {
                     model.explainLockedStartDate(taskWord: localizer(.task).lowercased())
@@ -280,8 +298,10 @@ private struct TaskDatesFields: View {
                 }
             }
         }
+        .formField(TaskFormModel.Field.startDate)
         if model.needsEndDate {
             endDateField
+                .formField(TaskFormModel.Field.endDate)
         }
     }
 
@@ -392,7 +412,7 @@ private struct TaskPriorityField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.priority)) {
+        LabeledField(localizer(.priority), error: localizer.text(model.error(for: .priority))) {
             Menu {
                 ForEach(TaskPriority.allCases, id: \.self) { (priority: TaskPriority) in
                     Button(localizer(priority.title)) {

@@ -48,6 +48,7 @@ private struct SupportTicketAssignForm: View {
                     typeField
                 }
                 assigneeFields
+                    .formField(SupportTicketAssignField.assignee)
                 MahamTextArea(
                     localizer(.assignmentNotes),
                     text: notes,
@@ -59,6 +60,7 @@ private struct SupportTicketAssignForm: View {
                 }
                 actions
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSubmitting)
         .task {

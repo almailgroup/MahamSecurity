@@ -26,8 +26,16 @@ public enum SupportTicketFiles {
     }
 }
 
+/// The fields of a new ticket, in the order of the screen.
+public enum SupportTicketFormField: Sendable, Hashable, CaseIterable {
+    case title
+    case message
+    case role
+}
+
 /// "Create New Ticket" (Flutter `CreateTicketView`): a title, a message, files, and for a
-/// guard or a site supervisor the company role the ticket goes to.
+/// guard or a site supervisor the company role the ticket goes to. A tap on "Submit"
+/// before everything is filled in says what is missing (`FormCheck`).
 @MainActor
 @Observable
 public final class SupportTicketFormModel {
@@ -47,6 +55,7 @@ public final class SupportTicketFormModel {
     public private(set) var selectedRole: AssignableRole?
     public private(set) var files: [PickedFile] = []
     public private(set) var isSubmitting = false
+    public private(set) var check = FormCheck<SupportTicketFormField>()
 
     private var titleTouched = false
     private var messageTouched = false
@@ -116,22 +125,35 @@ public final class SupportTicketFormModel {
 
     // MARK: Checks
 
-    /// Shown once the field was typed in, as the Flutter form does.
+    /// Shown once the field was typed in, as the Flutter form does, or once "Submit" was
+    /// tapped.
     public var titleError: DisplayText? {
-        guard titleTouched else { return nil }
-        return Self.titleRule.error(for: title)
+        check.shows(failure(of: .title), early: titleTouched)
     }
 
     public var messageError: DisplayText? {
-        guard messageTouched else { return nil }
-        return Self.messageRule.error(for: message)
+        check.shows(failure(of: .message), early: messageTouched)
     }
 
+    public var roleError: DisplayText? {
+        check.shows(failure(of: .role))
+    }
+
+    func failure(of field: SupportTicketFormField) -> DisplayText? {
+        switch field {
+        case .title: return Self.titleRule.error(for: title)
+        case .message: return Self.messageRule.error(for: message)
+        case .role: return requiresRole && selectedRole == nil ? .key(.roleIsRequired) : nil
+        }
+    }
+
+    /// The ticket is complete and may be sent now.
     public var canSubmit: Bool {
-        !isSubmitting
-            && Self.titleRule.failure(for: title) == nil
-            && Self.messageRule.failure(for: message) == nil
-            && (!requiresRole || selectedRole != nil)
+        !isSubmitting && invalidFields.isEmpty
+    }
+
+    private var invalidFields: [SupportTicketFormField] {
+        SupportTicketFormField.allCases.filter { (field: SupportTicketFormField) in failure(of: field) != nil }
     }
 
     // MARK: Files
@@ -153,7 +175,7 @@ public final class SupportTicketFormModel {
     // MARK: Submitting
 
     public func submit() async {
-        guard canSubmit else { return }
+        guard !isSubmitting, check.attempt(invalidFields) else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         do {

@@ -62,6 +62,17 @@ public enum LeaveBalanceHint: Sendable, Hashable {
     case perYear(String, category: LKey?)
 }
 
+/// The parts of the leave form that can keep it from being sent, in the order of the
+/// screen.
+public enum LeaveFormField: Sendable, Hashable, CaseIterable {
+    case person
+    case dates
+    case leaveType
+    case durations
+    case note
+    case document
+}
+
 /// Applying for leave or changing one (Flutter `ApplyLeaveScreen`, `LeaveForm` and
 /// `LeaveCubit`).
 ///
@@ -116,6 +127,7 @@ public final class LeaveFormModel {
     /// True once the employee's schedules have been asked for.
     public private(set) var hasLoadedSchedules = false
     public private(set) var isSaving = false
+    public private(set) var check = FormCheck<LeaveFormField>()
 
     @ObservationIgnored private let record: LeaveRecord?
     @ObservationIgnored private var removedDocumentIDs: [String] = []
@@ -535,8 +547,11 @@ public final class LeaveFormModel {
         isZeroBalance && (balances?.balances.isEmpty ?? true) ? .zeroLeaveBalance : .selectLeaveType
     }
 
+    /// Shown once a new person cleared the type, or once the button was tapped. A zero
+    /// balance has a line of its own under the field.
     public var leaveTypeError: DisplayText? {
-        isLeaveTypeCleared && leaveTypeID == nil ? .key(.errorExtraInputRequired) : nil
+        guard !isZeroBalance else { return nil }
+        return check.shows(failure(of: .leaveType), early: isLeaveTypeCleared && leaveTypeID == nil)
     }
 
     public var balanceHint: LeaveBalanceHint? {
@@ -719,13 +734,6 @@ public final class LeaveFormModel {
         return .key(conflict.noActiveSchedule ? .noActiveScheduleForLeaveDates : .leaveDatesNotInSchedule, [days])
     }
 
-    /// Dates are chosen and the schedules are still loading, or a day lies outside them.
-    private var scheduleBlocksSaving: Bool {
-        guard checksSchedules, let startDate, let endDate else { return false }
-        guard !planner.workingDays(from: startDate, through: endDate).isEmpty else { return false }
-        return !hasLoadedSchedules || scheduleConflict != nil
-    }
-
     // MARK: Note
 
     public func setNote(_ text: String) {
@@ -741,8 +749,7 @@ public final class LeaveFormModel {
     }
 
     public var noteError: DisplayText? {
-        guard isNoteEdited, let noteFailure else { return nil }
-        return TaskFormModel.message(noteFailure, rule: Self.noteRule)
+        check.shows(failure(of: .note), early: isNoteEdited)
     }
 
     // MARK: Files
@@ -785,14 +792,71 @@ public final class LeaveFormModel {
         requiresDocument && fileCount == 0 ? .key(.pleaseSelectDocument) : nil
     }
 
+    // MARK: Messages
+
+    /// Under the person, once the button was tapped before one was chosen.
+    public var personError: DisplayText? {
+        check.shows(failure(of: .person))
+    }
+
+    /// Under the dates, once the button was tapped before both were chosen. A clash with
+    /// the schedules or the notice has its own line at once.
+    public var datesError: DisplayText? {
+        check.shows(missingDates)
+    }
+
+    /// The days count nothing: at once when every day is a week off, otherwise once the
+    /// button was tapped.
+    public var durationsError: DisplayText? {
+        check.shows(failure(of: .durations), early: showsNonWorkingDaysNote)
+    }
+
+    private var missingDates: DisplayText? {
+        startDate == nil || endDate == nil ? .key(.pleaseSelectDate) : nil
+    }
+
+    /// What keeps each part from being sent, whether or not the screen shows it yet.
+    func failure(of field: LeaveFormField) -> DisplayText? {
+        switch field {
+        case .person:
+            guard !hasSubject else { return nil }
+            return .key(workforce == .siteSupervisors ? .pleaseSelectSiteSupervisor : .penaltyPleaseSelectGuard)
+        case .dates:
+            return missingDates ?? scheduleMessage ?? noticeMessage
+        case .leaveType:
+            if hasNoPolicy { return .key(.noLeavePolicyAssigned) }
+            if isZeroBalance { return .key(.zeroLeaveBalance) }
+            return leaveTypeID == nil ? .key(.errorExtraInputRequired) : nil
+        case .durations:
+            return startDate != nil && endDate != nil && requestedDays <= 0 ? .key(.leaveRequestIncludesNonWorkingDays) : nil
+        case .note:
+            return noteFailure.map { (failure: ExtraInputFailure) in TaskFormModel.message(failure, rule: Self.noteRule) }
+        case .document:
+            return documentError
+        }
+    }
+
     // MARK: Saving
 
-    /// Every required field is filled and no rule is broken. The button is disabled until
-    /// then, as in the Flutter form.
+    /// Every required field is filled and no rule is broken.
     public var canSave: Bool {
-        guard canUse, !isSaving, hasSubject, leaveTypeID != nil, noteFailure == nil else { return false }
-        guard startDate != nil, endDate != nil, requestedDays > 0 else { return false }
-        return !hasNoPolicy && documentError == nil && noticeViolation == nil && !scheduleBlocksSaving && !isZeroBalance
+        isSaveAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable unless the form is being sent or still reads the leave types
+    /// or the schedules of the chosen days. An unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
+        canUse && !isSaving && !isLoadingLeaveTypes && !isWaitingForSchedules
+    }
+
+    /// The dates are chosen and the schedules they are checked against are still loading.
+    private var isWaitingForSchedules: Bool {
+        guard checksSchedules, !hasLoadedSchedules, let startDate, let endDate else { return false }
+        return !planner.workingDays(from: startDate, through: endDate).isEmpty
+    }
+
+    private var invalidFields: [LeaveFormField] {
+        LeaveFormField.allCases.filter { (field: LeaveFormField) in failure(of: field) != nil }
     }
 
     /// The first day lies before the person joined.
@@ -848,7 +912,7 @@ public final class LeaveFormModel {
     /// Uploads the new files and saves the leave. A change that changes nothing closes the
     /// form as saved, as the Flutter form does.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(invalidFields) else { return }
         if let refusal = joinDateRefusal {
             messages.show(refusal, kind: .error)
             return

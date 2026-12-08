@@ -92,6 +92,7 @@ private struct EmployeeFormBody: View {
             EmployeeExtrasSection(model: model, onAddFiles: askForFiles)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
@@ -99,7 +100,7 @@ private struct EmployeeFormBody: View {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
             .frame(maxWidth: MahamSize.readableWidth)

@@ -8,21 +8,32 @@ import MahamCore
 /// policies, and for a change the employee again. It cannot be saved while the company
 /// lacks an employee type, a leave policy or an active site, or while a changed employee's
 /// site is inactive. Field rules are the server's; a field shows its message once the user
-/// has changed it, and "Create" or "Update" stays disabled until every rule passes. A new
-/// employee joins today and lives in Kuwait until the form says otherwise.
+/// has changed it, and a tap on "Create" or "Update" before every rule passes shows every
+/// message at once (`FormCheck`). A new employee joins today and lives in Kuwait until the
+/// form says otherwise.
 @MainActor
 @Observable
 public final class EmployeeFormModel {
-    /// The fields that can show a message.
+    /// The fields that can show a message, in the order of the screen, so that the first
+    /// missing one is the one the form scrolls to.
     public enum Field: String, Sendable, Hashable, CaseIterable {
         case name
         case email
         case mobile
         case password
+        case employeeType
+        case gender
+        case dateOfBirth
         case height
         case weight
         case address
+        /// The permanent address's country, state and city.
+        case places
+        case nationality
+        case site
+        case leavePolicy
         case employeeNumber
+        case joinDate
         case passportNumber
         case passportExpiry
         case civilID
@@ -89,6 +100,7 @@ public final class EmployeeFormModel {
     private var storedQualification = ""
     private var storedExperience = ""
     private var edited: Set<Field> = []
+    public private(set) var check = FormCheck<Field>()
 
     @ObservationIgnored var removedDocumentIDs: [String] = []
     @ObservationIgnored var baseline: EmployeeFormSnapshot?
@@ -780,9 +792,9 @@ public final class EmployeeFormModel {
 
     // MARK: Messages
 
-    /// The message under a field, once the user has changed it.
+    /// The message under a field, once the user has changed it or tapped the button.
     public func error(for field: Field) -> DisplayText? {
-        edited.contains(field) ? failure(of: field) : nil
+        check.shows(failure(of: field), early: edited.contains(field))
     }
 
     /// Whether the field's rule fails, whether or not it is shown yet.
@@ -792,10 +804,18 @@ public final class EmployeeFormModel {
         case .email: return EmployeeRules.emailError(storedEmail)
         case .mobile: return EmployeeRules.mobileError(storedMobile, country: mobileCountry)
         case .password: return isEditing ? nil : EmployeeRules.passwordFailure(storedPassword)?.displayText
+        case .employeeType: return employeeTypeID == nil ? .key(.selectEmployeeType) : nil
+        case .gender: return gender == nil ? .key(.selectGender) : nil
+        case .dateOfBirth: return dateOfBirth == nil ? .key(.pleaseSelectDate) : nil
         case .height: return ProfileRules.measureIsValid(storedHeight, maximum: 300) ? nil : .key(.heightFormat)
         case .weight: return ProfileRules.measureIsValid(storedWeight, maximum: 500) ? nil : .key(.weightFormat)
         case .address: return EmployeeRules.addressError(permanent.line)
+        case .places: return permanent.missingPlace
+        case .nationality: return nationalityID == nil ? .key(.selectNationality) : nil
+        case .site: return (siteID ?? "").isEmpty ? .key(.pleaseSelectSite) : nil
+        case .leavePolicy: return leavePolicyID == nil ? .key(.errorExtraInputRequired) : nil
         case .employeeNumber: return EmployeeRules.employeeNumberError(storedEmployeeNumber, isRequired: isEditing)
+        case .joinDate: return joinDate == nil ? .key(.pleaseSelectDate) : nil
         case .passportNumber: return ProfileRules.passportError(storedPassport)
         case .passportExpiry: return Self.expiryRequired(number: storedPassport, expiry: passportExpiry, key: .passportExpiryRequired)
         case .civilID: return ProfileRules.civilIDError(storedCivilID)
@@ -861,18 +881,30 @@ public final class EmployeeFormModel {
     // MARK: Validity
 
     /// Every rule passes and every required choice is made.
-    public var isValid: Bool {
-        guard Field.allCases.allSatisfy({ failure(of: $0) == nil }) else { return false }
-        guard !showsMobileOrEmailMessage, !showsCivilIDOrPassportMessage else { return false }
-        guard employeeTypeID != nil, gender != nil, dateOfBirth != nil, joinDate != nil else { return false }
-        guard permanent.isComplete, nationalityID != nil, leavePolicyID != nil else { return false }
-        guard let siteID, !siteID.isEmpty else { return false }
-        return true
+    public var isValid: Bool { invalidFields.isEmpty }
+
+    /// The form is complete and may be sent now.
+    public var canSave: Bool {
+        isSaveAvailable && isValid
     }
 
-    public var canSave: Bool {
+    /// The button is tappable: the lists are read, the company has what an employee needs
+    /// (the banner says what is missing) and nothing is being sent or checked. An
+    /// unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
         canUse && phase == .loaded && !isSaving && !isProcessingPhoto && !isCheckingPolicy
-            && hasLoadedOptions && missingPrerequisites.isEmpty && isValid
+            && hasLoadedOptions && missingPrerequisites.isEmpty
+    }
+
+    /// The fields still missing or wrong, in the order of the screen. The two "either"
+    /// warnings stand in front of their pair, so the form scrolls to the email address or
+    /// to the passport number for them.
+    private var invalidFields: [Field] {
+        Field.allCases.filter { (field: Field) in
+            failure(of: field) != nil
+                || (field == .email && showsMobileOrEmailMessage)
+                || (field == .passportNumber && showsCivilIDOrPassportMessage)
+        }
     }
 }
 
@@ -1028,7 +1060,7 @@ extension EmployeeFormModel {
     /// Stores the new files and the new picture, then saves the employee. A change that
     /// changes nothing closes the form as saved, as the Flutter form does.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(invalidFields) else { return }
         guard hasChanges else {
             messages.showSuccess(.key(.employeeUpdatedSuccessfully))
             navigation.pop()

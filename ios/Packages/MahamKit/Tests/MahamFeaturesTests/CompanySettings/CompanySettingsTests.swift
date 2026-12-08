@@ -209,6 +209,23 @@ struct CompanySettingsTests {
         #expect(model.error(for: .address) == nil)
     }
 
+    @Test("Update on an empty record shows every message, the places too, and sends nothing")
+    func updateShowsWhatIsMissing() async {
+        let harness = await CompanySettingsHarness(.company)
+        harness.settings.company.set(.success(CompanySettings()))
+        let model = harness.company()
+        await model.start()
+        #expect(model.isSaveAvailable && model.placesError == nil)
+
+        await model.save()
+
+        #expect(model.error(for: .name) == .key(.errorExtraInputRequired))
+        #expect(model.error(for: .address) == .key(.errorExtraInputRequired))
+        #expect(model.placesError == .key(.pleaseSelectCountry))
+        #expect(model.check.firstInvalidField == .name)
+        #expect(harness.settings.savedCompany.get().isEmpty)
+    }
+
     @Test("without the update key nothing changes and no message shows")
     func readOnly() async {
         let harness = await CompanySettingsHarness(.companyRole, permissions: [.companySettingView])
@@ -312,6 +329,13 @@ struct CommonSettingsTests {
         #expect(model.error(for: .leaveEscalationThreshold) == .key(.maximumMinutesAllowed, ["10080"]))
         model.setValue("", of: .leaveEscalationThreshold)
         #expect(model.error(for: .leaveEscalationThreshold) == .key(.errorExtraInputRequired) && !model.canSave)
+
+        // "Save" stays tappable: it brings the wrong number into view and asks nothing.
+        #expect(model.isSaveAvailable)
+        #expect(!model.checkBeforeSaving())
+        #expect(model.check.firstInvalidField == .leaveEscalationThreshold)
+        await model.save()
+        #expect(harness.settings.savedCommon.get().isEmpty)
     }
 
     @Test("without the update key nothing changes and no message shows")
@@ -394,7 +418,8 @@ struct SelfieReminderSettingsTests {
 
     @Test("the company's numbers are checked while reminders are on; the count is not in minutes")
     func companyRules() async {
-        let model = await CompanySettingsHarness(.company).selfie()
+        let harness = await CompanySettingsHarness(.company)
+        let model = harness.selfie()
         await model.start()
 
         model.setCompanyValue("21", of: .reminderCount)
@@ -406,6 +431,11 @@ struct SelfieReminderSettingsTests {
         #expect(model.companyError(for: .actionTimeout) == .key(.minimumMinutesRequired, ["3"]))
         model.setCompanyValue("1441", of: .resendCooldown)
         #expect(model.companyError(for: .resendCooldown) == .key(.maximumMinutesAllowed, ["1440"]))
+
+        await model.save()
+        #expect(model.isSaveAvailable)
+        #expect(model.check.firstInvalidField == .company)
+        #expect(harness.settings.savedSelfie.get().isEmpty)
 
         model.setEnabled(false)
         #expect(model.companyError(for: .actionTimeout) == nil && model.canSave)

@@ -102,17 +102,24 @@ private struct CredentialCodeView: View {
                     .foregroundStyle(MahamColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            OneTimeCodeField(code: $typed, length: InputLimits.oneTimeCodeLength, label: localizer(.otpVerificationScreenTitle))
-                .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+                OneTimeCodeField(code: $typed, length: InputLimits.oneTimeCodeLength, label: localizer(.otpVerificationScreenTitle))
+                    .frame(maxWidth: .infinity)
+                if let codeError = localizer.text(model.codeError) {
+                    FieldErrorText(text: codeError)
+                }
+            }
+            .formField(CredentialChangeModel.Field.code)
             MahamButton(localizer(.verify), systemImage: "checkmark.shield", size: .key, isLoading: model.isBusy) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.verify()
                 }
             }
-            .disabled(!model.canVerify)
+            .disabled(!model.isVerifyAvailable)
             resendRow
         }
+        .formCheckFeedback(model.check)
         .onAppear {
             typed = model.code
         }
@@ -173,14 +180,16 @@ private struct NewCredentialStep: View {
                 .foregroundStyle(MahamColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             field
+                .formField(CredentialChangeModel.Field.newValue)
             MahamButton(localizer(.continueButtonLabel), systemImage: "arrow.forward", size: .key, isLoading: model.isBusy) {
                 KeyboardControl.dismiss()
                 Task {
                     await model.submitNew()
                 }
             }
-            .disabled(!model.canSubmitNew)
+            .disabled(!model.isSubmitNewAvailable)
         }
+        .formCheckFeedback(model.check)
         .sheet(isPresented: $choosesCountry) {
             CountryPickerSheet(selection: model.country) { (country: Country) in
                 model.select(country)
@@ -196,7 +205,8 @@ private struct NewCredentialStep: View {
             MahamTextField(
                 localizer(.mobileNumber),
                 text: $model.number,
-                prompt: localizer(.pleaseEnterMobileNumber)
+                prompt: localizer(.pleaseEnterMobileNumber),
+                error: localizer.text(model.newValueError)
             ) {
                 CountryCodeButton(country: model.country) {
                     choosesCountry = true
@@ -209,7 +219,8 @@ private struct NewCredentialStep: View {
             MahamTextField(
                 localizer(.emailAddress),
                 text: $model.email,
-                prompt: localizer(.enterYourEmailAddress)
+                prompt: localizer(.enterYourEmailAddress),
+                error: localizer.text(model.newValueError)
             )
             .keyboardType(.emailAddress)
             .textContentType(.emailAddress)

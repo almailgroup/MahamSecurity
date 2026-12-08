@@ -7,21 +7,30 @@ import MahamCore
 /// The form loads the countries, the sites and the leave policies made for supervisors,
 /// and for a change the supervisor again. It cannot be saved while the company has no such
 /// leave policy. Field rules are the server's, which are the employee form's; a field shows
-/// its message once the user has changed it, and "Create" or "Update" stays disabled until
-/// every rule passes.
+/// its message once the user has changed it, and a tap on "Create" or "Update" before every
+/// rule passes shows every message at once (`FormCheck`).
 @MainActor
 @Observable
 public final class SiteSupervisorFormModel {
-    /// The fields that can show a message.
+    /// The fields that can show a message, in the order of the screen, so that the first
+    /// missing one is the one the form scrolls to.
     public enum Field: String, Sendable, Hashable, CaseIterable {
         case name
         case email
         case mobile
         case password
-        case supervisorNumber
+        case gender
+        case dateOfBirth
         case height
         case weight
         case address
+        /// The permanent address's country, state and city.
+        case places
+        case nationality
+        case sites
+        case leavePolicy
+        case supervisorNumber
+        case joinDate
         case passportNumber
         case passportExpiry
         case civilID
@@ -85,6 +94,7 @@ public final class SiteSupervisorFormModel {
     private var storedQualification = ""
     private var storedExperience = ""
     private var edited: Set<Field> = []
+    public private(set) var check = FormCheck<Field>()
 
     @ObservationIgnored var removedDocumentIDs: [String] = []
     /// The policy the supervisor has, kept for the list when the server no longer offers it.
@@ -731,9 +741,9 @@ public final class SiteSupervisorFormModel {
 
     // MARK: Messages
 
-    /// The message under a field, once the user has changed it.
+    /// The message under a field, once the user has changed it or tapped the button.
     public func error(for field: Field) -> DisplayText? {
-        edited.contains(field) ? failure(of: field) : nil
+        check.shows(failure(of: field), early: edited.contains(field))
     }
 
     /// Whether the field's rule fails, whether or not it is shown yet.
@@ -743,10 +753,17 @@ public final class SiteSupervisorFormModel {
         case .email: return EmployeeRules.emailError(storedEmail)
         case .mobile: return EmployeeRules.mobileError(storedMobile, country: mobileCountry)
         case .password: return isEditing ? nil : EmployeeRules.passwordFailure(storedPassword)?.displayText
-        case .supervisorNumber: return EmployeeRules.employeeNumberError(storedNumber, isRequired: false)
+        case .gender: return gender == nil ? .key(.selectGender) : nil
+        case .dateOfBirth: return dateOfBirth == nil ? .key(.pleaseSelectDate) : nil
         case .height: return ProfileRules.measureIsValid(storedHeight, maximum: 300) ? nil : .key(.heightFormat)
         case .weight: return ProfileRules.measureIsValid(storedWeight, maximum: 500) ? nil : .key(.weightFormat)
         case .address: return EmployeeRules.addressError(permanent.line)
+        case .places: return permanent.missingPlace
+        case .nationality: return nationalityID == nil ? .key(.selectNationality) : nil
+        case .sites: return chosenSites.isEmpty ? .key(.selectAtLeastOneSite) : nil
+        case .leavePolicy: return leavePolicyID == nil ? .key(.errorExtraInputRequired) : nil
+        case .supervisorNumber: return EmployeeRules.employeeNumberError(storedNumber, isRequired: false)
+        case .joinDate: return joinDate == nil ? .key(.pleaseSelectDate) : nil
         case .passportNumber: return ProfileRules.passportError(storedPassport)
         case .passportExpiry:
             return EmployeeFormModel.expiryRequired(number: storedPassport, expiry: passportExpiry, key: .passportExpiryRequired)
@@ -796,17 +813,30 @@ public final class SiteSupervisorFormModel {
     // MARK: Validity
 
     /// Every rule passes and every required choice is made.
-    public var isValid: Bool {
-        guard Field.allCases.allSatisfy({ failure(of: $0) == nil }) else { return false }
-        guard !showsMobileOrEmailMessage, !showsCivilIDOrPassportMessage else { return false }
-        guard gender != nil, dateOfBirth != nil, joinDate != nil else { return false }
-        guard permanent.isComplete, nationalityID != nil, leavePolicyID != nil else { return false }
-        return !chosenSites.isEmpty
+    public var isValid: Bool { invalidFields.isEmpty }
+
+    /// The form is complete and may be sent now.
+    public var canSave: Bool {
+        isSaveAvailable && isValid
     }
 
-    public var canSave: Bool {
+    /// The button is tappable: the lists are read, the company has a leave policy for
+    /// supervisors (the banner says so otherwise) and nothing is being sent or checked. An
+    /// unfinished form does not grey it.
+    public var isSaveAvailable: Bool {
         canUse && phase == .loaded && !isSaving && !isCheckingPolicy
-            && hasLoadedOptions && missingPrerequisites.isEmpty && isValid
+            && hasLoadedOptions && missingPrerequisites.isEmpty
+    }
+
+    /// The fields still missing or wrong, in the order of the screen. The two "either"
+    /// warnings stand in front of their pair, so the form scrolls to the email address or
+    /// to the passport number for them.
+    private var invalidFields: [Field] {
+        Field.allCases.filter { (field: Field) in
+            failure(of: field) != nil
+                || (field == .email && showsMobileOrEmailMessage)
+                || (field == .passportNumber && showsCivilIDOrPassportMessage)
+        }
     }
 
     // MARK: Saving
@@ -885,7 +915,7 @@ public final class SiteSupervisorFormModel {
 
     /// Stores the new files and the new picture, then saves the supervisor.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(invalidFields) else { return }
         isSaving = true
         defer { isSaving = false }
         let documents: [TaskFileUpload]

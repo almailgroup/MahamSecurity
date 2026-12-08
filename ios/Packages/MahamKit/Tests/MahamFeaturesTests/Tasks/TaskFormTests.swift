@@ -67,7 +67,7 @@ struct TaskFormModelTests {
         #expect(!model.showsAssigneeType)
     }
 
-    @Test("Create is enabled once every field passes its rule")
+    @Test("the form is complete once every field passes its rule, and Create stays tappable before")
     func validity() async {
         let harness = await TaskHarness(.company)
         harness.directory.employeeOutcome.set(.success(activeEmployees))
@@ -76,7 +76,7 @@ struct TaskFormModelTests {
         await model.start()
         await filled(model)
 
-        #expect(!model.canSave)
+        #expect(!model.canSave && model.isSaveAvailable)
         model.selectSchedule(id: "s-2")
         // A daily task needs its end date.
         #expect(!model.canSave)
@@ -94,6 +94,33 @@ struct TaskFormModelTests {
         model.setDescription(String(repeating: "a", count: 600))
         #expect(model.description.count == 500)
         #expect(model.canSave)
+    }
+
+    @Test("an early tap on Create shows every missing field, goes to the first and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await TaskHarness(.company)
+        harness.directory.employeeOutcome.set(.success(activeEmployees))
+        harness.tasks.schedulesOutcome.set(.success(schedules))
+        let model = harness.form(.add(.employees))
+        await model.start()
+        model.selectKind(.daily)
+        #expect(model.titleError == nil && model.error(for: .assignee) == nil && model.endDateError == nil)
+
+        await model.save()
+
+        #expect(harness.tasks.saved.get().isEmpty)
+        #expect(model.check.firstInvalidField == .title)
+        #expect(model.titleError == .key(.errorExtraInputRequired))
+        #expect(model.descriptionError == .key(.errorExtraInputRequired))
+        #expect(model.error(for: .assignee) == .key(.penaltyPleaseSelectGuard))
+        #expect(model.endDateError == .key(.errorExtraInputRequired))
+        // A new task has its type, its priority and today as its start already.
+        #expect(model.error(for: .kind) == nil && model.error(for: .priority) == nil && model.error(for: .startDate) == nil)
+
+        await filled(model)
+        #expect(model.error(for: .schedule) == .key(.selectSchedule))
+        await model.save()
+        #expect(model.check.firstInvalidField == .schedule && harness.tasks.saved.get().isEmpty)
     }
 
     @Test("a weekly task needs a weekday; a one-time task has no end date")

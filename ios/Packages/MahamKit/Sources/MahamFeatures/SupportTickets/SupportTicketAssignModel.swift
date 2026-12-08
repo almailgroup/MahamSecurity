@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The one field of the approval sheet that can be missing.
+public enum SupportTicketAssignField: Sendable, Hashable {
+    case assignee
+}
+
 /// The approval sheet of a support ticket (Flutter `_ApproveTicketDialog`): the company
 /// approves a guard's or a site's ticket, or gives an escalated one a new assignee. It goes
 /// to a company role (optionally to some of its members), to the site supervisor of a
@@ -30,6 +35,8 @@ public final class SupportTicketAssignModel {
     public private(set) var selectedSupervisorID = ""
     public private(set) var notes: String
     public private(set) var assigneeError: DisplayText?
+    /// A tap without an assignee goes back to the field with a warning tap.
+    public private(set) var check = FormCheck<SupportTicketAssignField>()
     public private(set) var isSubmitting = false
     public private(set) var failure: DisplayText?
     /// Set once the server accepted; the sheet closes.
@@ -214,7 +221,7 @@ public final class SupportTicketAssignModel {
         default:
             break
         }
-        guard assigneeError == nil, let ticketID = ticket.ticketID else { return }
+        guard check.attempt(assigneeError == nil ? [] : [.assignee]), let ticketID = ticket.ticketID else { return }
         isSubmitting = true
         defer { isSubmitting = false }
         let assignment = SupportTicketAssignment(

@@ -33,6 +33,10 @@ public final class EmployeeLeavePolicyChangeModel {
     public let allocations: [LeavePolicyAllocationRow]
     public let removedRows: [LeavePolicyBalanceRow]
     public private(set) var isConfirming = false
+    /// Counts the taps on "Confirm" while a number of days is too high, by leave code. The
+    /// messages show as the user types, so this only brings the first into view and is
+    /// felt.
+    public private(set) var check = FormCheck<String>()
     /// True once the server moved the employee; the sheet closes then.
     public private(set) var isConfirmed = false
     private var days: [String: String]
@@ -94,7 +98,16 @@ public final class EmployeeLeavePolicyChangeModel {
     }
 
     public var canConfirm: Bool {
-        !isConfirming && !isConfirmed && allocations.allSatisfy { daysError(for: $0.code) == nil }
+        isConfirmAvailable && invalidCodes.isEmpty
+    }
+
+    /// "Confirm" is tappable until the employee was moved, except while it is being sent.
+    public var isConfirmAvailable: Bool {
+        !isConfirming && !isConfirmed
+    }
+
+    private var invalidCodes: [String] {
+        allocations.map(\.code).filter { (code: String) in daysError(for: code) != nil }
     }
 
     /// What is sent: each type of the new policy with its days; an empty field is 0, as in
@@ -106,7 +119,7 @@ public final class EmployeeLeavePolicyChangeModel {
     }
 
     public func confirm() async {
-        guard canConfirm else { return }
+        guard isConfirmAvailable, check.attempt(invalidCodes) else { return }
         isConfirming = true
         defer { isConfirming = false }
         do {

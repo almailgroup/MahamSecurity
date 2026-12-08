@@ -7,6 +7,12 @@ import Testing
 private func filledNewForm(_ harness: EmployeeHarness) async -> EmployeeFormModel {
     let model = harness.form()
     await model.start()
+    await fill(model)
+    return model
+}
+
+@MainActor
+private func fill(_ model: EmployeeFormModel) async {
     model.name = "Ali Hassan"
     model.email = "ali@company.org"
     model.password = "Strong1~pass"
@@ -23,7 +29,6 @@ private func filledNewForm(_ harness: EmployeeHarness) async -> EmployeeFormMode
     await model.selectLeavePolicy(id: "p-1")
     model.civilID = "123456789012"
     model.setCivilIDExpiry(HomeSample.date("2030-01-01T00:00:00Z"))
-    return model
 }
 
 @MainActor
@@ -60,6 +65,55 @@ struct EmployeeFormTests {
         #expect(draft?.passportNumber == nil && draft?.weekOffDays == [5, 6] && draft?.assetReturnEnabled == true)
         #expect(harness.menu.successText == .key(.employeeCreatedSuccessfully))
         #expect(harness.changes.revision == 1)
+    }
+
+    @Test("an early tap on Create shows every missing field, goes to the first and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await EmployeeHarness(.company)
+        let model = harness.form()
+        await model.start()
+        #expect(model.isSaveAvailable && !model.canSave)
+        #expect(model.error(for: .name) == nil && model.error(for: .gender) == nil)
+
+        await model.save()
+
+        #expect(harness.employees.created.get().isEmpty)
+        #expect(model.check.showsAllErrors && model.check.firstInvalidField == .name)
+        #expect(model.error(for: .name) != nil && model.error(for: .password) != nil)
+        #expect(model.showsMobileOrEmailMessage && model.showsCivilIDOrPassportMessage)
+        // The company's only type and only active site are chosen already.
+        #expect(model.error(for: .employeeType) == nil && model.error(for: .site) == nil)
+        #expect(model.error(for: .gender) == .key(.selectGender))
+        #expect(model.error(for: .dateOfBirth) == .key(.pleaseSelectDate))
+        // Kuwait is there already; its state is not.
+        #expect(model.error(for: .places) == .key(.pleaseSelectState))
+        #expect(model.error(for: .nationality) == .key(.selectNationality))
+        #expect(model.error(for: .leavePolicy) == .key(.errorExtraInputRequired))
+        // Today is the join date already.
+        #expect(model.error(for: .joinDate) == nil)
+
+        await fill(model)
+        #expect(model.error(for: .places) == nil && model.error(for: .leavePolicy) == nil)
+        await model.save()
+
+        #expect(harness.employees.created.get().count == 1)
+    }
+
+    @Test("with several types and sites to choose from, an early tap asks for both")
+    func createAsksForTypeAndSite() async {
+        let harness = await EmployeeHarness(.company)
+        harness.employees.types.set(EmployeeSample.types + [EmployeeType(id: "t-3", title: "Driver", isActive: 1)])
+        harness.employees.siteList.set(.success(EmployeeSample.sites + [EmployeeSiteOption(id: "s-3", name: "Tower C", isActive: 1)]))
+        let model = harness.form()
+        await model.start()
+
+        await model.save()
+
+        #expect(model.error(for: .employeeType) == .key(.selectEmployeeType))
+        #expect(model.error(for: .site) == .key(.pleaseSelectSite))
+        model.selectEmployeeType(id: "t-3")
+        model.selectSite(id: "s-3")
+        #expect(model.error(for: .employeeType) == nil && model.error(for: .site) == nil)
     }
 
     @Test("a new employee joins today and lives in Kuwait, with Kuwait's states ready")
@@ -289,6 +343,10 @@ struct EmployeeFormTests {
         #expect(change?.removedRows.map(\.code) == ["SL"])
         change?.setDays("400", for: "AL")
         #expect(change?.daysError(for: "AL") == .key(.pleaseEnterAValueLessThanTheMaximumNumberOf) && change?.canConfirm == false)
+        // "Confirm" stays tappable: it brings the wrong number into view and sends nothing.
+        #expect(change?.isConfirmAvailable == true)
+        await change?.confirm()
+        #expect(change?.check.firstInvalidField == "AL" && change?.isConfirmed == false)
         change?.setDays("12.5.1", for: "AL")
         #expect(change?.days(for: "AL") == "12.51" && change?.canConfirm == true)
         change?.setDays("20", for: "AL")
@@ -416,6 +474,11 @@ struct EmployeeTypeTests {
         let harness = await EmployeeHarness(.company)
         let model = harness.typeForm()
         #expect(model.screenTitle == .createEmployeeType && !model.canSave)
+        // "Create" on an empty name says the name is needed and sends nothing.
+        #expect(model.isSaveAvailable && model.titleError == nil)
+        await model.save()
+        #expect(model.titleError == .key(.errorExtraInputRequired) && model.check.firstInvalidField == .title)
+        #expect(harness.employees.calls.get().isEmpty)
         model.title = "Guard 1!"
         #expect(model.title == "Guard ")
         #expect(model.titleError == nil && model.canSave)

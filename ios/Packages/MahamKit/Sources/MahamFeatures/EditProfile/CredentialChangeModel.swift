@@ -23,6 +23,12 @@ public final class CredentialChangeModel {
         case verifyNew
     }
 
+    /// The one field of each step: the code, or the new email address or number.
+    public enum Field: Sendable, Hashable {
+        case code
+        case newValue
+    }
+
     public static let resendInterval: TimeInterval = 60
 
     public let kind: CredentialKind
@@ -33,6 +39,9 @@ public final class CredentialChangeModel {
     /// Set once the new credential's code was accepted.
     public private(set) var result: CredentialChange?
     public private(set) var country: Country = .kuwait
+    /// Set by a tap on "Verify" or "Continue" while the step's field is incomplete; each
+    /// step starts without it.
+    public private(set) var check = FormCheck<Field>()
 
     private var storedCode = ""
     private var storedNumber = ""
@@ -74,8 +83,25 @@ public final class CredentialChangeModel {
         }
     }
 
+    /// The code is complete and may be sent now.
     public var canVerify: Bool {
-        !isBusy && step != .enterNew && InputValidator.oneTimeCode(storedCode) == nil
+        isVerifyAvailable && InputValidator.oneTimeCode(storedCode) == nil
+    }
+
+    /// "Verify" is tappable on a code step while nothing is under way; an incomplete code
+    /// does not grey it.
+    public var isVerifyAvailable: Bool {
+        !isBusy && step != .enterNew
+    }
+
+    /// Under the code once "Verify" was tapped before all four digits were there.
+    public var codeError: DisplayText? {
+        let message: DisplayText? = switch InputValidator.oneTimeCode(storedCode) {
+        case .required: .key(.pleaseEnterVerificationCode)
+        case .invalidLength: .key(.pleaseEnterValidVerificationCode)
+        case nil: nil
+        }
+        return check.shows(message)
     }
 
     public var canResend: Bool { remainingSeconds == 0 && !isBusy && step != .enterNew }
@@ -86,7 +112,7 @@ public final class CredentialChangeModel {
     }
 
     public func verify() async {
-        guard canVerify else { return }
+        guard isVerifyAvailable, check.attempt(canVerify ? [] : [.code]) else { return }
         isBusy = true
         defer { isBusy = false }
         let codeStep: CredentialCodeStep = step == .verifyCurrent ? .current : .new
@@ -98,6 +124,7 @@ public final class CredentialChangeModel {
                 kind: kind
             )
             storedCode = ""
+            check.reset()
             if codeStep == .current {
                 token = next
                 step = .enterNew
@@ -152,20 +179,38 @@ public final class CredentialChangeModel {
     /// A number of seven digits or more, or text with an at sign, as the Flutter screen
     /// checks.
     public var canSubmitNew: Bool {
-        guard !isBusy, step == .enterNew else { return false }
+        isSubmitNewAvailable && newValueFailure == nil
+    }
+
+    /// "Continue" is tappable on the new value's step while nothing is under way.
+    public var isSubmitNewAvailable: Bool {
+        !isBusy && step == .enterNew
+    }
+
+    private var newValueFailure: DisplayText? {
         switch kind {
-        case .mobile: return storedNumber.count >= 7
-        case .email: return newValue.contains("@")
+        case .mobile:
+            if storedNumber.isEmpty { return .key(.pleaseEnterMobileNumber) }
+            return storedNumber.count >= 7 ? nil : .key(.errorMobileInvalidFormat)
+        case .email:
+            if newValue.isEmpty { return .key(.errorEmailAddressRequired) }
+            return newValue.contains("@") ? nil : .key(.errorEmailAddressInvalidFormat)
         }
     }
 
+    /// Under the new value once "Continue" was tapped before it was acceptable.
+    public var newValueError: DisplayText? {
+        check.shows(newValueFailure)
+    }
+
     public func submitNew() async {
-        guard canSubmitNew else { return }
+        guard isSubmitNewAvailable, check.attempt(newValueFailure == nil ? [] : [.newValue]) else { return }
         isBusy = true
         defer { isBusy = false }
         do {
             token = try await profiles.submitNewCredential(newValue, kind: kind, token: token)
             storedCode = ""
+            check.reset()
             step = .verifyNew
             startCountdown()
         } catch {

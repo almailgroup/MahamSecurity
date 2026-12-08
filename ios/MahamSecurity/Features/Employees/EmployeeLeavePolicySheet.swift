@@ -25,6 +25,7 @@ struct EmployeeLeavePolicyChangeSheet: View {
                 }
                 buttons
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isConfirming)
         .onChange(of: model.isConfirmed) { _, isConfirmed in
@@ -60,6 +61,7 @@ struct EmployeeLeavePolicyChangeSheet: View {
                     error: localizer.text(model.daysError(for: row.code))
                 )
                 .keyboardType(.decimalPad)
+                .formField(row.code)
             }
         }
     }
@@ -85,7 +87,7 @@ struct EmployeeLeavePolicyChangeSheet: View {
                     await model.confirm()
                 }
             }
-            .disabled(!model.canConfirm)
+            .disabled(!model.isConfirmAvailable)
             MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
                 dismiss()
             }

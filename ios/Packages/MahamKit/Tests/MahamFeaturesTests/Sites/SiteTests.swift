@@ -152,6 +152,27 @@ struct SiteFormTests {
         #expect(SiteRules.radiusText(0.5) == "0.5")
     }
 
+    @Test("Create on an empty form names every field, the places and the position, and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await SiteHarness(.company)
+        let model = harness.form()
+        await model.start()
+        #expect(model.isSaveAvailable)
+        #expect(model.placesError == nil && model.error(for: .location) == nil)
+
+        await model.save()
+
+        #expect(model.error(for: .name) != nil)
+        // Kuwait is chosen already; its state is what is missing.
+        #expect(model.placesError == .key(.pleaseSelectState))
+        #expect(model.error(for: .location) == .key(.pleaseSelectLocation))
+        #expect(model.check.firstInvalidField == .name)
+        #expect(harness.sites.created.get().isEmpty)
+
+        await model.selectState(id: "st-1")
+        #expect(model.placesError == .key(.pleaseSelectCity))
+    }
+
     @Test("a new site is saved once every field, the address and the position are set")
     func create() async {
         let harness = await SiteHarness(.company)

@@ -75,13 +75,17 @@ private struct LeaveForm: View {
             }
             if model.showsPersonField {
                 LeavePersonField(model: model)
+                    .formField(LeaveFormField.person)
             }
             LeaveDatesField(model: model)
+                .formField(LeaveFormField.dates)
             LeaveTypeField(model: model) {
                 showsLeaveTypes = true
             }
+            .formField(LeaveFormField.leaveType)
             if model.startDate != nil && model.endDate != nil {
                 LeaveDurationsSection(model: model)
+                    .formField(LeaveFormField.durations)
             }
             MahamTextArea(
                 localizer(.noteToApprover),
@@ -92,17 +96,20 @@ private struct LeaveForm: View {
                 isRequired: true
             )
             .disabled(model.isReadOnly)
+            .formField(LeaveFormField.note)
             LeaveFormFiles(model: model, onAdd: askForFiles) { (file: TaskAttachment) in
                 attachment = AttachmentRequest(attachment: file)
             }
+            .formField(LeaveFormField.document)
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
         }
@@ -207,7 +214,7 @@ private struct LeavePersonField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(model.workforce.assigneeTitle)) {
+        LabeledField(localizer(model.workforce.assigneeTitle), error: error) {
             if model.isLoadingPeople && model.personLabel == nil {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
@@ -242,6 +249,11 @@ private struct LeavePersonField: View {
 
     private var placeholder: String {
         localizer(isEmployee ? .selectEmployee : .selectSiteSupervisor)
+    }
+
+    /// With nobody to choose, the field already says so in red.
+    private var error: String? {
+        model.hasNoPeople ? nil : localizer.text(model.personError)
     }
 
     private var choices: [OptionChoice] {
@@ -279,6 +291,9 @@ private struct LeaveDatesField: View {
                     text: model.dayText(model.endDate)
                 ) { (date: Date) in
                     model.setEndDate(date)
+                }
+                if let message = localizer.text(model.datesError) {
+                    LeaveErrorText(text: message)
                 }
                 if let message = localizer.text(model.scheduleMessage) {
                     LeaveErrorText(text: message)
@@ -427,8 +442,8 @@ private struct LeaveDurationsSection: View {
                 Image(systemName: "clock.arrow.circlepath")
                     .foregroundStyle(MahamColor.textSecondary)
             }
-            if model.showsNonWorkingDaysNote {
-                LeaveErrorText(text: localizer(.leaveRequestIncludesNonWorkingDays))
+            if let error = localizer.text(model.durationsError) {
+                LeaveErrorText(text: error)
             }
         }
     }

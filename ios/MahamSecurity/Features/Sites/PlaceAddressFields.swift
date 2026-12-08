@@ -12,6 +12,8 @@ protocol PlaceAddressForm: AnyObject {
     var canChooseCity: Bool { get }
     /// False on a read-only form, which shows the places without letting them change.
     var canEditPlaces: Bool { get }
+    /// The place still to choose, once the form's button was tapped too early.
+    var placesError: DisplayText? { get }
     func selectCountry(id: String) async
     func selectState(id: String) async
     func selectCity(id: String)
@@ -39,6 +41,9 @@ struct PlaceAddressFields<Model: PlaceAddressForm>: View {
                 countryField
                 stateField
                 cityField
+                if let placesError = localizer.text(model.placesError) {
+                    FieldErrorText(text: placesError)
+                }
             } else {
                 readOnlyField(localizer(.country), text: address.countryName.isEmpty ? nil : address.countryName, placeholder: localizer(.pleaseSelectCountry))
                 readOnlyField(localizer(.state), text: stateText, placeholder: localizer(.pleaseSelectState))

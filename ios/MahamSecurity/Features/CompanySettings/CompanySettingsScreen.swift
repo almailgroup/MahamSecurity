@@ -69,6 +69,7 @@ private struct CompanySettingsForm: View {
                     error: localizer.text(model.error(for: .name))
                 )
                 .textContentType(.organizationName)
+                .formField(CompanySettingsModel.Field.name)
                 MahamTextField(
                     localizer(.addressLabel),
                     text: $model.addressLine,
@@ -76,9 +77,11 @@ private struct CompanySettingsForm: View {
                     error: localizer.text(model.error(for: .address))
                 )
                 .textContentType(.fullStreetAddress)
+                .formField(CompanySettingsModel.Field.address)
             }
             .disabled(!model.canUpdate)
             PlaceAddressFields(model: model)
+                .formField(CompanySettingsModel.Field.places)
             MahamTextField(
                 localizer(.zipCode),
                 text: $model.zipCode,
@@ -87,10 +90,13 @@ private struct CompanySettingsForm: View {
             )
             .textContentType(.postalCode)
             .disabled(!model.canUpdate)
+            .formField(CompanySettingsModel.Field.zipCode)
             CompanyTimezoneField(model: model)
+                .formField(CompanySettingsModel.Field.timezone)
             CompanyLogoField(model: model)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             if model.canUpdate {
                 MahamButton(localizer(.update), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
@@ -99,7 +105,7 @@ private struct CompanySettingsForm: View {
                         await model.save()
                     }
                 }
-                .disabled(!model.canSave)
+                .disabled(!model.isSaveAvailable)
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.vertical, MahamSpacing.small)
                 .frame(maxWidth: MahamSize.readableWidth)
@@ -120,7 +126,7 @@ private struct CompanyTimezoneField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.timezone)) {
+        LabeledField(localizer(.timezone), error: localizer.text(model.error(for: .timezone))) {
             VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
                 FieldValueLabel(
                     text: model.timezone.isEmpty ? nil : model.timezone,

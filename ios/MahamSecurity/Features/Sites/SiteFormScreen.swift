@@ -73,6 +73,7 @@ private struct SiteFormBody: View {
                 maxLength: SiteRules.nameLimit
             )
             .textContentType(.organizationName)
+            .formField(SiteFormModel.Field.name)
             MahamTextField(
                 localizer(.siteEmailAddress),
                 text: $model.email,
@@ -84,7 +85,9 @@ private struct SiteFormBody: View {
             .textContentType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .formField(SiteFormModel.Field.email)
             mobileField
+                .formField(SiteFormModel.Field.mobile)
             if !model.isEditing {
                 MahamTextField(
                     localizer(.password),
@@ -95,6 +98,7 @@ private struct SiteFormBody: View {
                     maxLength: InputLimits.passwordMaxLength
                 )
                 .textContentType(.newPassword)
+                .formField(SiteFormModel.Field.password)
             }
             MahamTextField(
                 localizer(.addressLabel),
@@ -104,8 +108,11 @@ private struct SiteFormBody: View {
                 maxLength: EmployeeRules.addressLimit
             )
             .textContentType(.fullStreetAddress)
+            .formField(SiteFormModel.Field.address)
             PlaceAddressFields(model: model)
+                .formField(SiteFormModel.Field.places)
             locationField
+                .formField(SiteFormModel.Field.location)
             MahamTextField(
                 localizer(.allowedRadiusLabel),
                 text: $model.radius,
@@ -114,8 +121,10 @@ private struct SiteFormBody: View {
                 error: localizer.text(model.error(for: .radius))
             )
             .keyboardType(.decimalPad)
+            .formField(SiteFormModel.Field.radius)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 KeyboardControl.dismiss()
@@ -123,7 +132,7 @@ private struct SiteFormBody: View {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
             .frame(maxWidth: MahamSize.readableWidth)
@@ -164,7 +173,7 @@ private struct SiteFormBody: View {
 
     /// The chosen position's address; a tap opens the map.
     private var locationField: some View {
-        LabeledField(localizer(.location)) {
+        LabeledField(localizer(.location), error: localizer.text(model.error(for: .location))) {
             Button {
                 KeyboardControl.dismiss()
                 picksLocation = true

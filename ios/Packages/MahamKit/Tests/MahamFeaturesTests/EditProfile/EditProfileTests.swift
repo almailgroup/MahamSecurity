@@ -187,6 +187,21 @@ struct EditProfileTests {
         #expect(model.error(for: .weight) == nil)
     }
 
+    @Test("Save stays tappable with a typed mistake: it marks the field, brings it into view and sends nothing")
+    func saveShowsWhatIsWrong() async {
+        let harness = await EditProfileHarness(EditProfileHarness.employee())
+        let model = harness.model()
+        model.civilID = "12345"
+        #expect(!model.canSave)
+        #expect(model.isSaveAvailable)
+
+        await model.save()
+
+        #expect(model.check.firstInvalidField == .civilID)
+        #expect(model.error(for: .civilID) == .key(.civilIdFormat))
+        #expect(harness.profiles.requests.get().isEmpty)
+    }
+
     @Test("the account form sends the name, and a verified email address with its token")
     func accountSave() async throws {
         let harness = await EditProfileHarness(HomeSample.user(.company))
@@ -309,6 +324,37 @@ struct CredentialChangeTests {
         model.code = "9999"
         await model.verify()
         #expect(model.result == CredentialChange(kind: .mobile, token: "verified-1", value: "+965 55512345"))
+        model.stop()
+    }
+
+    @Test("Verify and Continue stay tappable: an incomplete step says what is missing, and the next step starts clean")
+    func incompleteSteps() async {
+        let harness = await EditProfileHarness(HomeSample.user(.siteSupervisor))
+        let model = CredentialChangeModel(
+            kind: .mobile,
+            token: "old-1",
+            profiles: harness.profiles,
+            messages: harness.menu.messages,
+            timekeeper: harness.time.frozen
+        )
+        #expect(model.isVerifyAvailable && model.codeError == nil)
+
+        await model.verify()
+        #expect(model.codeError == .key(.pleaseEnterVerificationCode))
+        #expect(model.check.firstInvalidField == .code)
+        #expect(model.step == .verifyCurrent)
+
+        model.code = "1234"
+        await model.verify()
+        #expect(model.step == .enterNew)
+        #expect(model.newValueError == nil)
+        #expect(model.isSubmitNewAvailable)
+
+        model.number = "5551"
+        await model.submitNew()
+        #expect(model.newValueError == .key(.errorMobileInvalidFormat))
+        #expect(model.check.firstInvalidField == .newValue)
+        #expect(harness.profiles.submitted.get().isEmpty)
         model.stop()
     }
 

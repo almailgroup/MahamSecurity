@@ -3,16 +3,36 @@ import MahamFeatures
 import SwiftUI
 import UIKit
 
+/// A field of the shared sections, which the employee form and the site supervisor form
+/// each mark with their own field, so that an early tap on the button scrolls to it.
+enum AccountFormPart {
+    case address
+    case places
+    case passportNumber
+    case passportExpiry
+    case civilID
+    case civilIDExpiry
+    case drivingLicence
+}
+
+/// The form's own field for each field of the shared sections.
+protocol AccountFormFields {
+    associatedtype FormField: Hashable & Sendable
+    static func field(for part: AccountFormPart) -> FormField
+}
+
 /// What the address section needs of a form. The employee form and the site supervisor
 /// form keep a permanent and a present address the same way.
 @MainActor
-protocol AccountAddressForm: AnyObject {
+protocol AccountAddressForm: AnyObject, AccountFormFields {
     var addressLine: String { get set }
     var presentAddressLine: String { get set }
     var sameAsPermanent: Bool { get }
     var countryChoices: [NationalityOption] { get }
     /// The message under the permanent address line.
     var addressError: DisplayText? { get }
+    /// The permanent address's place still to choose, once the button was tapped too early.
+    var placesError: DisplayText? { get }
     func setSameAsPermanent(_ isOn: Bool)
     func address(_ kind: EmployeeAddressKind) -> EmployeeAddressState
     func canChooseState(_ kind: EmployeeAddressKind) -> Bool
@@ -25,7 +45,7 @@ protocol AccountAddressForm: AnyObject {
 /// What the identification section needs of a form: the passport, the civil ID and the
 /// driving licence, each with its expiry date.
 @MainActor
-protocol AccountPapersForm: AnyObject {
+protocol AccountPapersForm: AnyObject, AccountFormFields {
     var passportNumber: String { get set }
     var civilID: String { get set }
     var drivingLicence: String { get set }
@@ -50,20 +70,46 @@ protocol AccountPapersForm: AnyObject {
 
 extension EmployeeFormModel: AccountAddressForm, AccountPapersForm {
     var addressError: DisplayText? { error(for: .address) }
+    var placesError: DisplayText? { error(for: .places) }
     var passportNumberError: DisplayText? { error(for: .passportNumber) }
     var passportExpiryError: DisplayText? { error(for: .passportExpiry) }
     var civilIDError: DisplayText? { error(for: .civilID) }
     var civilIDExpiryError: DisplayText? { error(for: .civilIDExpiry) }
     var drivingLicenceError: DisplayText? { error(for: .drivingLicence) }
+
+    nonisolated static func field(for part: AccountFormPart) -> Field {
+        switch part {
+        case .address: return .address
+        case .places: return .places
+        case .passportNumber: return .passportNumber
+        case .passportExpiry: return .passportExpiry
+        case .civilID: return .civilID
+        case .civilIDExpiry: return .civilIDExpiry
+        case .drivingLicence: return .drivingLicence
+        }
+    }
 }
 
 extension SiteSupervisorFormModel: AccountAddressForm, AccountPapersForm {
     var addressError: DisplayText? { error(for: .address) }
+    var placesError: DisplayText? { error(for: .places) }
     var passportNumberError: DisplayText? { error(for: .passportNumber) }
     var passportExpiryError: DisplayText? { error(for: .passportExpiry) }
     var civilIDError: DisplayText? { error(for: .civilID) }
     var civilIDExpiryError: DisplayText? { error(for: .civilIDExpiry) }
     var drivingLicenceError: DisplayText? { error(for: .drivingLicence) }
+
+    nonisolated static func field(for part: AccountFormPart) -> Field {
+        switch part {
+        case .address: return .address
+        case .places: return .places
+        case .passportNumber: return .passportNumber
+        case .passportExpiry: return .passportExpiry
+        case .civilID: return .civilID
+        case .civilIDExpiry: return .civilIDExpiry
+        case .drivingLicence: return .drivingLicence
+        }
+    }
 }
 
 /// The account's picture, chosen from the photo library as in the Flutter forms.

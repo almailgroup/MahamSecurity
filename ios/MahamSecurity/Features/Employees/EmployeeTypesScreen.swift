@@ -259,10 +259,12 @@ private struct EmployeeTypeForm: View {
             )
             .submitLabel(.done)
             .onSubmit(save)
+            .formField(EmployeeTypeField.title)
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving, action: save)
-                .disabled(!model.canSave)
+                .disabled(!model.isSaveAvailable)
                 .padding(.top, MahamSpacing.small)
         }
+        .formCheckFeedback(model.check)
         .interactiveDismissDisabled(model.isSaving)
         .onChange(of: model.savedTitle) { _, savedTitle in
             if let savedTitle {

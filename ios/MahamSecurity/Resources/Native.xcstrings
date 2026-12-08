@@ -871,6 +871,35 @@
         }
       }
     },
+    "incidentSelectAtLeastOneUser" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select at least one user"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر مستخدمًا واحدًا على الأقل"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कम से कम एक उपयोगकर्ता चुनें"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کم از کم ایک صارف منتخب کریں"
+          }
+        }
+      }
+    },
     "justNow" : {
       "extractionState" : "manual",
       "localizations" : {

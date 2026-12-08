@@ -273,6 +273,7 @@ struct SupportTicketAssignTests {
         await model.submit()
 
         #expect(model.assigneeError == .key(.pleaseSelectSupervisorRole))
+        #expect(model.check.firstInvalidField == .assignee && harness.tickets.approvals.get().isEmpty)
         #expect(model.assignTypes == [.role])
         #expect(model.showsAssignTypes)
     }
@@ -332,6 +333,29 @@ struct SupportTicketFormTests {
         )])
         #expect(harness.menu.pushed.isEmpty)
         #expect(harness.changes.listRevision == 1)
+    }
+
+    @Test("an early tap on Submit shows every missing field, goes to the first and sends nothing")
+    func submitShowsWhatIsMissing() async {
+        let harness = await SupportHarness(.guard)
+        harness.tickets.roleList.set([AssignableRole(id: "r-1", roleName: "Ops"), AssignableRole(id: "r-2", roleName: "HR")])
+        let model = harness.form()
+        await model.start()
+        #expect(model.roleError == nil)
+
+        await model.submit()
+
+        #expect(harness.tickets.created.get().isEmpty)
+        #expect(model.check.firstInvalidField == .title)
+        #expect(model.titleError == .key(.errorExtraInputRequired))
+        #expect(model.messageError == .key(.errorExtraInputRequired))
+        #expect(model.roleError == .key(.roleIsRequired))
+        model.setTitle("Gate broken")
+        model.setMessage("The gate does not close at night.")
+        await model.submit()
+        #expect(model.check.firstInvalidField == .role && harness.tickets.created.get().isEmpty)
+        model.selectRole(id: "r-2")
+        #expect(model.roleError == nil && model.canSubmit)
     }
 
     @Test("the owner raises a ticket to the admin without a role")

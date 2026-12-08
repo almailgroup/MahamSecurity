@@ -61,14 +61,17 @@ private struct IncidentReportForm: View {
             IncidentDateField(model: model)
             if model.requiresSite {
                 IncidentSiteField(model: model)
+                    .formField(IncidentReportFormField.site)
             }
             IncidentTypeField(model: model)
+                .formField(IncidentReportFormField.type)
             MahamTextField(
                 localizer(.subject) + " *",
                 text: subject,
                 prompt: localizer(.pleaseEnterTitle),
                 error: localizer.text(model.subjectError)
             )
+            .formField(IncidentReportFormField.subject)
             MahamTextArea(
                 localizer(.description) + " *",
                 text: description,
@@ -76,6 +79,7 @@ private struct IncidentReportForm: View {
                 error: localizer.text(model.descriptionError),
                 maxLength: IncidentReportFormModel.descriptionLimit
             )
+            .formField(IncidentReportFormField.description)
             DocumentFilesField(
                 title: localizer(.uploadDocuments),
                 storedFiles: StoredFileItem.items(model.storedDocuments, configuration: app.configuration),
@@ -85,13 +89,14 @@ private struct IncidentReportForm: View {
                 onAdd: askForFiles
             )
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(model.saveTitle), systemImage: "checkmark", size: .key, isLoading: model.isSaving) {
                 Task {
                     await model.save()
                 }
             }
-            .disabled(!model.canSave)
+            .disabled(!model.isSaveAvailable)
             .padding(.horizontal, MahamSpacing.normal)
             .padding(.vertical, MahamSpacing.small)
         }
@@ -237,7 +242,7 @@ private struct IncidentTypeField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.incidentType) + " *") {
+        LabeledField(localizer(.incidentType) + " *", error: localizer.text(model.typeError)) {
             if model.isLoadingTypes {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)

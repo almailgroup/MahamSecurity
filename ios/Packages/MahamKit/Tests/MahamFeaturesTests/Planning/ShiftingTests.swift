@@ -200,6 +200,32 @@ struct ShiftingFormTests {
         #expect(harness.pushed.isEmpty)
     }
 
+    @Test("an early tap on Create says what is missing and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await PlanningHarness(.company)
+        let model = harness.shiftingForm()
+        await model.start()
+        #expect(model.isSaveAvailable && !model.canSave)
+        #expect(model.error(for: .site) == nil)
+
+        await model.save()
+
+        #expect(harness.shiftings.created.get().isEmpty)
+        #expect(model.check.firstInvalidField == .site)
+        #expect(model.error(for: .site) == .key(.pleaseSelectSite))
+        #expect(model.error(for: .name) == .key(.selectDutyType))
+        #expect(model.error(for: .fromTime) == .key(.pleaseSelectTime))
+        // The end waits for the start.
+        #expect(model.error(for: .toTime) == nil)
+        model.selectSite(id: "s-1")
+        model.selectShiftName(.morning)
+        model.setFromTime(ShiftTime(hour: 8, minute: 0)!)
+        #expect(model.error(for: .site) == nil && model.error(for: .fromTime) == nil)
+        #expect(model.error(for: .toTime) == .key(.pleaseSelectTime))
+        await model.save()
+        #expect(model.check.firstInvalidField == .toTime && harness.shiftings.created.get().isEmpty)
+    }
+
     @Test("a shift cannot start and end at the same minute, and a new start clears the end")
     func times() async {
         let harness = await PlanningHarness(.company)
@@ -213,6 +239,7 @@ struct ShiftingFormTests {
         model.setFromTime(ShiftTime(hour: 8, minute: 0)!)
         model.setToTime(ShiftTime(hour: 8, minute: 0)!)
         #expect(model.timeError == .key(.fromAndToTimeCannotBeTheSame))
+        #expect(model.error(for: .toTime) == .key(.fromAndToTimeCannotBeTheSame))
         #expect(!model.canSave)
         model.setFromTime(ShiftTime(hour: 7, minute: 30)!)
         #expect(model.toTime == nil)
@@ -246,7 +273,7 @@ struct ShiftingFormTests {
         let model = harness.shiftingForm(.edit(PlanningSample.shifting(siteID: "s-2")))
         await model.start()
         #expect(model.missingPrerequisites == [.guardPrerequisiteInactiveSite])
-        #expect(!model.canSave)
+        #expect(!model.canSave && !model.isSaveAvailable)
 
         let empty = await PlanningHarness(.company)
         empty.employees.siteList.set(.success([EmployeeSiteOption(id: "s-2", name: "Tower B", isActive: 2)]))

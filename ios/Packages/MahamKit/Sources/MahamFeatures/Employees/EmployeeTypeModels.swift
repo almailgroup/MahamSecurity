@@ -153,6 +153,11 @@ public final class EmployeeTypeListModel {
     }
 }
 
+/// The one field of the employee type form.
+public enum EmployeeTypeField: Sendable, Hashable {
+    case title
+}
+
 /// Adding an employee type, or renaming one (Flutter `createOrUpdateGuardTypeDialog`): a
 /// name of 5 to 50 letters and spaces.
 @MainActor
@@ -160,6 +165,8 @@ public final class EmployeeTypeListModel {
 public final class EmployeeTypeFormModel {
     public let type: EmployeeType?
     public private(set) var isSaving = false
+    /// Set by a tap on "Create" or "Update" while the name is missing or wrong.
+    public private(set) var check = FormCheck<EmployeeTypeField>()
     /// The saved name, set once the type was saved; the sheet closes then.
     public private(set) var savedTitle: String?
     private var storedTitle: String
@@ -188,17 +195,25 @@ public final class EmployeeTypeFormModel {
         set { storedTitle = EmployeeRules.typeTitleInput(newValue) }
     }
 
-    /// Shown as the user types, as in the Flutter dialog.
+    /// Shown as the user types, as in the Flutter dialog; "required" once the button was
+    /// tapped with no name.
     public var titleError: DisplayText? {
-        EmployeeRules.typeTitleError(storedTitle)
+        if let typed = EmployeeRules.typeTitleError(storedTitle) { return typed }
+        return EmployeeRules.isValidTypeTitle(storedTitle) ? nil : check.shows(.key(.errorExtraInputRequired))
     }
 
+    /// The name is acceptable and the form may be sent now.
     public var canSave: Bool {
-        !isSaving && !isSaved && EmployeeRules.isValidTypeTitle(storedTitle)
+        isSaveAvailable && EmployeeRules.isValidTypeTitle(storedTitle)
+    }
+
+    /// The button is tappable until the type is saved, except while it is being sent.
+    public var isSaveAvailable: Bool {
+        !isSaving && !isSaved
     }
 
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(EmployeeRules.isValidTypeTitle(storedTitle) ? [] : [.title]) else { return }
         let trimmed = storedTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         isSaving = true
         defer { isSaving = false }

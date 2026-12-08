@@ -78,6 +78,13 @@ public struct SelfieSiteOverrideRow: Sendable, Hashable, Identifiable {
     public var id: String { siteID }
 }
 
+/// The parts of the selfie reminder settings, in screen order: where an unfinished "Save"
+/// scrolls to.
+public enum SelfieReminderFormPart: Sendable, Hashable {
+    case company
+    case site(String)
+}
+
 /// "Selfie Reminder Settings" (Flutter `SelfieReminderSettingsScreen`): whether employees
 /// are asked for selfies during a shift, how often and how long they have, for the company
 /// and for sites that differ from it. Without the update key the screen is read only.
@@ -86,6 +93,9 @@ public struct SelfieSiteOverrideRow: Sendable, Hashable, Identifiable {
 public final class SelfieReminderSettingsModel {
     public private(set) var phase: LoadPhase = .idle
     public private(set) var isSaving = false
+    /// Counts the taps on "Save" while a number is out of range. The messages show from
+    /// the start, so this only brings the first card with one into view and is felt.
+    public private(set) var check = FormCheck<SelfieReminderFormPart>()
     public private(set) var isEnabled = false
     /// The overriding sites, in the order they were added.
     public private(set) var overrides: [SelfieReminderSiteOverride] = []
@@ -267,14 +277,28 @@ public final class SelfieReminderSettingsModel {
 
     // MARK: Saving
 
+    /// Every number is in its range and the form may be sent now.
     public var canSave: Bool {
-        guard canUpdate, phase == .loaded, !isSaving else { return false }
-        if isEnabled, SelfieReminderField.allCases.contains(where: { $0.rule(forSite: false).failure(for: companyValue(of: $0)) != nil }) {
-            return false
+        isSaveAvailable && invalidParts.isEmpty
+    }
+
+    /// "Save" is tappable: the settings are read and may be changed, and nothing is being
+    /// sent.
+    public var isSaveAvailable: Bool {
+        canUpdate && phase == .loaded && !isSaving
+    }
+
+    private var invalidParts: [SelfieReminderFormPart] {
+        let companyFails = isEnabled && SelfieReminderField.allCases.contains { (field: SelfieReminderField) in
+            field.rule(forSite: false).failure(for: companyValue(of: field)) != nil
         }
-        return overrides.allSatisfy { override in
-            SelfieReminderField.allCases.allSatisfy { siteError(for: $0, siteID: override.siteID) == nil }
+        let failingSites = overrides.filter { (override: SelfieReminderSiteOverride) in
+            SelfieReminderField.allCases.contains { (field: SelfieReminderField) in
+                siteError(for: field, siteID: override.siteID) != nil
+            }
         }
+        return (companyFails ? [SelfieReminderFormPart.company] : [])
+            + failingSites.map { (override: SelfieReminderSiteOverride) in SelfieReminderFormPart.site(override.siteID) }
     }
 
     var configuration: SelfieReminderConfiguration {
@@ -283,7 +307,7 @@ public final class SelfieReminderSettingsModel {
 
     /// Saves the company's settings and the sites'. On success the screen closes.
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable, check.attempt(invalidParts) else { return }
         isSaving = true
         defer { isSaving = false }
         do {

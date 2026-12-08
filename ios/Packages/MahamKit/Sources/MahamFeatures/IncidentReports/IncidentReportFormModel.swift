@@ -16,10 +16,19 @@ public enum IncidentLocationState: Sendable, Hashable {
     case unavailable
 }
 
+/// The fields of an incident report that can be missing, in the order of the screen.
+public enum IncidentReportFormField: Sendable, Hashable, CaseIterable {
+    case site
+    case type
+    case subject
+    case description
+}
+
 /// Writing an incident report, or changing one (Flutter `_IncidentReportFormDialog` and
 /// `IncidentReportFormCubit`): when it happened, the site for a site supervisor, the kind
 /// of incident, a subject, a description and up to five files. A new report carries the
-/// device's position and address.
+/// device's position and address. A tap on the button before everything is filled in says
+/// what is missing (`FormCheck`).
 @MainActor
 @Observable
 public final class IncidentReportFormModel {
@@ -47,7 +56,7 @@ public final class IncidentReportFormModel {
     public private(set) var location: IncidentLocationState
     public private(set) var isSaving = false
     /// Set by a save that found a field missing: the errors of the untouched fields show.
-    public private(set) var hasTriedToSave = false
+    public private(set) var check = FormCheck<IncidentReportFormField>()
 
     @ObservationIgnored private var isSubjectEdited = false
     @ObservationIgnored private var isDescriptionEdited = false
@@ -234,24 +243,41 @@ public final class IncidentReportFormModel {
         (isSubjectEdited ? Self.subjectRule : .untouched).failure(for: subject)
     }
 
+    /// The strict rule measures a stored description too, once a save was tried.
+    private func descriptionRuleFailure(strict: Bool) -> ExtraInputFailure? {
+        (strict ? Self.descriptionRule : .untouched).failure(for: description)
+    }
+
     private var descriptionFailure: ExtraInputFailure? {
-        (isDescriptionEdited || hasTriedToSave ? Self.descriptionRule : .untouched).failure(for: description)
+        descriptionRuleFailure(strict: isDescriptionEdited || check.showsAllErrors)
     }
 
     public var subjectError: DisplayText? {
-        guard isSubjectEdited, let subjectFailure else { return nil }
-        return Self.subjectRule.message(for: subjectFailure)
+        check.shows(failure(of: .subject), early: isSubjectEdited)
     }
 
     public var descriptionError: DisplayText? {
-        guard isDescriptionEdited || hasTriedToSave, let descriptionFailure else { return nil }
-        return Self.descriptionRule.message(for: descriptionFailure)
+        check.shows(failure(of: .description), early: isDescriptionEdited)
     }
 
     /// "This field is required" under the site, once a save found it empty.
     public var siteError: DisplayText? {
-        guard requiresSite, hasTriedToSave, selectedSite == nil else { return nil }
-        return .key(.errorExtraInputRequired)
+        check.shows(failure(of: .site))
+    }
+
+    /// "This field is required" under the type, once a save found it empty.
+    public var typeError: DisplayText? {
+        check.shows(failure(of: .type))
+    }
+
+    func failure(of field: IncidentReportFormField) -> DisplayText? {
+        switch field {
+        case .site: return requiresSite && selectedSite == nil ? .key(.errorExtraInputRequired) : nil
+        case .type: return selectedType == nil ? .key(.errorExtraInputRequired) : nil
+        case .subject: return subjectFailure.map { (failure: ExtraInputFailure) in Self.subjectRule.message(for: failure) }
+        case .description:
+            return descriptionFailure.map { (failure: ExtraInputFailure) in Self.descriptionRule.message(for: failure) }
+        }
     }
 
     // MARK: Files
@@ -287,21 +313,28 @@ public final class IncidentReportFormModel {
 
     // MARK: Saving
 
-    private var isComplete: Bool {
-        selectedType != nil && subjectFailure == nil && descriptionFailure == nil && (!requiresSite || selectedSite != nil)
+    /// The fields still missing or wrong; `strict` measures the description with its full
+    /// rule even when it was not typed in.
+    private func invalidFields(strict: Bool) -> [IncidentReportFormField] {
+        IncidentReportFormField.allCases.filter { (field: IncidentReportFormField) in
+            field == .description ? descriptionRuleFailure(strict: strict) != nil : failure(of: field) != nil
+        }
     }
 
-    /// Every required field passes its rule. The button is disabled until then, as in
-    /// the Flutter form.
-    public var canSave: Bool { canUse && !isSaving && isComplete }
+    /// Every required field passes its rule.
+    public var canSave: Bool {
+        isSaveAvailable && invalidFields(strict: isDescriptionEdited || check.showsAllErrors).isEmpty
+    }
+
+    /// The button is tappable unless the report is being sent. Unlike the Flutter form,
+    /// an unfinished report does not grey it.
+    public var isSaveAvailable: Bool { canUse && !isSaving }
 
     /// Checks the fields with their strict rules, uploads the new files and saves the
     /// report. On a change, the stored files that were kept go with the new ones: the
     /// server keeps exactly the files it is sent.
     public func save() async {
-        guard canUse, !isSaving else { return }
-        hasTriedToSave = true
-        guard isComplete, let type = selectedType else { return }
+        guard isSaveAvailable, check.attempt(invalidFields(strict: true)), let type = selectedType else { return }
         isSaving = true
         defer { isSaving = false }
         do {

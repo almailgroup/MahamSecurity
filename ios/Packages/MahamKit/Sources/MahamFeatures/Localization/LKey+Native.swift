@@ -90,6 +90,9 @@ public extension LKey {
     /// permissions. 1 argument: the role's name. The Flutter app writes the note in
     /// English in every language.
     static let incidentRoleWithoutPermission = LKey("incidentRoleWithoutPermission", table: nativeTable)
+    /// Under "Assign To Users" when "Assign" is tapped with nobody ticked. The Flutter
+    /// sheet only keeps its button grey.
+    static let incidentSelectAtLeastOneUser = LKey("incidentSelectAtLeastOneUser", table: nativeTable)
 
     /// The employee list's filter of employees with an expired document. The Flutter app
     /// shows the English word in every language.
@@ -241,5 +244,6 @@ public extension LKey {
         .siteLocationViewOnMap,
         .emptyListNoMatches,
         .roleSelectAtLeastOnePermission,
+        .incidentSelectAtLeastOneUser,
     ]
 }

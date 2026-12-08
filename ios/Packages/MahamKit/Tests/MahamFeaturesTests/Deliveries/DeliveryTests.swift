@@ -375,6 +375,7 @@ struct DeliveryTransferTests {
 
         await model.submit()
         #expect(model.error == .key(.deliveryTransferGuardRequired))
+        #expect(model.check.firstInvalidField == .person && harness.deliveries.calls.get().isEmpty)
 
         model.selectGuard("g-2")
         model.comment = "Shift over"

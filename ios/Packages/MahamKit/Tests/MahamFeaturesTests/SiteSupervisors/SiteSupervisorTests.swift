@@ -357,6 +357,28 @@ struct SiteSupervisorFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("an early tap on Create shows every missing field, goes to the first and sends nothing")
+    func createShowsWhatIsMissing() async {
+        let harness = await SupervisorHarness(.company)
+        let model = harness.form()
+        await model.start()
+        #expect(model.isSaveAvailable && !model.canSave)
+        #expect(model.error(for: .sites) == nil)
+
+        await model.save()
+
+        #expect(harness.supervisors.created.get().isEmpty)
+        #expect(model.check.showsAllErrors && model.check.firstInvalidField == .name)
+        #expect(model.error(for: .name) != nil && model.error(for: .password) != nil)
+        #expect(model.error(for: .gender) == .key(.selectGender))
+        #expect(model.error(for: .dateOfBirth) == .key(.pleaseSelectDate))
+        #expect(model.error(for: .places) == .key(.pleaseSelectState))
+        #expect(model.error(for: .nationality) == .key(.selectNationality))
+        #expect(model.error(for: .sites) == .key(.selectAtLeastOneSite))
+        #expect(model.error(for: .leavePolicy) == .key(.errorExtraInputRequired))
+        #expect(model.error(for: .joinDate) == nil)
+    }
+
     @Test("a new supervisor joins today and lives in Kuwait; a change keeps the record's values")
     func presets() async {
         let harness = await SupervisorHarness(.company)
@@ -450,8 +472,11 @@ struct SiteSupervisorFormTests {
 
         #expect(model.offeredSites.map(\.id) == ["s-3"])
         #expect(model.chosenSites.isEmpty && model.sitesTitle == nil && !model.canSave)
+        await model.save()
+        #expect(harness.supervisors.updated.get().isEmpty)
+        #expect(model.check.firstInvalidField == .sites && model.error(for: .sites) == .key(.selectAtLeastOneSite))
         model.toggleSite(id: "s-3")
-        #expect(model.canSave)
+        #expect(model.canSave && model.error(for: .sites) == nil)
         await model.save()
 
         #expect(harness.supervisors.updated.get().first?.draft.siteIDs == ["s-3"])
@@ -481,7 +506,8 @@ struct SiteSupervisorFormTests {
         #expect(model.missingPrerequisites == [.guardPrerequisiteAddLeavePolicy])
         #expect(model.prerequisiteIntro == .siteSupervisorPrerequisiteBannerIntro)
         #expect(model.prerequisiteFooter == .siteSupervisorPrerequisiteBannerFooter)
-        #expect(!model.canSave)
+        // The banner says why the button waits.
+        #expect(!model.canSave && !model.isSaveAvailable)
     }
 
     @Test("staff need the list key with the add or update key")

@@ -52,6 +52,31 @@ struct LeaveFormOwnTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("an early tap on Apply shows every missing part, goes to the first and sends nothing")
+    func applyShowsWhatIsMissing() async {
+        let harness = await LeaveHarness(.guard, guardDetails: guardDetails)
+        let model = harness.form(.applyOwn)
+        await model.start()
+        #expect(model.isSaveAvailable && !model.canSave)
+        #expect(model.datesError == nil && model.leaveTypeError == nil && model.noteError == nil)
+
+        await model.save()
+
+        #expect(harness.leaves.saved.get().isEmpty)
+        #expect(model.check.firstInvalidField == .dates)
+        #expect(model.datesError == .key(.pleaseSelectDate))
+        #expect(model.leaveTypeError == .key(.errorExtraInputRequired))
+        #expect(model.noteError == .key(.errorExtraInputRequired))
+        // One's own leave has no person to choose.
+        #expect(model.personError == nil)
+
+        model.setStartDate(LeaveSample.day("2023-11-20"))
+        model.selectLeaveType(id: "t-1")
+        #expect(model.datesError == nil && model.leaveTypeError == nil)
+        await model.save()
+        #expect(model.check.firstInvalidField == .note && harness.leaves.saved.get().isEmpty)
+    }
+
     @Test("week offs do not count; a range of week offs only says so")
     func weekOffs() async {
         let harness = await LeaveHarness(.guard, guardDetails: guardDetails)
@@ -149,7 +174,7 @@ struct LeaveFormOwnTests {
         #expect(harness.leaves.saved.get().first?.attachments.map(\.name) == ["a.jpg"])
     }
 
-    @Test("no balance left disables the form; no policy at all also the type field")
+    @Test("no balance left holds the leave back; no policy at all also disables the type field")
     func zeroBalance() async {
         let harness = await LeaveHarness(.guard, guardDetails: guardDetails)
         harness.leaves.balanceOutcome.update { $0 = .success(LeaveSample.balances(remaining: 0)) }
@@ -159,6 +184,14 @@ struct LeaveFormOwnTests {
         #expect(model.isZeroBalance)
         #expect(model.canChooseLeaveType)
         #expect(model.leaveTypePlaceholder == .selectLeaveType)
+        model.setStartDate(LeaveSample.day("2023-11-20"))
+        model.selectLeaveType(id: "t-1")
+        model.setNote("Family function")
+        #expect(!model.canSave && model.isSaveAvailable)
+        await model.save()
+        // The zero balance has its own line under the type; the tap goes there.
+        #expect(model.check.firstInvalidField == .leaveType && model.leaveTypeError == nil)
+        #expect(harness.leaves.saved.get().isEmpty)
 
         let unassigned = await LeaveHarness(.guard, guardDetails: GuardDetails(weekOffDays: [5, 6]))
         unassigned.leaves.balanceOutcome.update { $0 = .success(LeaveSample.balances(hasAssignment: false)) }
@@ -256,6 +289,23 @@ struct LeaveFormOnBehalfTests {
         #expect(harness.leaves.saved.get().first?.removedDocumentIDs == nil)
     }
 
+    @Test("an early tap asks for the person first")
+    func applyOnBehalfShowsWhatIsMissing() async {
+        let harness = await LeaveHarness(.company)
+        harness.directory.employeeOutcome.update { $0 = .success(activeEmployees) }
+        let model = harness.form(.applyOnBehalf(.employees))
+        await model.start()
+        #expect(model.personError == nil)
+
+        await model.save()
+
+        #expect(model.check.firstInvalidField == .person)
+        #expect(model.personError == .key(.penaltyPleaseSelectGuard))
+        #expect(harness.leaves.saved.get().isEmpty)
+        await model.selectPerson(id: "emp-1")
+        #expect(model.personError == nil)
+    }
+
     @Test("switching to site supervisors empties what was chosen")
     func switchingWorkforce() async {
         let harness = await LeaveHarness(.company)
@@ -320,7 +370,9 @@ struct LeaveFormOnBehalfTests {
         model.setEndDate(LeaveSample.day("2023-11-23"))
 
         #expect(model.scheduleMessage == .key(.leaveDatesNotInSchedule, ["22-11-2023, 23-11-2023"]))
-        #expect(!model.canSave)
+        #expect(!model.canSave && model.isSaveAvailable)
+        await model.save()
+        #expect(model.check.firstInvalidField == .dates && harness.leaves.saved.get().isEmpty)
 
         model.setEndDate(LeaveSample.day("2023-11-21"))
         #expect(model.scheduleMessage == nil)

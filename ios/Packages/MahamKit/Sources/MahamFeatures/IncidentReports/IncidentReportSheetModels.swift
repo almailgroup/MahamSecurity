@@ -2,6 +2,11 @@ import Foundation
 import Observation
 import MahamCore
 
+/// The one field of the answer sheet that can be missing.
+public enum IncidentResponseField: Sendable, Hashable {
+    case response
+}
+
 /// The answer sheet of a report (Flutter `_CompanyIncidentResponseDialog` and
 /// `CompanyIncidentResponseFormCubit`): the company side, or a site supervisor for the
 /// site side, records an action, a response and up to five files.
@@ -27,6 +32,7 @@ public final class IncidentResponseModel {
     public private(set) var failure: DisplayText?
     /// Set once the server accepted; the sheet closes.
     public private(set) var isFinished = false
+    public private(set) var check = FormCheck<IncidentResponseField>()
 
     @ObservationIgnored private var isResponseEdited = false
     @ObservationIgnored private let messages: MessageCenter
@@ -75,9 +81,10 @@ public final class IncidentResponseModel {
         (isResponseEdited ? Self.responseRule : Self.untouchedResponseRule).failure(for: response)
     }
 
+    /// Shown once the response was typed in, or the button tapped.
     public var responseError: DisplayText? {
-        guard isResponseEdited, let responseFailure else { return nil }
-        return Self.responseRule.message(for: responseFailure)
+        let message = responseFailure.map { (failure: ExtraInputFailure) in Self.responseRule.message(for: failure) }
+        return check.shows(message, early: isResponseEdited)
     }
 
     // MARK: Files
@@ -114,14 +121,15 @@ public final class IncidentResponseModel {
 
     // MARK: Saving
 
+    /// The answer is complete and may be sent now.
     public var canSubmit: Bool { !isSaving && responseFailure == nil }
 
     /// Uploads the new files and records the answer, with the earlier files that were
-    /// kept.
+    /// kept. The response is measured with its full rule from the first tap.
     public func submit() async {
         guard !isSaving, !isFinished else { return }
         isResponseEdited = true
-        guard responseFailure == nil else { return }
+        guard check.attempt(responseFailure == nil ? [] : [.response]) else { return }
         isSaving = true
         failure = nil
         defer { isSaving = false }
@@ -156,6 +164,13 @@ public final class IncidentResponseModel {
 @MainActor
 @Observable
 public final class IncidentAssignModel {
+    /// The fields of the sheet that can be missing, in the order of the sheet.
+    public enum Field: Sendable, Hashable, CaseIterable {
+        case site
+        case role
+        case members
+    }
+
     public enum Target: Sendable, Hashable, CaseIterable {
         case role
         case siteManagement
@@ -185,6 +200,7 @@ public final class IncidentAssignModel {
     public private(set) var failure: DisplayText?
     /// Set once the server accepted; the sheet closes.
     public private(set) var isFinished = false
+    public private(set) var check = FormCheck<Field>()
 
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private let messages: MessageCenter
@@ -275,18 +291,43 @@ public final class IncidentAssignModel {
         return role.hasIncidentPermission ? .verbatim(name) : .key(.incidentRoleWithoutPermission, [name])
     }
 
+    /// The message under a field once "Assign" was tapped without it.
+    public func error(for field: Field) -> DisplayText? {
+        check.shows(failure(of: field))
+    }
+
+    func failure(of field: Field) -> DisplayText? {
+        switch field {
+        case .site:
+            return target == .siteManagement && !hasKnownSite && selectedSiteID.isEmpty ? .key(.pleaseSelectSiteManagement) : nil
+        case .role:
+            return target == .role && selectedRole == nil ? .key(.roleIsRequired) : nil
+        case .members:
+            return target == .role && selectedRole != nil && selectedMemberIDs.isEmpty ? .key(.incidentSelectAtLeastOneUser) : nil
+        }
+    }
+
+    private var invalidFields: [Field] {
+        Field.allCases.filter { (field: Field) in failure(of: field) != nil }
+    }
+
+    /// The assignment is complete and may be sent now.
     public var canSubmit: Bool {
+        isSubmitAvailable && invalidFields.isEmpty
+    }
+
+    /// The button is tappable unless the lists of the choice are loading or the
+    /// assignment is being sent. A missing choice does not grey it.
+    public var isSubmitAvailable: Bool {
         guard !isSubmitting else { return false }
         switch target {
-        case .siteManagement:
-            return (hasKnownSite || !selectedSiteID.isEmpty) && !isLoadingSites
-        case .role:
-            return selectedRole != nil && !selectedMemberIDs.isEmpty && !isLoadingMembers && !isLoadingRoles
+        case .siteManagement: return !isLoadingSites
+        case .role: return !isLoadingMembers && !isLoadingRoles
         }
     }
 
     public func submit() async {
-        guard canSubmit else { return }
+        guard isSubmitAvailable, check.attempt(invalidFields) else { return }
         let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let assignment: IncidentAssignmentDraft.Target
         switch target {

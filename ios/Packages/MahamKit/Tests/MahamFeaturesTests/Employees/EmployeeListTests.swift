@@ -244,6 +244,27 @@ struct AccountPasswordTests {
         #expect(gate.step == .idle)
     }
 
+    @Test("Verify and Continue stay tappable: a short code or empty passwords say what is missing")
+    func incompleteSteps() async {
+        let harness = await EmployeeHarness(.company, twoFactor: .enabled)
+        let gate = harness.list().passwordGate
+        gate.begin(AccountPasswordResetArguments(userID: "g-1", name: "Ali Hassan"))
+        gate.code = "123"
+        #expect(gate.isVerifyAvailable && gate.codeError == nil)
+        await gate.verify()
+        #expect(gate.codeError == .key(.pleaseEnterValidVerificationCode))
+        #expect(gate.check.firstInvalidField == .code)
+        #expect(gate.step == .askingCode)
+        #expect(harness.menu.users.calls.get().verifiedCodes.isEmpty)
+
+        let model = harness.passwordReset()
+        await model.submit()
+        #expect(model.newPasswordError != nil)
+        #expect(model.confirmationError != nil)
+        #expect(model.check.firstInvalidField == .newPassword)
+        #expect(harness.passwords.resets.get().isEmpty)
+    }
+
     @Test("the new password follows the server's rule and must be typed twice")
     func resetForm() async {
         let harness = await EmployeeHarness(.company)

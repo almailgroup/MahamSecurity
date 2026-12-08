@@ -31,6 +31,9 @@ public final class EditProfileModel {
     public private(set) var nationalities: [NationalityOption] = []
     public private(set) var nationality: NationalityOption?
     public private(set) var isSaving = false
+    /// Counts the saves that found a mistake, so that the first marked field comes into
+    /// view and the tap is felt.
+    public private(set) var check = FormCheck<ProfileField>()
     public private(set) var isProcessingPhoto = false
     /// The picture chosen just now, shown until the profile has the stored one.
     public private(set) var pickedPhoto: Data?
@@ -378,9 +381,9 @@ public final class EditProfileModel {
 
     // MARK: Saving
 
-    /// "Save" stays disabled while a rule that is checked as the user types fails.
+    /// No rule that is checked as the user types fails, and the form may be sent now.
     public var canSave: Bool {
-        guard canUpdate, !isSaving, !isProcessingPhoto else { return false }
+        guard isSaveAvailable else { return false }
         let blocking: [ProfileField] = layout == .employee
             ? [.name, .email, .mobile, .civilID, .civilIDExpiryDate, .passportNumber, .passportExpiryDate,
                .drivingLicence, .drivingLicenceExpiryDate]
@@ -388,15 +391,21 @@ public final class EditProfileModel {
         return blocking.allSatisfy { liveError(for: $0) == nil } && !isEnteredMobileInvalid
     }
 
+    /// "Save" is tappable while nothing is being stored. A mistake does not grey it: a tap
+    /// marks every field that is wrong and brings the first into view.
+    public var isSaveAvailable: Bool {
+        canUpdate && !isSaving && !isProcessingPhoto
+    }
+
     public func save() async {
-        guard canSave else { return }
+        guard isSaveAvailable else { return }
         _ = await save(photoPath: nil)
     }
 
     /// Checks every rule; on a failure marks the fields and shows the first message.
     private func passesValidation() -> Bool {
         let errors = validate()
-        guard errors.isEmpty else {
+        guard check.attempt(ProfileField.allCases.filter { (field: ProfileField) in errors[field] != nil }) else {
             saveErrors = errors
             if let first = ProfileField.allCases.compactMap({ errors[$0] }).first {
                 messages.show(first, kind: .error)

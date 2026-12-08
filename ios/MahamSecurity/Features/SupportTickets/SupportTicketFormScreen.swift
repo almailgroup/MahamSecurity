@@ -44,6 +44,7 @@ private struct SupportTicketForm: View {
                 error: localizer.text(model.titleError),
                 maxLength: SupportTicketFormModel.titleMaxLength
             )
+            .formField(SupportTicketFormField.title)
             MahamTextArea(
                 localizer(.writeMessage),
                 text: message,
@@ -51,8 +52,10 @@ private struct SupportTicketForm: View {
                 error: localizer.text(model.messageError),
                 maxLength: SupportTicketFormModel.messageMaxLength
             )
+            .formField(SupportTicketFormField.message)
             if model.requiresRole {
                 rolePicker
+                    .formField(SupportTicketFormField.role)
             }
             SupportFilesField(files: model.files, canAdd: model.canAddFiles, onAdd: pickFiles) { (id: PickedFile.ID) in
                 model.removeFile(id: id)
@@ -62,8 +65,9 @@ private struct SupportTicketForm: View {
                     await model.submit()
                 }
             }
-            .disabled(!model.canSubmit)
+            .disabled(model.isSubmitting)
         }
+        .formCheckFeedback(model.check)
         .filePicker($pickRequest) { (files: [PickedFile]) in
             model.addFiles(files)
         }
@@ -81,7 +85,7 @@ private struct SupportTicketForm: View {
     }
 
     private var rolePicker: some View {
-        LabeledField(localizer(.assignTo)) {
+        LabeledField(localizer(.assignTo), error: localizer.text(model.roleError)) {
             if model.isLoadingRoles {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)

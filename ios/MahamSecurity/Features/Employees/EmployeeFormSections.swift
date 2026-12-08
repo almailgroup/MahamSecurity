@@ -89,6 +89,7 @@ struct EmployeeAccountSection: View {
                 error: localizer.text(model.error(for: .name))
             )
             .textContentType(.name)
+            .formField(EmployeeFormModel.Field.name)
             MahamTextField(
                 localizer(.emailAddress),
                 text: $model.email,
@@ -99,7 +100,9 @@ struct EmployeeAccountSection: View {
             .textContentType(.emailAddress)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .formField(EmployeeFormModel.Field.email)
             mobileField
+                .formField(EmployeeFormModel.Field.mobile)
             if model.showsMobileOrEmailMessage {
                 EmployeeFormWarning(text: localizer(.mobileOrEmailRequiredError))
             }
@@ -113,8 +116,10 @@ struct EmployeeAccountSection: View {
                     maxLength: InputLimits.passwordMaxLength
                 )
                 .textContentType(.newPassword)
+                .formField(EmployeeFormModel.Field.password)
             }
             EmployeeTypeField(model: model)
+                .formField(EmployeeFormModel.Field.employeeType)
             EmployeePersonalFields(model: model)
         }
         .sheet(isPresented: $choosesCountry) {
@@ -149,7 +154,7 @@ private struct EmployeeTypeField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(requiredLabel(localizer(.employeeType))) {
+        LabeledField(requiredLabel(localizer(.employeeType)), error: localizer.text(model.error(for: .employeeType))) {
             if model.isEmployeeTypeFixed {
                 FixedFieldValue(text: model.employeeTypeTitle ?? "")
             } else {
@@ -184,6 +189,7 @@ private struct EmployeePersonalFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
             genderField
+                .formField(EmployeeFormModel.Field.gender)
             EmployeeDateField(
                 title: localizer(.dateOfBirth),
                 label: requiredLabel(localizer(.dateOfBirth)),
@@ -191,17 +197,22 @@ private struct EmployeePersonalFields: View {
                 range: model.birthRange,
                 suggested: model.suggestedDate(in: model.birthRange, isBirthday: true),
                 clock: model.clock,
-                error: nil
+                error: localizer.text(model.error(for: .dateOfBirth))
             ) { (date: Date?) in
                 model.setDateOfBirth(date)
             }
+            .formField(EmployeeFormModel.Field.dateOfBirth)
             measures
                 .disabled(model.locksPersonalDetails)
+                .formField(EmployeeFormModel.Field.height)
+                // The two measures sit side by side or one under the other, so the
+                // weight is found at the same place as the height.
+                .background { Color.clear.formField(EmployeeFormModel.Field.weight) }
         }
     }
 
     private var genderField: some View {
-        LabeledField(requiredLabel(localizer(.gender))) {
+        LabeledField(requiredLabel(localizer(.gender)), error: localizer.text(model.error(for: .gender))) {
             Menu {
                 ForEach(EmployeeFormModel.genders, id: \.self) { (gender: Gender) in
                     Button(localizer(Self.title(of: gender))) {
@@ -289,23 +300,47 @@ struct EmployeeAddressSection<Model: AccountAddressForm>: View {
                 .toggleStyle(MahamSwitchToggleStyle())
             }
             Group {
-                MahamTextField(
-                    requiredLabel(localizer(.addressLabel), isPermanent),
-                    text: line,
-                    prompt: localizer(isPermanent ? .permanentPleaseEnterAddress : .presentPleaseEnterAddress),
-                    error: isPermanent ? localizer.text(model.addressError) : nil,
-                    maxLength: EmployeeRules.addressLimit
-                )
-                .textContentType(.fullStreetAddress)
-                countryField
-                stateField
-                cityField
+                marked(lineField, as: .address)
+                marked(places, as: .places)
             }
             .disabled(!isPermanent && model.sameAsPermanent)
         }
     }
 
     private var isPermanent: Bool { kind == .permanent }
+
+    private var lineField: some View {
+        MahamTextField(
+            requiredLabel(localizer(.addressLabel), isPermanent),
+            text: line,
+            prompt: localizer(isPermanent ? .permanentPleaseEnterAddress : .presentPleaseEnterAddress),
+            error: isPermanent ? localizer.text(model.addressError) : nil,
+            maxLength: EmployeeRules.addressLimit
+        )
+        .textContentType(.fullStreetAddress)
+    }
+
+    private var places: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
+            countryField
+            stateField
+            cityField
+            if isPermanent, let placesError = localizer.text(model.placesError) {
+                FieldErrorText(text: placesError)
+            }
+        }
+    }
+
+    /// Only the permanent address is required, so only its fields are places the form
+    /// scrolls to.
+    @ViewBuilder
+    private func marked(_ content: some View, as part: AccountFormPart) -> some View {
+        if isPermanent {
+            content.formField(Model.field(for: part))
+        } else {
+            content
+        }
+    }
 
     private var address: EmployeeAddressState { model.address(kind) }
 
@@ -455,8 +490,11 @@ struct EmployeeWorkSection: View {
         VStack(alignment: .leading, spacing: MahamSpacing.normal) {
             EmployeeFormHeading(title: localizer(.professionalDetails))
             nationalityField
+                .formField(EmployeeFormModel.Field.nationality)
             siteField
+                .formField(EmployeeFormModel.Field.site)
             policyField
+                .formField(EmployeeFormModel.Field.leavePolicy)
             MahamTextField(
                 requiredLabel(localizer(.employeeIdLabel), model.isEditing),
                 text: $model.employeeNumber,
@@ -466,6 +504,7 @@ struct EmployeeWorkSection: View {
             )
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
+            .formField(EmployeeFormModel.Field.employeeNumber)
             EmployeeDateField(
                 title: localizer(.joinDate),
                 label: requiredLabel(localizer(.joinDate)),
@@ -473,16 +512,17 @@ struct EmployeeWorkSection: View {
                 range: model.joinRange,
                 suggested: model.suggestedDate(in: model.joinRange, isBirthday: false),
                 clock: model.clock,
-                error: nil
+                error: localizer.text(model.error(for: .joinDate))
             ) { (date: Date?) in
                 model.setJoinDate(date)
             }
             .disabled(model.locksPersonalDetails)
+            .formField(EmployeeFormModel.Field.joinDate)
         }
     }
 
     private var nationalityField: some View {
-        LabeledField(requiredLabel(localizer(.nationalityLabel))) {
+        LabeledField(requiredLabel(localizer(.nationalityLabel)), error: localizer.text(model.error(for: .nationality))) {
             NavigationLink {
                 OptionListScreen(
                     title: localizer(.nationalityLabel),
@@ -505,7 +545,7 @@ struct EmployeeWorkSection: View {
 
     @ViewBuilder
     private var siteField: some View {
-        LabeledField(requiredLabel(localizer(.site))) {
+        LabeledField(requiredLabel(localizer(.site)), error: localizer.text(model.error(for: .site))) {
             if model.showsSiteField, model.isSiteFixed {
                 FixedFieldValue(text: model.siteTitle ?? "")
             } else if model.showsSiteField {
@@ -534,7 +574,7 @@ struct EmployeeWorkSection: View {
     }
 
     private var policyField: some View {
-        LabeledField(requiredLabel(localizer(.leavePolicy))) {
+        LabeledField(requiredLabel(localizer(.leavePolicy)), error: localizer.text(model.error(for: .leavePolicy))) {
             if model.isLeavePolicyFixed {
                 FixedFieldValue(text: model.leavePolicyTitle ?? "")
             } else {
@@ -582,6 +622,7 @@ struct EmployeeIdentitySection<Model: AccountPapersForm>: View {
             )
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
+            .formField(Model.field(for: .passportNumber))
             expiryField(
                 .passportExpiryDate,
                 date: model.passportExpiry,
@@ -590,6 +631,7 @@ struct EmployeeIdentitySection<Model: AccountPapersForm>: View {
             ) { (date: Date?) in
                 model.setPassportExpiry(date)
             }
+            .formField(Model.field(for: .passportExpiry))
             MahamTextField(
                 localizer(.civilIdLabel),
                 text: Binding(get: { model.civilID }, set: { (text: String) in model.civilID = text }),
@@ -597,6 +639,7 @@ struct EmployeeIdentitySection<Model: AccountPapersForm>: View {
                 error: localizer.text(model.civilIDError)
             )
             .keyboardType(.numberPad)
+            .formField(Model.field(for: .civilID))
             expiryField(
                 .civilIdExpiryDateLabel,
                 date: model.civilIDExpiry,
@@ -605,6 +648,7 @@ struct EmployeeIdentitySection<Model: AccountPapersForm>: View {
             ) { (date: Date?) in
                 model.setCivilIDExpiry(date)
             }
+            .formField(Model.field(for: .civilIDExpiry))
             if model.showsCivilIDOrPassportMessage {
                 EmployeeFormWarning(text: localizer(.civilIdOrPassportRequiredError))
             }
@@ -616,6 +660,7 @@ struct EmployeeIdentitySection<Model: AccountPapersForm>: View {
             )
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
+            .formField(Model.field(for: .drivingLicence))
             expiryField(.drivingLicenceExpiryDate, date: model.drivingLicenceExpiry, isRequired: false, error: nil) { (date: Date?) in
                 model.setDrivingLicenceExpiry(date)
             }
@@ -661,6 +706,7 @@ struct EmployeeExtrasSection: View {
                 prompt: localizer(.enterQualification),
                 error: localizer.text(model.error(for: .qualification))
             )
+            .formField(EmployeeFormModel.Field.qualification)
             MahamTextField(
                 localizer(.experience),
                 text: $model.experience,
@@ -668,6 +714,7 @@ struct EmployeeExtrasSection: View {
                 error: localizer.text(model.error(for: .experience))
             )
             .keyboardType(.numberPad)
+            .formField(EmployeeFormModel.Field.experience)
             EmployeeWeekOffField(selected: model.weekOffDays, hint: .employeeWeekOffHint) { (day: Int) in
                 model.toggleWeekOff(day)
             }
@@ -679,6 +726,7 @@ struct EmployeeExtrasSection: View {
                 error: localizer.text(model.error(for: .notes)),
                 maxLength: EmployeeRules.notesLimit
             )
+            .formField(EmployeeFormModel.Field.notes)
             DocumentFilesField(
                 title: localizer(.employeeDocuments),
                 storedFiles: StoredFileItem.items(model.storedDocuments, configuration: app.configuration),
