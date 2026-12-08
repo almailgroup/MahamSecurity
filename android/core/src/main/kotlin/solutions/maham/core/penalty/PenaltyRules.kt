@@ -107,12 +107,26 @@ data class PenaltyFilter(
  * Everything the penalty list is asked for with.
  *
  * @property workforce null for a guard, whose list the server scopes to their own penalties.
+ * @property statuses several statuses at once, which replace the filter's status when there
+ *   are any: the payroll month lists the pending and the approved penalties together.
+ * @property source the penalties of one origin only; null for all of them.
  */
 data class PenaltyListQuery(
     val workforce: TaskWorkforce? = null,
     val search: String? = null,
     val filter: PenaltyFilter = PenaltyFilter(),
+    val statuses: List<PenaltyStatus> = emptyList(),
+    val source: PenaltySource? = null,
 )
+
+/** Where a penalty came from, by the server's `source` names. */
+enum class PenaltySource(val value: String) {
+    /** Raised by hand, or by an answer to an attendance request. */
+    STANDARD("standard"),
+
+    /** Raised for a missed selfie. */
+    SELFIE("selfie"),
+}
 
 /**
  * What the signed-in account may do with penalties. Only a company role is checked against

@@ -187,12 +187,15 @@ fun earliestRequestDay(today: LocalDate): LocalDate = LocalDate.of(today.year - 
  *
  * @property workforce whose requests; null for an account without the two tabs.
  * @property isSiteSide a site supervisor's list, where `status` is the site's step.
+ * @property statuses several of the viewer's own step at once, which replace the filter's
+ *   when there are any: the payroll month lists the company's pending and rejected requests.
  */
 data class AttendanceApprovalQuery(
     val workforce: Workforce? = null,
     val search: String? = null,
     val filter: AttendanceApprovalFilter = AttendanceApprovalFilter(),
     val isSiteSide: Boolean = false,
+    val statuses: List<ApprovalStep> = emptyList(),
 ) {
     /** The query parameters besides the page, by the server's names. */
     fun parameters(): Map<String, String> = buildMap {
@@ -204,7 +207,7 @@ data class AttendanceApprovalQuery(
         } else {
             Triple(filter.companyStatus, "siteStatus", filter.siteStatus)
         }
-        status?.let { put("status", it.value.toString()) }
+        if (statuses.isEmpty()) status?.let { put("status", it.value.toString()) } else put("status", statuses.joinToString(",") { it.value.toString() })
         other?.let { put(otherName, it.value.toString()) }
         filter.fromDate?.let { put("fromDate", it.toString()) }
         filter.toDate?.let { put("toDate", it.toString()) }
@@ -351,18 +354,28 @@ data class ManualEntryFilter(
     }
 }
 
-/** What the manual entry list asks for. [workforce] is null for an account without the two tabs. */
+/**
+ * What the manual entry list asks for.
+ *
+ * @property workforce whose requests; null for an account without the two tabs.
+ * @property statuses several statuses at once, which replace the filter's when there are any.
+ * @property hasPenalty only the requests that act on the day's attendance or pay, as the
+ *   payroll month asks for.
+ */
 data class ManualEntryQuery(
     val workforce: Workforce? = null,
     val search: String? = null,
     val filter: ManualEntryFilter = ManualEntryFilter(),
+    val statuses: List<ManualEntryStatus> = emptyList(),
+    val hasPenalty: Boolean = false,
 ) {
     fun parameters(): Map<String, String> = buildMap {
         workforce?.let { put("assigneeUserType", it.accountType.value.toString()) }
         search?.trim()?.ifEmpty { null }?.let { put("search", it) }
-        filter.status?.let { put("status", it.value.toString()) }
+        if (statuses.isEmpty()) filter.status?.let { put("status", it.value.toString()) } else put("status", statuses.joinToString(",") { it.value.toString() })
         filter.fromDate?.let { put("fromDate", it.toString()) }
         filter.toDate?.let { put("toDate", it.toString()) }
+        if (hasPenalty) put("hasPenalty", "true")
     }
 }
 

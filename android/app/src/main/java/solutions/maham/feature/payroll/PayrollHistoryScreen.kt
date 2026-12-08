@@ -36,6 +36,7 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.RefreshBox
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.text.leftToRight
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -82,7 +83,7 @@ private fun PersonCard(history: PayrollHistory) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             DetailRow(stringResource(R.string.name), history.person?.name.orDash())
             DetailRow(stringResource(R.string.email), history.person?.email.orDash())
-            DetailRow(stringResource(R.string.mobile), history.person?.mobile.orDash())
+            DetailRow(stringResource(R.string.mobile), history.person?.mobile.orDash().leftToRight())
         }
     }
 }

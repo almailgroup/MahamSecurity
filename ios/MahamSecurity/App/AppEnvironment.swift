@@ -99,6 +99,7 @@ final class AppEnvironment {
     @ObservationIgnored let roleRepository: any RoleRepository
     @ObservationIgnored let holidayRepository: any HolidayRepository
     @ObservationIgnored let broadcastRepository: any BroadcastRepository
+    @ObservationIgnored let sendEmailRepository: any SendEmailRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -181,6 +182,7 @@ final class AppEnvironment {
     /// Lets the holiday list know that a holiday was added on the form.
     @ObservationIgnored let holidayChanges: HolidayChangeLog
     @ObservationIgnored let broadcastChanges: BroadcastChangeLog
+    @ObservationIgnored let sendEmailChanges: SendEmailChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -271,6 +273,7 @@ final class AppEnvironment {
         self.roleRepository = LiveRoleRepository(client: client)
         self.holidayRepository = LiveHolidayRepository(client: client)
         self.broadcastRepository = LiveBroadcastRepository(client: client)
+        self.sendEmailRepository = LiveSendEmailRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -297,6 +300,7 @@ final class AppEnvironment {
         self.roleChanges = RoleChangeLog()
         self.holidayChanges = HolidayChangeLog()
         self.broadcastChanges = BroadcastChangeLog()
+        self.sendEmailChanges = SendEmailChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -1852,6 +1856,30 @@ final class AppEnvironment {
             messages: messages,
             broadcasts: broadcastRepository,
             changes: broadcastChanges
+        )
+    }
+
+    // MARK: Sent emails
+
+    func makeSentEmailListModel() -> SentEmailListModel {
+        SentEmailListModel(
+            session: session,
+            navigation: navigation,
+            emails: sendEmailRepository,
+            changes: sendEmailChanges,
+            configuration: configuration
+        )
+    }
+
+    func makeSendEmailFormModel() -> SendEmailFormModel {
+        SendEmailFormModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            broadcasts: broadcastRepository,
+            emails: sendEmailRepository,
+            uploads: uploadRepository,
+            changes: sendEmailChanges
         )
     }
 

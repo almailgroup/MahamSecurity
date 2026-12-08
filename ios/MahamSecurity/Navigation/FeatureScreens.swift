@@ -349,12 +349,16 @@ struct RouteScreen: View {
             SentNotificationListScreen()
         case .sendNotificationForm:
             NotificationBroadcastFormScreen()
+        case .sendEmails:
+            SentEmailListScreen()
+        case .sendEmailForm:
+            SendEmailFormScreen()
         case .selfieVerification:
             // Opened from notifications; its feature is not built yet.
             FeatureUnavailableView(title: route.title)
         case .leavePolicies,
              .commonSetting, .attendanceGraceSettings,
-             .companySettings, .selfieReminderSettings, .sendEmails,
+             .companySettings, .selfieReminderSettings,
              .myLeavePolicy, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }

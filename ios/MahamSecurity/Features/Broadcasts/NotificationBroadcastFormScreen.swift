@@ -153,14 +153,15 @@ private struct BroadcastChoiceField: View {
     }
 }
 
-/// The picker sheet, opened with the ticks the field holds.
-private struct BroadcastPickerRequest: Identifiable {
+/// The picker sheet, opened with the ticks the field holds. The email form uses it too.
+struct BroadcastPickerRequest: Identifiable {
     let id = UUID()
     let state: BroadcastPickerState
 }
 
-/// The choices to tick, "Select All" above them and "Apply" below.
-private struct BroadcastPickerSheet: View {
+/// The choices to tick, "Select All" above them and "Apply" below. The email form uses it
+/// too.
+struct BroadcastPickerSheet: View {
     let title: String
     let emptyText: String
     let choices: [BroadcastChoice]

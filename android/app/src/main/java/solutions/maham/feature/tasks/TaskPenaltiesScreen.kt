@@ -132,7 +132,7 @@ fun TaskPenaltiesScreen(viewModel: TaskPenaltiesViewModel, onBack: () -> Unit, o
 }
 
 @Composable
-private fun TaskPenaltyCard(
+internal fun TaskPenaltyCard(
     record: TaskPenaltyRecord,
     formats: TaskFormats,
     canRevoke: Boolean,

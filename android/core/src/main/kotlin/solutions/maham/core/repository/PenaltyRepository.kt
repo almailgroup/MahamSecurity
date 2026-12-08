@@ -34,6 +34,7 @@ import solutions.maham.core.penalty.PenaltyListQuery
 import solutions.maham.core.penalty.PenaltyPerson
 import solutions.maham.core.penalty.PenaltyReviewBody
 import solutions.maham.core.penalty.PenaltyRevokeBody
+import solutions.maham.core.penalty.PenaltySource
 import solutions.maham.core.penalty.PenaltyStatus
 import solutions.maham.core.task.LocalFile
 import solutions.maham.core.task.TaskWorkforce
@@ -172,7 +173,7 @@ class DefaultPenaltyRepository(client: ApiClient) : PenaltyRepository {
             queryParams {
                 page(1, 1)
                 put("status", PenaltyStatus.PENDING.name)
-                put("source", STANDARD_SOURCE)
+                put("source", PenaltySource.STANDARD.value)
                 put("assigneeUserType", workforce.userType)
             },
         )
@@ -191,7 +192,9 @@ class DefaultPenaltyRepository(client: ApiClient) : PenaltyRepository {
 
     private fun QueryParams.putListQuery(query: PenaltyListQuery) {
         val filter = query.filter
-        put("status", filter.status?.value)
+        // Several statuses go by name, comma separated, as the Flutter payroll list sends them.
+        if (query.statuses.isEmpty()) put("status", filter.status?.value) else put("status", query.statuses.joinToString(",") { it.name })
+        put("source", query.source?.value)
         put("search", query.search?.trim()?.takeIf { it.isNotEmpty() })
         put("fromDate", filter.fromDate?.toString())
         put("toDate", filter.toDate?.toString())
@@ -266,7 +269,6 @@ class DefaultPenaltyRepository(client: ApiClient) : PenaltyRepository {
 
     private companion object {
         const val ACTIVE = 1
-        const val STANDARD_SOURCE = "standard"
         const val IS_PERMISSION = "isPermission"
         const val EXPORT_PAGE_SIZE = 10
     }

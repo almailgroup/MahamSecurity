@@ -114,6 +114,7 @@ class DefaultSelfieReminderRepository(client: ApiClient) : SelfieReminderReposit
         put("fromDate", from)
         put("toDate", to)
         put("listType", query.listType.value)
+        put("assigneeUserType", query.workforce?.accountType?.value)
     }
 
     override suspend fun actions(reminderId: String): SelfieReminderActions = apiCall { service.actions(reminderId) }.data

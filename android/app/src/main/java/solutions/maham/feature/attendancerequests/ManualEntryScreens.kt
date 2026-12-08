@@ -147,7 +147,7 @@ internal fun ManualEntriesScreen(viewModel: ManualEntriesViewModel, onBack: () -
 
 /** The approve and reject sheets, the withdrawal question and the revoke dialog of a request. */
 @Composable
-private fun ManualAnswerOverlays(approve: ManualApproveForm, reject: ManualRejectForm, cancel: ManualCancelForm, revoke: RequestRevokeForm, zone: ZoneId) {
+internal fun ManualAnswerOverlays(approve: ManualApproveForm, reject: ManualRejectForm, cancel: ManualCancelForm, revoke: RequestRevokeForm, zone: ZoneId) {
     val approveSheet by approve.sheet.collectAsStateWithLifecycle()
     val rejectSheet by reject.sheet.collectAsStateWithLifecycle()
     val question by cancel.question.collectAsStateWithLifecycle()
@@ -174,7 +174,7 @@ private fun ManualAnswerOverlays(approve: ManualApproveForm, reject: ManualRejec
  * screen the action is the one asked for, with its times, and the actions sit at the foot.
  */
 @Composable
-private fun ManualEntryCard(
+internal fun ManualEntryCard(
     request: ManualEntryRequest,
     isDetails: Boolean,
     showsSite: Boolean,

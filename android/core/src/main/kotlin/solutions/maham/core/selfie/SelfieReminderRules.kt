@@ -12,6 +12,7 @@ import solutions.maham.core.model.Permission
 import solutions.maham.core.model.SelfieExistingAction
 import solutions.maham.core.model.SelfieRequest
 import solutions.maham.core.model.SiteOption
+import solutions.maham.core.repository.Workforce
 import solutions.maham.core.session.Access
 import solutions.maham.core.session.SessionEndListener
 
@@ -255,11 +256,16 @@ data class SelfieReminderFilter(
     }
 }
 
-/** What a tab of the selfie requests asks for. [search] is sent in lower case, as by the Flutter list. */
+/**
+ * What a tab of the selfie requests asks for. [search] is sent in lower case, as by the Flutter list.
+ *
+ * @property workforce whose requests; null for everybody the viewer may see.
+ */
 data class SelfieReminderQuery(
     val listType: SelfieListType = SelfieListType.MISSED,
     val search: String? = null,
     val filter: SelfieReminderFilter = SelfieReminderFilter(),
+    val workforce: Workforce? = null,
 )
 
 /** Why a review cannot be sent yet. */

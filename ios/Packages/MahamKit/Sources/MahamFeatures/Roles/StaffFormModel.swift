@@ -93,13 +93,14 @@ public final class StaffFormModel {
         await load()
     }
 
-    /// Reads the roles to choose from: the first page, without a filter, keeping the
-    /// active ones.
+    /// Reads the roles to choose from: every role, without a filter, keeping the active
+    /// ones. Page 0 asks for the whole list, as the server pages only when both numbers are
+    /// set; the Flutter form read only the first ten.
     public func load() async {
         guard canUse else { return }
         phase = .loading
         do {
-            let page = try await repository.roles(CompanyRoleQuery(), page: PagedList<CompanyRole>.firstPageNumber, limit: PagedList<CompanyRole>.defaultPageSize)
+            let page = try await repository.roles(CompanyRoleQuery(), page: 0, limit: 0)
             roles = page.roles.filter(\.isActiveStatus)
             phase = .loaded
         } catch {

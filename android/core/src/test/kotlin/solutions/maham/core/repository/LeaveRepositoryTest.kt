@@ -182,6 +182,23 @@ class LeaveRepositoryTest {
     }
 
     @Test
+    fun decideAll_postsEveryLeaveWithARejectionsTrimmedReasonOnly() = runBlocking {
+        server.enqueue(ok("{}"))
+
+        leaves.decideAll(
+            listOf(
+                LeaveBulkDecision("l-1", LeaveDecision.APPROVE, reason = "ignored"),
+                LeaveBulkDecision("l-2", LeaveDecision.REJECT, reason = "  Short staffed "),
+            ),
+        )
+
+        server.takeRequest().run {
+            assertCall("POST", "/api/leave/bulk-update-leave-status")
+            assertBody("""{"leaves":[{"leaveId":"l-1","status":2},{"leaveId":"l-2","status":3,"rejectionReason":"Short staffed"}]}""")
+        }
+    }
+
+    @Test
     fun save_postsTheRequestWithoutEmptyMembers() = runBlocking {
         server.enqueue(ok("{}"))
         server.enqueue(ok("{}"))

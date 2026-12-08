@@ -437,14 +437,15 @@ struct StaffListTests {
 @MainActor
 @Suite("Roles: the staff form")
 struct StaffFormTests {
-    @Test("a new account reads the active roles of the first page and checks every field")
+    @Test("a new account reads every active role at once and checks every field")
     func create() async {
         let harness = await RoleHarness(.company)
-        harness.roles.rolePages.set([1: .success(CompanyRolePage(roles: [RoleSample.role(), RoleSample.role("r-2", status: 2)]))])
+        harness.roles.rolePages.set([0: .success(CompanyRolePage(roles: [RoleSample.role(), RoleSample.role("r-2", status: 2)]))])
         let model = harness.staffForm()
         await model.start()
 
-        #expect(harness.roles.roleQueries.get().map(\.limit) == [10])
+        #expect(harness.roles.roleQueries.get().map(\.page) == [0])
+        #expect(harness.roles.roleQueries.get().map(\.limit) == [0])
         #expect(harness.roles.roleQueries.get().first?.query == CompanyRoleQuery())
         #expect(model.roles.map(\.id) == ["r-1"])
         #expect(model.showsPassword && !model.canSave)
@@ -485,7 +486,7 @@ struct StaffFormTests {
         await model.start()
         #expect(model.name == "Mona Saleh" && model.mobileNumber == "55512345" && model.mobileCountry == .kuwait)
         #expect(!model.showsPassword)
-        // The first page held no role; the account's own still shows.
+        // The list held no role; the account's own still shows.
         #expect(model.roleTitle == "Dispatch")
         #expect(model.canSave)
 
