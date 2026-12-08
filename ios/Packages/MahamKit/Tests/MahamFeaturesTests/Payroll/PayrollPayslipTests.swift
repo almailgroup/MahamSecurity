@@ -129,18 +129,27 @@ struct PayrollPayslipTests {
         )))
     }
 
-    @Test("someone who joined after the first of last month has no payslip and no pickers")
+    @Test("someone who joined after the first of last month has no pickers and no download")
     func joinedRecently() async {
         let profile = PayrollProfile(name: "Ali", joinDate: PayrollSample.date("2026-02-20T00:00:00Z"))
-        let viewer = await viewer(profile: profile, months: [2: released()])
+        let viewer = await viewer(profile: profile, months: [2: PayrollSample.summary()])
         await viewer.model.start()
         #expect(!viewer.model.showsPeriodPickers)
-        #expect(!viewer.model.canDownload)
         #expect(viewer.model.content == .notice(PayrollPayslipNotice(
             title: .salarySlipNotFound,
             message: .key(.thisEmployeeJoinedRecentlySoNoSalaryDataIsAvailable),
             personName: nil, personEmail: nil, joinDate: nil
         )))
+
+        // A released salary is still shown, as in the Flutter app, but cannot be downloaded.
+        let releasedViewer = await self.viewer(profile: profile, months: [2: released()])
+        await releasedViewer.model.start()
+        if case .payslip = releasedViewer.model.content {} else {
+            Issue.record("Expected the released payslip")
+        }
+        #expect(!releasedViewer.model.canDownload)
+        await releasedViewer.model.download()
+        #expect(releasedViewer.payslips.downloads.get().isEmpty)
     }
 
     @Test("someone who has not joined yet is shown with their join date")

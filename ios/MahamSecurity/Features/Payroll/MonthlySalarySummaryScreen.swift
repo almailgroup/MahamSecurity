@@ -47,7 +47,6 @@ private struct MonthlySalarySummaryContent: View {
                 PaginatedListView(
                     model.list,
                     emptyTitle: localizer(.noMonthlySalarySummaryFound),
-                    emptyMessage: localizer(.noScheduleDesc),
                     emptySystemImage: "doc.text"
                 ) { (summary: MonthlyPayrollSummary) in
                     let card: MonthlySalaryCard = model.card(for: summary)
