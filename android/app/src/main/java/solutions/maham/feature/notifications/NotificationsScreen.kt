@@ -60,23 +60,28 @@ import solutions.maham.core.paging.PagedList
 import solutions.maham.core.time.AgeGroup
 import solutions.maham.core.time.TimeAgo
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
-import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MenuItem
 import solutions.maham.designsystem.component.PaginatedList
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.MessageLayer
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.rememberNow
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
 private val HALF_A_MINUTE = 30.seconds
 private const val COLLAPSED_LINES = 2
+
+private val SENDER_PICTURE = 48.dp
 
 /**
  * The notification list.
@@ -289,9 +294,10 @@ private fun NotificationsMenu(onMarkAllRead: () -> Unit, onDeleteAll: () -> Unit
 }
 
 /**
- * One notification. Tapping opens what it is about; swiping towards the start, or the
- * "Delete" action of a screen reader, asks to delete it. An unread one carries a bar in the
- * accent colour at its end.
+ * One notification. Tapping opens what it is about. "Delete" under it, swiping it towards the
+ * start, or the "Delete" action of a screen reader asks to delete it. A long text is cut to two
+ * lines with "Read more" beside "Delete", and "Read less" to fold it again. An unread one
+ * carries a bar in the accent colour at its end.
  *
  * @param age null when the notification carries no date.
  */
@@ -312,6 +318,8 @@ private fun NotificationCard(
     val unreadLabel = stringResource(R.string.chat_unread)
     val swipe = rememberSwipeToDismissBoxState()
     val scope = rememberCoroutineScope()
+    var expanded by rememberSaveable(message) { mutableStateOf(false) }
+    var overflows by remember(message) { mutableStateOf(false) }
 
     SwipeToDismissBox(
         state = swipe,
@@ -322,7 +330,12 @@ private fun NotificationCard(
                 modifier = Modifier.fillMaxSize().background(colors.error, MaterialTheme.shapes.medium).padding(horizontal = Spacing.large),
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = colors.onError)
+                Icon(
+                    painterResource(R.drawable.ic_delete),
+                    contentDescription = null,
+                    tint = colors.onError,
+                    modifier = Modifier.size(IconSizes.listLeading),
+                )
             }
         },
         onDismiss = { direction ->
@@ -345,19 +358,41 @@ private fun NotificationCard(
             contentPadding = PaddingValues(0.dp),
         ) {
             Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                Row(
+                Column(
                     modifier = Modifier.weight(1f).padding(horizontal = Spacing.medium, vertical = Spacing.small),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small),
                 ) {
-                    SenderPicture(name = notification.sender?.name, imageUrl = imageUrl)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
-                        Text(title, style = MaterialTheme.typography.titleMedium)
-                        ExpandableText(text = message, onExpand = onReadMore)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SenderPicture(name = notification.sender?.name, imageUrl = imageUrl)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
+                            Text(title, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                                maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_LINES,
+                                overflow = TextOverflow.Ellipsis,
+                                onTextLayout = { layout -> if (!expanded) overflows = layout.hasVisualOverflow },
+                            )
+                        }
+                        if (age != null) {
+                            Text(age.asString(), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        }
                     }
-                    if (age != null) {
-                        Text(age.asString(), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                    }
+                    NotificationActions(
+                        canExpand = overflows || expanded,
+                        expanded = expanded,
+                        onToggle = {
+                            expanded = !expanded
+                            if (expanded) onReadMore()
+                        },
+                        onDelete = onDelete,
+                        // In line with the words, past the sender's picture.
+                        modifier = Modifier.padding(start = SENDER_PICTURE + Spacing.medium),
+                    )
                 }
                 if (notification.isUnread) {
                     Box(Modifier.width(4.dp).fillMaxHeight().background(colors.primary))
@@ -367,43 +402,54 @@ private fun NotificationCard(
     }
 }
 
+/**
+ * "Read more" (or "Read less") at the start and "Delete" apart at the end in the error colour,
+ * both compact: side by side while both words fit on one line, stacked across the card
+ * otherwise. "Delete" asks before it deletes, as the swipe does.
+ */
+@Composable
+private fun NotificationActions(
+    canExpand: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ButtonRow(modifier = modifier.fillMaxWidth(), arrangement = ButtonRowArrangement.APART) {
+        if (canExpand) {
+            SecondaryButton(
+                text = stringResource(if (expanded) R.string.read_less else R.string.read_more).trim(),
+                onClick = onToggle,
+                leadingIcon = painterResource(if (expanded) R.drawable.ic_arrow_up else R.drawable.ic_arrow_down),
+            )
+        }
+        SecondaryButton(
+            text = stringResource(R.string.delete),
+            onClick = onDelete,
+            leadingIcon = painterResource(R.drawable.ic_delete),
+            destructive = true,
+        )
+    }
+}
+
 /** The sender's picture or initials; a bell when the notification has no sender. */
 @Composable
 private fun SenderPicture(name: String?, imageUrl: String?) {
     if (name.isNullOrBlank() && imageUrl == null) {
         val colors = MaterialTheme.colorScheme
         Box(
-            modifier = Modifier.size(48.dp).background(colors.secondaryContainer, CircleShape),
+            modifier = Modifier.size(SENDER_PICTURE).background(colors.secondaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_bell), contentDescription = null, tint = colors.onSecondaryContainer)
+            Icon(
+                painterResource(R.drawable.ic_bell),
+                contentDescription = null,
+                tint = colors.onSecondaryContainer,
+                modifier = Modifier.size(IconSizes.listLeading),
+            )
         }
     } else {
-        Avatar(name = name, imageUrl = imageUrl, size = 48.dp)
-    }
-}
-
-/** A text cut to two lines with "read more" when it is longer, and "read less" to fold it again. */
-@Composable
-private fun ExpandableText(text: String, onExpand: () -> Unit) {
-    var expanded by rememberSaveable(text) { mutableStateOf(false) }
-    var overflows by remember(text) { mutableStateOf(false) }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_LINES,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { layout -> if (!expanded) overflows = layout.hasVisualOverflow },
-    )
-    if (overflows || expanded) {
-        MahamTextButton(
-            text = stringResource(if (expanded) R.string.read_less else R.string.read_more).trim(),
-            onClick = {
-                expanded = !expanded
-                if (expanded) onExpand()
-            },
-        )
+        Avatar(name = name, imageUrl = imageUrl, size = SENDER_PICTURE)
     }
 }
 

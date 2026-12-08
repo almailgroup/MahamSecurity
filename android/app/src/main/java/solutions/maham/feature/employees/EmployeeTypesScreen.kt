@@ -32,11 +32,12 @@ import solutions.maham.core.employee.EmployeeRules
 import solutions.maham.core.employee.EmployeeType
 import solutions.maham.core.model.ActiveStatusFilter
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -177,19 +178,21 @@ private fun TypeCard(
         if (state.canUpdate || state.canDelete) {
             HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
             if (state.canUpdate) {
-                FlowButtons {
+                ButtonRow {
                     SecondaryButton(text = stringResource(if (active) R.string.in_active else R.string.active), onClick = onToggle)
                     SecondaryButton(text = stringResource(R.string.edit), onClick = onEdit, leadingIcon = painterResource(R.drawable.ic_edit))
                 }
             }
-            // Delete stands apart from the safe actions, in the error colour; it asks first.
+            // Delete stands apart from the safe actions, in the error colour, as a compact action
+            // of its own; it asks first.
             if (state.canDelete) {
-                PrimaryButton(
+                SecondaryButton(
                     text = stringResource(R.string.delete),
                     onClick = onDelete,
                     destructive = true,
                     leadingIcon = painterResource(R.drawable.ic_delete),
                     modifier = Modifier.fillMaxWidth().padding(top = if (state.canUpdate) Spacing.medium else 0.dp),
+                    size = ButtonSize.COMPACT,
                 )
             }
         }

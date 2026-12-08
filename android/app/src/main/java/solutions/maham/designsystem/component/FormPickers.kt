@@ -62,6 +62,7 @@ import java.time.ZoneOffset
 import java.util.Locale
 import solutions.maham.R
 import solutions.maham.designsystem.message.MessageLayer
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -127,7 +128,7 @@ fun PickerField(
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
-                    modifier = Modifier.padding(end = Spacing.small).size(20.dp),
+                    modifier = Modifier.padding(end = Spacing.small).size(IconSizes.rowTrailing),
                     tint = colors.onSurfaceVariant,
                 )
             }

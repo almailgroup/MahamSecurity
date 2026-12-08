@@ -56,6 +56,7 @@ import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -63,7 +64,6 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -196,7 +196,7 @@ private fun EmailCard(email: SentEmail, number: Int, language: AppLanguage, sent
             }
             Text(text = "${stringResource(R.string.sent_at)}: $sentAt", style = MaterialTheme.typography.bodyMedium, color = muted)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FlowButtons {
+            ButtonRow {
                 SecondaryButton(text = stringResource(R.string.view_details), onClick = onView, leadingIcon = painterResource(R.drawable.ic_eye))
             }
         }

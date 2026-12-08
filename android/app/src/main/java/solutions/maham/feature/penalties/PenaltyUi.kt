@@ -30,8 +30,8 @@ import solutions.maham.core.penalty.penaltyStatus
 import solutions.maham.core.penalty.showsCompanyAmount
 import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.DecisionButtons
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.StackedButtons
@@ -154,8 +154,8 @@ internal fun PenaltyCard(
                 if (canDecide) {
                     StackedButtons(modifier = Modifier.fillMaxWidth()) { DecisionButtons(onApprove = onApprove, onReject = onReject) }
                 } else {
-                    FlowButtons {
-                        MahamTextButton(text = stringResource(R.string.revoke).uppercase(currentLocale), onClick = onRevoke, destructive = true)
+                    ButtonRow {
+                        MahamTextButton(text = stringResource(R.string.revoke), onClick = onRevoke, destructive = true)
                     }
                 }
             }

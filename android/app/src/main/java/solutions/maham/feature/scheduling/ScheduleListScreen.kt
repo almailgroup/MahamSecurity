@@ -38,6 +38,7 @@ import solutions.maham.core.scheduling.ScheduleRules
 import solutions.maham.core.scheduling.ScheduleStatusFilter
 import solutions.maham.core.shifting.ShiftHoursText
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DayPickerDialog
@@ -46,7 +47,6 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -227,7 +227,7 @@ private fun ScheduleCardButtons(actions: List<ScheduleAction>, busy: Boolean, on
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     val safe = actions.filter { it == ScheduleAction.EDIT || it == ScheduleAction.CHANGE_PERIOD }
     if (safe.isNotEmpty()) {
-        FlowButtons {
+        ButtonRow {
             safe.forEach { action ->
                 when (action) {
                     ScheduleAction.EDIT -> SecondaryButton(

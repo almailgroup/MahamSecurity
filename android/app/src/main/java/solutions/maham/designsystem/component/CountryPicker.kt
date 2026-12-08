@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import solutions.maham.R
 import solutions.maham.core.country.Countries
 import solutions.maham.core.country.Country
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -78,7 +79,7 @@ fun CountryCodeButton(
             style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Icon(painterResource(R.drawable.ic_arrow_down), contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(painterResource(R.drawable.ic_arrow_down), contentDescription = null, modifier = Modifier.size(IconSizes.rowTrailing))
         VerticalDivider(modifier = Modifier.height(20.dp).padding(start = Spacing.xSmall))
     }
 }

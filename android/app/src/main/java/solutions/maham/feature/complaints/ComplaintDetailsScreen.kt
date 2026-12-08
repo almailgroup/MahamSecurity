@@ -37,8 +37,8 @@ import solutions.maham.core.complaint.ComplaintAssigneeLabel
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ErrorState
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
@@ -101,7 +101,8 @@ internal fun ComplaintDetailsScreen(viewModel: ComplaintDetailsViewModel, messen
                                 onOpenFile = { shownFile = it },
                                 footer = if (state.canApprove || state.canReply || state.canEdit) {
                                     {
-                                        FlowButtons {
+                                        // The key action across the card, the compact ones under it.
+                                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
                                             if (state.canApprove) {
                                                 KeyActionButton(
                                                     text = stringResource(if (state.reassigns) R.string.reassign else R.string.approve),
@@ -109,8 +110,12 @@ internal fun ComplaintDetailsScreen(viewModel: ComplaintDetailsViewModel, messen
                                                     onClick = viewModel::approve,
                                                 )
                                             }
-                                            if (state.canReply) MahamTextButton(text = stringResource(R.string.reply), onClick = viewModel::reply)
-                                            if (state.canEdit) MahamTextButton(text = stringResource(R.string.update), onClick = viewModel::edit)
+                                            if (state.canReply || state.canEdit) {
+                                                ButtonRow {
+                                                    if (state.canReply) MahamTextButton(text = stringResource(R.string.reply), onClick = viewModel::reply)
+                                                    if (state.canEdit) MahamTextButton(text = stringResource(R.string.update), onClick = viewModel::edit)
+                                                }
+                                            }
                                         }
                                     }
                                 } else {

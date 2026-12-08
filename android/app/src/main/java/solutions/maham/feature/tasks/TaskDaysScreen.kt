@@ -50,6 +50,7 @@ import solutions.maham.core.task.TaskReschedule
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DayPickerDialog
@@ -59,7 +60,6 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
@@ -173,7 +173,7 @@ private fun TaskDayButtons(actions: List<TaskDayAction>, onPerform: (TaskDayActi
         }
         val others = actions - TaskDayAction.APPROVE
         if (others.isNotEmpty()) {
-            FlowButtons {
+            ButtonRow {
                 others.forEach { action ->
                     MahamTextButton(
                         text = stringResource(action.labelRes),

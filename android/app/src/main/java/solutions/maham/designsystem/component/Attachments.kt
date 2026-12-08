@@ -56,6 +56,7 @@ import solutions.maham.R
 import solutions.maham.core.task.AttachmentKind
 import solutions.maham.core.task.extensionOf
 import solutions.maham.designsystem.message.MessageLayer
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.openFileExternally
@@ -137,7 +138,7 @@ fun AttachmentTile(item: AttachmentItem, size: Dp, onClick: () -> Unit, onRemove
                     Icon(
                         painter = painterResource(if (item.kind == AttachmentKind.VIDEO) R.drawable.ic_play else R.drawable.ic_upload_document),
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(IconSizes.listLeading),
                         tint = colors.onSurfaceVariant,
                     )
                     Text(

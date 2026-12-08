@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
@@ -48,6 +47,8 @@ import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.DayPickerDialog
@@ -57,7 +58,6 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamIconButton
@@ -70,6 +70,7 @@ import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
@@ -183,7 +184,7 @@ private fun TabWithBadge(label: String, count: Int, selected: Boolean, onClick: 
         onClick = onClick,
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TabLabel(label, Modifier.weight(1f, fill = false))
                 CountBadge(count)
             }
         },
@@ -311,7 +312,7 @@ private fun TaskCard(
             }
             if (rights.canEdit || rights.canDelete) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FlowButtons {
+                ButtonRow(arrangement = ButtonRowArrangement.APART) {
                     if (rights.canDelete) MahamTextButton(text = stringResource(R.string.delete), onClick = onDelete, destructive = true)
                     if (rights.canEdit) MahamTextButton(text = stringResource(R.string.edit), onClick = onEdit)
                 }

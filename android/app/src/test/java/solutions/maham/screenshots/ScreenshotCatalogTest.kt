@@ -42,6 +42,8 @@ import org.robolectric.annotation.GraphicsMode
 import solutions.maham.R
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendancePeriod
+import solutions.maham.core.bulletin.BulletinKind
+import solutions.maham.core.bulletin.BulletinRights
 import solutions.maham.core.country.Countries
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.home.AvailabilityState
@@ -55,16 +57,23 @@ import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.ApprovalRequest
 import solutions.maham.core.model.ApprovalStatus
 import solutions.maham.core.model.AttendancePunch
+import solutions.maham.core.model.Bulletin
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.model.EmployeeAvailability
 import solutions.maham.core.model.EmployeeOption
 import solutions.maham.core.model.GeoPoint
+import solutions.maham.core.model.LocalizedText
+import solutions.maham.core.model.NotificationContent
 import solutions.maham.core.model.NotificationLeave
+import solutions.maham.core.model.NotificationScheduledTask
+import solutions.maham.core.model.NotificationScheduling
 import solutions.maham.core.model.NotificationSubject
+import solutions.maham.core.model.NotificationTask
 import solutions.maham.core.model.NotificationTicket
 import solutions.maham.core.model.NotificationType
 import solutions.maham.core.model.Permission
+import solutions.maham.core.model.PersonRef
 import solutions.maham.core.model.PersonSummary
 import solutions.maham.core.model.PunchLocation
 import solutions.maham.core.model.ScheduleSite
@@ -74,6 +83,7 @@ import solutions.maham.core.model.User
 import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
 import solutions.maham.core.paging.PagedList
+import solutions.maham.core.policy.PolicyAudience
 import solutions.maham.core.repository.Workforce
 import solutions.maham.core.session.Access
 import solutions.maham.core.settings.AppLanguage
@@ -107,6 +117,9 @@ import solutions.maham.feature.auth.SignInContent
 import solutions.maham.feature.auth.SignInUiState
 import solutions.maham.feature.auth.TwoFactorContent
 import solutions.maham.feature.auth.TwoFactorUiState
+import solutions.maham.feature.bulletins.CompanyBulletinsActions
+import solutions.maham.feature.bulletins.CompanyBulletinsContent
+import solutions.maham.feature.bulletins.CompanyBulletinsUiState
 import solutions.maham.feature.home.AttendanceCardUi
 import solutions.maham.feature.home.CountCardUi
 import solutions.maham.feature.home.HomeBody
@@ -149,9 +162,10 @@ import solutions.maham.testing.TestTime
  *     -Pmaham.screenshots=true --rerun --console=plain --max-workers=2
  * ```
  *
- * The PNG files land in `android/app/build/screenshots/`, named `NN-screen[-dark|-ar].png`
- * (English light; English dark; Arabic, right to left). `--rerun` makes Gradle run the class
- * again even when nothing changed, because the pictures are not task outputs.
+ * The PNG files land in `android/app/build/screenshots/`, named `NN-screen[-dark|-ar][-large].png`
+ * (English light; English dark; Arabic, right to left; "-large" with the system text size at
+ * [LARGE_TEXT]). `--rerun` makes Gradle run the class again even when nothing changed, because
+ * the pictures are not task outputs.
  *
  * What it does not show: the live camera (the QR scanner shows its frame over a black area,
  * the selfie camera is left out), maps, pictures loaded from the network (avatars show their
@@ -643,6 +657,46 @@ class ScreenshotCatalogTest : ScreenTest() {
         },
     )
 
+    /** What a guard finds in the list: a message from the company, a task, a leave, a schedule. */
+    private val guardNotifications = listOf(
+        notification("g-1", NotificationType.SEND_NOTIFICATION, 12.minutes, ownerName) {
+            it.copy(
+                contents = mapOf(
+                    "en" to NotificationContent(
+                        title = "Uniform inspection on Thursday",
+                        description = "All guards on the morning shift come to the site office at Al Hamra Tower at 6:30 on " +
+                            "Thursday for the uniform inspection. Bring your ID card, work boots and safety vest, and make " +
+                            "sure the uniform is clean and pressed.",
+                    ),
+                    "ar" to NotificationContent(
+                        title = "تفتيش الزي الرسمي يوم الخميس",
+                        description = "على جميع حراس الوردية الصباحية الحضور إلى مكتب الموقع في برج الحمراء الساعة السادسة " +
+                            "والنصف صباح يوم الخميس لتفتيش الزي الرسمي. يرجى إحضار بطاقة الهوية وحذاء العمل وسترة السلامة، " +
+                            "والتأكد من أن الزي نظيف ومكوي.",
+                    ),
+                ),
+            )
+        },
+        notification("g-2", NotificationType.TASK_SCHEDULE, 1.hours, supervisorName) {
+            it.copy(
+                scheduledTask = NotificationScheduledTask(
+                    startDate = kuwaitDay("2026-12-02"),
+                    task = NotificationTask(
+                        title = "Car park patrol",
+                        description = "Walk every level of the car park and report any vehicle parked in the fire lane.",
+                    ),
+                ),
+            )
+        },
+        notification("g-3", NotificationType.APPROVE_LEAVE, 3.hours, supervisorName) {
+            it.copy(leaves = NotificationLeave(id = "leave-g3", totalDays = 2.0, approvedBy = PersonSummary(name = supervisorName)))
+        },
+        notification("g-4", NotificationType.SCHEDULING_CREATED, 1.days + 2.hours, supervisorName, read = true) {
+            it.copy(schedulings = NotificationScheduling(fromDate = kuwaitDay("2026-12-06"), toDate = kuwaitDay("2026-12-12")))
+        },
+        notification("g-5", NotificationType.PENALTY_ISSUED, 3.days, supervisorName, read = true),
+    )
+
     private fun profile(type: AccountType, name: String, email: String, summary: DashboardSummary? = null): ProfileUiState {
         val access = Access(type, emptySet())
         return ProfileUiState(
@@ -849,6 +903,10 @@ class ScreenshotCatalogTest : ScreenTest() {
     fun guardHomeCheckedIn() = shoot("11-home-guard-checked-in") { GuardHome(checkedInSince("06:52")) }
 
     @Test
+    @Config(fontScale = LARGE_TEXT)
+    fun guardHomeCheckedInLarge() = shoot("11-home-guard-checked-in-large") { GuardHome(checkedInSince("06:52")) }
+
+    @Test
     @Config(qualifiers = "+night")
     fun guardHomeCheckedInDark() = shoot("11-home-guard-checked-in-dark", dark = true) { GuardHome(checkedInSince("06:52")) }
 
@@ -871,6 +929,12 @@ class ScreenshotCatalogTest : ScreenTest() {
 
     @Test
     fun ownerHome() = shoot("14-home-company-owner") {
+        Shell(AccountType.COMPANY, MainDestination.HOME) { Home(ownerHome) }
+    }
+
+    @Test
+    @Config(fontScale = LARGE_TEXT)
+    fun ownerHomeLarge() = shoot("14-home-company-owner-large") {
         Shell(AccountType.COMPANY, MainDestination.HOME) { Home(ownerHome) }
     }
 
@@ -977,14 +1041,14 @@ class ScreenshotCatalogTest : ScreenTest() {
 
     // 30 to 36: notifications, menus and settings
 
-    @Test
-    fun notifications() = shoot("30-notifications") {
+    @Composable
+    private fun Notifications(items: List<AppNotification>, viewer: AccountType, viewerId: String) {
         NotificationsContent(
             state = NotificationsUiState(
-                list = PagedList(items = ownerNotifications, endReached = true),
+                list = PagedList(items = items, endReached = true),
                 zone = kuwait,
-                viewer = AccountType.COMPANY,
-                viewerId = "u-owner",
+                viewer = viewer,
+                viewerId = viewerId,
             ),
             senderImageUrl = { null },
             onBack = {},
@@ -1001,10 +1065,32 @@ class ScreenshotCatalogTest : ScreenTest() {
         )
     }
 
+    @Test
+    fun notifications() = shoot("30-notifications") { Notifications(ownerNotifications, AccountType.COMPANY, "u-owner") }
+
+    @Test
+    fun guardNotifications() = shoot("30-notifications-guard") { Notifications(guardNotifications, AccountType.GUARD, "u-guard") }
+
+    @Test
+    @Config(fontScale = LARGE_TEXT)
+    fun guardNotificationsLarge() = shoot("30-notifications-guard-large") {
+        Notifications(guardNotifications, AccountType.GUARD, "u-guard")
+    }
+
+    @Test
+    @Config(qualifiers = "+ar", fontScale = LARGE_TEXT)
+    fun guardNotificationsArabicLarge() = shoot("30-notifications-guard-ar-large") {
+        Notifications(guardNotifications, AccountType.GUARD, "u-guard")
+    }
+
     private val guardProfile get() = profile(AccountType.GUARD, guardName, "rafiq.mohammed@example.com")
 
     @Test
     fun guardProfileMenu() = shoot("31-profile-guard") { Profile(guardProfile) }
+
+    @Test
+    @Config(fontScale = LARGE_TEXT)
+    fun guardProfileMenuLarge() = shoot("31-profile-guard-large") { Profile(guardProfile) }
 
     @Test
     @Config(qualifiers = "+night")
@@ -1048,8 +1134,56 @@ class ScreenshotCatalogTest : ScreenTest() {
         }
     }
 
+    // 37: a list whose cards carry actions
+
+    private val announcements = listOf(
+        Bulletin(
+            id = "an-1",
+            title = LocalizedText(mapOf("en" to "Eid holiday duty roster")),
+            description = LocalizedText(mapOf("en" to "The duty roster for the Eid holiday is ready. Swaps go through your site supervisor.")),
+            targetType = PolicyAudience.EMPLOYEE.targetType,
+            status = Bulletin.STATUS_ACTIVE,
+            createdAt = kuwaitTime("2026-11-28", "09:15"),
+            createdBy = PersonRef(name = ownerName),
+        ),
+        Bulletin(
+            id = "an-2",
+            title = LocalizedText(mapOf("en" to "New radio channels")),
+            description = LocalizedText(mapOf("en" to "From Sunday all sites use channel 4 for the control room and channel 6 for patrols.")),
+            targetType = PolicyAudience.EMPLOYEE.targetType,
+            status = Bulletin.STATUS_INACTIVE,
+            createdAt = kuwaitTime("2026-11-20", "16:40"),
+            createdBy = PersonRef(name = ownerName),
+        ),
+    )
+
+    @Composable
+    private fun Announcements() {
+        CompanyBulletinsContent(
+            state = CompanyBulletinsUiState(
+                kind = BulletinKind.ANNOUNCEMENT,
+                rights = BulletinRights.of(BulletinKind.ANNOUNCEMENT, Access(AccountType.COMPANY, emptySet())),
+                list = PagedList(items = announcements, endReached = true),
+                zone = kuwait,
+            ),
+            search = remember { TextFieldState() },
+            onBack = {},
+            actions = CompanyBulletinsActions(),
+        )
+    }
+
+    @Test
+    fun announcements() = shoot("37-announcements-company") { Announcements() }
+
+    @Test
+    @Config(fontScale = LARGE_TEXT)
+    fun announcementsLarge() = shoot("37-announcements-company-large") { Announcements() }
+
     companion object {
         const val ENABLED_PROPERTY = "maham.screenshots"
         const val DIR_PROPERTY = "maham.screenshots.dir"
+
+        /** The text size of the "-large" pictures: the system font size two steps above the default. */
+        const val LARGE_TEXT = 1.3f
     }
 }

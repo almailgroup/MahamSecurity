@@ -14,20 +14,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
 import solutions.maham.designsystem.theme.MahamTheme
@@ -75,10 +71,13 @@ fun ChoiceChip(
         horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected) {
-            Icon(painterResource(R.drawable.ic_tick), contentDescription = null, modifier = Modifier.size(20.dp), tint = content)
-        }
-        Text(label, style = MahamTheme.controlType.button, color = content, textAlign = TextAlign.Center)
+        IconAndLabel(
+            text = label,
+            style = MahamTheme.controlType.compact,
+            icon = if (selected) painterResource(R.drawable.ic_tick) else null,
+            modifier = Modifier.weight(1f, fill = false),
+            color = content,
+        )
         trailing?.invoke()
     }
 }
@@ -99,7 +98,8 @@ fun ChoiceChips(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
 /**
  * A choice of one of a few options side by side, such as employees or site supervisors. Each
  * segment takes an equal share of the width and is at least [Sizes.chipMinHeight] tall; a long
- * label wraps instead of being cut, and every segment grows with the tallest.
+ * label wraps between words or shrinks a little instead of being cut or split, and every
+ * segment grows with the tallest.
  *
  * @param trailing something after an option's label, such as its count.
  */
@@ -150,10 +150,13 @@ fun <T> SegmentedChoice(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isSelected) {
-                    Icon(painterResource(R.drawable.ic_tick), contentDescription = null, modifier = Modifier.size(20.dp), tint = content)
-                }
-                Text(label(option), style = MahamTheme.controlType.button, color = content, textAlign = TextAlign.Center)
+                IconAndLabel(
+                    text = label(option),
+                    style = MahamTheme.controlType.compact,
+                    icon = if (isSelected) painterResource(R.drawable.ic_tick) else null,
+                    modifier = Modifier.weight(1f, fill = false),
+                    color = content,
+                )
                 trailing?.invoke(option)
             }
         }

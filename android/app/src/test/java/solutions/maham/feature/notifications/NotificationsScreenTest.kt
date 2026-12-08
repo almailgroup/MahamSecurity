@@ -33,6 +33,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import solutions.maham.R
 import solutions.maham.core.model.AccountType
@@ -112,7 +113,9 @@ class NotificationsScreenTest : ScreenTest() {
 
     private val unread = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Unread")
 
+    // Tall enough for all three cards, each with its row of compact actions.
     @Test
+    @Config(qualifiers = "h800dp")
     fun `notifications stand under the heading of their age, with title, text and how long ago`() {
         show(
             state(
@@ -184,13 +187,13 @@ class NotificationsScreenTest : ScreenTest() {
         )
         show(state(listOf(long)))
 
-        compose.onNodeWithText(string(R.string.read_more).trim()).performClick()
+        compose.onNodeWithText(string(R.string.read_more).trim(), ignoreCase = true).performClick()
 
         assertEquals(listOf<String?>("n-1"), unfolded)
         assertEquals(emptyList<String?>(), opened)
-        compose.onNodeWithText(string(R.string.read_less).trim()).performClick()
-        compose.onNodeWithText(string(R.string.read_more).trim()).assertExists()
-        compose.onNodeWithText(string(R.string.read_less).trim()).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.read_less).trim(), ignoreCase = true).performClick()
+        compose.onNodeWithText(string(R.string.read_more).trim(), ignoreCase = true).assertExists()
+        compose.onNodeWithText(string(R.string.read_less).trim(), ignoreCase = true).assertDoesNotExist()
         assertEquals("folding it again tells nobody", 1, unfolded.size)
     }
 
@@ -198,7 +201,7 @@ class NotificationsScreenTest : ScreenTest() {
     fun `a short text has nothing to unfold`() {
         show(state(listOf(leave("n-1", 5.minutes))))
 
-        compose.onNodeWithText(string(R.string.read_more).trim()).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.read_more).trim(), ignoreCase = true).assertDoesNotExist()
     }
 
     @Test

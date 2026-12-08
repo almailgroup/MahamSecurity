@@ -43,6 +43,8 @@ import solutions.maham.core.incident.showsSiteStatus
 import solutions.maham.core.model.IncidentReport
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.CountBadge
@@ -54,7 +56,6 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -63,6 +64,7 @@ import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.text.ErrorText
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.designsystem.theme.Sizes
@@ -128,7 +130,7 @@ internal fun IncidentReportListScreen(viewModel: IncidentReportListViewModel, li
                             onClick = { viewModel.selectTab(tab) },
                             text = {
                                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(stringResource(tab.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    TabLabel(stringResource(tab.labelRes), Modifier.weight(1f, fill = false))
                                     CountBadge(state.badgeOf(tab))
                                 }
                             },
@@ -262,7 +264,7 @@ private fun IncidentReportCard(
             Text("${stringResource(R.string.created_date)}: ${formats.dateTime(report.createdAt, state.now)}", style = MaterialTheme.typography.bodySmall, color = muted)
             Text(stringResource(R.string.attachment_count, report.attachmentCount), style = MaterialTheme.typography.bodySmall, color = muted)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FlowButtons {
+            ButtonRow(arrangement = ButtonRowArrangement.APART) {
                 if (actions.canEditOrDelete) {
                     MahamTextButton(text = stringResource(R.string.delete), onClick = { viewModel.askToDelete(report) }, destructive = true)
                     MahamTextButton(text = stringResource(R.string.edit_report), onClick = { viewModel.edit(report) })

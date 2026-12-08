@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.Flow
 import solutions.maham.R
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.text.resolve
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -242,7 +243,7 @@ private fun MessageBanner(data: SnackbarData) {
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(IconSizes.listLeading),
                     // The state colour where it can be told from the card, else the text colour.
                     tint = if (contrast(kindColor, background) >= 3f) kindColor else colors.onSurface,
                 )

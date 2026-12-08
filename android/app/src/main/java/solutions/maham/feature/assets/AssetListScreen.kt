@@ -25,6 +25,9 @@ import solutions.maham.R
 import solutions.maham.core.asset.AssetCondition
 import solutions.maham.core.asset.AssetStatus
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
@@ -83,15 +86,19 @@ internal fun AssetListScreen(
                         onClick = viewModel::assign,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    rights.canAssign || rights.canAdd -> Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                    rights.canAssign || rights.canAdd -> ButtonRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        arrangement = ButtonRowArrangement.FILL,
+                        size = ButtonSize.REGULAR,
+                    ) {
                         if (rights.canAssign) {
                             if (rights.canAdd) {
-                                SecondaryButton(text = stringResource(R.string.assign_asset), onClick = viewModel::assign, modifier = Modifier.weight(1f))
+                                SecondaryButton(text = stringResource(R.string.assign_asset), onClick = viewModel::assign)
                             } else {
-                                PrimaryButton(text = stringResource(R.string.assign_asset), onClick = viewModel::assign, modifier = Modifier.weight(1f))
+                                PrimaryButton(text = stringResource(R.string.assign_asset), onClick = viewModel::assign)
                             }
                         }
-                        if (rights.canAdd) PrimaryButton(text = stringResource(R.string.add_asset), onClick = viewModel::add, modifier = Modifier.weight(1f))
+                        if (rights.canAdd) PrimaryButton(text = stringResource(R.string.add_asset), onClick = viewModel::add)
                     }
                 }
             }

@@ -52,11 +52,12 @@ import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.PagingPhase
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ChoiceChip
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
@@ -527,7 +528,7 @@ private fun GraceCard(
             lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
             if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val (destructive, others) = actions.partition { it.isDestructive }
-            FlowButtons {
+            ButtonRow {
                 others.forEach { action ->
                     SecondaryButton(
                         text = stringResource(action.titleRes),
@@ -538,7 +539,7 @@ private fun GraceCard(
                 }
             }
             if (destructive.isNotEmpty()) {
-                FlowButtons {
+                ButtonRow {
                     destructive.forEach { action ->
                         SecondaryButton(
                             text = stringResource(action.titleRes),
@@ -582,7 +583,7 @@ private fun PreviewSection(state: AttendanceGraceUiState, viewModel: AttendanceG
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
-                            SecondaryButton(text = stringResource(R.string.try_again_button_label), onClick = viewModel::retry, modifier = Modifier.fillMaxWidth())
+                            SecondaryButton(text = stringResource(R.string.try_again_button_label), onClick = viewModel::retry, modifier = Modifier.fillMaxWidth(), size = ButtonSize.COMPACT)
                         }
                         else -> PickerField(
                             label = pickerTitle,

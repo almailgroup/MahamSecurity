@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -36,6 +37,7 @@ import java.util.Locale
 import kotlin.math.max
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Spacing
+import solutions.maham.designsystem.theme.cappedFor
 
 /*
  * The words of buttons, chips, top-bar actions and menu entries. The owner's rule: a label stays
@@ -252,4 +254,23 @@ private class IconAndLabelPolicy(private val holder: FirstLineHolder, private va
         val labelWidth = if (width == Constraints.Infinity) width else (width - iconWidth - gaps(2)).coerceAtLeast(0)
         return max(height(measurables[0], iconWidth), height(measurables[1], labelWidth))
     }
+}
+
+/**
+ * The words of a tab of a tab row, in the tab's own style: never cut or split, with the growth
+ * cap of the other controls.
+ */
+@Composable
+fun TabLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    style: TextStyle = LocalTextStyle.current,
+) {
+    ControlLabel(
+        text = text,
+        style = style.cappedFor(LocalDensity.current),
+        modifier = modifier,
+        color = color,
+    )
 }

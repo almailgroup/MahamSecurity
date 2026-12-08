@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.companysettings.NumberError
 import solutions.maham.core.companysettings.SelfieReminderField
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.EmptyState
@@ -197,6 +198,7 @@ private fun SiteOverride(site: SelfieSiteRow, viewModel: SelfieReminderSettingsV
                     modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
                     destructive = true,
                     leadingIcon = painterResource(R.drawable.ic_delete),
+                    size = ButtonSize.COMPACT,
                 )
             }
         }

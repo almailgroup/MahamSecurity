@@ -36,6 +36,7 @@ import solutions.maham.core.instruction.InstructionAction
 import solutions.maham.core.instruction.InstructionText
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -51,7 +52,6 @@ import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.RichTextEditor
 import solutions.maham.designsystem.component.RichTextView
 import solutions.maham.designsystem.component.SearchField
@@ -181,17 +181,19 @@ private fun InstructionCard(
                         enabled = !busy,
                         leadingIcon = painterResource(R.drawable.ic_edit),
                         modifier = Modifier.fillMaxWidth(),
+                        size = ButtonSize.COMPACT,
                     )
                 }
                 // Delete stands apart from editing, in the error colour; it asks first.
                 if (InstructionAction.DELETE in actions) {
-                    PrimaryButton(
+                    SecondaryButton(
                         text = stringResource(R.string.delete),
                         onClick = { onAction(InstructionAction.DELETE) },
                         enabled = !busy,
                         destructive = true,
                         leadingIcon = painterResource(R.drawable.ic_delete),
                         modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium),
+                        size = ButtonSize.COMPACT,
                     )
                 }
             }

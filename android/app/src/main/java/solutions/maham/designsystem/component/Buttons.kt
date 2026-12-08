@@ -15,7 +15,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
@@ -222,6 +221,7 @@ fun MahamTextButton(
  *   it is also the word on the button.
  * @param showLabel draws [contentDescription] next to the icon on a compact tinted button.
  * @param tint the colour of the icon; ignored with [showLabel].
+ * @param iconSize [IconSizes.toolbar] for an icon button in a top bar or a header.
  */
 @Composable
 fun MahamIconButton(
@@ -232,6 +232,7 @@ fun MahamIconButton(
     enabled: Boolean = true,
     showLabel: Boolean = false,
     tint: Color = LocalContentColor.current,
+    iconSize: Dp = IconSizes.standalone,
 ) {
     if (showLabel) {
         MahamTextButton(
@@ -253,7 +254,7 @@ fun MahamIconButton(
         Icon(
             painter = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(IconSizes.standalone),
+            modifier = Modifier.size(iconSize),
             tint = if (enabled) tint else tint.copy(alpha = 0.38f),
         )
     }

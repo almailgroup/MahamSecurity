@@ -41,6 +41,7 @@ import solutions.maham.core.leavepolicy.LeavePolicyRules
 import solutions.maham.core.leavepolicy.LeaveTypeFormError
 import solutions.maham.core.leavepolicy.LeaveTypeFormValues
 import solutions.maham.core.leavepolicy.NoticeRuleText
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ChoiceChip
 import solutions.maham.designsystem.component.ChoiceChips
 import solutions.maham.designsystem.component.ConfirmationDialog
@@ -322,6 +323,7 @@ private fun NoticeRules(editor: LeaveTypeEditor) {
                         modifier = Modifier.fillMaxWidth(),
                         destructive = true,
                         leadingIcon = painterResource(R.drawable.ic_delete),
+                        size = ButtonSize.COMPACT,
                     )
                 }
             }

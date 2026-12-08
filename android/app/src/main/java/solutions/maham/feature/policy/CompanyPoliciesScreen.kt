@@ -1,10 +1,8 @@
 package solutions.maham.feature.policy
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,12 +38,11 @@ import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
+import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
-import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -239,14 +236,8 @@ private fun PolicyFilterSheet(draft: PolicyFilter, canClear: Boolean, actions: C
                 )
             }
         }
-        Row(
-            modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        ) {
-            if (canClear) {
-                SecondaryButton(text = stringResource(R.string.clear_filters), onClick = actions.onClearFilter, modifier = Modifier.weight(1f))
-            }
-            PrimaryButton(text = stringResource(R.string.apply), onClick = actions.onApplyFilter, modifier = Modifier.weight(1f))
+        Box(modifier = Modifier.padding(horizontal = Spacing.normal).padding(top = Spacing.small)) {
+            FilterButtons(canClear = canClear, onClear = actions.onClearFilter, onApply = actions.onApplyFilter)
         }
     }
 }

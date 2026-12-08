@@ -10,10 +10,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -56,18 +57,21 @@ fun MahamBottomSheet(
         // Messages raised while the sheet is open are drawn over it, not under its scrim.
         MessageLayer()
         val scroll = if (scrollsContent) Modifier.verticalScroll(rememberScrollState()) else Modifier
-        Column(modifier = Modifier.fillMaxWidth().then(scroll).padding(bottom = Spacing.normal)) {
-            if (title != null) {
-                Text(
-                    text = title,
-                    modifier = Modifier
-                        .padding(horizontal = Spacing.normal)
-                        .padding(bottom = Spacing.small)
-                        .semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                )
+        // A sheet opened from a card's compact actions still gets full-size buttons of its own.
+        CompositionLocalProvider(LocalButtonSize provides ButtonSize.REGULAR) {
+            Column(modifier = Modifier.fillMaxWidth().then(scroll).padding(bottom = Spacing.normal)) {
+                if (title != null) {
+                    Text(
+                        text = title,
+                        modifier = Modifier
+                            .padding(horizontal = Spacing.normal)
+                            .padding(bottom = Spacing.small)
+                            .semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+                content()
             }
-            content()
         }
     }
 }

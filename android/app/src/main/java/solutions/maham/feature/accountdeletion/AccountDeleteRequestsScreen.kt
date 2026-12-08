@@ -43,6 +43,7 @@ import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ConfirmationDialog
+import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
@@ -177,9 +178,8 @@ private fun RequestCard(
         }
         if (rules.canAct(request)) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(modifier = Modifier.padding(Spacing.normal), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SecondaryButton(text = stringResource(R.string.reject), onClick = onReject, modifier = Modifier.weight(1f))
-                PrimaryButton(text = stringResource(R.string.approve), onClick = onApprove, modifier = Modifier.weight(1f))
+            StackedButtons(modifier = Modifier.fillMaxWidth().padding(Spacing.normal)) {
+                DecisionButtons(onApprove = onApprove, onReject = onReject)
             }
         }
     }

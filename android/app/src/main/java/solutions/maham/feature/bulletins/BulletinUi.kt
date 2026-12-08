@@ -50,14 +50,16 @@ import solutions.maham.core.time.at
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.CardIcon
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.RichTextView
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.policy.appLanguage
@@ -163,7 +165,7 @@ internal fun BulletinCard(
 @Composable
 private fun CardButtons(bulletin: Bulletin, actions: BulletinCardActions) {
     Box(modifier = Modifier.padding(Spacing.normal)) {
-        FlowButtons {
+        ButtonRow(arrangement = ButtonRowArrangement.APART) {
             if (actions.canDelete) {
                 MahamTextButton(
                     text = stringResource(R.string.delete),
@@ -323,7 +325,7 @@ internal fun BulletinDetailsSheet(
             )
             PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                 SHEET_LANGUAGES.forEachIndexed { index, item ->
-                    Tab(selected = index == tab, onClick = { tab = index }, text = { Text(item.code.uppercase()) })
+                    Tab(selected = index == tab, onClick = { tab = index }, text = { TabLabel(item.code.uppercase()) })
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {

@@ -123,6 +123,7 @@ private fun AlertDetailsContent(
                         text = stringResource(R.string.sos_alert_details_open_in_maps),
                         onClick = { onOpenMap(latitude, longitude) },
                         leadingIcon = painterResource(R.drawable.ic_location),
+                        size = ButtonSize.COMPACT,
                     )
                 }
             }

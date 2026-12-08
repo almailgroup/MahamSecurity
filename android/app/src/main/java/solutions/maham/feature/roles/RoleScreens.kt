@@ -38,20 +38,20 @@ import solutions.maham.core.role.RoleAction
 import solutions.maham.core.role.RoleHubEntry
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.FilterButton
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PaginatedList
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.message
@@ -188,7 +188,7 @@ private fun RoleCard(role: CompanyRole, actions: List<RoleAction>, busy: Boolean
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val safe = actions - RoleAction.DELETE
                 if (safe.isNotEmpty()) {
-                    FlowButtons {
+                    ButtonRow {
                         safe.forEach { action ->
                             when (action) {
                                 RoleAction.TOGGLE_STATUS -> SecondaryButton(
@@ -207,15 +207,17 @@ private fun RoleCard(role: CompanyRole, actions: List<RoleAction>, busy: Boolean
                         }
                     }
                 }
-                // Delete stands apart from the safe actions, in the error colour; it asks first.
+                // Delete stands apart from the safe actions, in the error colour, as a compact action
+                // of its own; it asks first.
                 if (RoleAction.DELETE in actions) {
-                    PrimaryButton(
+                    SecondaryButton(
                         text = stringResource(R.string.delete),
                         onClick = { onAction(RoleAction.DELETE) },
                         enabled = !busy,
                         destructive = true,
                         leadingIcon = painterResource(R.drawable.ic_delete),
                         modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium),
+                        size = ButtonSize.COMPACT,
                     )
                 }
             }

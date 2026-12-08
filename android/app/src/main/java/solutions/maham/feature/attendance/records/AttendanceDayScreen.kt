@@ -52,6 +52,7 @@ import solutions.maham.core.attendance.manualEntryInitials
 import solutions.maham.core.model.ApprovalStatus
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.PendingManualEntryRequest
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DecisionButtons
 import solutions.maham.designsystem.component.EmptyState
@@ -362,6 +363,7 @@ private fun PendingManualRequestCard(request: PendingManualEntryRequest, onRevie
             text = stringResource(R.string.review_request),
             onClick = onReview,
             modifier = Modifier.align(Alignment.End).padding(top = Spacing.small),
+            size = ButtonSize.COMPACT,
         )
     }
 }

@@ -45,7 +45,14 @@ enum class MainDestination(val id: String, val route: AppRoute.Tab) {
 data class MainNavigationState(
     val destinations: List<MainDestination> = MainDestination.forAccountType(null),
     val selected: MainDestination = MainDestination.HOME,
-)
+) {
+    /**
+     * Whether a tap on [tapped] in the bar takes the user to another tab: a tab the bar offers
+     * that is not the one already shown. The bar ticks only then; tapping the current tab
+     * again, or the app changing the tab by itself, does not.
+     */
+    fun isSwitchTo(tapped: MainDestination): Boolean = tapped != selected && tapped in destinations
+}
 
 /**
  * Holds the bottom bar: which destinations the signed-in account gets and which one is

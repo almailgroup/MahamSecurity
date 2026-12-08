@@ -39,10 +39,10 @@ import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.DetailCard
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.ErrorState
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -84,7 +84,7 @@ internal fun AssetDetailsScreen(
             if (asset != null && state.actions.isNotEmpty()) {
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.normal, vertical = Spacing.small)) {
-                        FlowButtons {
+                        ButtonRow {
                             state.actions.forEach { action ->
                                 MahamTextButton(text = action.label(asset), onClick = { viewModel.act(action) }, destructive = action.isDestructive)
                             }

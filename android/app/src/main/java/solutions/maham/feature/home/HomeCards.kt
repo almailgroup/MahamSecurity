@@ -62,6 +62,8 @@ import solutions.maham.core.time.at
 import solutions.maham.core.time.dayAt
 import solutions.maham.core.time.formatShiftTime
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonSize
+import solutions.maham.designsystem.component.ControlLabel
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamIconButton
@@ -73,6 +75,7 @@ import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.labelRes
 import solutions.maham.designsystem.text.rememberNow
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Spacing
 
@@ -308,7 +311,7 @@ internal fun CountCard(
                 modifier = Modifier.size(48.dp).background(colors.surfaceContainerHigh, MaterialTheme.shapes.small),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(28.dp))
+                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.listLeading))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
                 Text(count.total.toString(), style = MaterialTheme.typography.headlineMedium)
@@ -442,8 +445,8 @@ internal fun ShortcutTile(
             verticalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(26.dp), tint = tint ?: colors.onSurfaceVariant)
-            Text(text = label, style = MahamTheme.controlType.button, textAlign = TextAlign.Center)
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.toolbar), tint = tint ?: colors.onSurfaceVariant)
+            ControlLabel(text = label, style = MahamTheme.controlType.compact)
         }
     }
 }
@@ -609,7 +612,7 @@ private fun AvailabilityCard(title: String, people: List<EmployeeAvailability>, 
             }
             if (people.size > AvailabilityOverview.VISIBLE) {
                 Spacer(Modifier.height(Spacing.small))
-                SecondaryButton(text = stringResource(R.string.view_more), onClick = onViewMore, modifier = Modifier.fillMaxWidth())
+                SecondaryButton(text = stringResource(R.string.view_more), onClick = onViewMore, modifier = Modifier.fillMaxWidth(), size = ButtonSize.COMPACT)
             }
         }
     }

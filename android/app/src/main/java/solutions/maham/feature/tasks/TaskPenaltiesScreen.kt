@@ -32,13 +32,13 @@ import solutions.maham.core.model.TaskPenaltyRecord
 import solutions.maham.core.task.TaskPenaltyDecision
 import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -178,7 +178,7 @@ internal fun TaskPenaltyCard(
                 }
             }
             if (canRevoke) {
-                FlowButtons {
+                ButtonRow {
                     MahamTextButton(text = stringResource(R.string.revoke), onClick = onRevoke, destructive = true)
                 }
             }

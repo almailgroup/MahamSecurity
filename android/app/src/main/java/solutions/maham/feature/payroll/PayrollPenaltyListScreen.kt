@@ -24,7 +24,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +37,7 @@ import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.attendancerequests.ApprovalDecisionSheet
@@ -176,7 +176,7 @@ private fun CountedTab(label: String, count: Int?, selected: Boolean, onClick: (
         modifier = Modifier.heightIn(min = Sizes.touchTarget).semantics(mergeDescendants = true) { contentDescription = description },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                TabLabel(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall)
                 if (count != null) CountBadge(count)
             }
         },

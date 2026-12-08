@@ -50,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import solutions.maham.R
 import solutions.maham.core.settings.AppLanguage
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.LanguagePickerSheet
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
@@ -114,19 +116,15 @@ internal fun IntroContent(
         ) {
             // On the brand red the light outlined kind is the one that shows.
             val changeLanguage = stringResource(R.string.change_language)
-            Row(
+            // The language at the start and "Skip" at the end, one above the other when they do not fit.
+            ButtonRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.normal, vertical = Spacing.small),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                arrangement = ButtonRowArrangement.APART,
             ) {
-                // "Skip" is short and keeps its width; the language takes what is left and wraps.
                 SecondaryButton(
                     text = language.nativeName,
                     onClick = { choosingLanguage = true },
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .padding(end = Spacing.betweenButtons)
-                        .semantics { contentDescription = changeLanguage },
+                    modifier = Modifier.semantics { contentDescription = changeLanguage },
                     leadingIcon = painterResource(R.drawable.ic_language),
                 )
                 if (!onLastPage) {

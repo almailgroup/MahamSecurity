@@ -27,6 +27,8 @@ import solutions.maham.core.settings.AppLanguage
 import solutions.maham.core.settings.ThemeMode
 import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.ChoiceChip
@@ -38,7 +40,6 @@ import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.FilterButton
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.LanguagePicker
 import solutions.maham.designsystem.component.ListRow
@@ -100,9 +101,13 @@ internal fun DesignSystemCatalog() {
                 StackedButtons(modifier = Modifier.fillMaxWidth()) {
                     DecisionButtons(onApprove = {}, onReject = {})
                 }
-                FlowButtons {
+                ButtonRow {
                     MahamTextButton(text = stringResource(R.string.delete), onClick = {}, destructive = true, leadingIcon = painterResource(R.drawable.ic_delete))
                     MahamTextButton(text = stringResource(R.string.edit), onClick = {}, leadingIcon = painterResource(R.drawable.ic_edit))
+                }
+                ButtonRow(arrangement = ButtonRowArrangement.APART) {
+                    SecondaryButton(text = stringResource(R.string.read_more).trim(), onClick = {}, leadingIcon = painterResource(R.drawable.ic_arrow_down))
+                    SecondaryButton(text = stringResource(R.string.delete), onClick = {}, destructive = true, leadingIcon = painterResource(R.drawable.ic_delete))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
                     MahamIconButton(icon = painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.edit), onClick = {})

@@ -33,6 +33,8 @@ import solutions.maham.core.penalty.formattedAmount
 import solutions.maham.core.penalty.isActiveOption
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.ConfirmationDialog
@@ -40,7 +42,6 @@ import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -163,7 +164,7 @@ private fun OptionCard(
             }
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
-        FlowButtons {
+        ButtonRow(arrangement = ButtonRowArrangement.APART) {
             if (canChange) {
                 MahamTextButton(text = stringResource(if (active) R.string.inactive else R.string.active), onClick = onToggle, destructive = active)
                 MahamTextButton(text = stringResource(R.string.edit), onClick = onEdit)

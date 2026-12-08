@@ -46,6 +46,7 @@ import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.uiText
@@ -145,7 +146,7 @@ private fun PeriodTabs(periods: List<AttendancePeriod>, selected: Int, onSelect:
             Tab(
                 selected = index == selected,
                 onClick = { onSelect(index) },
-                text = { Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1) },
+                text = { TabLabel(label, style = MaterialTheme.typography.titleSmall) },
             )
         }
     }

@@ -28,9 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
 import solutions.maham.core.menu.MenuEntry
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Spacing
 
-private val MenuIconSize = 24.dp
+private val MenuIconSize = IconSizes.listLeading
 
 /** The icon in front of a menu row. */
 @Composable
@@ -86,7 +87,7 @@ fun ExpandableListRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_down),
                     contentDescription = null,
-                    modifier = Modifier.rotate(if (expanded) 180f else 0f),
+                    modifier = Modifier.size(IconSizes.rowTrailing).rotate(if (expanded) 180f else 0f),
                 )
             },
             badgeCount = badgeCount,

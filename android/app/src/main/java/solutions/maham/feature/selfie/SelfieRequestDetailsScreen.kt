@@ -97,7 +97,7 @@ internal fun SelfieRequestDetailsScreen(viewModel: SelfieRequestDetailsViewModel
             if (state.canRevoke) {
                 BottomActionBar {
                     PrimaryButton(
-                        text = stringResource(R.string.approval_revoke_current_final).uppercase(locale),
+                        text = stringResource(R.string.approval_revoke_current_final),
                         onClick = viewModel::askToRevoke,
                         destructive = true,
                     )

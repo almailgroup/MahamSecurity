@@ -63,6 +63,7 @@ import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -347,7 +348,7 @@ private fun BonusIssuesBanner(issues: List<PayrollBonusIssue>, onFocus: (Payroll
     ) {
         Column(modifier = Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(24.dp))
+                Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(IconSizes.listLeading))
                 Text(
                     stringResource(R.string.bonus_note_issues_summary, issues.size.toString()),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),

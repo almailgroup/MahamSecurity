@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -43,28 +44,41 @@ fun MahamDialog(
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         // Messages raised while the dialog is open are drawn over it, not under its scrim.
         MessageLayer()
-        Surface(
-            modifier = modifier.sizeIn(minWidth = DialogMinWidth, maxWidth = DialogMaxWidth),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Column(modifier = Modifier.padding(Spacing.xLarge)) {
-                // The buttons stay in view; a long text or a large font scrolls above them.
-                Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    if (content != null) {
-                        Spacer(Modifier.height(Spacing.normal))
-                        content()
-                    }
+        // A dialog opened from a card's actions does not take their compact size.
+        CompositionLocalProvider(LocalButtonSize provides ButtonSize.REGULAR) {
+            DialogSurface(title, buttons, modifier, content)
+        }
+    }
+}
+
+@Composable
+private fun DialogSurface(
+    title: String,
+    buttons: @Composable () -> Unit,
+    modifier: Modifier,
+    content: (@Composable ColumnScope.() -> Unit)?,
+) {
+    Surface(
+        modifier = modifier.sizeIn(minWidth = DialogMinWidth, maxWidth = DialogMaxWidth),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Column(modifier = Modifier.padding(Spacing.xLarge)) {
+            // The buttons stay in view; a long text or a large font scrolls above them.
+            Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                if (content != null) {
+                    Spacer(Modifier.height(Spacing.normal))
+                    content()
                 }
-                Spacer(Modifier.height(Spacing.xLarge))
-                StackedButtons(modifier = Modifier.fillMaxWidth(), content = buttons)
             }
+            Spacer(Modifier.height(Spacing.xLarge))
+            StackedButtons(modifier = Modifier.fillMaxWidth(), content = buttons)
         }
     }
 }

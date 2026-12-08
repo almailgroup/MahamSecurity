@@ -57,11 +57,11 @@ import solutions.maham.core.asset.isWithEmployee
 import solutions.maham.core.model.Asset
 import solutions.maham.core.model.AssetHistoryEntry
 import solutions.maham.core.time.at
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ChoiceRow
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.ErrorState
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamTextButton
@@ -227,7 +227,7 @@ internal fun AssetCard(
             }
             if (actions.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FlowButtons {
+                ButtonRow {
                     actions.forEach { action ->
                         MahamTextButton(text = action.label(asset), onClick = { onAction(action) }, destructive = action.isDestructive)
                     }

@@ -76,7 +76,7 @@ internal fun PenaltyDetailsScreen(viewModel: PenaltyDetailsViewModel, messenger:
                             DecisionButtons(onApprove = viewModel::approve, onReject = viewModel::reject)
                         } else {
                             PrimaryButton(
-                                text = stringResource(R.string.revoke).uppercase(currentLocale),
+                                text = stringResource(R.string.revoke),
                                 onClick = viewModel::revoke,
                                 destructive = true,
                             )

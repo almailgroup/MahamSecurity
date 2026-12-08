@@ -53,20 +53,22 @@ import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.CardIcon
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
-import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
-import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.RecordFilesField
@@ -98,7 +100,7 @@ fun NotesScreen(viewModel: NotesViewModel, messenger: AppMessenger, onBack: () -
                     edgePadding = Spacing.normal,
                 ) {
                     state.tabs.forEachIndexed { index, tab ->
-                        Tab(selected = tab == state.tab, onClick = { viewModel.selectTab(index) }, text = { Text(stringResource(tab.tabLabel)) })
+                        Tab(selected = tab == state.tab, onClick = { viewModel.selectTab(index) }, text = { TabLabel(stringResource(tab.tabLabel)) })
                     }
                 }
             }
@@ -215,21 +217,6 @@ private fun NoteCard(
                         if (rules.showsEmployee(note, tab)) Badge(R.drawable.ic_profile, note.employeeName.orEmpty())
                     }
                 }
-                if (canChange) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
-                        MahamIconButton(
-                            icon = painterResource(R.drawable.ic_edit),
-                            contentDescription = stringResource(R.string.edit),
-                            onClick = onEdit,
-                        )
-                        MahamIconButton(
-                            icon = painterResource(R.drawable.ic_delete),
-                            contentDescription = stringResource(R.string.delete),
-                            onClick = onDelete,
-                            tint = MahamTheme.destructive.content,
-                        )
-                    }
-                }
             }
             note.description?.takeIf { it.isNotEmpty() }?.let { description ->
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -243,6 +230,19 @@ private fun NoteCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 AttachmentTiles(items = files, onOpen = onOpenFile)
+            }
+            if (canChange) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                // Each action with its word; delete apart from edit, in the error colour.
+                ButtonRow(arrangement = ButtonRowArrangement.APART) {
+                    SecondaryButton(
+                        text = stringResource(R.string.delete),
+                        onClick = onDelete,
+                        destructive = true,
+                        leadingIcon = painterResource(R.drawable.ic_delete),
+                    )
+                    SecondaryButton(text = stringResource(R.string.edit), onClick = onEdit, leadingIcon = painterResource(R.drawable.ic_edit))
+                }
             }
         }
     }

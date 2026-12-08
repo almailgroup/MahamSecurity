@@ -23,9 +23,9 @@ import solutions.maham.core.model.PayrollSetting
 import solutions.maham.core.payroll.PayrollAmountText
 import solutions.maham.core.task.TaskWorkforce
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.EmptyState
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamDialog
 import solutions.maham.designsystem.component.MahamScreen
@@ -121,7 +121,7 @@ private fun PayrollSettingCard(
             setting.grossWage?.let { DetailRow(stringResource(R.string.gross_wage), PayrollAmountText.amount(it)) }
             setting.netWage?.let { DetailRow(stringResource(R.string.net_wage), PayrollAmountText.amount(it)) }
             if (actions.isNotEmpty()) {
-                FlowButtons {
+                ButtonRow {
                     actions.forEach { action -> RowActionButton(action) { onAction(action) } }
                 }
             }

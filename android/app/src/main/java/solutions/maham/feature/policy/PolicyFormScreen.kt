@@ -55,6 +55,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.RichTextEditor
 import solutions.maham.designsystem.component.RichTextFieldState
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -208,7 +209,7 @@ private fun LanguageContent(
                     selected = language == selected,
                     onClick = { actions.onSelectLanguage(language) },
                     text = {
-                        Text(
+                        TabLabel(
                             text = "${language.code.uppercase()} *",
                             color = if (invalid) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified,
                         )

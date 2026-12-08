@@ -22,6 +22,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Spacing
 
 /**
@@ -61,7 +62,7 @@ fun CardIcon(@DrawableRes iconRes: Int, modifier: Modifier = Modifier) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(IconSizes.listLeading),
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
         )
     }
@@ -80,7 +81,7 @@ fun DetailCard(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(IconSizes.standalone),
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)

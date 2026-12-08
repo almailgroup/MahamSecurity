@@ -46,6 +46,7 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SheetButtons
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -100,7 +101,7 @@ internal fun LanguageTabs(
                 onClick = { onSelect(language) },
                 modifier = Modifier.heightIn(min = Sizes.touchTarget),
                 text = {
-                    Text(
+                    TabLabel(
                         text = language.code.uppercase() + if (marksRequired) " *" else "",
                         color = if (hasError(language)) MaterialTheme.colorScheme.error else Color.Unspecified,
                         style = MaterialTheme.typography.titleMedium,

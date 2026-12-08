@@ -47,6 +47,7 @@ import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MenuDivider
 import solutions.maham.designsystem.component.SectionHeader
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -180,7 +181,7 @@ private fun LanguageTabs(selected: AppLanguage, onSelect: (AppLanguage) -> Unit)
                 onClick = { onSelect(language) },
                 text = {
                     // Each name in the letter forms of its own language, whatever the app shows.
-                    Text(
+                    TabLabel(
                         text = language.nativeName,
                         style = MaterialTheme.typography.titleSmall.copy(localeList = LocaleList(language.code)),
                     )

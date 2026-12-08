@@ -45,6 +45,7 @@ import solutions.maham.core.model.Holiday
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.EmptyState
@@ -53,7 +54,7 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
+import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.message
 import solutions.maham.designsystem.theme.Sizes
@@ -168,7 +169,7 @@ private fun HolidayCard(
             }
             // Delete stands apart in the error colour; it asks first.
             if (canDelete) {
-                PrimaryButton(
+                SecondaryButton(
                     text = stringResource(R.string.delete),
                     onClick = onDelete,
                     enabled = !busy,
@@ -176,6 +177,7 @@ private fun HolidayCard(
                     destructive = true,
                     leadingIcon = painterResource(R.drawable.ic_delete),
                     modifier = Modifier.fillMaxWidth(),
+                    size = ButtonSize.COMPACT,
                 )
             }
         }

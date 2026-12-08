@@ -87,6 +87,7 @@ import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.LocalTimeSource
 import solutions.maham.designsystem.text.message
 import solutions.maham.designsystem.text.uiText
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -348,7 +349,7 @@ private fun SupportMessageRow(
                                 painterResource(if (item.kind == AttachmentKind.VIDEO) R.drawable.ic_play else R.drawable.ic_pdf),
                                 contentDescription = null,
                                 tint = onBubble,
-                                modifier = Modifier.size(28.dp),
+                                modifier = Modifier.size(IconSizes.listLeading),
                             )
                             Text(item.name, style = MaterialTheme.typography.bodySmall, color = onBubble, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }

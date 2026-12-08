@@ -49,13 +49,13 @@ import solutions.maham.core.support.SupportHistoryAction
 import solutions.maham.core.support.SupportListArgs
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ExportMenuButton
 import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
@@ -219,7 +219,7 @@ private fun SupportTicketCard(ticket: SupportTicket, state: SupportListUiState, 
             if (rights.showsHistory || rights.canOpenChat) {
                 // 12dp under the button above, with the column's own gap.
                 Box(modifier = Modifier.padding(top = Spacing.xSmall)) {
-                    FlowButtons {
+                    ButtonRow {
                         if (rights.showsHistory) {
                             MahamTextButton(
                                 text = stringResource(R.string.ticket_history),

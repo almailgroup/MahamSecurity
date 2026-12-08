@@ -155,6 +155,6 @@ private fun LoadMoreFailedRow(error: Throwable, onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SecondaryButton(text = stringResource(R.string.retry), onClick = onRetry)
+        SecondaryButton(text = stringResource(R.string.retry), onClick = onRetry, size = ButtonSize.COMPACT)
     }
 }

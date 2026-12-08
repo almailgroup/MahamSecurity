@@ -48,9 +48,9 @@ import solutions.maham.core.broadcast.SentNotification
 import solutions.maham.core.settings.AppLanguage
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -190,7 +190,7 @@ private fun NotificationCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            FlowButtons {
+            ButtonRow {
                 SecondaryButton(text = stringResource(R.string.view_details), onClick = onView, leadingIcon = painterResource(R.drawable.ic_eye))
                 if (canResend) {
                     SecondaryButton(

@@ -44,6 +44,7 @@ import solutions.maham.core.leavepolicy.LeaveTypeStatusFilter
 import solutions.maham.core.leavepolicy.LeaveYearType
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ChoiceChip
 import solutions.maham.designsystem.component.ChoiceChips
 import solutions.maham.designsystem.component.ChoiceRow
@@ -65,6 +66,7 @@ import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SwitchRow
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.broadcasts.CardTag
@@ -181,7 +183,7 @@ private fun PolicyCard(policy: CompanyLeavePolicy, number: Int, onOpen: () -> Un
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = null, modifier = Modifier.size(24.dp))
+                Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = null, modifier = Modifier.size(IconSizes.rowTrailing))
             }
             policy.yearType?.let { CardTag(text = stringResource(it.title), emphasised = false) }
             DetailRow(stringResource(R.string.applies_to), stringResource(policy.audience.title))
@@ -291,6 +293,7 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
                                     modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
                                     destructive = true,
                                     leadingIcon = painterResource(R.drawable.ic_delete),
+                                    size = ButtonSize.COMPACT,
                                 )
                             }
                         }
@@ -299,6 +302,7 @@ internal fun LeavePolicyFormScreen(viewModel: LeavePolicyFormViewModel, onBack: 
                             onClick = viewModel::openAddType,
                             modifier = Modifier.fillMaxWidth(),
                             leadingIcon = painterResource(R.drawable.ic_add),
+                            size = ButtonSize.COMPACT,
                         )
                     }
                 }

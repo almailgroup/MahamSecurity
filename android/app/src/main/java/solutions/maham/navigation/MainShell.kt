@@ -6,20 +6,25 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
+import solutions.maham.designsystem.component.ControlLabel
+import solutions.maham.designsystem.theme.IconSizes
+import solutions.maham.designsystem.theme.cappedFor
 import solutions.maham.feature.unavailable.NotAvailableScreen
 
 /**
@@ -32,6 +37,8 @@ import solutions.maham.feature.unavailable.NotAvailableScreen
  *   nothing on every switch.
  * - The bar is the Material navigation bar in the colours of the Flutter theme, with every
  *   label visible, not the custom bar that shows only the selected label.
+ * - The bar always stays in place: it never hides or collapses while a tab scrolls, and no tab
+ *   may change that. Tapping another tab gives a light selection tick (see [MainBottomBar]).
  *
  * A tab content draws its own top bar and handles the status bar inset (`MahamScreen` does
  * both). The space of the bottom bar is already taken off.
@@ -41,7 +48,7 @@ internal fun MainShell(
     navigation: MainNavigationState,
     features: FeatureRegistry,
     navigator: AppNavigator,
-    onSelect: (MainDestination) -> Unit,
+    onSelect: (MainDestination) -> Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -69,16 +76,31 @@ internal fun MainShell(
     }
 }
 
+/**
+ * The bottom bar. A tap that takes the user to another tab gives a light selection tick, through
+ * the view's haptic feedback, which the system's touch-feedback setting turns off. Tapping the
+ * tab already shown again gives none, and neither does the app changing the tab by itself, as
+ * when a notification opens a screen, because that does not come through here.
+ *
+ * @param onSelect selects a tab and returns whether it did.
+ */
 @Composable
-private fun MainBottomBar(navigation: MainNavigationState, onSelect: (MainDestination) -> Unit) {
+internal fun MainBottomBar(navigation: MainNavigationState, onSelect: (MainDestination) -> Boolean) {
+    val haptics = LocalHapticFeedback.current
+    val labelStyle = MaterialTheme.typography.labelMedium.cappedFor(LocalDensity.current)
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest) {
         navigation.destinations.forEach { destination ->
             val selected = destination == navigation.selected
             NavigationBarItem(
                 selected = selected,
-                onClick = { onSelect(destination) },
-                icon = { Icon(painterResource(destination.iconRes(selected)), contentDescription = null) },
-                label = { Text(stringResource(destination.labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                onClick = {
+                    val switching = navigation.isSwitchTo(destination)
+                    if (onSelect(destination) && switching) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                },
+                icon = {
+                    Icon(painterResource(destination.iconRes(selected)), contentDescription = null, modifier = Modifier.size(IconSizes.toolbar))
+                },
+                label = { ControlLabel(text = stringResource(destination.labelRes), style = labelStyle) },
             )
         }
     }

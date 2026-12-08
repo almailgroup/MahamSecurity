@@ -48,6 +48,7 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.RefreshBox
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -67,8 +68,8 @@ internal fun LeaveBalancesScreen(
     MahamScreen(title = stringResource(R.string.leave_balance_and_history), onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
-                Tab(selected = tab == BALANCE_TAB, onClick = { tab = BALANCE_TAB }, text = { Text(stringResource(R.string.leave_balance)) })
-                Tab(selected = tab == HISTORY_TAB, onClick = { tab = HISTORY_TAB }, text = { Text(stringResource(R.string.leave_history)) })
+                Tab(selected = tab == BALANCE_TAB, onClick = { tab = BALANCE_TAB }, text = { TabLabel(stringResource(R.string.leave_balance)) })
+                Tab(selected = tab == HISTORY_TAB, onClick = { tab = HISTORY_TAB }, text = { TabLabel(stringResource(R.string.leave_history)) })
             }
             if (tab == BALANCE_TAB) {
                 BalanceTab(state, balances, Modifier.fillMaxSize())

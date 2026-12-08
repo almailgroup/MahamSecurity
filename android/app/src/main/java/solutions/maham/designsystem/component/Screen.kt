@@ -57,9 +57,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import solutions.maham.R
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -73,14 +73,16 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         contentDescription = stringResource(R.string.go_back),
         onClick = onClick,
         modifier = modifier,
+        iconSize = IconSizes.toolbar,
     )
 }
 
 /**
- * An action of a screen's top bar: its icon on a tinted shape, with its word next to the icon
- * where the bar has room ("Filter", "Add"). When the actions of a bar would take more than half
- * of it, every action shows only its icon and keeps [label] as its accessibility label. Either
- * way the action is at least [Sizes.touchTarget] in both directions.
+ * An action of a screen's top bar: its [IconSizes.toolbar] icon on a tinted shape, with its word
+ * next to the icon where the bar has room ("Filter", "Add"). When the actions of a bar would
+ * take more than half of it, every action shows only its icon and keeps [label] as its
+ * accessibility label. Either way the action is at least [Sizes.touchTarget] in both
+ * directions. The word is shown whole on one line or not at all.
  *
  * @param marked draws a dot on the icon, as the filter button does while a filter is applied.
  *   Describe the mark for a screen reader with a `stateDescription` on [modifier].
@@ -101,14 +103,9 @@ fun TopBarAction(
     Layout(
         content = {
             BadgedBox(badge = { if (marked) Badge() }) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = color)
+                Icon(icon, contentDescription = null, modifier = Modifier.size(IconSizes.toolbar), tint = color)
             }
-            Text(
-                text = label,
-                style = MahamTheme.controlType.button,
-                color = color,
-                maxLines = 1,
-            )
+            ControlLabel(text = label, style = MahamTheme.controlType.compact, color = color, singleLine = true)
         },
         // The whole 56dp square answers a tap; the tinted shape inside it is a little shorter,
         // so that it sits inside the 64dp bar with room around it.

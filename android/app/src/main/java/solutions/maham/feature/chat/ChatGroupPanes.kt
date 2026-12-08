@@ -43,9 +43,10 @@ import solutions.maham.core.chat.ChatLoad
 import solutions.maham.core.chat.chatContactSections
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.BottomActionBar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.EmptyState
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamTextButton
@@ -299,7 +300,7 @@ internal fun ChatEditGroupPane(state: ChatUiState, viewModel: ChatViewModel, pic
                     size = 96.dp,
                 )
                 Spacer(Modifier.height(Spacing.medium))
-                FlowButtons {
+                ButtonRow(arrangement = ButtonRowArrangement.APART) {
                     if (hasPicture) {
                         SecondaryButton(
                             text = stringResource(R.string.chat_group_remove_photo),

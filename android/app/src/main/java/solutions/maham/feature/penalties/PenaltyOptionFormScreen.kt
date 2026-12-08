@@ -38,6 +38,7 @@ import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.complaints.FormSubmitBar
@@ -98,7 +99,7 @@ private fun OptionFields(state: PenaltyOptionFormUiState, viewModel: PenaltyOpti
                     selected = language == selected,
                     onClick = { viewModel.selectLanguage(language) },
                     text = {
-                        Text(
+                        TabLabel(
                             text = language.code.uppercase(),
                             color = if (language in state.invalidLanguages) MaterialTheme.colorScheme.error else Color.Unspecified,
                         )

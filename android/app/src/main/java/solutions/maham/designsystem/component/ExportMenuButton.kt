@@ -8,7 +8,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,9 +19,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
 import solutions.maham.core.export.ExportFormat
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 
@@ -66,24 +67,28 @@ fun TopBarBusy(modifier: Modifier = Modifier) {
         modifier = modifier.size(Sizes.touchTarget).semantics { contentDescription = busy },
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
+        CircularProgressIndicator(modifier = Modifier.size(IconSizes.toolbar), strokeWidth = 2.5.dp)
     }
 }
 
 /**
  * One entry of a drop-down menu, at least [Sizes.touchTarget] tall with the label of a
- * button.
+ * button and an icon a little smaller than the words.
  *
  * @param destructive draws the entry in the red of [MahamTheme.destructive].
  */
 @Composable
 fun MenuItem(text: String, onClick: () -> Unit, icon: Int? = null, destructive: Boolean = false, enabled: Boolean = true) {
     val color = if (destructive) MahamTheme.destructive.content else MaterialTheme.colorScheme.onSurface
+    val shown = if (enabled) color else color.copy(alpha = 0.38f)
+    val style = MahamTheme.controlType.button
     DropdownMenuItem(
-        text = { Text(text, style = MahamTheme.controlType.button, color = if (enabled) color else color.copy(alpha = 0.38f)) },
+        text = { ControlLabel(text = text, style = style, color = shown, textAlign = TextAlign.Start) },
         onClick = onClick,
         modifier = Modifier.heightIn(min = Sizes.touchTarget),
         enabled = enabled,
-        leadingIcon = icon?.let { { Icon(painterResource(it), contentDescription = null, tint = if (enabled) color else color.copy(alpha = 0.38f)) } },
+        leadingIcon = icon?.let {
+            { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(controlIconSize(style)), tint = shown) }
+        },
     )
 }

@@ -157,6 +157,23 @@ class MainNavigatorTest {
     }
 
     @Test
+    fun `only a tap on another tab of the bar counts as switching tabs`() {
+        navigator.onSessionChanged(signedIn(AccountType.GUARD))
+
+        // The bar ticks for these: the user moves to another tab.
+        assertTrue(state.isSwitchTo(TASKS))
+        assertTrue(state.isSwitchTo(SETTING))
+        // Tapping the tab already shown again is not a switch.
+        assertFalse(state.isSwitchTo(HOME))
+        // A destination this bar does not offer cannot be switched to.
+        assertFalse(state.isSwitchTo(SHIFTING))
+
+        navigator.select(TASKS)
+        assertFalse(state.isSwitchTo(TASKS))
+        assertTrue(state.isSwitchTo(HOME))
+    }
+
+    @Test
     fun `back on another tab selects Home, back on Home is left to the caller`() {
         navigator.onSessionChanged(signedIn(AccountType.COMPANY))
         navigator.select(INSTRUCTION)

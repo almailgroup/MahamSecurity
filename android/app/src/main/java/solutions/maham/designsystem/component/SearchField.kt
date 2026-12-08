@@ -1,5 +1,6 @@
 package solutions.maham.designsystem.component
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import solutions.maham.R
+import solutions.maham.designsystem.theme.IconSizes
 
 /** How long a list waits after the last key before it searches, as the Flutter lists do. */
 val SEARCH_DELAY = 500.milliseconds
@@ -33,7 +35,7 @@ fun SearchField(state: TextFieldState, modifier: Modifier = Modifier, placeholde
         label = stringResource(R.string.search),
         modifier = modifier,
         placeholder = placeholder,
-        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null, modifier = Modifier.size(IconSizes.listLeading)) },
         trailingIcon = if (state.text.isNotEmpty()) {
             {
                 MahamIconButton(

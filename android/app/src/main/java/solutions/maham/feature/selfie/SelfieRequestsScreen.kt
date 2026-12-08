@@ -54,6 +54,7 @@ import solutions.maham.core.selfie.shownDeadline
 import solutions.maham.core.selfie.state
 import solutions.maham.core.selfie.steps
 import solutions.maham.designsystem.component.AccessDeniedState
+import solutions.maham.designsystem.component.ButtonRow
 import solutions.maham.designsystem.component.CheckboxRow
 import solutions.maham.designsystem.component.DayPickerDialog
 import solutions.maham.designsystem.component.DecisionButtons
@@ -64,7 +65,6 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -76,6 +76,7 @@ import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
@@ -118,7 +119,7 @@ internal fun SelfieRequestsScreen(viewModel: SelfieRequestsViewModel, onBack: ()
         Column(modifier = area) {
             PrimaryScrollableTabRow(selectedTabIndex = state.listType.ordinal, containerColor = MaterialTheme.colorScheme.surface, edgePadding = Spacing.normal) {
                 SelfieListType.entries.forEach { type ->
-                    Tab(selected = state.listType == type, onClick = { viewModel.selectListType(type) }, text = { Text(type.label()) })
+                    Tab(selected = state.listType == type, onClick = { viewModel.selectListType(type) }, text = { TabLabel(type.label()) })
                 }
             }
             Row(
@@ -239,8 +240,8 @@ private fun SelfieRequestCard(
                         StackedButtons(modifier = Modifier.fillMaxWidth()) { DecisionButtons(onApprove = onApprove, onReject = onReject) }
                     }
                     if (canRevoke) {
-                        FlowButtons {
-                            MahamTextButton(text = stringResource(R.string.approval_revoke_current_final).uppercase(locale), onClick = onRevoke, destructive = true)
+                        ButtonRow {
+                            MahamTextButton(text = stringResource(R.string.approval_revoke_current_final), onClick = onRevoke, destructive = true)
                         }
                     }
                 }

@@ -60,6 +60,7 @@ import solutions.maham.R
 import solutions.maham.core.location.DevicePosition
 import solutions.maham.core.site.SiteLocationRules
 import solutions.maham.core.site.SitePlace
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ListRow
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamIconButton
@@ -373,6 +374,7 @@ private fun ChosenPoint(state: SiteLocationUiState, onShowOnMap: () -> Unit) {
                 enabled = position != null,
                 leadingIcon = painterResource(R.drawable.ic_arrow_up_right),
                 modifier = Modifier.fillMaxWidth().padding(top = Spacing.small),
+                size = ButtonSize.COMPACT,
             )
         }
     }

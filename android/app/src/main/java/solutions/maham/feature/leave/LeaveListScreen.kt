@@ -51,6 +51,8 @@ import solutions.maham.core.model.Leave
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonRowArrangement
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.DayPickerDialog
@@ -62,7 +64,6 @@ import solutions.maham.designsystem.component.FilterButton
 import solutions.maham.designsystem.component.FilterButtons
 import solutions.maham.designsystem.component.FilterDateRow
 import solutions.maham.designsystem.component.FilterHeading
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
@@ -72,6 +73,7 @@ import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.StackedButtons
+import solutions.maham.designsystem.component.TabLabel
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -171,7 +173,7 @@ internal fun BadgedTab(label: String, count: Int, selected: Boolean, onClick: ()
         onClick = onClick,
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xSmall), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                TabLabel(label, Modifier.weight(1f, fill = false))
                 CountBadge(count)
             }
         },
@@ -315,7 +317,7 @@ private fun LeaveCard(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.betweenButtons)) {
                     if (rights.canEdit || rights.canCancel) {
-                        FlowButtons {
+                        ButtonRow(arrangement = ButtonRowArrangement.APART) {
                             if (rights.canCancel) MahamTextButton(text = stringResource(R.string.cancel), onClick = onCancel, destructive = true)
                             if (rights.canEdit) MahamTextButton(text = stringResource(R.string.edit), onClick = onEdit)
                         }

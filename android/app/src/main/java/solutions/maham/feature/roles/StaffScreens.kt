@@ -44,6 +44,8 @@ import solutions.maham.core.validation.ValidationError
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.CountryCodeButton
 import solutions.maham.designsystem.component.CountryPickerSheet
@@ -51,7 +53,6 @@ import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.FilterButton
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
@@ -61,7 +62,6 @@ import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.leftToRight
@@ -199,7 +199,7 @@ private fun StaffCard(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val safe = actions - StaffAction.DELETE
                 if (safe.isNotEmpty()) {
-                    FlowButtons {
+                    ButtonRow {
                         safe.forEach { action ->
                             val (label, icon) = when (action) {
                                 StaffAction.TOGGLE_STATUS -> stringResource(if (active) R.string.in_active else R.string.active) to null
@@ -211,15 +211,17 @@ private fun StaffCard(
                         }
                     }
                 }
-                // Delete stands apart from the safe actions, in the error colour; it asks first.
+                // Delete stands apart from the safe actions, in the error colour, as a compact action
+                // of its own; it asks first.
                 if (StaffAction.DELETE in actions) {
-                    PrimaryButton(
+                    SecondaryButton(
                         text = stringResource(R.string.delete),
                         onClick = { onAction(StaffAction.DELETE) },
                         enabled = !busy,
                         destructive = true,
                         leadingIcon = painterResource(R.drawable.ic_delete),
                         modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium),
+                        size = ButtonSize.COMPACT,
                     )
                 }
             }

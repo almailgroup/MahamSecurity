@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -65,7 +66,12 @@ fun FileField(
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.onSurfaceVariant,
                 )
-                Icon(painterResource(R.drawable.ic_upload_document), contentDescription = null, tint = colors.onSurfaceVariant)
+                Icon(
+                    painter = painterResource(R.drawable.ic_upload_document),
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSizes.listLeading),
+                    tint = colors.onSurfaceVariant,
+                )
             }
         } else {
             AttachmentTiles(
@@ -97,7 +103,12 @@ private fun AddFileTile(onClick: () -> Unit) {
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.upload_documents), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.upload_documents), tint = colors.onSurfaceVariant)
+        Icon(
+            painter = painterResource(R.drawable.ic_add),
+            contentDescription = stringResource(R.string.upload_documents),
+            modifier = Modifier.size(IconSizes.listLeading),
+            tint = colors.onSurfaceVariant,
+        )
     }
 }
 
@@ -107,12 +118,12 @@ fun PickSourceSheet(onCamera: () -> Unit, onFiles: () -> Unit, onDismiss: () -> 
     MahamBottomSheet(onDismiss = onDismiss, title = stringResource(R.string.upload_documents)) {
         ListRow(
             title = stringResource(R.string.camera),
-            leading = { Icon(painterResource(R.drawable.ic_camera), contentDescription = null) },
+            leading = { MenuIcon(R.drawable.ic_camera) },
             onClick = onCamera,
         )
         ListRow(
             title = stringResource(R.string.upload_file),
-            leading = { Icon(painterResource(R.drawable.ic_upload_document), contentDescription = null) },
+            leading = { MenuIcon(R.drawable.ic_upload_document) },
             onClick = onFiles,
         )
     }

@@ -86,6 +86,7 @@ import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.PhotoViewerDialog
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -322,7 +323,7 @@ private fun LocationCard(address: String, mine: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_location), contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+        Icon(painterResource(R.drawable.ic_location), contentDescription = null, tint = tint, modifier = Modifier.size(IconSizes.listLeading))
         Text(
             address.ifEmpty { stringResource(R.string.location) },
             style = MaterialTheme.typography.bodyMedium,
@@ -390,7 +391,7 @@ private fun MediaTile(item: ChatMediaItem, message: ChatMessage, mine: Boolean, 
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(painterResource(icon), contentDescription = null, tint = if (mine) colors.onPrimary else colors.primary, modifier = Modifier.size(32.dp))
+                Icon(painterResource(icon), contentDescription = null, tint = if (mine) colors.onPrimary else colors.primary, modifier = Modifier.size(IconSizes.listLeading))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         fileName.ifEmpty { stringResource(label) },
@@ -584,7 +585,7 @@ internal fun ChatAttachmentSheet(viewModel: ChatViewModel, pickers: ChatPickers)
 
 @Composable
 private fun SheetIcon(icon: Int) {
-    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+    Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(IconSizes.listLeading))
 }
 
 /** Reply, edit and delete of one message (a long press). */

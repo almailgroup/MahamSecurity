@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.format.DateTimeFormatter
 import solutions.maham.R
@@ -47,6 +46,7 @@ import solutions.maham.designsystem.component.TopBarAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.uiText
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.platform.openMapAt
@@ -235,7 +235,7 @@ private fun OwnRecordSide(
         Icon(
             painter = painterResource(side.iconRes),
             contentDescription = sideName,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(IconSizes.listLeading),
             tint = side.color(),
         )
         val textColor = if (side == PunchSide.CHECK_IN) colors.onSurface else colors.onErrorContainer

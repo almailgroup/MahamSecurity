@@ -32,14 +32,14 @@ import solutions.maham.core.sitesupervisor.SiteSupervisorAction
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.AddButtonBar
 import solutions.maham.designsystem.component.Avatar
+import solutions.maham.designsystem.component.ButtonRow
+import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.FilterButton
-import solutions.maham.designsystem.component.FlowButtons
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.text.leftToRight
@@ -187,7 +187,7 @@ private fun SupervisorCard(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val safe = actions - SiteSupervisorAction.DELETE
                 if (onOpen != null || safe.isNotEmpty()) {
-                    FlowButtons {
+                    ButtonRow {
                         if (onOpen != null) {
                             SecondaryButton(text = stringResource(R.string.view_details), onClick = onOpen, leadingIcon = painterResource(R.drawable.ic_eye))
                         }
@@ -197,15 +197,17 @@ private fun SupervisorCard(
                         }
                     }
                 }
-                // Delete stands apart from the safe actions, in the error colour; it asks first.
+                // Delete stands apart from the safe actions, in the error colour, as a compact action
+                // of its own; it asks first.
                 if (SiteSupervisorAction.DELETE in actions) {
-                    PrimaryButton(
+                    SecondaryButton(
                         text = stringResource(R.string.delete),
                         onClick = { onAction(SiteSupervisorAction.DELETE) },
                         enabled = !busy,
                         destructive = true,
                         leadingIcon = painterResource(R.drawable.ic_delete),
                         modifier = Modifier.fillMaxWidth().padding(top = Spacing.medium),
+                        size = ButtonSize.COMPACT,
                     )
                 }
             }
