@@ -241,9 +241,8 @@ struct RouteScreen: View {
             PayrollBonusScreen(period: period)
         case .payrollLeaveSummary(let period):
             PayrollLeaveSummaryScreen(period: period)
-        case .payrollPenalties:
-            // The month's penalty list is not built yet.
-            FeatureUnavailableView(title: route.title)
+        case .payrollPenalties(let period):
+            PayrollPenaltyListScreen(period: period)
         case .sites:
             SiteListScreen()
         case .siteDetails(let site):

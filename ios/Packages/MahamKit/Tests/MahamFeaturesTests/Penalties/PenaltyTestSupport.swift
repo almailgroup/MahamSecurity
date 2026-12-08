@@ -12,6 +12,8 @@ final class StubPenaltyRepository: PenaltyRepository, @unchecked Sendable {
 
     let queries = Locked<[PenaltyQuery]>([])
     let pages = Locked<[Int: Result<PenaltyPage, APIError>]>([:])
+    /// When set, answers every list call by its query and limit instead of `pages`.
+    let answer = Locked<(@Sendable (PenaltyQuery, Int) throws -> PenaltyPage)?>(nil)
     let counts = Locked<[Workforce: Int]>([.employees: 3, .siteSupervisors: 1])
     let countRequests = Locked<[Workforce]>([])
     let detailOutcome = Locked<Result<Penalty, APIError>>(.success(PenaltySample.penalty(status: .approved)))
@@ -31,6 +33,9 @@ final class StubPenaltyRepository: PenaltyRepository, @unchecked Sendable {
 
     func penalties(_ query: PenaltyQuery, page: Int, limit: Int) async throws -> PenaltyPage {
         queries.update { $0.append(query) }
+        if let answer = answer.get() {
+            return try answer(query, limit)
+        }
         return try pages.get()[page]?.get() ?? PenaltyPage()
     }
 

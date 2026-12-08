@@ -378,7 +378,7 @@ public final class PayrollPenaltyListModel {
     /// A count the user may read, or 0.
     private nonisolated static func count(_ allowed: Bool, read: @Sendable () async throws -> Int?) async -> Int {
         guard allowed else { return 0 }
-        return ((try? await read()) ?? nil) ?? 0
+        return (try? await read()) ?? 0
     }
 
     /// A row was decided or revoked: the counts change, and so do the month's salaries.

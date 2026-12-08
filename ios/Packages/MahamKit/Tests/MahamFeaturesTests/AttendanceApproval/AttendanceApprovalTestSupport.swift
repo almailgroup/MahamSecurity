@@ -11,6 +11,9 @@ final class StubAttendanceApprovalRepository: AttendanceApprovalRepository, @unc
     let approvalDetailOutcome = Locked<Result<AttendanceApprovalDetail, APIError>?>(nil)
     let manualQueries = Locked<[ManualEntryQuery]>([])
     let manualPage = Locked<Result<ManualEntryPage, APIError>>(.success(ManualEntryPage()))
+    /// When set, these answer the list calls by query and limit instead of the pages.
+    let approvalAnswer = Locked<(@Sendable (AttendanceApprovalQuery, Int) throws -> AttendanceApprovalPage)?>(nil)
+    let manualAnswer = Locked<(@Sendable (ManualEntryQuery, Int) throws -> ManualEntryPage)?>(nil)
     let manualDetailOutcome = Locked<Result<ManualEntryDetail, APIError>?>(nil)
     let shiftContextOutcome = Locked<Result<ManualShiftContext?, APIError>>(.success(nil))
     let shiftContextRequests = Locked<[String]>([])
@@ -35,6 +38,9 @@ final class StubAttendanceApprovalRepository: AttendanceApprovalRepository, @unc
 
     func approvals(_ query: AttendanceApprovalQuery, page: Int, limit: Int) async throws -> AttendanceApprovalPage {
         approvalQueries.update { $0.append(query) }
+        if let answer = approvalAnswer.get() {
+            return try answer(query, limit)
+        }
         return try approvalPage.get().get()
     }
 
@@ -62,6 +68,9 @@ final class StubAttendanceApprovalRepository: AttendanceApprovalRepository, @unc
 
     func manualEntries(_ query: ManualEntryQuery, page: Int, limit: Int) async throws -> ManualEntryPage {
         manualQueries.update { $0.append(query) }
+        if let answer = manualAnswer.get() {
+            return try answer(query, limit)
+        }
         return try manualPage.get().get()
     }
 

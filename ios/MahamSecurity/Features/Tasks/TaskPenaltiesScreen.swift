@@ -150,7 +150,8 @@ private struct TaskPenaltiesContent: View {
 }
 
 /// One decision: the person, the task, the decision, amount and comments, and "Revoke".
-private struct TaskPenaltyCardView: View {
+/// The payroll month's penalty list shows the same card.
+struct TaskPenaltyCardView: View {
     let card: TaskPenaltyCard
     let onOpen: () -> Void
     let onRevoke: () -> Void
@@ -239,7 +240,7 @@ private struct TaskPenaltyFilterSheet: View {
 }
 
 /// The reason of a revoke, which must contain a Latin letter.
-private struct TaskPenaltyRevokeSheet: View {
+struct TaskPenaltyRevokeSheet: View {
     let onSubmit: (String) -> Void
 
     @State private var draft: TaskPenaltyRevokeDraft = TaskPenaltyRevokeDraft()

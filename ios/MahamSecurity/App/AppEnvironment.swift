@@ -1730,6 +1730,25 @@ final class AppEnvironment {
         )
     }
 
+    func makePayrollPenaltyListModel(period: PayrollMonth) -> PayrollPenaltyListModel {
+        PayrollPenaltyListModel(
+            period: period,
+            services: PayrollPenaltyServices(
+                session: session,
+                navigation: navigation,
+                messages: messages,
+                penalties: penaltyRepository,
+                tasks: taskRepository,
+                approvals: attendanceApprovalRepository,
+                selfieRequests: selfieRequestRepository,
+                counts: pendingCounts,
+                penaltyChanges: penaltyChanges,
+                approvalChanges: approvalChanges,
+                payrollChanges: payrollChanges
+            )
+        )
+    }
+
     // MARK: Feedback
 
     func makeFeedbackModel() -> FeedbackModel {
