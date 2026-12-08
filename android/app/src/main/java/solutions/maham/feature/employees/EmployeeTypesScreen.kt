@@ -93,6 +93,7 @@ internal fun EmployeeTypesScreen(viewModel: EmployeeTypesViewModel, onBack: () -
                 key = { type -> type.id ?: type.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.status != ActiveStatusFilter.ALL || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_employee_type_yet),

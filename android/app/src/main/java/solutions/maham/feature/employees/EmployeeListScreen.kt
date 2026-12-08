@@ -124,6 +124,7 @@ internal fun EmployeeListScreen(
                 key = { employee -> employee.id ?: employee.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.isFilterApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.empty_employee_title),

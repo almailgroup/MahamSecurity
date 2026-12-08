@@ -152,7 +152,10 @@ class SupportTicketListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // Each list of tickets (own, assigned, by creator) keeps its own filter.
+    private val remembered = sessionManager.filterMemory.forList(SupportTicketListViewModel::class, SupportFilter(), context = args.toString())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager(PAGE_SIZE) { page, pageSize -> repository.tickets(page, pageSize, query()) }
 
@@ -279,18 +282,21 @@ class SupportTicketListViewModel @AssistedInject constructor(
         val draft = local.value.draft ?: return
         val shown = if (state.value.spec.showsReviewStatus) draft else draft.copy(reviewStatus = null)
         local.update { it.copy(filter = shown, draft = null) }
+        remembered.keep(shown)
         refresh()
     }
 
     /** "Clear" drops the filter, as in the Flutter sheet; the search stays. */
     fun clearFilter() {
         local.update { it.copy(filter = SupportFilter(), draft = null) }
+        remembered.keep(SupportFilter())
         refresh()
     }
 
     /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
     fun clearFilterAndSearch() {
         local.update { it.copy(filter = SupportFilter(), draft = null) }
+        remembered.keep(SupportFilter())
         if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 

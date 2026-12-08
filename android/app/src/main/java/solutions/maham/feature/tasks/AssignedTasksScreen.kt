@@ -99,6 +99,7 @@ internal fun AssignedTasksContent(
             key = { day -> day.id ?: day.hashCode() },
             contentPadding = PaddingValues(Spacing.normal),
             itemSpacing = Spacing.normal,
+            onClearFilters = (viewModel::clearFilterAndSearch).takeIf { searchable && (state.filter.isApplied || viewModel.search.text.isNotEmpty()) },
             empty = { EmptyState(title = stringResource(R.string.no_tasks_list_found), icon = painterResource(R.drawable.ic_task)) },
         ) { day ->
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

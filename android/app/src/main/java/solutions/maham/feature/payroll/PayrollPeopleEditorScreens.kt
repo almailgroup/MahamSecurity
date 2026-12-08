@@ -63,6 +63,7 @@ import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -245,6 +246,7 @@ private fun <D> PayrollPeopleEditor(
                 itemSpacing = Spacing.normal,
                 listState = listState,
                 header = header,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = {
                     EmptyState(
                         title = emptyTitle,

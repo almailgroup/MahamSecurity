@@ -28,6 +28,7 @@ import solutions.maham.R
 import solutions.maham.core.chat.ChatContact
 import solutions.maham.core.chat.ChatController
 import solutions.maham.core.chat.ChatHub
+import solutions.maham.core.chat.ChatInboxFilter
 import solutions.maham.core.chat.ChatMessage
 import solutions.maham.core.chat.ChatNotice
 import solutions.maham.core.chat.ChatPane
@@ -201,6 +202,12 @@ class ChatViewModel @AssistedInject constructor(
     private fun closeInboxSearch() {
         inboxSearch.clearText()
         local.update { it.copy(searchingInbox = false) }
+    }
+
+    /** "Clear" on an inbox that nothing matches: every conversation again, and the search closes. */
+    fun clearInboxFilterAndSearch() {
+        controller.setFilter(ChatInboxFilter.ALL)
+        if (local.value.searchingInbox || inboxSearch.text.isNotEmpty()) closeInboxSearch()
     }
 
     // Writing

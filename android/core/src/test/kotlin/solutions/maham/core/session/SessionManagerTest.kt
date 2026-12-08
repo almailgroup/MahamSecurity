@@ -444,6 +444,35 @@ class SessionManagerTest {
     }
 
     @Test
+    fun `sign-in and sign-out forget the filters of the lists`() = runTest {
+        startSignedOut()
+        manager.filterMemory.remember(String::class, String::class, "pending", unfiltered = "")
+
+        signInAs(AccountType.COMPANY)
+        assertNull("a new sign-in starts without earlier filters", manager.filterMemory.recall(String::class, String::class))
+
+        manager.filterMemory.remember(String::class, String::class, "pending", unfiltered = "")
+        manager.signOut()
+        assertNull(manager.filterMemory.recall(String::class, String::class))
+    }
+
+    @Test
+    fun `a sign-out the server does not confirm keeps the filters of the lists`() = runTest {
+        startSignedOut()
+        signInAs(AccountType.GUARD)
+        manager.filterMemory.remember(String::class, String::class, "pending", unfiltered = "")
+        auth.signOutFailure = ApiException.NoConnection()
+
+        try {
+            manager.signOut()
+            fail("Expected the sign-out to fail")
+        } catch (_: ApiException.NoConnection) {
+        }
+
+        assertEquals("pending", manager.filterMemory.recall(String::class, String::class))
+    }
+
+    @Test
     fun `sign-out that the server does not confirm keeps the user signed in`() = runTest {
         startSignedOut()
         val user = signInAs(AccountType.GUARD)

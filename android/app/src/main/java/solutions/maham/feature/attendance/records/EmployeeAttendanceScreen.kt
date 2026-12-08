@@ -155,6 +155,7 @@ internal fun EmployeeAttendanceContent(
                 key = { day -> day.id ?: day.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = filterActions.onClear.takeIf { state.isFilterApplied },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_attendance_list_found),

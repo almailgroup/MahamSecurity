@@ -87,6 +87,7 @@ fun MyScheduleScreen(viewModel: MyScheduleViewModel, onBack: (() -> Unit)?, onOp
             onChooseToDate = viewModel::chooseToDate,
             onApplyFilter = viewModel::applyFilter,
             onClearFilter = viewModel::clearFilter,
+            onClearFilterAndSearch = viewModel::clearFilterAndSearch,
         ),
     )
 }
@@ -103,6 +104,7 @@ internal class MyScheduleActions(
     val onChooseToDate: (LocalDate?) -> Unit = {},
     val onApplyFilter: () -> Unit = {},
     val onClearFilter: () -> Unit = {},
+    val onClearFilterAndSearch: () -> Unit = {},
 )
 
 @Composable
@@ -133,6 +135,7 @@ internal fun MyScheduleContent(
                 key = { schedule -> schedule.id ?: schedule.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = actions.onClearFilterAndSearch.takeIf { state.isFilterApplied || search.text.isNotEmpty() },
                 empty = {
                     EmptyState(title = stringResource(R.string.no_shift_list_found), icon = painterResource(R.drawable.ic_shift))
                 },

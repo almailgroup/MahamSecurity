@@ -83,7 +83,9 @@ class SosHistoryViewModel @Inject constructor(
     private val files: ExportFileStore,
 ) : ViewModel() {
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(SosHistoryViewModel::class, SosHistoryFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.history(page, pageSize, local.value.filter) }
 
@@ -181,11 +183,13 @@ class SosHistoryViewModel @Inject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = SosHistoryFilter(), draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 

@@ -12,11 +12,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.runBlocking
@@ -123,13 +125,30 @@ class AttendanceGraceScreenTest : ScreenTest() {
     }
 
     @Test
-    fun `a company with no groups is invited to create the first`() {
+    fun `a company with no groups creates the first with the button at the foot, which the empty list does not repeat`() {
         show()
 
         tab(R.string.grace_tab_groups).performClick()
 
         scrollTo(hasText(string(R.string.grace_no_groups_title))).assertIsDisplayed()
-        scrollTo(button(R.string.grace_create_first_group)).performClick()
+        compose.onNode(button(R.string.grace_create_first_group)).assertDoesNotExist()
+        compose.onNode(button(R.string.grace_create_group)).performClick()
         compose.onNodeWithText(string(R.string.grace_create_group_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a search that finds no site offers Clear, which empties the search`() {
+        sites.rows = { emptyList() }
+        show()
+
+        tab(R.string.grace_tab_sites).performClick()
+        scrollTo(hasText(string(R.string.grace_no_sites))).assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performTextInput("Harbour")
+
+        scrollTo(hasText(string(R.string.empty_list_no_matches))).assertIsDisplayed()
+        compose.onNode(button(R.string.clear)).performScrollTo().performClick()
+
+        scrollTo(hasText(string(R.string.grace_no_sites))).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.empty_list_no_matches)).assertDoesNotExist()
     }
 }

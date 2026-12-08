@@ -61,6 +61,7 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.NoMatchesState
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.SearchField
@@ -125,6 +126,7 @@ internal fun LeavePolicyListScreen(
                 key = { policy -> policy.id ?: policy.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.yearFilter != null || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_leave_policy_found),
@@ -347,6 +349,9 @@ private fun ChipQuestion(label: String, chips: @Composable () -> Unit) {
 
 // Details
 
+// The share of the screen an empty state takes below the policy's facts.
+private const val EMPTY_HEIGHT_FRACTION = 0.6f
+
 @Composable
 internal fun LeavePolicyDetailsScreen(viewModel: LeavePolicyDetailsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -387,8 +392,14 @@ internal fun LeavePolicyDetailsScreen(viewModel: LeavePolicyDetailsViewModel, on
                     ErrorState(error = state.loadError ?: return@item, onRetry = viewModel::load)
                 }
                 !state.isLoaded -> item(key = "loading") { LoadingState(modifier = Modifier.fillMaxWidth().padding(Spacing.large)) }
+                // A state view scrolls by itself, so inside the list it needs a bounded height.
                 state.visibleTypes.isEmpty() -> item(key = "empty") {
-                    EmptyState(title = stringResource(R.string.no_leave_types_found), icon = painterResource(R.drawable.ic_leave))
+                    val area = Modifier.fillParentMaxHeight(EMPTY_HEIGHT_FRACTION)
+                    if (state.filter.isApplied || viewModel.search.text.isNotEmpty()) {
+                        NoMatchesState(onClear = viewModel::clearFilterAndSearch, modifier = area)
+                    } else {
+                        EmptyState(title = stringResource(R.string.no_leave_types_found), icon = painterResource(R.drawable.ic_leave), modifier = area)
+                    }
                 }
                 else -> items(state.visibleTypes, key = { it.id }) { type ->
                     LeaveTypeCardView(type, modifier = Modifier.widthIn(max = Sizes.contentMaxWidth)) {

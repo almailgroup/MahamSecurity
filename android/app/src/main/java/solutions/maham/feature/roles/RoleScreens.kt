@@ -136,6 +136,7 @@ internal fun RoleListScreen(viewModel: RoleListViewModel, onBack: () -> Unit, on
                 key = { role -> role.id ?: role.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.isFilterApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_role_list_found),

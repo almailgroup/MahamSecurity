@@ -92,7 +92,9 @@ class DeliveryListViewModel @Inject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(DeliveryListViewModel::class, DeliveryFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.deliveries(page, pageSize, query()) }
 
@@ -219,17 +221,20 @@ class DeliveryListViewModel @Inject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(draft)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = DeliveryFilter(), draft = null) }
+        remembered.keep(DeliveryFilter())
         refresh()
     }
 
     /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
     fun clearFilterAndSearch() {
         local.update { it.copy(filter = DeliveryFilter(), draft = null) }
+        remembered.keep(DeliveryFilter())
         if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 

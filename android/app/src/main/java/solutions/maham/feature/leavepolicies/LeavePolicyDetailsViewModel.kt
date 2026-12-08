@@ -1,6 +1,7 @@
 package solutions.maham.feature.leavepolicies
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -181,6 +182,12 @@ class LeavePolicyDetailsViewModel @AssistedInject constructor(
     fun applyFilter() = local.update { it.copy(filter = it.filterDraft ?: it.filter, filterDraft = null) }
 
     fun clearFilter() = local.update { it.copy(filter = LeaveTypeFilter(), filterDraft = null) }
+
+    /** "Clear" on types that nothing matches: the filter and the search come out. */
+    fun clearFilterAndSearch() {
+        clearFilter()
+        search.clearText()
+    }
 
     // Changing types
 

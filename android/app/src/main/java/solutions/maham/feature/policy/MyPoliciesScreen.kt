@@ -25,6 +25,7 @@ import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -68,6 +69,7 @@ internal fun MyPoliciesContent(
                 key = { policy -> policy.id ?: policy.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = search.clearAction(),
                 empty = { EmptyState(title = stringResource(R.string.no_policy_found), icon = painterResource(R.drawable.ic_note)) },
             ) { policy ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

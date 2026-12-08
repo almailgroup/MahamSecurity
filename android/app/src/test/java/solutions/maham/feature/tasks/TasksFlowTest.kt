@@ -70,7 +70,9 @@ class TasksFlowTest : ScreenTest() {
     private var navigation by mutableStateOf(MainNavigationState())
 
     private val viewModels = object : TaskViewModels {
-        @Composable override fun assigned() = viewModel { AssignedTasksViewModel(server, records, sessionManager, time, testMediaUrls) }
+        @Composable
+        override fun assigned(remembersFilters: Boolean) =
+            viewModel { AssignedTasksViewModel(server, records, sessionManager, time, testMediaUrls, remembersFilters) }
 
         @Composable
         override fun assignedDay(route: AssignedTaskDayRoute) =

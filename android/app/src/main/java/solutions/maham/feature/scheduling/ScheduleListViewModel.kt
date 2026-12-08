@@ -1,6 +1,7 @@
 package solutions.maham.feature.scheduling
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -178,7 +179,14 @@ class ScheduleListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local(filters = ScheduleFilters(siteId = initialSiteId)))
+    // A list opened for one site starts on that site; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        ScheduleListViewModel::class,
+        ScheduleFilters(siteId = initialSiteId),
+        isUsed = initialSiteId.isNullOrEmpty(),
+    )
+
+    private val local = MutableStateFlow(Local(filters = remembered.initial))
 
     private val eventChannel = Channel<ScheduleListEvent>(Channel.BUFFERED)
 
@@ -283,6 +291,7 @@ class ScheduleListViewModel @AssistedInject constructor(
     fun chooseWorkforce(workforce: Workforce) {
         if (!state.value.showsTabs || local.value.workforce == workforce) return
         local.update { it.copy(workforce = workforce, filters = it.filters.copy(personId = null)) }
+        keepFilter()
         refresh()
     }
 
@@ -407,12 +416,27 @@ class ScheduleListViewModel @AssistedInject constructor(
         if (!sheet.showsSiteFilter) chosen = chosen.copy(siteId = initialSiteId)
         if (!sheet.showsStatus) chosen = chosen.copy(status = ScheduleStatusFilter.ALL)
         local.update { it.copy(filters = chosen, filterSheet = null) }
+        keepFilter()
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filters = ScheduleFilters(siteId = initialSiteId), filterSheet = null) }
+        keepFilter()
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filters = ScheduleFilters(siteId = initialSiteId), filterSheet = null) }
+        keepFilter()
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
+    }
+
+    // The list reopens on the employees' tab, so a site supervisor chosen on the other tab is not kept.
+    private fun keepFilter() {
+        val now = local.value
+        remembered.keep(if (now.workforce == Workforce.EMPLOYEES) now.filters else now.filters.copy(personId = null))
     }
 
     // Opening

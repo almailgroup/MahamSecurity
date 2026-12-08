@@ -91,6 +91,7 @@ internal fun SosHistoryScreen(viewModel: SosHistoryViewModel, onBack: () -> Unit
             key = { row -> row.alert.id ?: row.hashCode() },
             contentPadding = PaddingValues(Spacing.normal),
             itemSpacing = Spacing.medium,
+            onClearFilters = (viewModel::clearFilter).takeIf { state.filter.isApplied },
             empty = {
                 EmptyState(
                     title = stringResource(R.string.sos_alert_history_empty_title),

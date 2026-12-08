@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import solutions.maham.designsystem.component.ChoiceChip
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.LoadingState
+import solutions.maham.designsystem.component.NoMatchesState
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
@@ -129,12 +131,14 @@ internal fun ChatInboxPane(state: ChatUiState, viewModel: ChatViewModel, modifie
                 }
             }
             val threads = chat.visibleThreads()
-            if (threads.isEmpty()) {
+            if (threads.isEmpty() && chat.inboxOffersClear) {
+                NoMatchesState(onClear = viewModel::clearInboxFilterAndSearch, modifier = Modifier.weight(1f))
+            } else if (threads.isEmpty()) {
                 val groups = chat.filter == ChatInboxFilter.GROUPS
                 EmptyState(
                     title = stringResource(if (groups) R.string.chat_no_groups else R.string.chat_no_conversations),
-                    message = stringResource(if (groups) R.string.chat_no_groups_hint else R.string.chat_no_matches),
-                    icon = painterResource(if (groups) R.drawable.ic_multi_person else R.drawable.ic_search),
+                    message = stringResource(if (groups) R.string.chat_no_groups_hint else R.string.chat_no_conversations_hint),
+                    icon = painterResource(if (groups) R.drawable.ic_multi_person else R.drawable.ic_chat),
                     modifier = Modifier.weight(1f),
                     action = if (groups && state.canCreateGroup) {
                         { PrimaryButton(text = stringResource(R.string.chat_create_group), onClick = controller::openCreateGroup) }
@@ -245,6 +249,8 @@ internal fun ChatContactsPane(state: ChatUiState, viewModel: ChatViewModel, modi
             chat.contactsStatus == ChatLoad.LOADING && contacts.isEmpty() -> LoadingState(area)
             chat.contactsStatus == ChatLoad.ERROR && contacts.isEmpty() ->
                 ChatFailure(stringResource(R.string.chat_load_recipients_failed), { controller.loadContacts(chat.contactQuery) }, area)
+            contacts.isEmpty() && viewModel.contactSearch.text.isNotBlank() ->
+                NoMatchesState(onClear = { viewModel.contactSearch.clearText() }, modifier = area)
             contacts.isEmpty() -> EmptyState(
                 title = stringResource(R.string.chat_no_people),
                 message = stringResource(R.string.chat_no_people_hint),

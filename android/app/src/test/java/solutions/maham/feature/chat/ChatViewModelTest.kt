@@ -1,10 +1,12 @@
 package solutions.maham.feature.chat
 
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -16,6 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.chat.ChatHub
+import solutions.maham.core.chat.ChatInboxFilter
 import solutions.maham.core.chat.ChatPane
 import solutions.maham.core.chat.ChatPendingLocation
 import solutions.maham.core.chat.ChatPickSource
@@ -93,6 +96,25 @@ class ChatViewModelTest {
         assertTrue("back leaves the conversation for the inbox", viewModel.back())
         assertEquals(ChatPane.INBOX, viewModel.state.value.chat.pane)
         assertFalse(viewModel.back())
+    }
+
+    @Test
+    fun `Clear on an inbox that nothing matches shows every conversation and closes the search`() = runTest {
+        val viewModel = viewModel()
+        viewModel.controller.setFilter(ChatInboxFilter.UNREAD)
+        viewModel.toggleInboxSearch()
+        viewModel.inboxSearch.type("nobody")
+        runCurrent()
+        assertTrue(viewModel.state.value.chat.inboxOffersClear)
+
+        viewModel.clearInboxFilterAndSearch()
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+
+        assertEquals(ChatInboxFilter.ALL, viewModel.state.value.chat.filter)
+        assertEquals("", viewModel.state.value.chat.inboxQuery)
+        assertFalse(viewModel.state.value.searchingInbox)
+        assertFalse(viewModel.state.value.chat.inboxOffersClear)
     }
 
     @Test

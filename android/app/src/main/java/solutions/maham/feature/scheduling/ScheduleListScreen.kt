@@ -136,6 +136,7 @@ internal fun ScheduleListScreen(
                 key = { schedule -> schedule.id ?: schedule.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.isFilterApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     // The Flutter hint points at a corner button; the labelled button under the list speaks for itself.
                     EmptyState(title = stringResource(R.string.no_schedule_list_found), icon = painterResource(R.drawable.ic_calendar))

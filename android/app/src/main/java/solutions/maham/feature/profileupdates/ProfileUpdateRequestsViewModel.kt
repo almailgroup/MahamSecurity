@@ -1,6 +1,7 @@
 package solutions.maham.feature.profileupdates
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -82,7 +83,9 @@ class ProfileUpdateRequestsViewModel @Inject constructor(
     /** The search box; the list follows it once the user stops typing. */
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(ProfileUpdateRequestsViewModel::class, ProfileUpdateFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         repository.requests(page, pageSize, ProfileUpdateQuery(search.text.toString().trim().takeIf { it.isNotEmpty() }, local.value.filter))
@@ -182,12 +185,21 @@ class ProfileUpdateRequestsViewModel @Inject constructor(
         val sheet = local.value.sheet ?: return
         val filter = sheet.draft.let { if (sheet.showsSite) it else it.copy(site = null) }
         local.update { it.copy(filter = filter, sheet = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = ProfileUpdateFilter(), sheet = null) }
+        remembered.keep(local.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = ProfileUpdateFilter(), sheet = null) }
+        remembered.keep(local.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(page: ProfileUpdateFilterPage?, change: (ProfileUpdateFilter) -> ProfileUpdateFilter) =

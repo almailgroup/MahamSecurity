@@ -107,6 +107,7 @@ internal fun SiteSupervisorListScreen(
                 key = { supervisor -> supervisor.id ?: supervisor.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.isFilterApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_site_supervisor_list_found),

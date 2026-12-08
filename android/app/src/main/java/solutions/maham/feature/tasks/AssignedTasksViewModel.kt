@@ -1,12 +1,15 @@
 package solutions.maham.feature.tasks
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 import kotlin.time.Instant
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -80,19 +83,34 @@ sealed interface AssignedTasksEvent {
  * a site supervisor's task list): newest first, each shown once the user has checked in on it.
  * The "Site" tab also searches and filters; the server reads the filter but not the search,
  * which the Flutter app sends all the same.
+ *
+ * @param remembersFilters true for a site supervisor's "Site" tab, the one place this list has a
+ *   filter; the list without a filter button must not start on a filter kept there.
  */
-@HiltViewModel
-class AssignedTasksViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = AssignedTasksViewModel.Factory::class)
+class AssignedTasksViewModel @AssistedInject constructor(
     private val repository: TaskRepository,
     private val records: TaskRecords,
     private val sessionManager: SessionManager,
     private val time: TimeSource,
     private val mediaUrls: MediaUrls,
+    @Assisted remembersFilters: Boolean,
 ) : ViewModel() {
+
+    @AssistedFactory
+    interface Factory {
+        fun create(remembersFilters: Boolean): AssignedTasksViewModel
+    }
 
     val search = TextFieldState()
 
-    private val choices = MutableStateFlow(Choices())
+    private val remembered = sessionManager.filterMemory.forList(
+        AssignedTasksViewModel::class,
+        AssignedTaskFilter(),
+        isUsed = remembersFilters,
+    )
+
+    private val choices = MutableStateFlow(Choices(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         repository.assignedDays(page, pageSize, taskSearchTerm(search.text), choices.value.filter)
@@ -179,12 +197,21 @@ class AssignedTasksViewModel @Inject constructor(
     fun applyFilter() {
         val draft = choices.value.draft ?: return
         choices.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(choices.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         choices.update { it.copy(filter = AssignedTaskFilter(), draft = null) }
+        remembered.keep(choices.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        choices.update { it.copy(filter = AssignedTaskFilter(), draft = null) }
+        remembered.keep(choices.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (AssignedTaskFilter) -> AssignedTaskFilter) {

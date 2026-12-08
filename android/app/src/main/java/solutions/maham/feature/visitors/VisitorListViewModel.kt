@@ -125,7 +125,10 @@ class VisitorListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // A list opened for one site starts unfiltered; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(VisitorListViewModel::class, VisitorFilter(), isUsed = fixedSiteId == null)
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.visitors(page, pageSize, query()) }
 
@@ -314,17 +317,20 @@ class VisitorListViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(draft)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = VisitorFilter(), draft = null) }
+        remembered.keep(VisitorFilter())
         refresh()
     }
 
     /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
     fun clearFilterAndSearch() {
         local.update { it.copy(filter = VisitorFilter(), draft = null) }
+        remembered.keep(VisitorFilter())
         if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 

@@ -1,6 +1,7 @@
 package solutions.maham.feature.employees
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -158,7 +159,10 @@ class EmployeeListViewModel @AssistedInject constructor(
 
     private val fixedSiteId = siteId?.takeIf { it.isNotEmpty() }
 
-    private val local = MutableStateFlow(Local(filters = EmployeeFilters(siteId = fixedSiteId)))
+    // A list opened for one site starts on that site; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(EmployeeListViewModel::class, EmployeeFilters(siteId = fixedSiteId), isUsed = fixedSiteId == null)
+
+    private val local = MutableStateFlow(Local(filters = remembered.initial))
 
     private val eventChannel = Channel<EmployeeListEvent>(Channel.BUFFERED)
 
@@ -292,12 +296,21 @@ class EmployeeListViewModel @AssistedInject constructor(
         val sheet = local.value.sheet ?: return
         val chosen = if (sheet.showsSiteFilter) sheet.draft else sheet.draft.copy(siteId = fixedSiteId)
         local.update { it.copy(filters = chosen, sheet = null) }
+        remembered.keep(chosen)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filters = EmployeeFilters(siteId = fixedSiteId), sheet = null) }
+        remembered.keep(local.value.filters)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filters = EmployeeFilters(siteId = fixedSiteId), sheet = null) }
+        remembered.keep(local.value.filters)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     // Opening

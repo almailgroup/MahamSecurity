@@ -1,6 +1,7 @@
 package solutions.maham.feature.broadcasts
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -81,7 +82,9 @@ class EmailListViewModel @Inject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(EmailListViewModel::class, SentEmailFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val eventChannel = Channel<EmailListEvent>(Channel.BUFFERED)
 
@@ -167,12 +170,21 @@ class EmailListViewModel @Inject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = SentEmailFilter(), draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = SentEmailFilter(), draft = null) }
+        remembered.keep(local.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (SentEmailFilter) -> SentEmailFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

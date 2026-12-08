@@ -1,6 +1,7 @@
 package solutions.maham.feature.attendancerequests
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -123,10 +124,17 @@ class ManualEntriesViewModel @AssistedInject constructor(
 
     val search = TextFieldState(route.initialSearch.orEmpty().trim())
 
+    // A list opened from a day's review starts on that person and status; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        ManualEntriesViewModel::class,
+        ManualEntryFilter(),
+        isUsed = route == ManualEntryRoute(),
+    )
+
     private val local = MutableStateFlow(
         Local(
             workforce = if (route.accountType == AccountType.SITE_SUPERVISOR.value) Workforce.SITE_SUPERVISORS else Workforce.EMPLOYEES,
-            filter = ManualEntryFilter(status = ManualEntryStatus.of(route.status)),
+            filter = if (remembered.isUsed) remembered.initial else ManualEntryFilter(status = ManualEntryStatus.of(route.status)),
         ),
     )
 
@@ -246,12 +254,21 @@ class ManualEntriesViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = ManualEntryFilter(), draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = ManualEntryFilter(), draft = null) }
+        remembered.keep(local.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (ManualEntryFilter) -> ManualEntryFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

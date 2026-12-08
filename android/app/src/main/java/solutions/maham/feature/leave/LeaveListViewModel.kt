@@ -144,7 +144,10 @@ class LeaveListViewModel @AssistedInject constructor(
     /** The reason of a rejection, asked in its dialog. */
     val rejectReason = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // A list opened for one site starts unfiltered; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(LeaveListViewModel::class, LeaveListFilter(), isUsed = siteId == null)
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.leaves(page, pageSize, query()) }
 
@@ -356,17 +359,20 @@ class LeaveListViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(draft)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = LeaveListFilter(), draft = null) }
+        remembered.keep(LeaveListFilter())
         refresh()
     }
 
     /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
     fun clearFilterAndSearch() {
         local.update { it.copy(filter = LeaveListFilter(), draft = null) }
+        remembered.keep(LeaveListFilter())
         if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 

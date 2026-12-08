@@ -234,7 +234,7 @@ class AssignedTasksViewModelTest {
     @Test
     fun `the assigned days load when shown, open through the records, and show an update in place`() = runTest {
         server.assigned = listOf(TaskDay(id = "d-1", status = 1), TaskDay(id = "d-2", status = 1))
-        val viewModel = AssignedTasksViewModel(server, records, signedInSession(testUser(AccountType.GUARD)), TestTime(NOW), testMediaUrls)
+        val viewModel = AssignedTasksViewModel(server, records, signedInSession(testUser(AccountType.GUARD)), TestTime(NOW), testMediaUrls, remembersFilters = false)
         assertTrue(server.calls.isEmpty())
 
         viewModel.refresh()
@@ -250,7 +250,7 @@ class AssignedTasksViewModelTest {
 
     @Test
     fun `the site tab of a site supervisor filters its days`() = runTest {
-        val viewModel = AssignedTasksViewModel(server, records, signedInSession(testUser(AccountType.SITE_SUPERVISOR)), TestTime(NOW), testMediaUrls)
+        val viewModel = AssignedTasksViewModel(server, records, signedInSession(testUser(AccountType.SITE_SUPERVISOR)), TestTime(NOW), testMediaUrls, remembersFilters = true)
 
         viewModel.openFilter()
         viewModel.chooseType(TaskType.ONE_TIME)
@@ -263,6 +263,20 @@ class AssignedTasksViewModelTest {
         assertEquals(TaskStatus.COMPLETED, filter.status)
         assertTrue(filter.awaitingApproval)
         assertTrue(viewModel.state.value.filter.isApplied)
+    }
+
+    @Test
+    fun `the site tab keeps its filter for the session, and the list without a filter button never starts on it`() = runTest {
+        val session = signedInSession(testUser(AccountType.SITE_SUPERVISOR))
+        val siteTab = AssignedTasksViewModel(server, records, session, TestTime(NOW), testMediaUrls, remembersFilters = true)
+        siteTab.openFilter()
+        siteTab.chooseStatus(TaskStatus.COMPLETED)
+        siteTab.applyFilter()
+
+        val ownTasks = AssignedTasksViewModel(server, records, session, TestTime(NOW), testMediaUrls, remembersFilters = false)
+        assertFalse(ownTasks.state.value.filter.isApplied)
+        val reopened = AssignedTasksViewModel(server, records, session, TestTime(NOW), testMediaUrls, remembersFilters = true)
+        assertEquals(TaskStatus.COMPLETED, reopened.state.value.filter.status)
     }
 }
 

@@ -69,8 +69,9 @@ class LeaveListViewModelTest {
         type: AccountType = AccountType.COMPANY,
         vararg permissions: Permission,
         route: LeaveListRoute = LeaveListRoute(),
+        signedIn: SessionManager? = null,
     ): LeaveListViewModel {
-        val session: SessionManager = signedInSession(leaveUser(type), *permissions)
+        val session: SessionManager = signedIn ?: signedInSession(leaveUser(type), *permissions)
         return LeaveListViewModel(route, server, records, session, pendingCountsOf(session, dashboard), TestTime(NOW), testMediaUrls, messenger, files)
     }
 
@@ -184,6 +185,28 @@ class LeaveListViewModelTest {
         assertEquals(asked + 1, server.queries.size)
         assertFalse(server.queries.last().filter.isApplied)
         assertNull(server.queries.last().search)
+    }
+
+    @Test
+    fun `the filter is kept for the session, and a list opened for a site neither reads nor changes it`() = runTest {
+        val session = signedInSession(leaveUser(AccountType.COMPANY))
+        val general = viewModel(signedIn = session)
+        general.openFilter()
+        general.chooseStatus(LeaveStatus.CANCELLED)
+        general.applyFilter()
+
+        val forSite = viewModel(route = LeaveListRoute(siteId = "site-1"), signedIn = session)
+        assertFalse(forSite.state.value.filter.isApplied)
+        forSite.openFilter()
+        forSite.chooseStatus(LeaveStatus.APPROVED)
+        forSite.applyFilter()
+
+        viewModel(signedIn = session)
+        assertEquals(LeaveStatus.CANCELLED, server.queries.last().filter.status)
+
+        general.clearFilter()
+        viewModel(signedIn = session)
+        assertFalse(server.queries.last().filter.isApplied)
     }
 
     @Test

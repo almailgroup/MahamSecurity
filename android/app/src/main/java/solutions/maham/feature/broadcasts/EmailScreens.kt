@@ -127,6 +127,7 @@ internal fun EmailListScreen(viewModel: EmailListViewModel, onBack: () -> Unit, 
                 key = { email -> email.id ?: email.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_send_emails_found),

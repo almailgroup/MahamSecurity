@@ -337,8 +337,9 @@ class ManualEntriesViewModelTest {
         type: AccountType = AccountType.COMPANY,
         route: ManualEntryRoute = ManualEntryRoute(),
         vararg permissions: Permission,
+        signedIn: SessionManager? = null,
     ): ManualEntriesViewModel {
-        val session = signedInSession(kuwaitUser(type), *permissions)
+        val session = signedIn ?: signedInSession(kuwaitUser(type), *permissions)
         return ManualEntriesViewModel(
             route, h.server, h.records, h.changes(session), session, pendingCountsOf(session, h.dashboard), TestTime(NOW), testMediaUrls, h.messenger,
         )
@@ -353,6 +354,22 @@ class ManualEntriesViewModelTest {
         assertEquals("Omar Hassan", query.search)
         assertEquals(ManualEntryStatus.PENDING, query.filter.status)
         assertEquals(1, h.dashboard.calls)
+    }
+
+    @Test
+    fun `the filter is kept for the session, and a list opened from a day neither reads nor changes it`() = runTest {
+        val session = signedInSession(kuwaitUser(AccountType.COMPANY))
+        val general = viewModel(signedIn = session)
+        general.openFilter()
+        general.chooseStatus(ManualEntryStatus.REJECTED)
+        general.applyFilter()
+
+        val fromDay = viewModel(route = ManualEntryRoute(initialSearch = "Omar", status = 1), signedIn = session)
+        assertEquals(ManualEntryStatus.PENDING, h.server.manualQueries.last().filter.status)
+        fromDay.clearFilter()
+
+        viewModel(signedIn = session)
+        assertEquals(ManualEntryStatus.REJECTED, h.server.manualQueries.last().filter.status)
     }
 
     @Test

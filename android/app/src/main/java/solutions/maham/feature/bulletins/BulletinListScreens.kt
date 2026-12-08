@@ -43,6 +43,7 @@ import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.SearchField
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.policy.labelRes
@@ -89,6 +90,7 @@ internal fun MyBulletinsContent(
                 key = { bulletin -> bulletin.id ?: bulletin.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = search.clearAction(),
                 empty = { EmptyState(title = stringResource(state.kind.emptyTitle), icon = painterResource(R.drawable.ic_bell)) },
             ) { bulletin ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -150,6 +152,7 @@ fun CompanyBulletinsScreen(
             onChooseStatus = viewModel::chooseStatus,
             onApplyFilter = viewModel::applyFilter,
             onClearFilter = viewModel::clearFilter,
+            onClearFilterAndSearch = viewModel::clearFilterAndSearch,
             fileUrl = viewModel::fileUrl,
             onFileUnavailable = viewModel::fileUnavailable,
         ),
@@ -173,6 +176,7 @@ internal class CompanyBulletinsActions(
     val onChooseStatus: (PolicyStatusFilter) -> Unit = {},
     val onApplyFilter: () -> Unit = {},
     val onClearFilter: () -> Unit = {},
+    val onClearFilterAndSearch: () -> Unit = {},
     val fileUrl: (String?) -> String? = { null },
     val onFileUnavailable: () -> Unit = {},
 )
@@ -215,6 +219,7 @@ internal fun CompanyBulletinsContent(
                 // Room under the last card for the add button.
                 contentPadding = PaddingValues(start = Spacing.normal, top = Spacing.normal, end = Spacing.normal, bottom = 88.dp),
                 itemSpacing = Spacing.normal,
+                onClearFilters = actions.onClearFilterAndSearch.takeIf { state.filter.isApplied || search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(kind.emptyTitle),

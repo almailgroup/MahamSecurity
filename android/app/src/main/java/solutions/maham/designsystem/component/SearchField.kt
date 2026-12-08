@@ -65,3 +65,9 @@ suspend fun TextFieldState.onSearchSettled(onSettled: suspend (String) -> Unit) 
             onSettled(text)
         }
 }
+
+/**
+ * "Clear" for a list that only this search narrows (the `onClearFilters` of [PaginatedList]):
+ * set while something is typed, it empties the field, and the list follows the search.
+ */
+fun TextFieldState.clearAction(): (() -> Unit)? = if (text.isNotEmpty()) ({ clearText() }) else null

@@ -147,7 +147,10 @@ class TaskListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // A list opened for one site starts on that site; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(TaskListViewModel::class, TaskListFilter(), isUsed = fixedSiteId == null)
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.tasks(page, pageSize, query()) }
 
@@ -240,6 +243,7 @@ class TaskListViewModel @AssistedInject constructor(
     fun selectWorkforce(workforce: TaskWorkforce) {
         if (!state.value.showsWorkforceTabs || local.value.workforce == workforce) return
         local.update { it.copy(workforce = workforce, filter = it.filter.copy(employee = null)) }
+        keepFilter()
         refresh()
     }
 
@@ -349,18 +353,27 @@ class TaskListViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        keepFilter()
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = TaskListFilter(), draft = null) }
+        keepFilter()
         refresh()
     }
 
     /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
     fun clearFilterAndSearch() {
         local.update { it.copy(filter = TaskListFilter(), draft = null) }
+        keepFilter()
         if (search.text.isNotEmpty()) search.clearText() else refresh()
+    }
+
+    // The list reopens on the employees' tab, so a site supervisor chosen on the other tab is not kept.
+    private fun keepFilter() {
+        val current = local.value
+        remembered.keep(if (current.workforce == TaskWorkforce.EMPLOYEES) current.filter else current.filter.copy(employee = null))
     }
 
     private fun editDraft(change: (TaskListFilter) -> TaskListFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

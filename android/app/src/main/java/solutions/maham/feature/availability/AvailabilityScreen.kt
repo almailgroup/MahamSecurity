@@ -53,6 +53,7 @@ import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.text.ErrorText
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.text.toErrorText
@@ -113,6 +114,7 @@ private fun PeopleList(state: AvailabilityUiState, viewModel: AvailabilityViewMo
         key = { person -> person.guardId ?: person.hashCode() },
         contentPadding = PaddingValues(Spacing.normal),
         itemSpacing = Spacing.normal,
+        onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.isFilterApplied || viewModel.search.text.isNotEmpty() },
         empty = {
             EmptyState(
                 title = stringResource(
@@ -202,6 +204,8 @@ private fun SiteList(state: AvailabilityUiState, viewModel: AvailabilityViewMode
         key = { site -> site.siteManagementId ?: site.hashCode() },
         contentPadding = PaddingValues(Spacing.normal),
         itemSpacing = Spacing.normal,
+        // The sites' tabs have no window filter, so only the search comes out.
+        onClearFilters = viewModel.search.clearAction(),
         empty = {
             EmptyState(
                 title = stringResource(if (withoutSupervisor) R.string.sites_without_supervisor_empty else R.string.sites_without_guard_empty),

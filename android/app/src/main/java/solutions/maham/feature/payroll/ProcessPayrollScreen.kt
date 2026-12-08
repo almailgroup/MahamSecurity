@@ -122,6 +122,7 @@ internal fun ProcessPayrollScreen(viewModel: ProcessPayrollViewModel, onBack: ()
                 key = { summary -> summary.id ?: summary.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.employeeType != null || viewModel.search.text.isNotEmpty() },
                 empty = { EmptyState(title = stringResource(R.string.no_process_payroll), icon = painterResource(R.drawable.ic_pay)) },
             ) { summary ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

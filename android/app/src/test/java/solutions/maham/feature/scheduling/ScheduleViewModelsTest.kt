@@ -36,6 +36,7 @@ import solutions.maham.core.scheduling.SchedulePrerequisite
 import solutions.maham.core.scheduling.ScheduleShift
 import solutions.maham.core.scheduling.ScheduleStatusFilter
 import solutions.maham.core.scheduling.ShiftPickMode
+import solutions.maham.core.session.SessionManager
 import solutions.maham.core.shifting.ShiftName
 import solutions.maham.core.shifting.ShiftTime
 import solutions.maham.core.shifting.Shifting
@@ -122,8 +123,13 @@ class ScheduleListViewModelTest {
     private val time = TestTime(now)
     private val messenger = AppMessenger()
 
-    private suspend fun viewModel(user: User = company, vararg permissions: Permission, siteId: String? = null, siteName: String? = null) =
-        ScheduleListViewModel(siteId, siteName, server, employees, lookups, changes, signedInSession(user, *permissions), time, messenger)
+    private suspend fun viewModel(
+        user: User = company,
+        vararg permissions: Permission,
+        siteId: String? = null,
+        siteName: String? = null,
+        signedIn: SessionManager? = null,
+    ) = ScheduleListViewModel(siteId, siteName, server, employees, lookups, changes, signedIn ?: signedInSession(user, *permissions), time, messenger)
 
     @Test
     fun `the company lists each kind on its own tab and searches in lower case`() = runTest {
@@ -189,6 +195,35 @@ class ScheduleListViewModelTest {
         viewModel.clearFilter()
         assertEquals(CompanyScheduleQuery(workforce = Workforce.SITE_SUPERVISORS), server.queries.last())
         assertFalse(viewModel.state.value.isFilterApplied)
+    }
+
+    @Test
+    fun `the filter is kept for the session, without a site supervisor chosen on their tab or a site's own list`() = runTest {
+        val session = signedInSession(company)
+        val first = viewModel(signedIn = session)
+        first.openFilter()
+        first.chooseStatus(ScheduleStatusFilter.CANCELLED)
+        first.applyFilter()
+
+        val forSite = viewModel(siteId = "s-1", siteName = "North Gate", signedIn = session)
+        assertFalse(forSite.state.value.isFilterApplied)
+        forSite.openFilter()
+        forSite.chooseStatus(ScheduleStatusFilter.ACTIVE)
+        forSite.applyFilter()
+
+        val reopened = viewModel(signedIn = session)
+        assertEquals(CompanyScheduleQuery(isCancel = 2, workforce = Workforce.EMPLOYEES), server.queries.last())
+        reopened.chooseWorkforce(Workforce.SITE_SUPERVISORS)
+        reopened.openFilter()
+        reopened.choosePerson(reopened.state.value.filterSheet!!.people.single())
+        reopened.applyFilter()
+        assertEquals("u-1", server.queries.last().assigneeId)
+
+        viewModel(signedIn = session)
+        val query = server.queries.last()
+        assertNull("the list reopens on the employees, so the supervisor is not kept", query.assigneeId)
+        assertEquals(Workforce.EMPLOYEES, query.workforce)
+        assertEquals(2, query.isCancel)
     }
 
     @Test

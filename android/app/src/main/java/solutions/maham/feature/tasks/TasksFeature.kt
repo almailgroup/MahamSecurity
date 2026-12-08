@@ -67,7 +67,7 @@ class TasksFeature @Inject constructor(private val messenger: AppMessenger) : Ap
     internal fun register(app: FeatureRegistry, viewModels: TaskViewModels) {
         app.tab(MainDestination.TASKS) { navigator ->
             AssignedTasksScreen(
-                viewModel = viewModels.assigned(),
+                viewModel = viewModels.assigned(remembersFilters = false),
                 onBack = null,
                 onOpenDay = { navigator.open(AssignedTaskDayRoute(it)) },
             )
@@ -75,7 +75,7 @@ class TasksFeature @Inject constructor(private val messenger: AppMessenger) : Ap
         app.signedInScreens {
             screen<AssignedTaskListRoute> {
                 AssignedTasksScreen(
-                    viewModel = viewModels.assigned(),
+                    viewModel = viewModels.assigned(remembersFilters = false),
                     onBack = { navigator.back() },
                     onOpenDay = { navigator.open(AssignedTaskDayRoute(it)) },
                 )
@@ -101,7 +101,7 @@ class TasksFeature @Inject constructor(private val messenger: AppMessenger) : Ap
             }
             screen<TaskListRoute> { route ->
                 val viewModel = viewModels.list(route)
-                val assigned = viewModels.assigned()
+                val assigned = viewModels.assigned(remembersFilters = true)
                 NavResultEffect<Boolean>(TASK_SAVED) { saved ->
                     if (saved) {
                         viewModel.refresh()
@@ -153,7 +153,8 @@ class TasksFeature @Inject constructor(private val messenger: AppMessenger) : Ap
 
 /** Where the screens get their ViewModels: Hilt in the app, built by hand in JVM tests. */
 internal interface TaskViewModels {
-    @Composable fun assigned(): AssignedTasksViewModel
+    /** @param remembersFilters true for the "Site" tab of a site supervisor's task list. */
+    @Composable fun assigned(remembersFilters: Boolean): AssignedTasksViewModel
 
     @Composable fun assignedDay(route: AssignedTaskDayRoute): AssignedTaskDayViewModel
 
@@ -169,7 +170,9 @@ internal interface TaskViewModels {
 }
 
 private object HiltTaskViewModels : TaskViewModels {
-    @Composable override fun assigned(): AssignedTasksViewModel = hiltViewModel()
+    @Composable
+    override fun assigned(remembersFilters: Boolean): AssignedTasksViewModel =
+        hiltViewModel<AssignedTasksViewModel, AssignedTasksViewModel.Factory> { it.create(remembersFilters) }
 
     @Composable
     override fun assignedDay(route: AssignedTaskDayRoute): AssignedTaskDayViewModel =

@@ -151,6 +151,13 @@ data class ChatState(
     }
 
     /**
+     * True when an empty inbox is empty because of its chip or its search, so it offers "Clear".
+     * The Groups chip alone is not: a viewer without groups is offered to create one instead.
+     */
+    val inboxOffersClear: Boolean
+        get() = inboxQuery.isNotBlank() || (filter != ChatInboxFilter.ALL && filter != ChatInboxFilter.GROUPS)
+
+    /**
      * The people a new conversation can start with: the server's contacts without those already
      * in a conversation with messages, and the peers of empty conversations that match the search.
      */

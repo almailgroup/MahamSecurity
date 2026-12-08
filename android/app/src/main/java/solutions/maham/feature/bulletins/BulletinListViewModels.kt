@@ -1,6 +1,7 @@
 package solutions.maham.feature.bulletins
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -165,7 +166,10 @@ class CompanyBulletinsViewModel @AssistedInject constructor(
     /** The search box; the list follows it once the user stops typing. */
     val search = TextFieldState()
 
-    private val choices = MutableStateFlow(Choices())
+    // News and announcements each keep their own filter.
+    private val remembered = sessionManager.filterMemory.forList(CompanyBulletinsViewModel::class, PolicyFilter(), context = kind.name)
+
+    private val choices = MutableStateFlow(Choices(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         repository.bulletins(
@@ -296,12 +300,21 @@ class CompanyBulletinsViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = choices.value.draft ?: return
         choices.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(choices.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         choices.update { it.copy(filter = PolicyFilter(), draft = null) }
+        remembered.keep(choices.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        choices.update { it.copy(filter = PolicyFilter(), draft = null) }
+        remembered.keep(choices.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private data class Choices(

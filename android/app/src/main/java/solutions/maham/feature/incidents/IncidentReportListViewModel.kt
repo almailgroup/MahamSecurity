@@ -140,7 +140,10 @@ class IncidentReportListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // A list opened for one site starts on that site; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(IncidentReportListViewModel::class, IncidentFilter(), isUsed = fixedSiteId == null)
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         repository.reports(page, pageSize, specOf(sessionManager.state.value).query(search.text.toString(), local.value.filter))
@@ -230,6 +233,7 @@ class IncidentReportListViewModel @AssistedInject constructor(
     fun selectTab(tab: IncidentReportTab) {
         if (tab == state.value.spec.effectiveTab) return
         local.update { it.copy(tab = tab, filter = it.filter.forTab(tab, fixedSiteId != null)) }
+        keepFilter()
         refresh()
     }
 
@@ -343,14 +347,19 @@ class IncidentReportListViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        keepFilter()
         refresh()
     }
 
     /** "Clear" empties the search too, as in the Flutter list. */
     fun clearFilter() {
         local.update { it.copy(filter = IncidentFilter(), draft = null) }
+        keepFilter()
         if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
+
+    // The list reopens on its first tab, where no employee is chosen.
+    private fun keepFilter() = remembered.keep(local.value.filter.copy(employee = null))
 
     private fun editDraft(change: (IncidentFilter) -> IncidentFilter) = local.update { it.copy(draft = it.draft?.let(change)) }
 

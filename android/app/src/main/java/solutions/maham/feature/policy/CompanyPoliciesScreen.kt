@@ -77,6 +77,7 @@ fun CompanyPoliciesScreen(viewModel: CompanyPoliciesViewModel, onBack: () -> Uni
             onChooseStatus = viewModel::chooseStatus,
             onApplyFilter = viewModel::applyFilter,
             onClearFilter = viewModel::clearFilter,
+            onClearFilterAndSearch = viewModel::clearFilterAndSearch,
             documentUrl = viewModel::documentUrl,
         ),
     )
@@ -99,6 +100,7 @@ internal class CompanyPoliciesActions(
     val onChooseStatus: (PolicyStatusFilter) -> Unit = {},
     val onApplyFilter: () -> Unit = {},
     val onClearFilter: () -> Unit = {},
+    val onClearFilterAndSearch: () -> Unit = {},
     val documentUrl: (PolicyDocument) -> String? = { null },
 )
 
@@ -139,6 +141,7 @@ internal fun CompanyPoliciesContent(
                 // Room under the last card for the add button.
                 contentPadding = PaddingValues(start = Spacing.normal, top = Spacing.normal, end = Spacing.normal, bottom = 88.dp),
                 itemSpacing = Spacing.normal,
+                onClearFilters = actions.onClearFilterAndSearch.takeIf { state.filter.isApplied || search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_policy_found),

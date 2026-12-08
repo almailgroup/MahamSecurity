@@ -139,6 +139,7 @@ internal fun SelfieRequestsScreen(viewModel: SelfieRequestsViewModel, onBack: ()
                 key = { row -> row.id ?: row.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_record_found),

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ import solutions.maham.designsystem.component.LoadingState
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamTextButton
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.NoMatchesState
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
@@ -100,6 +102,8 @@ internal fun ChatMemberPickerPane(state: ChatUiState, viewModel: ChatViewModel, 
             chat.eligibleStatus == ChatLoad.LOADING && contacts.isEmpty() -> LoadingState(area)
             chat.eligibleStatus == ChatLoad.ERROR && contacts.isEmpty() ->
                 ChatFailure(stringResource(R.string.chat_load_recipients_failed), { controller.loadEligibleContacts(chat.eligibleQuery) }, area)
+            contacts.isEmpty() && viewModel.memberSearch.text.isNotBlank() ->
+                NoMatchesState(onClear = { viewModel.memberSearch.clearText() }, modifier = area)
             contacts.isEmpty() -> EmptyState(
                 title = stringResource(R.string.chat_no_people),
                 message = stringResource(R.string.chat_no_people_hint),

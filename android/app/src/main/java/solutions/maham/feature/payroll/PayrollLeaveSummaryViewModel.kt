@@ -1,6 +1,7 @@
 package solutions.maham.feature.payroll
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -181,6 +182,12 @@ class PayrollLeaveSummaryViewModel @AssistedInject constructor(
         if (local.value.status == status) return
         local.update { it.copy(status = status) }
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: every status again, the search out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(status = null) }
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     // Selection

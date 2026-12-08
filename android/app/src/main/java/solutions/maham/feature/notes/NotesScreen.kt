@@ -67,6 +67,7 @@ import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.TabLabel
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
@@ -115,6 +116,7 @@ fun NotesScreen(viewModel: NotesViewModel, messenger: AppMessenger, onBack: () -
                 // Room under the last card for the add button.
                 contentPadding = PaddingValues(start = Spacing.normal, top = Spacing.normal, end = Spacing.normal, bottom = 88.dp),
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_notes_found),

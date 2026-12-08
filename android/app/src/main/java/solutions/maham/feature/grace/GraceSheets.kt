@@ -35,12 +35,14 @@ import solutions.maham.designsystem.component.DigitsOnly
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.NoMatchesState
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
 import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SheetButtons
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.text.toErrorText
 import solutions.maham.designsystem.theme.Spacing
@@ -197,7 +199,10 @@ internal fun GraceMembersSheet(form: GraceMembersForm, onDismiss: () -> Unit) {
             )
         }
         Box(modifier = Modifier.fillMaxWidth().height(listHeight)) {
-            if (state.rows.isEmpty() && !state.isLoadingMore && !state.canLoadMore) {
+            val clearSearch = form.search.clearAction()
+            if (state.rows.isEmpty() && !state.isLoadingMore && !state.canLoadMore && clearSearch != null) {
+                NoMatchesState(onClear = clearSearch)
+            } else if (state.rows.isEmpty() && !state.isLoadingMore && !state.canLoadMore) {
                 EmptyState(title = stringResource(R.string.no_data_found), icon = painterResource(R.drawable.ic_search))
             } else {
                 LazyColumn {

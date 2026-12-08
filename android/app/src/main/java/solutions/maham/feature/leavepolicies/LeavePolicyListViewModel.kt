@@ -1,6 +1,7 @@
 package solutions.maham.feature.leavepolicies
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -64,7 +65,10 @@ class LeavePolicyListViewModel @Inject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // The year type chosen last in this session.
+    private val memory = sessionManager.filterMemory
+
+    private val local = MutableStateFlow(Local(yearFilter = memory.recall(LeavePolicyListViewModel::class, LeaveYearType::class)))
 
     private val eventChannel = Channel<LeavePolicyListEvent>(Channel.BUFFERED)
 
@@ -131,13 +135,24 @@ class LeavePolicyListViewModel @Inject constructor(
 
     fun applyFilter() {
         local.update { it.copy(yearFilter = it.yearDraft, isFiltering = false) }
+        keepFilter()
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(yearFilter = null, yearDraft = null, isFiltering = false) }
+        keepFilter()
         refresh()
     }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(yearFilter = null, yearDraft = null, isFiltering = false) }
+        keepFilter()
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
+    }
+
+    private fun keepFilter() = memory.remember(LeavePolicyListViewModel::class, LeaveYearType::class, local.value.yearFilter, unfiltered = null)
 
     private data class Local(
         val yearFilter: LeaveYearType? = null,

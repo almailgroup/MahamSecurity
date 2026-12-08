@@ -1,6 +1,7 @@
 package solutions.maham.feature.assets
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
@@ -82,7 +83,9 @@ class AssetCategoriesViewModel @Inject constructor(
     /** The title of the category in the open form. */
     val title = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(AssetCategoriesViewModel::class, ActiveStatusFilter.ALL)
+
+    private val local = MutableStateFlow(Local(status = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         repository.categories(page, pageSize, search.text.toString().trim().takeIf { it.isNotEmpty() }, local.value.status.isActive)
@@ -140,12 +143,21 @@ class AssetCategoriesViewModel @Inject constructor(
     fun applyStatusFilter() {
         val draft = local.value.statusDraft ?: return
         local.update { it.copy(status = draft, statusDraft = null) }
+        remembered.keep(draft)
         refresh()
     }
 
     fun clearStatusFilter() {
         local.update { it.copy(status = ActiveStatusFilter.ALL, statusDraft = null) }
+        remembered.keep(ActiveStatusFilter.ALL)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(status = ActiveStatusFilter.ALL, statusDraft = null) }
+        remembered.keep(ActiveStatusFilter.ALL)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     // Add and edit

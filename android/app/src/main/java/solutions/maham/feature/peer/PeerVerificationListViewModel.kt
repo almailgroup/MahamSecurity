@@ -1,6 +1,7 @@
 package solutions.maham.feature.peer
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -78,7 +79,9 @@ class PeerVerificationListViewModel @Inject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(PeerVerificationListViewModel::class, PeerVerificationFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.verifications(page, pageSize, query()) }
 
@@ -180,12 +183,21 @@ class PeerVerificationListViewModel @Inject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = PeerVerificationFilter(), draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = PeerVerificationFilter(), draft = null) }
+        remembered.keep(local.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (PeerVerificationFilter) -> PeerVerificationFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

@@ -35,6 +35,7 @@ import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.TopBarAction
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 
@@ -89,6 +90,7 @@ internal fun PayrollListScreen(
                 key = { setting -> setting.id ?: setting.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = { EmptyState(title = stringResource(R.string.no_payroll_list_found), icon = painterResource(R.drawable.ic_pay)) },
             ) { setting ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

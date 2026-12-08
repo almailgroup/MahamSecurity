@@ -1,6 +1,7 @@
 package solutions.maham.feature.assets
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -95,7 +96,9 @@ class AssetListViewModel @Inject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(AssetListViewModel::class, AssetFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         val searchTerm = search.text.toString().trim().takeIf { it.isNotEmpty() }
@@ -229,12 +232,21 @@ class AssetListViewModel @Inject constructor(
     fun applyFilter() {
         val sheet = local.value.sheet ?: return
         local.update { it.copy(filter = sheet.draft.copy(site = sheet.draft.site.takeIf { sheet.showsSite }), sheet = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = AssetFilter(), sheet = null) }
+        remembered.keep(AssetFilter())
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = AssetFilter(), sheet = null) }
+        remembered.keep(AssetFilter())
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private data class Local(

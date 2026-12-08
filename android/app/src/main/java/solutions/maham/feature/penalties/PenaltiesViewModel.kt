@@ -1,6 +1,7 @@
 package solutions.maham.feature.penalties
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -128,7 +129,9 @@ class PenaltiesViewModel @Inject constructor(
     /** The address of a person's picture. */
     fun imageUrl(path: String?): String? = mediaUrls.url(path?.trim())
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(PenaltiesViewModel::class, PenaltyFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.penalties(page, pageSize, query()) }
 
@@ -391,12 +394,21 @@ class PenaltiesViewModel @Inject constructor(
             )
         }
         local.update { it.copy(filter = draft, sheet = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = PenaltyFilter(), sheet = null) }
+        remembered.keep(local.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = PenaltyFilter(), sheet = null) }
+        remembered.keep(local.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private data class Local(

@@ -58,6 +58,7 @@ import solutions.maham.designsystem.component.MahamTextField
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -99,6 +100,7 @@ internal fun NotificationListScreen(viewModel: NotificationListViewModel, onBack
                 key = { notification -> notification.id ?: notification.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_send_notifications_found),

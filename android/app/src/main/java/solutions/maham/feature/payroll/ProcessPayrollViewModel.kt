@@ -1,6 +1,7 @@
 package solutions.maham.feature.payroll
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -184,7 +185,12 @@ class ProcessPayrollViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // Employees and site supervisors each keep the type chosen last in this session.
+    private val memory = sessionManager.filterMemory
+
+    private val memoryContext = period.workforce.name
+
+    private val local = MutableStateFlow(Local(employeeType = memory.recall(ProcessPayrollViewModel::class, EmployeeType::class, memoryContext)))
 
     private val pager = Pager { page, size ->
         repository.monthlySummaries(
@@ -271,7 +277,15 @@ class ProcessPayrollViewModel @AssistedInject constructor(
     fun chooseType(type: EmployeeType?) {
         val changed = local.value.employeeType?.id != type?.id
         local.update { it.copy(employeeType = type, typeSheet = null) }
+        memory.remember(ProcessPayrollViewModel::class, EmployeeType::class, type, unfiltered = null, context = memoryContext)
         if (changed) refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: every type again, the search out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(employeeType = null, typeSheet = null) }
+        memory.remember(ProcessPayrollViewModel::class, EmployeeType::class, null, unfiltered = null, context = memoryContext)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     // Selection

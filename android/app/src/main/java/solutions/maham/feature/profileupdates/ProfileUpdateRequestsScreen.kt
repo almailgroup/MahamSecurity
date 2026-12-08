@@ -83,6 +83,7 @@ fun ProfileUpdateRequestsScreen(viewModel: ProfileUpdateRequestsViewModel, onBac
                 key = { request -> request.id ?: request.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_requests_found_title),

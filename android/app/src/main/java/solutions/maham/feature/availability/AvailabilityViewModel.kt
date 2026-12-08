@@ -78,8 +78,11 @@ class AvailabilityViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
+    // Both lists of people start on the window chosen last in this session.
+    private val remembered = sessionManager.filterMemory.forList(AvailabilityViewModel::class, AvailabilityWindow.ALL)
+
     private val local = MutableStateFlow(
-        Local(tab = if (siteSupervisors) AvailabilityTab.SITE_SUPERVISORS else AvailabilityTab.EMPLOYEES),
+        Local(tab = if (siteSupervisors) AvailabilityTab.SITE_SUPERVISORS else AvailabilityTab.EMPLOYEES, window = remembered.initial),
     )
 
     // The server matches the search as typed; it is only trimmed.
@@ -189,12 +192,21 @@ class AvailabilityViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.filterDraft ?: return
         local.update { it.copy(window = draft, filterDraft = null) }
+        remembered.keep(draft)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(window = AvailabilityWindow.ALL, filterDraft = null) }
+        remembered.keep(AvailabilityWindow.ALL)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the window and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(window = AvailabilityWindow.ALL, filterDraft = null) }
+        remembered.keep(AvailabilityWindow.ALL)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private data class Lists(

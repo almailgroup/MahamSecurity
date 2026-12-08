@@ -1,6 +1,7 @@
 package solutions.maham.feature.shifting
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
@@ -120,7 +121,14 @@ class ShiftingListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local(filters = ShiftingFilters(siteId = initialSiteId)))
+    // A list opened for one site starts on that site; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(
+        ShiftingListViewModel::class,
+        ShiftingFilters(siteId = initialSiteId),
+        isUsed = initialSiteId.isNullOrEmpty(),
+    )
+
+    private val local = MutableStateFlow(Local(filters = remembered.initial))
 
     private val eventChannel = Channel<ShiftingListEvent>(Channel.BUFFERED)
 
@@ -238,12 +246,21 @@ class ShiftingListViewModel @AssistedInject constructor(
         val sheet = local.value.filterSheet ?: return
         val chosen = if (sheet.showsSiteFilter) sheet.draft else sheet.draft.copy(siteId = initialSiteId)
         local.update { it.copy(filters = chosen, filterSheet = null) }
+        remembered.keep(local.value.filters)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filters = ShiftingFilters(siteId = initialSiteId), filterSheet = null) }
+        remembered.keep(local.value.filters)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filters = ShiftingFilters(siteId = initialSiteId), filterSheet = null) }
+        remembered.keep(local.value.filters)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     // Opening

@@ -138,7 +138,10 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
     // A list opened for one site stays on that site: the filter cannot change it and "clear" keeps it.
     private val fixedSite: SiteOption? = route.siteId?.takeIf { it.isNotEmpty() }?.let { SiteOption(id = it) }
 
-    private val choices = MutableStateFlow(Choices(filter = AttendanceFilter(site = fixedSite)))
+    // A list opened for one site starts on that site; the general list on the filter used last.
+    private val remembered = sessionManager.filterMemory.forList(EmployeeAttendanceViewModel::class, AttendanceFilter(site = fixedSite), isUsed = fixedSite == null)
+
+    private val choices = MutableStateFlow(Choices(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         val now = choices.value
@@ -236,6 +239,7 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
     fun selectWorkforce(workforce: AttendanceWorkforce) {
         if (!state.value.showsWorkforceTabs || choices.value.workforce == workforce) return
         choices.update { it.copy(workforce = workforce, filter = it.filter.copy(employee = null)) }
+        keepFilter()
         refresh()
     }
 
@@ -270,13 +274,21 @@ class EmployeeAttendanceViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = choices.value.draft ?: return
         choices.update { it.copy(filter = draft, draft = null) }
+        keepFilter()
         refresh()
     }
 
     /** Back to the unfiltered list; a list opened for one site stays on it. */
     fun clearFilter() {
         choices.update { it.copy(filter = AttendanceFilter(site = fixedSite), draft = null) }
+        keepFilter()
         refresh()
+    }
+
+    // The list reopens on the employees' tab, so a site supervisor chosen on the other tab is not kept.
+    private fun keepFilter() {
+        val now = choices.value
+        remembered.keep(if (now.workforce == AttendanceWorkforce.EMPLOYEES) now.filter else now.filter.copy(employee = null))
     }
 
     private fun editDraft(change: (AttendanceFilter) -> AttendanceFilter) {

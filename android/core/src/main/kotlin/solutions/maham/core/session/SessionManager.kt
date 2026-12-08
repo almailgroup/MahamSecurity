@@ -53,6 +53,9 @@ class SessionManager(
 
     private val permissionRefreshRunning = AtomicBoolean(false)
 
+    /** The lists' filters for this session; forgotten at every sign-in and sign-out. */
+    val filterMemory = FilterMemory()
+
     /**
      * Decides the state at process start. Without tokens nobody is signed in. With tokens and a
      * stored user the app is signed in at once and the profile is refreshed behind it; a
@@ -251,6 +254,7 @@ class SessionManager(
     /** The last step of a sign-in. The tokens are stored by now, so it must not stop halfway. */
     private suspend fun open(user: User) = withContext(NonCancellable) {
         epoch++
+        filterMemory.clear()
         storage.saveUser(user)
         val permissions = if (user.accountType.usesRolePermissions) permissionsAtSignIn() else emptySet()
         storage.savePermissions(permissions)
@@ -302,6 +306,7 @@ class SessionManager(
     private suspend fun closeLocally() = withContext(NonCancellable) {
         epoch++
         storage.clear()
+        filterMemory.clear()
         for (listener in endListeners) {
             try {
                 listener.onSessionEnded()

@@ -189,7 +189,10 @@ class TaskDaysViewModel @AssistedInject constructor(
     val penaltyAmount = TextFieldState()
     val penaltyComments = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // Each task's days keep the filter used last in this session.
+    private val remembered = sessionManager.filterMemory.forList(TaskDaysViewModel::class, TaskDayFilter(), context = taskId)
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     // Where the reviewer was found for the open penalty sheet.
     private var position: DevicePosition? = null
@@ -274,11 +277,13 @@ class TaskDaysViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = TaskDayFilter(), draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 

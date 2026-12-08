@@ -100,7 +100,9 @@ class TaskPenaltiesViewModel @Inject constructor(
     /** The reason field of the revoke dialog. */
     val revokeReason = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    private val remembered = sessionManager.filterMemory.forList(TaskPenaltiesViewModel::class, TaskPenaltyFilter())
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize ->
         repository.taskPenalties(
@@ -193,12 +195,21 @@ class TaskPenaltiesViewModel @Inject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(filter = TaskPenaltyFilter(), draft = null) }
+        remembered.keep(local.value.filter)
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(filter = TaskPenaltyFilter(), draft = null) }
+        remembered.keep(local.value.filter)
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     private fun editDraft(change: (TaskPenaltyFilter) -> TaskPenaltyFilter) = local.update { it.copy(draft = it.draft?.let(change)) }

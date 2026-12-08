@@ -62,15 +62,16 @@ import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamBottomSheet
 import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamScreen
+import solutions.maham.designsystem.component.NoMatchesState
 import solutions.maham.designsystem.component.OptionPage
 import solutions.maham.designsystem.component.PickerField
-import solutions.maham.designsystem.component.PrimaryButton
 import solutions.maham.designsystem.component.RefreshBox
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.SegmentedChoice
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.text.asString
 import solutions.maham.designsystem.text.toErrorText
 import solutions.maham.designsystem.text.toMessage
@@ -381,7 +382,14 @@ private fun SitesSection(state: AttendanceGraceUiState, viewModel: AttendanceGra
             item(key = "search") { SearchField(viewModel.siteSearch, placeholder = stringResource(R.string.grace_search_sites)) }
         },
         key = { it.id },
-        empty = { EmptyState(title = stringResource(R.string.grace_no_sites), icon = painterResource(R.drawable.ic_site)) },
+        empty = {
+            val clear = viewModel.siteSearch.clearAction()
+            if (clear != null) {
+                NoMatchesState(onClear = clear)
+            } else {
+                EmptyState(title = stringResource(R.string.grace_no_sites), icon = painterResource(R.drawable.ic_site))
+            }
+        },
     ) { site ->
         val rule = site.grace
         GraceCard(
@@ -415,22 +423,16 @@ private fun GroupsSection(state: AttendanceGraceUiState, viewModel: AttendanceGr
             item(key = "search") { SearchField(viewModel.groupSearch, placeholder = stringResource(R.string.grace_search_groups)) }
         },
         key = { it.id },
+        // "Create group" is the button at the foot of the screen, so the empty state does not repeat it.
         empty = {
-            if (state.groupSearchApplied) {
-                EmptyState(title = stringResource(R.string.grace_no_groups_match), icon = painterResource(R.drawable.ic_search))
+            val clear = viewModel.groupSearch.clearAction()
+            if (state.groupSearchApplied && clear != null) {
+                NoMatchesState(onClear = clear)
             } else {
                 EmptyState(
                     title = stringResource(if (supervisors) R.string.grace_no_groups_title_site_supervisor else R.string.grace_no_groups_title),
                     message = stringResource(if (supervisors) R.string.grace_no_groups_text_site_supervisor else R.string.grace_no_groups_text),
                     icon = painterResource(R.drawable.ic_multi_person),
-                    action = {
-                        PrimaryButton(
-                            text = stringResource(R.string.grace_create_first_group),
-                            onClick = viewModel::mainAction,
-                            enabled = state.canUpdate,
-                            leadingIcon = painterResource(R.drawable.ic_add),
-                        )
-                    },
                 )
             }
         },
@@ -474,10 +476,15 @@ private fun PeopleSection(state: AttendanceGraceUiState, viewModel: AttendanceGr
         },
         key = { it.id },
         empty = {
-            EmptyState(
-                title = stringResource(if (supervisors) R.string.grace_no_guards_site_supervisor else R.string.grace_no_guards),
-                icon = painterResource(R.drawable.ic_profile),
-            )
+            val clear = viewModel.personSearch.clearAction()
+            if (clear != null) {
+                NoMatchesState(onClear = clear)
+            } else {
+                EmptyState(
+                    title = stringResource(if (supervisors) R.string.grace_no_guards_site_supervisor else R.string.grace_no_guards),
+                    icon = painterResource(R.drawable.ic_profile),
+                )
+            }
         },
     ) { person ->
         val rule = person.grace

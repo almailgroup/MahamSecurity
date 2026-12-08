@@ -156,7 +156,16 @@ class ComplaintListViewModel @AssistedInject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // Each list of complaints (own, assigned, by creator) keeps its own filter; a list opened for
+    // one site starts on that site.
+    private val remembered = sessionManager.filterMemory.forList(
+        ComplaintListViewModel::class,
+        ComplaintFilter(),
+        context = args.copy(siteId = null).toString(),
+        isUsed = args.siteId.isNullOrEmpty(),
+    )
+
+    private val local = MutableStateFlow(Local(filter = remembered.initial))
 
     private val pager = Pager { page, pageSize -> repository.complaints(page, pageSize, query()) }
 
@@ -342,12 +351,14 @@ class ComplaintListViewModel @AssistedInject constructor(
     fun applyFilter() {
         val draft = local.value.draft ?: return
         local.update { it.copy(filter = draft, draft = null) }
+        remembered.keep(draft)
         refresh()
     }
 
     /** "Clear" empties the search too, as in the Flutter list. */
     fun clearFilter() {
         local.update { it.copy(filter = ComplaintFilter(), draft = null) }
+        remembered.keep(ComplaintFilter())
         if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 

@@ -38,6 +38,7 @@ import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.PaginatedList
 import solutions.maham.designsystem.component.SearchField
 import solutions.maham.designsystem.component.TabLabel
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.feature.attendancerequests.ApprovalDecisionSheet
@@ -210,6 +211,7 @@ private fun TabRows(state: PayrollPenaltyListUiState, viewModel: PayrollPenaltyL
                 key = { row -> row.id ?: row.hashCode() },
                 contentPadding = padding,
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = { EmptyState(title = stringResource(R.string.no_penalties_found), icon = painterResource(R.drawable.ic_pay)) },
             ) { penalty ->
                 CenteredContent {
@@ -239,6 +241,7 @@ private fun TabRows(state: PayrollPenaltyListUiState, viewModel: PayrollPenaltyL
                 key = { row -> row.id ?: row.hashCode() },
                 contentPadding = padding,
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = { EmptyState(title = stringResource(R.string.no_task_penalties_found), icon = painterResource(R.drawable.ic_task)) },
             ) { row ->
                 CenteredContent {
@@ -264,6 +267,7 @@ private fun TabRows(state: PayrollPenaltyListUiState, viewModel: PayrollPenaltyL
                 key = { row -> row.id ?: row.hashCode() },
                 contentPadding = padding,
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.no_attendance_approvals),
@@ -300,6 +304,7 @@ private fun TabRows(state: PayrollPenaltyListUiState, viewModel: PayrollPenaltyL
                 key = { row -> row.id ?: row.hashCode() },
                 contentPadding = padding,
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.attendance_approval_manual_entry),

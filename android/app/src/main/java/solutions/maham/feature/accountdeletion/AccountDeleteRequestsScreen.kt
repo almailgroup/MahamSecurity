@@ -56,6 +56,7 @@ import solutions.maham.designsystem.component.SecondaryButton
 import solutions.maham.designsystem.component.StackedButtons
 import solutions.maham.designsystem.component.StatusChip
 import solutions.maham.designsystem.component.StatusTone
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.text.currentLocale
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
@@ -80,6 +81,7 @@ fun AccountDeleteRequestsScreen(viewModel: AccountDeleteRequestsViewModel, onBac
                 key = { request -> request.id ?: request.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = viewModel.search.clearAction(),
                 empty = {
                     EmptyState(title = stringResource(R.string.no_account_deletion_requests_found), icon = painterResource(R.drawable.ic_delete_account))
                 },

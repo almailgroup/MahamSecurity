@@ -103,6 +103,7 @@ internal fun DeliveryTypesScreen(viewModel: DeliveryTypesViewModel, onBack: () -
                 key = { it.id },
                 contentPadding = PaddingValues(start = Spacing.normal, end = Spacing.normal, top = Spacing.normal, bottom = 88.dp),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.status != DeliveryTypeStatusFilter.ALL || viewModel.search.text.isNotEmpty() },
                 empty = {
                     EmptyState(
                         title = stringResource(R.string.delivery_no_types_found),

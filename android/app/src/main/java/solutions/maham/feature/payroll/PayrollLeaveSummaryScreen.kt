@@ -114,6 +114,7 @@ internal fun PayrollLeaveSummaryScreen(viewModel: PayrollLeaveSummaryViewModel, 
                 key = { leave -> leave.id ?: leave.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.status != null || viewModel.search.text.isNotEmpty() },
                 empty = { EmptyState(title = stringResource(R.string.no_leave_list_found), icon = painterResource(R.drawable.ic_leave)) },
             ) { leave ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

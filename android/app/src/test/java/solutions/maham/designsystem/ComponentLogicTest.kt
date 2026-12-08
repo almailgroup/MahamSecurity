@@ -1,11 +1,14 @@
 package solutions.maham.designsystem
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import solutions.maham.R
 import solutions.maham.core.settings.ThemeMode
 import solutions.maham.designsystem.component.badgeText
+import solutions.maham.designsystem.component.clearAction
 import solutions.maham.designsystem.component.initialsOf
 import solutions.maham.designsystem.component.labelRes
 import solutions.maham.designsystem.text.leftToRight
@@ -54,6 +57,18 @@ class ComponentLogicTest {
     fun `a phone number is isolated so that right-to-left text keeps its order`() {
         assertEquals("\u2066+965 55512345\u2069", "+965 55512345".leftToRight())
         assertEquals("an empty number stays empty", "", "".leftToRight())
+    }
+
+    @Test
+    fun `a search offers Clear only while something is typed, and Clear empties it`() {
+        val search = TextFieldState()
+        assertNull(search.clearAction())
+
+        search.setTextAndPlaceCursorAtEnd("gate")
+        search.clearAction()!!.invoke()
+
+        assertEquals("", search.text.toString())
+        assertNull(search.clearAction())
     }
 
     @Test

@@ -1,6 +1,7 @@
 package solutions.maham.feature.instructions
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -97,7 +98,10 @@ class InstructionListViewModel @Inject constructor(
 
     val search = TextFieldState()
 
-    private val local = MutableStateFlow(Local())
+    // The site chosen last in this session; "" for every site.
+    private val remembered = sessionManager.filterMemory.forList(InstructionListViewModel::class, "")
+
+    private val local = MutableStateFlow(Local(siteId = remembered.initial.ifEmpty { null }))
 
     private val eventChannel = Channel<InstructionListEvent>(Channel.BUFFERED)
 
@@ -190,12 +194,21 @@ class InstructionListViewModel @Inject constructor(
     fun applyFilter() {
         val sheet = local.value.filterSheet ?: return
         local.update { it.copy(siteId = sheet.siteId, filterSheet = null) }
+        remembered.keep(sheet.siteId.orEmpty())
         refresh()
     }
 
     fun clearFilter() {
         local.update { it.copy(siteId = null, filterSheet = null) }
+        remembered.keep("")
         refresh()
+    }
+
+    /** "Clear" on a list that nothing matches: the filter and the search come out, and the list loads once. */
+    fun clearFilterAndSearch() {
+        local.update { it.copy(siteId = null, filterSheet = null) }
+        remembered.keep("")
+        if (search.text.isNotEmpty()) search.clearText() else refresh()
     }
 
     // Cards

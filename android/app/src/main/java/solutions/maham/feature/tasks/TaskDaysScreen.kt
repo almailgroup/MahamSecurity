@@ -120,6 +120,7 @@ fun TaskDaysScreen(viewModel: TaskDaysViewModel, messenger: AppMessenger, onBack
             key = { day -> day.id ?: day.hashCode() },
             contentPadding = PaddingValues(Spacing.normal),
             itemSpacing = Spacing.normal,
+            onClearFilters = (viewModel::clearFilter).takeIf { state.filter.isApplied },
             empty = { EmptyState(title = stringResource(R.string.no_task_details_found), icon = painterResource(R.drawable.ic_task)) },
         ) { day ->
             val actions = state.actionsOf(day)

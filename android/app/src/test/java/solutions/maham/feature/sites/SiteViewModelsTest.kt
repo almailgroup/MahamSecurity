@@ -121,6 +121,35 @@ class SiteListViewModelTest {
     }
 
     @Test
+    fun `the status is kept for the session, and Clear takes out the status and the search and loads the list once`() = runTest {
+        val session = signedInSession(company)
+        val first = SiteListViewModel(server, accounts, changes, session, messenger)
+        first.openStatusFilter()
+        first.chooseStatus(ActiveStatusFilter.INACTIVE)
+        first.applyStatusFilter()
+
+        val reopened = SiteListViewModel(server, accounts, changes, session, messenger)
+        assertEquals(ActiveStatusFilter.INACTIVE, reopened.state.value.status)
+        assertEquals(SiteQuery(isActive = 2), server.queries.last())
+        assertEquals("another session starts on every site", ActiveStatusFilter.ALL, viewModel().state.value.status)
+
+        reopened.search.type("nobody")
+        advanceTimeBy(SEARCH_DELAY)
+        runCurrent()
+        val asked = server.queries.size
+        reopened.clearFilterAndSearch()
+        Snapshot.sendApplyNotifications()
+        advanceTimeBy(SEARCH_DELAY)
+        runCurrent()
+
+        assertEquals(asked + 1, server.queries.size)
+        assertEquals(SiteQuery(), server.queries.last())
+        assertEquals("", reopened.search.text.toString())
+        assertFalse(reopened.state.value.isFilterApplied)
+        assertEquals(ActiveStatusFilter.ALL, SiteListViewModel(server, accounts, changes, session, messenger).state.value.status)
+    }
+
+    @Test
     fun `a role sees what its keys allow, and nothing is read without the list`() = runTest {
         val lister = viewModel(role, Permission.SITE_LIST)
         assertTrue(lister.state.value.canView)

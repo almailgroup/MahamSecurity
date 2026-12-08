@@ -112,6 +112,7 @@ fun TaskPenaltiesScreen(viewModel: TaskPenaltiesViewModel, onBack: () -> Unit, o
                 key = { row -> row.id ?: row.hashCode() },
                 contentPadding = PaddingValues(Spacing.normal),
                 itemSpacing = Spacing.normal,
+                onClearFilters = (viewModel::clearFilterAndSearch).takeIf { state.filter.isApplied || viewModel.search.text.isNotEmpty() },
                 empty = { EmptyState(title = stringResource(R.string.no_task_penalties_found), icon = painterResource(R.drawable.ic_task)) },
             ) { row ->
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

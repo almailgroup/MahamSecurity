@@ -127,6 +127,16 @@ class ChatControllerTest {
     }
 
     @Test
+    fun `an inbox emptied by a chip or a search offers Clear, and the Groups chip alone does not`() {
+        assertFalse(ChatState().inboxOffersClear)
+        assertTrue(ChatState(filter = ChatInboxFilter.UNREAD).inboxOffersClear)
+        assertTrue(ChatState(inboxQuery = "gate").inboxOffersClear)
+        assertFalse("blank text searches nothing", ChatState(inboxQuery = "  ").inboxOffersClear)
+        assertFalse(ChatState(filter = ChatInboxFilter.GROUPS).inboxOffersClear)
+        assertTrue(ChatState(filter = ChatInboxFilter.GROUPS, inboxQuery = "gate").inboxOffersClear)
+    }
+
+    @Test
     fun `opening a conversation joins its room, asks for its messages and marks them read`() = runTest(UnconfinedTestDispatcher()) {
         val chat = controller()
         chat.start()
