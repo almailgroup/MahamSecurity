@@ -179,13 +179,16 @@ private struct GraceGroupSheet: View {
                 localizer(.graceGroupName) + " *",
                 text: Binding(get: { form.name }, set: { (text: String) in form.name = text }),
                 prompt: localizer(.graceGroupNameHint),
-                error: localizer.text(form.nameError)
+                error: localizer.text(form.nameError),
+                maxLength: GraceGroupFormModel.nameMaxLength
             )
             .textInputAutocapitalization(.words)
             MahamTextArea(
                 localizer(.graceDescriptionOptional),
                 text: Binding(get: { form.details }, set: { (text: String) in form.details = text }),
-                prompt: localizer(.graceGroupDescriptionHint)
+                prompt: localizer(.graceGroupDescriptionHint),
+                error: localizer.text(form.detailsError),
+                maxLength: GraceGroupFormModel.descriptionMaxLength
             )
             .textInputAutocapitalization(.sentences)
         }

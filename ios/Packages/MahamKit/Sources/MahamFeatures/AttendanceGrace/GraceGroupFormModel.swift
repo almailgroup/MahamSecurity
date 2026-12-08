@@ -3,10 +3,14 @@ import Observation
 import MahamCore
 
 /// Creating or renaming a group (Flutter `_GroupFormSheet`): a name, which is required, and
-/// a description, both sent trimmed.
+/// a description, both sent trimmed and within the server's limits.
 @MainActor
 @Observable
 public final class GraceGroupFormModel {
+    /// The server's limits, on the trimmed texts.
+    public nonisolated static let nameMaxLength = 100
+    public nonisolated static let descriptionMaxLength = 500
+
     /// The group being changed; nil for a new one.
     public let group: GraceGroup?
     public let workforce: GraceWorkforce
@@ -47,10 +51,23 @@ public final class GraceGroupFormModel {
     /// A name of spaces alone counts as none.
     public var nameError: DisplayText? {
         guard hasEditedName || hasTriedSaving else { return nil }
-        return trimmedName.isEmpty ? .key(.graceNameRequired) : nil
+        if trimmedName.isEmpty { return .key(.graceNameRequired) }
+        return Self.lengthError(trimmedName, limit: Self.nameMaxLength)
+    }
+
+    /// The description is optional; only its length is checked, as soon as it is too long.
+    public var detailsError: DisplayText? {
+        Self.lengthError(trimmedDetails, limit: Self.descriptionMaxLength)
     }
 
     var trimmedName: String { InputValidator.dartTrimmed(nameText) }
+
+    var trimmedDetails: String { InputValidator.dartTrimmed(details) }
+
+    /// Counted in UTF-16 code units, as the server's JavaScript counts.
+    nonisolated static func lengthError(_ text: String, limit: Int) -> DisplayText? {
+        text.utf16.count > limit ? .key(.maximumMaxlengthCharactersOnlyAllowed, [String(limit)]) : nil
+    }
 
     public var canSave: Bool { owner.canUpdate && !isSaving }
 
@@ -59,9 +76,9 @@ public final class GraceGroupFormModel {
         guard canSave else { return false }
         hasTriedSaving = true
         let name = trimmedName
-        guard !name.isEmpty else { return false }
+        guard nameError == nil, detailsError == nil else { return false }
         isSaving = true
         defer { isSaving = false }
-        return await owner.saveGroup(id: group?.id, name: name, description: InputValidator.dartTrimmed(details))
+        return await owner.saveGroup(id: group?.id, name: name, description: trimmedDetails)
     }
 }

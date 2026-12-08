@@ -85,7 +85,7 @@ private struct PayrollPayslipContent: View {
                 MahamMenuPicker(localizer(.selectMonth), selection: month, options: model.months) { (value: Int) in
                     CalendarMonth.title(value).map { (key: LKey) in localizer(key) } ?? String(value)
                 }
-                MahamMenuPicker(localizer(.selectYear), selection: year, options: model.years) { (value: Int) in
+                MahamMenuPicker(localizer(.selectYear), selection: year, options: model.pickableYears) { (value: Int) in
                     String(value)
                 }
             }

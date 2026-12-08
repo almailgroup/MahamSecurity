@@ -13,6 +13,12 @@ public protocol AttendanceRepository: Sendable {
     /// whose message says which.
     func submit(_ punch: AttendancePunch) async throws -> PunchReceipt
 
+    /// `POST /attendance/selfie-verification` or `POST /selfie-reminders/upload`: the selfie
+    /// a notification asked for while a visit is open. The server tests the distance to the
+    /// site, the reminder's deadline and who may answer; each refusal comes back as an HTTP
+    /// error whose message says which.
+    func verifySelfie(_ request: SelfieVerificationRequest) async throws
+
     /// `GET /attendance/daily-attendance/list`: the days of employees and site supervisors,
     /// newest first, one page of them. For the owner, a Company role with
     /// `attendance_list`, and a site supervisor (who gets their own sites only).
@@ -47,6 +53,10 @@ public struct LiveAttendanceRepository: AttendanceRepository {
         let request = APIRequest(.post, punch.path, body: .json(punch.body))
         let response = try await client.send(request, as: PunchRecord.self)
         return PunchReceipt(attendanceID: response.data.id, message: response.message)
+    }
+
+    public func verifySelfie(_ request: SelfieVerificationRequest) async throws {
+        try await client.perform(APIRequest(.post, request.path, body: .json(request.body)))
     }
 
     public func employeeAttendance(

@@ -268,12 +268,7 @@ public final class AttendanceFlow {
 
         let stored: UploadedFile
         do {
-            stored = try await uploads.upload(
-                photo,
-                fileName: "CAP_\(UUID().uuidString).jpg",
-                contentType: Self.selfieContentType,
-                folder: Self.selfieFolder
-            )
+            stored = try await Self.store(photo, in: uploads)
         } catch {
             if !Self.failure(error).isSilent {
                 messages.show(.key(.unableToSubmitSelfiePleaseRetry), kind: .error)
@@ -306,14 +301,8 @@ public final class AttendanceFlow {
         return true
     }
 
-    /// The Flutter app's own test before the upload: the distance to the site of today's
-    /// first assignment against the running schedule's allowed radius, in kilometres.
-    /// Without a site position there is nothing to test.
     func isWithinSiteRadius(_ position: DevicePosition) -> Bool {
-        guard let site = home.shifts?.first?.site?.location else { return true }
-        let radius = home.runningSchedule?.site?.allowedRadius ?? 0
-        let metres = position.distance(to: DevicePosition(latitude: site.latitude, longitude: site.longitude))
-        return metres / 1000 <= radius
+        home.isWithinSiteRadius(position)
     }
 
     /// The selfie screen went off screen. Returns true when the user has left it, which
@@ -377,8 +366,19 @@ public final class AttendanceFlow {
 
     // MARK: Failures
 
-    private static func failure(_ error: any Error) -> APIError {
+    static func failure(_ error: any Error) -> APIError {
         (error as? APIError) ?? .transport(String(describing: type(of: error)))
+    }
+
+    /// Stores a selfie where the server keeps attendance selfies, under a name like the
+    /// Flutter camera's.
+    static func store(_ photo: Data, in uploads: any UploadRepository) async throws -> UploadedFile {
+        try await uploads.upload(
+            photo,
+            fileName: "CAP_\(UUID().uuidString).jpg",
+            contentType: selfieContentType,
+            folder: selfieFolder
+        )
     }
 
     private static func seconds(_ duration: Duration) -> TimeInterval {

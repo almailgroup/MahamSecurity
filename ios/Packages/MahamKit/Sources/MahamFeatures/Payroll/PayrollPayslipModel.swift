@@ -186,6 +186,13 @@ public final class PayrollPayslipModel {
         return Array(first...current)
     }
 
+    /// The years the year picker offers: those with a month to show. The Flutter picker
+    /// also offers the current year in January, and a deleted person's later years, which
+    /// have none.
+    public var pickableYears: [Int] {
+        years.filter { (year: Int) in !months(in: year).isEmpty }
+    }
+
     /// The months of the chosen year: from the join month in the year of joining, up to
     /// the month before the last day that counts.
     public var months: [Int] {

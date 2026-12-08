@@ -54,6 +54,9 @@ public enum NotificationRouter {
             return .push(.complaintDetails(id: id))
 
         case .attendanceAlert, .selfieReminderWarning:
+            // The selfie is a guard's or a site supervisor's to send; the server refuses
+            // it from anyone else.
+            guard isFieldStaff else { return .none }
             let attendanceID = text(notification.attendanceID)
             let reminderID = text(notification.selfieReminderID)
             guard attendanceID != nil || reminderID != nil else { return .push(.selfieVerification(nil)) }

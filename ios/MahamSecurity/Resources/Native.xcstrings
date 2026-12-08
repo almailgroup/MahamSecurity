@@ -1393,6 +1393,35 @@
         }
       }
     },
+    "selfieVerificationNotCheckedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To send a selfie verification, please make sure you have checked in first."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لإرسال التحقق عبر صورة السيلفي، يرجى التأكد من تسجيل الحضور أولاً."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सेल्फ़ी सत्यापन भेजने के लिए, कृपया सुनिश्चित करें कि आपने पहले चेक इन कर लिया है।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سیلفی کی تصدیق بھیجنے کے لیے، براہ کرم یقینی بنائیں کہ آپ نے پہلے چیک ان کیا ہے۔"
+          }
+        }
+      }
+    },
     "sendExpiredDocumentNotificationMessage" : {
       "extractionState" : "manual",
       "localizations" : {

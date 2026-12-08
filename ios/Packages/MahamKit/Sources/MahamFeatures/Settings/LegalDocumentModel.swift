@@ -33,6 +33,9 @@ public final class LegalDocumentModel {
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
     @ObservationIgnored private let legal: any LegalRepository
+    @ObservationIgnored private let changes: LegalDocumentChangeLog
+    /// The editor's saves this page has shown.
+    @ObservationIgnored private var seenRevision: Int
     /// Counts requests, so that only the answer for the latest language is shown.
     @ObservationIgnored private var request = 0
 
@@ -41,13 +44,16 @@ public final class LegalDocumentModel {
         language: AppLanguage,
         session: SessionStore,
         navigation: NavigationState,
-        legal: any LegalRepository
+        legal: any LegalRepository,
+        changes: LegalDocumentChangeLog
     ) {
         self.type = type
         self.language = language
         self.session = session
         self.navigation = navigation
         self.legal = legal
+        self.changes = changes
+        self.seenRevision = changes.revision
     }
 
     public var languages: [AppLanguage] { AppLanguage.allCases }
@@ -64,6 +70,14 @@ public final class LegalDocumentModel {
     /// Loads the page once, when the screen appears.
     public func loadIfNeeded() async {
         guard phase == .idle else { return }
+        await load()
+    }
+
+    /// Call whenever the screen appears: after a save in the editor the page loads again,
+    /// so that it shows the new text.
+    public func reappeared() async {
+        guard changes.revision != seenRevision else { return }
+        seenRevision = changes.revision
         await load()
     }
 
@@ -127,6 +141,16 @@ public enum LegalHTML {
             .replacingOccurrences(of: "&nbsp;", with: " ", options: .caseInsensitive)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return !text.isEmpty
+    }
+
+    /// The length of a page's text as the server measures it before saving: the tags
+    /// removed, `&nbsp;` read as a space, trimmed, in UTF-16 code units as JavaScript counts.
+    public static func textLength(of html: String) -> Int {
+        html
+            .replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&nbsp;", with: " ", options: .caseInsensitive)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .utf16.count
     }
 
     /// Only these leave the app, and only after the user agreed.

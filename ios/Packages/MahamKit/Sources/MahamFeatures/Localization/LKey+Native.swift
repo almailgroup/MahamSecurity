@@ -130,6 +130,9 @@ public extension LKey {
     static let manualEntryNoReason = LKey("manualEntryNoReason", table: nativeTable)
     /// Under the day of "Add Holiday" when the list already holds a holiday on it.
     static let holidayDayTaken = LKey("holidayDayTaken", table: nativeTable)
+    /// A selfie asked for by a notification that names no visit, sent while the person has
+    /// none open.
+    static let selfieVerificationNotCheckedIn = LKey("selfieVerificationNotCheckedIn", table: nativeTable)
 
     static let nativeTable = "Native"
 
@@ -202,5 +205,6 @@ public extension LKey {
         .manualEntryDayRequestsSubmittedNote,
         .manualEntryNoReason,
         .holidayDayTaken,
+        .selfieVerificationNotCheckedIn,
     ]
 }

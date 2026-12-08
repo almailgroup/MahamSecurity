@@ -49,6 +49,18 @@ extension DevicePosition {
     }
 }
 
+extension HomeModel {
+    /// The Flutter app's own test before a selfie is stored: the distance to the site of
+    /// today's first assignment against the running schedule's allowed radius, in
+    /// kilometres. Without a site position there is nothing to test.
+    func isWithinSiteRadius(_ position: DevicePosition) -> Bool {
+        guard let site = shifts?.first?.site?.location else { return true }
+        let radius = runningSchedule?.site?.allowedRadius ?? 0
+        let metres = position.distance(to: DevicePosition(latitude: site.latitude, longitude: site.longitude))
+        return metres / 1000 <= radius
+    }
+}
+
 extension PunchLocation {
     /// A position with the address found for it. Without an address every part is empty.
     init(position: DevicePosition, address: PlaceAddress?) {
