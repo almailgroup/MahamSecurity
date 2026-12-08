@@ -100,6 +100,7 @@ final class AppEnvironment {
     @ObservationIgnored let holidayRepository: any HolidayRepository
     @ObservationIgnored let broadcastRepository: any BroadcastRepository
     @ObservationIgnored let sendEmailRepository: any SendEmailRepository
+    @ObservationIgnored let companySettingsRepository: any CompanySettingsRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -274,6 +275,7 @@ final class AppEnvironment {
         self.holidayRepository = LiveHolidayRepository(client: client)
         self.broadcastRepository = LiveBroadcastRepository(client: client)
         self.sendEmailRepository = LiveSendEmailRepository(client: client)
+        self.companySettingsRepository = LiveCompanySettingsRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -468,6 +470,10 @@ final class AppEnvironment {
 
     func makeMyPolicyModel() -> MyPolicyModel {
         MyPolicyModel(session: session, policies: policyRepository, configuration: configuration)
+    }
+
+    func makeMyLeavePolicyModel() -> MyLeavePolicyModel {
+        MyLeavePolicyModel(session: session, leaves: leaveRepository)
     }
 
     func makeCompanyPolicyModel() -> CompanyPolicyModel {
@@ -1880,6 +1886,34 @@ final class AppEnvironment {
             emails: sendEmailRepository,
             uploads: uploadRepository,
             changes: sendEmailChanges
+        )
+    }
+
+    // MARK: Company settings
+
+    func makeCompanySettingsModel() -> CompanySettingsModel {
+        CompanySettingsModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            settings: companySettingsRepository,
+            places: employeeRepository,
+            profiles: profileRepository,
+            uploads: uploadRepository
+        )
+    }
+
+    func makeCommonSettingsModel() -> CommonSettingsModel {
+        CommonSettingsModel(session: session, navigation: navigation, messages: messages, settings: companySettingsRepository)
+    }
+
+    func makeSelfieReminderSettingsModel() -> SelfieReminderSettingsModel {
+        SelfieReminderSettingsModel(
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            settings: companySettingsRepository,
+            directory: directoryRepository
         )
     }
 

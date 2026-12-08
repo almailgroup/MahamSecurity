@@ -290,6 +290,11 @@ public final class CompanySettingsModel {
 
     public var hasLogo: Bool { storedLogo != nil || newLogo != nil }
 
+    /// The stored logo as a file of the form, for its tile and viewer.
+    public func storedLogoAttachment(configuration: AppConfiguration?) -> TaskAttachment? {
+        storedLogo.map { TaskAttachment.make(id: "company-logo", reference: $0, name: nil, thumbnail: nil, configuration: configuration) }
+    }
+
     public func addLogo(_ picked: [PickedFile]) {
         guard canUpdate, !hasLogo else { return }
         let outcome = CompanySettingsRules.logoRules.admit(picked, currentCount: 0)

@@ -104,7 +104,7 @@ private struct SiteFormBody: View {
                 maxLength: EmployeeRules.addressLimit
             )
             .textContentType(.fullStreetAddress)
-            SiteAddressFields(model: model)
+            PlaceAddressFields(model: model)
             locationField
             MahamTextField(
                 localizer(.allowedRadiusLabel),
@@ -182,128 +182,5 @@ private struct SiteFormBody: View {
     /// The address, or the coordinates of a position whose address is not known.
     nonisolated private static func locationText(_ choice: SiteLocationChoice) -> String {
         choice.fullAddress.isEmpty ? SiteLocationPickerModel.coordinatesText(choice.position) : choice.fullAddress
-    }
-}
-
-/// The country, state and city of the site's address, from the server's lists.
-private struct SiteAddressFields: View {
-    let model: SiteFormModel
-
-    @Environment(AppEnvironment.self) private var app
-    @Environment(Localizer.self) private var localizer
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MahamSpacing.normal) {
-            countryField
-            stateField
-            cityField
-        }
-    }
-
-    private var address: EmployeeAddressState { model.address }
-
-    private var countryField: some View {
-        LabeledField(localizer(.country)) {
-            NavigationLink {
-                OptionListScreen(
-                    title: localizer(.countryList),
-                    options: model.countryChoices.map { (country: NationalityOption) in
-                        OptionChoice(id: country.id, label: country.name ?? "")
-                    },
-                    selectedID: address.countryID,
-                    emptyTitle: localizer(.noDataFound)
-                ) { (id: String?) in
-                    guard let id else { return }
-                    Task {
-                        await model.selectCountry(id: id)
-                    }
-                }
-            } label: {
-                FieldValueLabel(
-                    text: address.countryName.isEmpty ? nil : address.countryName,
-                    placeholder: localizer(.pleaseSelectCountry)
-                )
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    @ViewBuilder
-    private var stateField: some View {
-        LabeledField(localizer(.state)) {
-            if model.canChooseState, let states = address.states, !states.isEmpty {
-                NavigationLink {
-                    placeList(title: localizer(.stateList), places: states, selectedID: address.stateID) { (id: String) in
-                        Task {
-                            await model.selectState(id: id)
-                        }
-                    }
-                } label: {
-                    FieldValueLabel(text: stateText, placeholder: localizer(.pleaseSelectState))
-                }
-                .buttonStyle(.plain)
-            } else if model.canChooseState {
-                // The country's states are still being read, or it has none.
-                FieldValueLabel(text: stateText, placeholder: localizer(.pleaseSelectState), isEnabled: false)
-            } else {
-                Button {
-                    app.messages.show(.key(.pleaseSelectCountryFirst), kind: .error)
-                } label: {
-                    FieldValueLabel(text: stateText, placeholder: localizer(.pleaseSelectState))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var cityField: some View {
-        LabeledField(localizer(.city)) {
-            if model.canChooseCity, let cities = address.cities, !cities.isEmpty {
-                NavigationLink {
-                    placeList(title: localizer(.cityList), places: cities, selectedID: address.cityID) { (id: String) in
-                        model.selectCity(id: id)
-                    }
-                } label: {
-                    FieldValueLabel(text: cityText, placeholder: localizer(.pleaseSelectCity))
-                }
-                .buttonStyle(.plain)
-            } else if model.canChooseCity || address.hasNoCities {
-                FieldValueLabel(text: cityText, placeholder: localizer(.pleaseSelectCity), isEnabled: false)
-            } else {
-                Button {
-                    app.messages.show(.key(.pleaseSelectStateFirst), kind: .error)
-                } label: {
-                    FieldValueLabel(text: cityText, placeholder: localizer(.pleaseSelectCity))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private var stateText: String? {
-        address.stateText.map { (text: ComposedText) in localizer.composed(text) }
-    }
-
-    private var cityText: String? {
-        address.cityText.map { (text: ComposedText) in localizer.composed(text) }
-    }
-
-    private func placeList(
-        title: String,
-        places: [PlaceOption],
-        selectedID: String?,
-        onSelect: @escaping (String) -> Void
-    ) -> some View {
-        OptionListScreen(
-            title: title,
-            options: places.map { (place: PlaceOption) in OptionChoice(id: place.id, label: place.name ?? "") },
-            selectedID: selectedID,
-            emptyTitle: localizer(.noDataFound)
-        ) { (id: String?) in
-            if let id {
-                onSelect(id)
-            }
-        }
     }
 }

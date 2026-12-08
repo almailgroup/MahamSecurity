@@ -252,6 +252,8 @@ struct DocumentFilesField: View {
     let onRemoveStored: (Int) -> Void
     let onRemovePicked: (PickedFile.ID) -> Void
     let onAdd: () -> Void
+    /// Off once the field holds all it takes, such as the one company logo.
+    var allowsAdding: Bool = true
 
     @Environment(Localizer.self) private var localizer
 
@@ -264,10 +266,12 @@ struct DocumentFilesField: View {
                 if !pickedFiles.isEmpty {
                     PickedFilesWrap(files: pickedFiles, onRemove: onRemovePicked)
                 }
-                Button(action: onAdd) {
-                    FieldValueLabel(text: nil, placeholder: localizer(.uploadDocuments), systemImage: "paperclip")
+                if allowsAdding {
+                    Button(action: onAdd) {
+                        FieldValueLabel(text: nil, placeholder: localizer(.uploadDocuments), systemImage: "paperclip")
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
     }

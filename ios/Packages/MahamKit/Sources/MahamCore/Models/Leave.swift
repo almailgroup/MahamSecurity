@@ -630,6 +630,10 @@ public struct LeaveBalances: Sendable, Hashable, Decodable {
     public var hasAssignment: Bool
     public var policyID: String?
     public var policyName: String?
+    /// The policy's leave year: 1 calendar, 2 financial, 3 anniversary.
+    public var leaveYearType: Int?
+    /// When the assignment took effect.
+    public var effectiveFrom: Date?
     public var balances: [LeaveBalance]
     /// The person's week offs, 0 Sunday to 6 Saturday, when the answer names them.
     public var weekOffDays: [Int]
@@ -638,12 +642,16 @@ public struct LeaveBalances: Sendable, Hashable, Decodable {
         hasAssignment: Bool = false,
         policyID: String? = nil,
         policyName: String? = nil,
+        leaveYearType: Int? = nil,
+        effectiveFrom: Date? = nil,
         balances: [LeaveBalance] = [],
         weekOffDays: [Int] = []
     ) {
         self.hasAssignment = hasAssignment
         self.policyID = policyID
         self.policyName = policyName
+        self.leaveYearType = leaveYearType
+        self.effectiveFrom = effectiveFrom
         self.balances = balances
         self.weekOffDays = weekOffDays
     }
@@ -655,15 +663,19 @@ public struct LeaveBalances: Sendable, Hashable, Decodable {
     private struct Assignment: Decodable, Sendable {
         let policyID: String?
         let policyName: String?
+        let leaveYearType: Int?
+        let effectiveFrom: Date?
 
         private enum CodingKeys: String, CodingKey {
-            case policyId, policyName
+            case policyId, policyName, leaveYearType, effectiveFrom
         }
 
         init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             policyID = container.lenientID(.policyId)
             policyName = container.lenientString(.policyName)
+            leaveYearType = container.lenientInt(.leaveYearType)
+            effectiveFrom = container.lenientDate(.effectiveFrom)
         }
     }
 
@@ -673,6 +685,8 @@ public struct LeaveBalances: Sendable, Hashable, Decodable {
         hasAssignment = assignment != nil
         policyID = assignment?.policyID
         policyName = assignment?.policyName
+        leaveYearType = assignment?.leaveYearType
+        effectiveFrom = assignment?.effectiveFrom
         balances = container.lenientList(of: LeaveBalance.self, .leaveBalances)
         weekOffDays = container.lenientList(of: FlexibleInt.self, .weekOffDays).map(\.value)
     }

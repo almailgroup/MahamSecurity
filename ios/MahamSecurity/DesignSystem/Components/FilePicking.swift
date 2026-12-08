@@ -25,6 +25,8 @@ struct FilePickRequest: Identifiable {
     /// Pictures from the photo library and Files. Off for a picker of videos or documents
     /// only.
     var allowsImages: Bool = true
+    /// SVG drawings from Files, for the company logo.
+    var allowsSVG: Bool = false
     /// Off for a request with one source that opens it at once, without the question.
     var asksForSource: Bool = true
 }
@@ -46,6 +48,7 @@ private struct FilePickerModifier: ViewModifier {
     @State private var allowsWordDocuments: Bool = false
     @State private var allowsVideos: Bool = false
     @State private var allowsImages: Bool = true
+    @State private var allowsSVG: Bool = false
     @State private var selectionLimit: Int = 1
     @State private var showsCamera: Bool = false
     @State private var showsLibrary: Bool = false
@@ -145,6 +148,9 @@ private struct FilePickerModifier: ViewModifier {
         if allowsPDF {
             types.append(.pdf)
         }
+        if allowsSVG {
+            types.append(.svg)
+        }
         if allowsWordDocuments {
             for fileExtension in ["doc", "docx"] {
                 if let type: UTType = UTType(filenameExtension: fileExtension) {
@@ -160,6 +166,7 @@ private struct FilePickerModifier: ViewModifier {
         allowsWordDocuments = current.allowsWordDocuments
         allowsVideos = current.allowsVideos
         allowsImages = current.allowsImages
+        allowsSVG = current.allowsSVG
         selectionLimit = max(1, current.selectionLimit)
         switch source {
         case .camera:

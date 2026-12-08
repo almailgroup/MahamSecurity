@@ -356,10 +356,15 @@ struct RouteScreen: View {
         case .selfieVerification:
             // Opened from notifications; its feature is not built yet.
             FeatureUnavailableView(title: route.title)
-        case .leavePolicies,
-             .commonSetting, .attendanceGraceSettings,
-             .companySettings, .selfieReminderSettings,
-             .myLeavePolicy, .legalDocumentEditor:
+        case .companySettings:
+            CompanySettingsScreen()
+        case .commonSetting:
+            CommonSettingsScreen()
+        case .selfieReminderSettings:
+            SelfieReminderSettingsScreen()
+        case .myLeavePolicy:
+            MyLeavePolicyScreen()
+        case .leavePolicies, .attendanceGraceSettings, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }
     }

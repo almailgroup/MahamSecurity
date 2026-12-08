@@ -243,7 +243,7 @@ struct LeaveLookupRepositoryTests {
     @Test("balances read the assignment, every name of an amount, and make leave types")
     func balances() async throws {
         let answer = """
-        {"data":{"assignment":{"_id":"a-1","policyId":"p-1","policyName":"Standard","leaveYearType":1},
+        {"data":{"assignment":{"_id":"a-1","policyId":"p-1","policyName":"Standard","leaveYearType":1,"effectiveFrom":"2026-04-01T00:00:00.000Z"},
          "leaveBalances":[
           {"companyLeaveTypeId":"t-1","leaveName":"Casual","leaveCode":"CL","leaveType":1,"allocatedDays":12,"takenDays":2.5,
            "remainingDays":9.5,"medicalDocumentRequired":true,"advanceNoticeRequired":true,
@@ -258,6 +258,8 @@ struct LeaveLookupRepositoryTests {
         #expect(try transport.onlyRequest().leaveQuery == ["isPermission": "true"])
         #expect(balances.hasAssignment)
         #expect(balances.policyID == "p-1")
+        #expect(balances.leaveYearType == 1)
+        #expect(balances.effectiveFrom == ISO8601DateFormatter().date(from: "2026-04-01T00:00:00Z"))
         #expect(balances.balances.count == 2)
         #expect(balances.balances[0].remaining == 9.5)
         #expect(balances.balances[0].advanceNoticeDays == [
