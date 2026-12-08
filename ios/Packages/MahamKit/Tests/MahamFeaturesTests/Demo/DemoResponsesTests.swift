@@ -37,6 +37,9 @@ private struct DemoAPI {
     var attendances: LiveAttendanceRepository { LiveAttendanceRepository(client: client) }
     var notifications: LiveNotificationRepository { LiveNotificationRepository(client: client) }
     var directory: LiveDirectoryRepository { LiveDirectoryRepository(client: client) }
+    var employees: LiveEmployeeRepository { LiveEmployeeRepository(client: client) }
+    var sites: LiveSiteRepository { LiveSiteRepository(client: client) }
+    var siteSupervisors: LiveSiteSupervisorRepository { LiveSiteSupervisorRepository(client: client) }
     var auth: LiveAuthRepository {
         LiveAuthRepository(client: client, tokenStore: tokens, device: DemoDeviceIdentity(), pushTokenRetryDelays: [])
     }
@@ -44,6 +47,17 @@ private struct DemoAPI {
 
 private func status(of error: any Error) -> Int? {
     (error as? APIError)?.statusCode
+}
+
+/// The status a call is refused with; nil when it goes through.
+@MainActor
+private func refusal(_ call: () async throws -> Void) async -> Int? {
+    do {
+        try await call()
+        return nil
+    } catch {
+        return status(of: error)
+    }
 }
 
 /// Times of day across the three shifts, in Kuwait.
@@ -512,6 +526,109 @@ struct DemoResponsesTests {
         try await users.saveLanguage("ar")
         try await users.changePassword(current: "Old#12345", new: "New#12345", confirmation: "New#12345")
         try await users.requestAccountDeletion()
+    }
+
+    // MARK: Employees, sites and site supervisors
+
+    @Test("an employee's details are their whole record, for each manager")
+    func employeeRecord() async throws {
+        let ramesh = try #require(DemoCompany.person(key: "ramesh"))
+        for account in [DemoScenario.Account.company, .companyStaff, .siteSupervisor] {
+            let employee = try await DemoAPI(DemoScenario(account: account)).employees.employee(id: ramesh.id)
+            #expect(employee.id == ramesh.id)
+            #expect(employee.name == "Ramesh Thapa")
+            #expect(employee.email == ramesh.email)
+            #expect(employee.mobile == ramesh.mobile)
+            #expect(employee.isActiveStatus)
+            #expect(employee.details?.guardNumber == "NSS-1017")
+            #expect(employee.employeeType?.title == "Security Guard")
+            #expect(employee.site?.name == "Al Hamra Tower")
+            #expect(employee.siteID == DemoSite.alHamraTower.id)
+        }
+
+        let company = try DemoAPI(DemoScenario(account: .company))
+        let missing = await refusal { _ = try await company.employees.employee(id: "demo-emp-nobody") }
+        #expect(missing == 404)
+        let securityGuard = try DemoAPI(DemoScenario(account: .guard))
+        let refused = await refusal { _ = try await securityGuard.employees.employee(id: ramesh.id) }
+        #expect(refused == 406)
+    }
+
+    @Test("the company sees a site's check-in code, and a new one replaces it; staff without the QR key do not")
+    func siteQRCode() async throws {
+        let site = DemoSite.marinaMall
+        let company = try DemoAPI(DemoScenario(account: .company))
+        let stored = try await company.sites.qrCode(siteID: site.id)
+        #expect(stored.isScannable)
+        #expect(stored.key?.hasPrefix(site.id + ".") == true)
+        #expect(stored.generatedAt == company.calendar.startOfDay(-90))
+
+        let renewed = try await company.sites.regenerateQRCode(siteID: site.id)
+        #expect(renewed.isScannable)
+        #expect(renewed.key != stored.key)
+        #expect(renewed.generatedAt == company.now)
+
+        let missing = await refusal { _ = try await company.sites.qrCode(siteID: "demo-site-nowhere") }
+        #expect(missing == 404)
+
+        let staff = try DemoAPI(DemoScenario(account: .companyStaff))
+        let hidden = try await staff.sites.qrCode(siteID: site.id)
+        #expect(hidden.key == nil)
+        #expect(hidden.generatedAt == nil)
+        let staffRenewal = await refusal { _ = try await staff.sites.regenerateQRCode(siteID: site.id) }
+        #expect(staffRenewal == 406)
+
+        let supervisor = try DemoAPI(DemoScenario(account: .siteSupervisor))
+        let refused = await refusal { _ = try await supervisor.sites.qrCode(siteID: site.id) }
+        #expect(refused == 406)
+    }
+
+    @Test("the site supervisor list pages through the three supervisors and their sites")
+    func siteSupervisorList() async throws {
+        let company = try DemoAPI(DemoScenario(account: .company))
+        let first = try await company.siteSupervisors.supervisors(SiteSupervisorQuery(), page: 1, limit: 2)
+        #expect(first.total == 3)
+        #expect(first.supervisors.map(\.name) == ["Abdullah Al-Enezi", "Faisal Al-Ajmi"])
+        #expect(first.supervisors.first?.sites.map(\.id) == DemoCompany.supervisedSites.map(\.id))
+        #expect(first.supervisors.allSatisfy { $0.isActive == 1 && $0.supervisorNumber?.hasPrefix("NSS-S-") == true })
+        let second = try await company.siteSupervisors.supervisors(SiteSupervisorQuery(), page: 2, limit: 2)
+        #expect(second.supervisors.map(\.name) == ["Saad Al-Dosari"])
+        #expect(second.supervisors.first?.sites.map(\.id) == [DemoSite.shuwaikhPort.id])
+
+        let found = try await company.siteSupervisors.supervisors(SiteSupervisorQuery(search: "Faisal"), page: 1, limit: 10)
+        #expect(found.supervisors.map(\.name) == ["Faisal Al-Ajmi"])
+        let inactive = try await company.siteSupervisors.supervisors(SiteSupervisorQuery(activeStatus: 2), page: 1, limit: 10)
+        #expect(inactive.supervisors.isEmpty)
+        #expect(inactive.total == 0)
+
+        let staff = try DemoAPI(DemoScenario(account: .companyStaff))
+        let staffList = try await staff.siteSupervisors.supervisors(SiteSupervisorQuery(), page: 1, limit: 10)
+        #expect(staffList.supervisors.count == 3)
+        let supervisor = try DemoAPI(DemoScenario(account: .siteSupervisor))
+        let refused = await refusal {
+            _ = try await supervisor.siteSupervisors.supervisors(SiteSupervisorQuery(), page: 1, limit: 10)
+        }
+        #expect(refused == 406)
+    }
+
+    @Test("a site supervisor's details are their whole record")
+    func siteSupervisorRecord() async throws {
+        let company = try DemoAPI(DemoScenario(account: .company))
+        let faisal = try #require(DemoCompany.person(key: "faisal"))
+        let record = try await company.siteSupervisors.supervisor(id: faisal.id)
+        #expect(record.id == faisal.id)
+        #expect(record.name == "Faisal Al-Ajmi")
+        #expect(record.mobile == faisal.mobile)
+        #expect(record.isActiveStatus)
+        #expect(record.profile?.supervisorNumber == "NSS-S-11")
+        #expect(record.profile?.weekOffDays == [6])
+        #expect(record.siteIDs == [DemoSite.marinaMall.id])
+        #expect(record.sites.map(\.name) == ["Marina Mall Car Park"])
+
+        let signedIn = try await company.siteSupervisors.supervisor(id: DemoCompany.supervisor.id)
+        #expect(signedIn.siteIDs == DemoCompany.supervisedSites.map(\.id))
+        let missing = await refusal { _ = try await company.siteSupervisors.supervisor(id: "demo-sup-nobody") }
+        #expect(missing == 404)
     }
 
     @Test("a screen outside the demo gets a plain refusal, not a crash")

@@ -59,8 +59,9 @@ enum DemoLaunch {
     }
 
     /// Stand-ins for everything outside the app: the sample server, an in-memory session,
-    /// a socket that never connects, no push token, no permission questions, and a device
-    /// that stands at the signed-in person's site.
+    /// a socket that never connects but hands over the bell's number and the chat inbox,
+    /// no push token, no permission questions, and a device that stands at the signed-in
+    /// person's site.
     private static func services(for scenario: DemoScenario) -> AppServices {
         let transport: DemoTransport = DemoTransport(scenario: scenario)
         let site: DemoSite = DemoEnvironment.site(for: scenario)
@@ -69,7 +70,7 @@ enum DemoLaunch {
             storageTransport: transport,
             tokenStore: InMemoryTokenStore(tokens: DemoEnvironment.storedTokens(for: scenario)),
             device: DemoDeviceIdentity(),
-            socket: DemoRealtimeSocket(unreadCount: DemoEnvironment.unreadNotificationCount(for: scenario)),
+            socket: DemoRealtimeSocket(scenario: scenario),
             location: DemoLocationService(position: site.position),
             addresses: DemoAddressLookup(address: site.placeAddress),
             notificationAuthorization: DemoNotificationAuthorization()

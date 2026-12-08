@@ -16,6 +16,7 @@ private struct DemoApp {
     let authFlow: AuthFlow
     let counts: PendingCounts
     let unread: UnreadNotifications
+    let realtime: RealtimeSession
     let home: HomeModel
     let attendance: AttendanceFlow
     let director: DemoDirector
@@ -51,7 +52,7 @@ private struct DemoApp {
         let counts = PendingCounts(session: session, dashboard: dashboards)
         let unread = UnreadNotifications()
         let realtime = RealtimeSession(
-            socket: DemoRealtimeSocket(unreadCount: DemoEnvironment.unreadNotificationCount(for: scenario, now: now)),
+            socket: DemoRealtimeSocket(scenario: scenario, now: now),
             session: session,
             tokenStore: tokenStore,
             unread: unread,
@@ -108,6 +109,7 @@ private struct DemoApp {
         self.authFlow = authFlow
         self.counts = counts
         self.unread = unread
+        self.realtime = realtime
         self.home = home
         self.attendance = attendance
         self.director = director
@@ -389,6 +391,54 @@ struct DemoLaunchTests {
         await app.home.appear()
         #expect(app.director.attendanceQuestion == nil)
         #expect(app.attendance.confirmation == nil)
+    }
+
+    // MARK: Chat
+
+    @Test("the chat screen shows the account's conversations at once, and the badge counts their unread messages",
+          arguments: DemoScenario.Account.allCases)
+    func chatInbox(account: DemoScenario.Account) async throws {
+        let app = try DemoApp(DemoScenario(account: account))
+        await app.launch()
+        let hub = ChatHub(realtime: app.realtime, session: app.session)
+        let now = app.now
+        let model = ChatModel(
+            hub: hub,
+            session: app.session,
+            messages: MessageCenter(),
+            uploads: StubUploadRepository(),
+            shrinker: StubImageShrinker(),
+            configuration: nil,
+            clock: CompanyClock(timeZoneName: DemoCalendar.timeZoneIdentifier, now: { now }),
+            timekeeper: Timekeeper(now: { now }, sleep: { _ in try await Task.sleep(for: .seconds(86_400)) })
+        )
+        await model.start()
+
+        #expect(model.inboxStatus == .ready)
+        #expect(model.threads.count >= 3)
+        #expect(model.visibleThreads().count == model.threads.count)
+        #expect(model.threads.contains { $0.isGroup })
+        #expect(model.threads.allSatisfy { !($0.peer?.name ?? $0.group?.name ?? "").isEmpty })
+        let company = DemoCompany.fieldStaff + [DemoCompany.owner, DemoCompany.staff]
+        let peers = model.threads.compactMap { $0.peer?.id }
+        #expect(peers.allSatisfy { id in company.contains { $0.id == id } })
+        #expect(!peers.contains(DemoCompany.person(for: account).id))
+        #expect(model.unreadTotal > 0)
+        #expect(hub.unreadCount == model.unreadTotal)
+        model.close()
+    }
+
+    @Test("an Arabic run writes its chat in Arabic")
+    func arabicChat() async throws {
+        let app = try DemoApp(DemoScenario(account: .guard, language: .arabic))
+        await app.launch()
+        var inbox: JSONValue?
+        app.realtime.on(ChatServerEvent.inbox.rawValue) { payload in inbox = payload }
+        await app.realtime.connect()
+        let rows = try #require(inbox?["data"]?.arrayValue)
+        let texts = rows.compactMap { $0["lastMessage"]?["messageData"]?["msg"]?.stringValue }
+        #expect(texts.count == rows.count)
+        #expect(texts.allSatisfy { text in text.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) } })
     }
 
     // MARK: Stand-ins

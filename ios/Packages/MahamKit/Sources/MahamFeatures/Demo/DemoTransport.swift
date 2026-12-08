@@ -77,9 +77,10 @@ struct DemoAnswer: Sendable, Equatable {
     }
 }
 
-/// The sample server: the endpoints the screens of stage 1 call, each answered from
-/// `DemoPayloads` for the scenario's account. Writes succeed and change nothing, so every
-/// launch of a scenario looks the same.
+/// The sample server: the endpoints the screens of stage 1 call, and the employee, site
+/// and site supervisor records later screens open, each answered from `DemoPayloads` for
+/// the scenario's account. Writes succeed and change nothing, so every launch of a
+/// scenario looks the same.
 struct DemoServer: Sendable {
     let scenario: DemoScenario
     let calendar: DemoCalendar
@@ -89,6 +90,13 @@ struct DemoServer: Sendable {
     private var signedInPerson: DemoPerson { DemoCompany.person(for: account) }
 
     static let notInDemo = "This part of MAHAM has no sample data in the demo."
+
+    /// The server's answer to an account type a route does not admit.
+    static let notPermitted = DemoAnswer.failure(406, "You do not have permission to access this resource.")
+
+    /// The company and its staff: of the demo's accounts, the only ones the server lets
+    /// read sites and site supervisors.
+    private var isCompanySide: Bool { account == .company || account == .companyStaff }
 
     func answer(_ call: DemoCall) -> DemoAnswer {
         if call.host == DemoEnvironment.storageHost {
@@ -127,18 +135,14 @@ struct DemoServer: Sendable {
         case ("GET", "/user/get-profile"):
             return .ok(payloads.profile(for: account))
         case ("GET", "/role/permission-list"):
-            guard account == .companyStaff else {
-                return .failure(406, "You do not have permission to access this resource.")
-            }
+            guard account == .companyStaff else { return Self.notPermitted }
             return .ok(payloads.staffPermissions)
 
         // Home
         case ("GET", "/dashboard/get-dashboard"):
             return .ok(payloads.dashboard(for: account))
         case ("GET", "/dashboard/today-attendance-summary"):
-            guard account != .guard else {
-                return .failure(406, "You do not have permission to access this resource.")
-            }
+            guard account != .guard else { return Self.notPermitted }
             return .ok(payloads.todaySummary(for: account))
         case ("GET", "/scheduling/running-schedule"):
             guard account.checksIn else { return .ok(.null, message: "No running schedule found.") }
@@ -177,6 +181,38 @@ struct DemoServer: Sendable {
             return .ok(.array(payloads.directorySites()))
         case ("GET", "/gaurd/guard-list"):
             return .ok(.array(payloads.directoryEmployees()))
+
+        // Employees, sites and site supervisors, refused to the account types the server
+        // refuses
+        case ("GET", "/gaurd/get-guard"):
+            guard account != .guard else { return Self.notPermitted }
+            guard let person = DemoCompany.employees.first(where: { $0.id == call.query["guardId"] }) else {
+                return .failure(404, "Guard not found.")
+            }
+            return .ok(payloads.employeeRecord(of: person))
+        case ("GET", "/site/get-site"):
+            guard isCompanySide else { return Self.notPermitted }
+            guard let site = DemoSite.all.first(where: { $0.id == call.query["siteId"] }) else {
+                return .failure(404, "Site not found.")
+            }
+            // The staff member's role has no `site_qr`, so the server leaves the code out.
+            return .ok(payloads.siteRecord(site, includesQRCode: account == .company))
+        case ("POST", "/site/regenerate-qr"):
+            guard account == .company else { return Self.notPermitted }
+            return .ok(payloads.regeneratedQRCode, message: "QR code regenerated successfully.")
+        case ("GET", "/site-supervisor/list"):
+            guard isCompanySide else { return Self.notPermitted }
+            let rows = payloads.siteSupervisorRows(
+                search: call.query["search"],
+                activeStatus: call.query["isActive"].flatMap { Int($0) }
+            )
+            return page(rows, query: call.query)
+        case ("GET", "/site-supervisor/get"):
+            guard isCompanySide else { return Self.notPermitted }
+            guard let person = DemoCompany.siteSupervisors.first(where: { $0.id == call.query["siteSupervisorId"] }) else {
+                return .failure(404, "Site supervisor not found.")
+            }
+            return .ok(payloads.siteSupervisorRecord(of: person))
 
         // Notifications
         case ("GET", "/notification/list"):

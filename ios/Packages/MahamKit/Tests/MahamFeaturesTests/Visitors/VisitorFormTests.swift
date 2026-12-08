@@ -158,6 +158,7 @@ struct VisitorFormTests {
         model.setName("Sara")
         model.setMobile("55512345")
         model.selectPurpose(.visitor)
+        model.setNotes("Delivery for the office")
 
         model.setCivilID("12a3456789012345")
         #expect(model.civilID == "123456789012")

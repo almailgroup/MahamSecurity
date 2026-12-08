@@ -52,7 +52,7 @@ struct AttendanceApprovalDecisionTests {
     @Test("an approval is sent at once, then the lists, the day and the counts load again")
     func approve() async {
         let harness = await ApprovalHarness(.company)
-        let model = harness.decision(approves: true)
+        let model = harness.decision(ApprovalSample.siteAnswered, approves: true)
 
         let sent = await model.submit()
 
@@ -68,7 +68,7 @@ struct AttendanceApprovalDecisionTests {
     func closesScreen() async {
         let harness = await ApprovalHarness(.company)
         harness.menu.navigation.push(.attendanceApprovalDecision(AttendanceApprovalDecisionArguments(requestID: "ap-1", approves: true)))
-        let model = harness.decision(approves: true, closesScreen: true)
+        let model = harness.decision(ApprovalSample.siteAnswered, approves: true, closesScreen: true)
 
         _ = await model.submit()
 
@@ -78,7 +78,7 @@ struct AttendanceApprovalDecisionTests {
     @Test("a rejection needs a reason of two characters")
     func rejectReason() async {
         let harness = await ApprovalHarness(.company)
-        let model = harness.decision(approves: false)
+        let model = harness.decision(ApprovalSample.siteAnswered, approves: false)
 
         #expect(model.reasonError == nil)
         #expect(await !model.submit())
@@ -96,7 +96,7 @@ struct AttendanceApprovalDecisionTests {
     func penalty() async {
         let harness = await ApprovalHarness(.company)
         harness.approvals.options.set([ApprovalSample.option])
-        let model = harness.decision(approves: false)
+        let model = harness.decision(ApprovalSample.siteAnswered, approves: false)
         model.reason = "Late again"
 
         await model.choose(.penalty)
@@ -127,7 +127,7 @@ struct AttendanceApprovalDecisionTests {
     func refused() async {
         let harness = await ApprovalHarness(.company)
         harness.approvals.outcome.set(.failure(.noConnection))
-        let model = harness.decision(approves: true)
+        let model = harness.decision(ApprovalSample.siteAnswered, approves: true)
 
         #expect(await !model.submit())
 
@@ -142,10 +142,15 @@ struct AttendanceApprovalDecisionTests {
         #expect(await !supervisor.decision(ApprovalSample.approval(siteStatus: .approved), approves: true).submit())
 
         let staff = await ApprovalHarness(.companyRole, permissions: [.attendanceApprovalList])
-        #expect(await !staff.decision(approves: true).submit())
+        #expect(await !staff.decision(ApprovalSample.siteAnswered, approves: true).submit())
+
+        // The site has not answered yet.
+        let company = await ApprovalHarness(.company)
+        #expect(await !company.decision(approves: true).submit())
 
         #expect(supervisor.approvals.calls.get().isEmpty)
         #expect(staff.approvals.calls.get().isEmpty)
+        #expect(company.approvals.calls.get().isEmpty)
     }
 }
 
@@ -162,7 +167,7 @@ struct AttendanceApprovalDetailsTests {
             requestHistory: [entry],
             historyGroups: [ApprovalHistoryGroup(requestID: "ap-1", requestNumber: 1, requestType: 1, status: 2, entries: [entry])]
         )))
-        let model = harness.approvalDetails(ApprovalSample.approval())
+        let model = harness.approvalDetails(ApprovalSample.siteAnswered)
         #expect(model.canAnswer)
 
         await model.load()
@@ -198,8 +203,8 @@ struct AttendanceApprovalDetailsTests {
     @Test("an answer from the details goes back to the list")
     func finished() async {
         let harness = await ApprovalHarness(.company)
-        harness.menu.navigation.push(.attendanceApprovalDetails(ApprovalSample.approval()))
-        let model = harness.approvalDetails(ApprovalSample.approval())
+        harness.menu.navigation.push(.attendanceApprovalDetails(ApprovalSample.siteAnswered))
+        let model = harness.approvalDetails(ApprovalSample.siteAnswered)
 
         let decision = model.makeDecisionModel(approves: true)
         #expect(await decision.submit())

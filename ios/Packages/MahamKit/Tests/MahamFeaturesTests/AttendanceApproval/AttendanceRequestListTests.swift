@@ -95,7 +95,9 @@ struct AttendanceApprovalListTests {
     func cards() async {
         let company = await ApprovalHarness(.company)
         let model = company.approvalList()
-        let open = model.card(for: ApprovalSample.approval(), languageCode: "en")
+        let waiting = model.card(for: ApprovalSample.approval(), languageCode: "en")
+        #expect(!waiting.canAnswer)
+        let open = model.card(for: ApprovalSample.siteAnswered, languageCode: "en")
         #expect(open.canAnswer)
         #expect(!open.canRevoke)
         #expect(open.type == .attendanceApprovalLateCheckIn)

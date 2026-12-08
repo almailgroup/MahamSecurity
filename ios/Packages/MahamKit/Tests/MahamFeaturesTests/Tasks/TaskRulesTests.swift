@@ -118,7 +118,7 @@ struct TaskBadgeTests {
         #expect(earlier.captions == [.key(.taskRescheduledOn, ["14 Nov 2023, 12:00 PM"])])
 
         let latest = TaskApprovalBadge.resolve(day: day, attempt: attempt(.completed), isLatestAttempt: true, clock: clock)
-        #expect(latest.title == .approve)
+        #expect(latest.title == .approved)
         #expect(latest.tint == .hex(TaskColors.green))
         #expect(latest.captions == [.key(.taskApprovedOn, ["14 Nov 2023, 01:00 PM"])])
 

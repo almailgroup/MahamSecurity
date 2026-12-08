@@ -211,7 +211,7 @@ struct PayrollPenaltyListTests {
         harness.approvals.approvalAnswer.set { _, limit in
             guard limit == PayrollPenaltyRules.reviewLimit else { return AttendanceApprovalPage() }
             return AttendanceApprovalPage(approvals: [
-                ApprovalSample.approval("ap-1"),
+                ApprovalSample.approval("ap-1", siteStatus: .approved),
                 ApprovalSample.approval("ap-2", companyStatus: .rejected, rejection: .penalty, isDayFinal: true),
                 ApprovalSample.approval("ap-3", companyStatus: .rejected, rejection: .penalty, isDayFinal: false),
                 ApprovalSample.approval("ap-4", companyStatus: .rejected, rejection: .halfDayLeave, isDayFinal: true, revoked: true),

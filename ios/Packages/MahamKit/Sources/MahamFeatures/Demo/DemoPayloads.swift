@@ -488,6 +488,250 @@ struct DemoPayloads: Sendable {
         }
     }
 
+    // MARK: Employees, sites and site supervisors
+
+    /// `GET /gaurd/get-guard`: an employee's whole record, with the employee details the
+    /// profile carries and the populated type and site.
+    func employeeRecord(of person: DemoPerson) -> JSONValue {
+        var members: [String: JSONValue] = [
+            "_id": .string(person.id),
+            "name": .string(person.name),
+            "email": .string(person.email),
+            "mobile": .string(person.mobile),
+            "profileImage": .null,
+            "isActive": 1,
+            "guard": employeeDetails(of: person),
+            "guardType": ["_id": "demo-employee-type-guard", "title": "Security Guard", "isActive": 1],
+            "guardDocuments": [],
+            "createdAt": Self.date(calendar.startOfDay(-410)),
+        ]
+        if let site = person.site {
+            members["siteDetails"] = ["_id": .string(site.id), "name": .string(site.name)]
+        }
+        return .object(members)
+    }
+
+    /// `GET /site/get-site`: a site's record, with its check-in code unless the server
+    /// leaves it out for the viewer.
+    func siteRecord(_ site: DemoSite, includesQRCode: Bool) -> JSONValue {
+        var members = self.site(site).objectValue ?? [:]
+        members["isActive"] = 1
+        members["createdAt"] = Self.date(calendar.startOfDay(-600))
+        if includesQRCode {
+            members["qrKey"] = .string("\(site.id).demo-signature")
+            members["qrGeneratedAt"] = Self.date(calendar.startOfDay(-90))
+        }
+        return .object(members)
+    }
+
+    /// `POST /site/regenerate-qr`. The request body names the site but is encrypted and
+    /// never read here, so the new key names no site. It differs from the stored key, so
+    /// the screen draws a new code.
+    var regeneratedQRCode: JSONValue {
+        let stamp = Int(calendar.now.timeIntervalSince1970)
+        return ["qrKey": .string("demo-regenerated.demo-signature-\(stamp)"), "generatedAt": Self.date(calendar.now)]
+    }
+
+    /// The sites a site supervisor looks after: the signed-in supervisor's two, or the
+    /// supervisor's own site.
+    private func sites(supervisedBy person: DemoPerson) -> [DemoSite] {
+        if person == DemoCompany.supervisor { return DemoCompany.supervisedSites }
+        return person.site.map { [$0] } ?? []
+    }
+
+    private func supervisedSiteRows(of person: DemoPerson) -> JSONValue {
+        .array(sites(supervisedBy: person).map { site -> JSONValue in
+            ["_id": .string(site.id), "name": .string(site.name), "isActive": 1]
+        })
+    }
+
+    /// `GET /site-supervisor/list`, narrowed by the search and the status as the server
+    /// does. Every sample supervisor is active.
+    func siteSupervisorRows(search: String?, activeStatus: Int?) -> [JSONValue] {
+        let text = search?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
+        guard activeStatus == nil || activeStatus == 1 else { return [] }
+        return DemoCompany.siteSupervisors
+            .filter { text.isEmpty || $0.name.lowercased().contains(text) || $0.email.contains(text) }
+            .map { person -> JSONValue in
+                [
+                    "_id": .string(person.id),
+                    "name": .string(person.name),
+                    "email": .string(person.email),
+                    "mobile": .string(person.mobile),
+                    "profileImage": .null,
+                    "isActive": 1,
+                    "supervisorNumber": .string(person.employeeNumber ?? ""),
+                    "joinDate": Self.date(calendar.startOfDay(-520)),
+                    "createdAt": Self.date(calendar.startOfDay(-520)),
+                    "sites": supervisedSiteRows(of: person),
+                ]
+            }
+    }
+
+    /// `GET /site-supervisor/get`: a site supervisor's whole record.
+    func siteSupervisorRecord(of person: DemoPerson) -> JSONValue {
+        let supervised = sites(supervisedBy: person)
+        return [
+            "_id": .string(person.id),
+            "name": .string(person.name),
+            "email": .string(person.email),
+            "mobile": .string(person.mobile),
+            "profileImage": .null,
+            "isActive": 1,
+            "supervisor": [
+                "supervisorNumber": .string(person.employeeNumber ?? ""),
+                "gender": "male",
+                "dateOfBirth": Self.date(calendar.startOfDay(-13_900)),
+                "joinDate": Self.date(calendar.startOfDay(-520)),
+                "presentAddress": ["fullAddress": "Block 4, Street 22, Building 9, Salmiya, Kuwait"],
+                "isPresentSameAsPermanent": false,
+                "qualification": "Diploma in security management",
+                "experience": 11,
+                // 0 is Sunday on the server, 1 here.
+                "weekOffDays": [.int(person.weekOffDay - 1)],
+                "siteManagementIds": .array(supervised.map { .string($0.id) }),
+            ],
+            "sites": supervisedSiteRows(of: person),
+            "documents": [],
+            "createdAt": Self.date(calendar.startOfDay(-520)),
+        ]
+    }
+
+    // MARK: Chat
+
+    /// The first page of the chat inbox (`chatInbox`), which the server sends over the
+    /// socket: a few conversations of the signed-in person, newest first, some unread.
+    func chatInbox(for account: DemoScenario.Account) -> JSONValue {
+        let rows = chatThreads(for: account)
+        let unread = rows.reduce(0) { total, row in total + (row["unreadCount"]?.intValue ?? 0) }
+        return [
+            "data": .array(rows),
+            "meta": ["page": 1, "limit": 20, "total": .int(rows.count), "unreadTotal": .int(unread)],
+        ]
+    }
+
+    private func chatThreads(for account: DemoScenario.Account) -> [JSONValue] {
+        let me = DemoCompany.person(for: account)
+        let owner = DemoCompany.owner
+        let supervisor = DemoCompany.supervisor
+        let patrolDone = say("Car park patrol done, all clear.", "انتهت دورية موقف السيارات، والوضع آمن.")
+        let nightCovered = say("The Shuwaikh Port night shift is fully covered.", "مناوبة ميناء الشويخ الليلية مغطاة بالكامل.")
+        let schedulesOut = say("Next month's schedules are published.", "تم نشر جداول الشهر القادم.")
+        switch account {
+        case .guard:
+            return [
+                directChat(me, with: supervisor, from: supervisor, minutesAgo: 18, unread: 2,
+                           say("Please cover the Gate 2 desk until 14:00 today.", "يرجى تغطية مكتب البوابة 2 حتى الساعة 14:00 اليوم.")),
+                groupChat(.hamraTower, viewer: me, from: person("ramesh"), minutesAgo: 75, unread: 1, patrolDone),
+                directChat(me, with: owner, from: me, minutesAgo: 2 * 24 * 60 + 35, unread: 0,
+                           say("Thank you, I will collect my new ID card on Sunday.", "شكرًا، سأستلم بطاقتي الجديدة يوم الأحد.")),
+            ]
+        case .siteSupervisor:
+            return [
+                directChat(me, with: DemoCompany.securityGuard, from: DemoCompany.securityGuard, minutesAgo: 12, unread: 1,
+                           say("On my way to the Gate 2 desk now.", "أنا في طريقي إلى مكتب البوابة 2 الآن.")),
+                groupChat(.hamraTower, viewer: me, from: person("ramesh"), minutesAgo: 75, unread: 0, patrolDone),
+                directChat(me, with: owner, from: owner, minutesAgo: 180, unread: 1,
+                           say("Please send me the Avenues Mall incident report by tonight.", "يرجى إرسال تقرير حادثة الأفنيوز إليّ قبل الليلة.")),
+            ]
+        case .company:
+            return [
+                directChat(me, with: supervisor, from: supervisor, minutesAgo: 40, unread: 1,
+                           say("The Avenues Mall incident report is ready for you.", "تقرير حادثة الأفنيوز جاهز لك.")),
+                groupChat(.supervisors, viewer: me, from: person("saad"), minutesAgo: 300, unread: 2, nightCovered),
+                directChat(me, with: person("faisal"), from: me, minutesAgo: 26 * 60, unread: 0,
+                           say("Thank you, keep me posted on the water leak.", "شكرًا، أبقني على اطلاع بشأن تسرب المياه.")),
+                directChat(me, with: DemoCompany.staff, from: DemoCompany.staff, minutesAgo: 2 * 24 * 60, unread: 0, schedulesOut),
+            ]
+        case .companyStaff:
+            return [
+                directChat(me, with: owner, from: owner, minutesAgo: 30, unread: 1,
+                           say("Please check the open leave requests before noon.", "يرجى مراجعة طلبات الإجازة المفتوحة قبل الظهر.")),
+                groupChat(.supervisors, viewer: me, from: person("saad"), minutesAgo: 300, unread: 2, nightCovered),
+                directChat(me, with: supervisor, from: me, minutesAgo: 24 * 60, unread: 0, schedulesOut),
+            ]
+        }
+    }
+
+    /// Chat text in the scenario's language: Arabic for an Arabic run, English otherwise,
+    /// which is how the people of the sample company write to each other.
+    private func say(_ english: String, _ arabic: String) -> String {
+        scenario.language == .arabic ? arabic : english
+    }
+
+    private func chatContact(_ person: DemoPerson) -> JSONValue {
+        [
+            "_id": .string(person.id),
+            "name": .string(person.name),
+            "email": .string(person.email),
+            "mobile": .string(person.mobile),
+            "profileImage": .null,
+            "userType": .int(person.accountType.serverValue ?? 0),
+        ]
+    }
+
+    private func chatMessage(in commonID: String, from sender: DemoPerson, to recipient: DemoPerson?, text: String, minutesAgo: Int) -> JSONValue {
+        var members: [String: JSONValue] = [
+            "_id": .string("demo-message-\(commonID)"),
+            "from": .string(sender.id),
+            "commonId": .string(commonID),
+            "fromName": .string(sender.name),
+            "messageData": ["msg": .string(text), "msgType": .int(ChatMessageType.text.rawValue)],
+            "createdAt": ago(minutes: minutesAgo),
+        ]
+        if let recipient {
+            members["to"] = .string(recipient.id)
+        }
+        return .object(members)
+    }
+
+    /// A one-to-one conversation of `viewer` with `peer`, whose last message `sender` wrote.
+    private func directChat(
+        _ viewer: DemoPerson,
+        with peer: DemoPerson,
+        from sender: DemoPerson,
+        minutesAgo: Int,
+        unread: Int,
+        _ text: String
+    ) -> JSONValue {
+        let commonID = "demo-chat-" + [viewer.key, peer.key].sorted().joined(separator: "-")
+        return [
+            "commonId": .string(commonID),
+            "conversationType": "direct",
+            "unreadCount": .int(unread),
+            "peer": chatContact(peer),
+            "lastMessage": chatMessage(in: commonID, from: sender, to: sender == viewer ? peer : viewer, text: text, minutesAgo: minutesAgo),
+            "updatedAt": ago(minutes: minutesAgo),
+        ]
+    }
+
+    private func groupChat(
+        _ group: DemoChatGroup,
+        viewer: DemoPerson,
+        from sender: DemoPerson,
+        minutesAgo: Int,
+        unread: Int,
+        _ text: String
+    ) -> JSONValue {
+        let commonID = "group_demo-\(group.key)"
+        return [
+            "commonId": .string(commonID),
+            "conversationType": "group",
+            "unreadCount": .int(unread),
+            "group": [
+                "_id": .string("demo-group-\(group.key)"),
+                "name": .string(say(group.name, group.arabicName)),
+                "createdBy": .string(group.creator.id),
+                "companyId": .string(DemoCompany.owner.id),
+                "commonId": .string(commonID),
+                "memberCount": .int(group.memberCount),
+            ],
+            "isGroupAdmin": .bool(group.creator == viewer),
+            "lastMessage": chatMessage(in: commonID, from: sender, to: nil, text: text, minutesAgo: minutesAgo),
+            "updatedAt": ago(minutes: minutesAgo),
+        ]
+    }
+
     // MARK: Notifications
 
     /// The bell's number: the unread entries of the account's list.
@@ -684,5 +928,25 @@ struct DemoPayloads: Sendable {
                 + "work with us, in line with the labour law of the State of Kuwait.</p>"
         return ["description": .string("<h2>\(title)</h2>\(body)")]
     }
+}
+
+/// A chat group of the sample company.
+private struct DemoChatGroup {
+    let key: String
+    let name: String
+    let arabicName: String
+    let creator: DemoPerson
+    let memberCount: Int
+
+    /// The signed-in supervisor's group for the guards of Al Hamra Tower.
+    static let hamraTower = DemoChatGroup(
+        key: "al-hamra-tower", name: "Al Hamra Tower team", arabicName: "فريق برج الحمراء",
+        creator: DemoCompany.supervisor, memberCount: 4
+    )
+    /// The owner's group for the office and the site supervisors.
+    static let supervisors = DemoChatGroup(
+        key: "site-supervisors", name: "Site supervisors", arabicName: "مشرفو المواقع",
+        creator: DemoCompany.owner, memberCount: 5
+    )
 }
 #endif

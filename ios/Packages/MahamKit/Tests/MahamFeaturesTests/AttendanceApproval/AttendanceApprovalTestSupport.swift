@@ -161,6 +161,9 @@ enum ApprovalSample {
         )
     }
 
+    /// A late check-in the site approved, waiting for the company: the company's turn.
+    static var siteAnswered: AttendanceApproval { approval(siteStatus: .approved) }
+
     /// A site supervisor's request for a past day, waiting for the company.
     static func manual(
         _ id: String = "me-1",
