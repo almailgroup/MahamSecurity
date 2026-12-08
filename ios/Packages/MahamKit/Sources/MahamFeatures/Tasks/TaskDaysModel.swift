@@ -119,7 +119,10 @@ public final class TaskDaysModel {
         self.configuration = configuration
         self.files = files
         self.timekeeper = timekeeper
-        let criteria = SharedValue(TaskDayQuery(taskID: taskID))
+        // Each task's days keep the filters used last in this session.
+        let remembered = session.filterMemory.recall(TaskDayFilters.self, in: TaskDaysModel.self, context: taskID) ?? TaskDayFilters()
+        let criteria = SharedValue(Self.query(taskID: taskID, filters: remembered))
+        self.filters = remembered
         self.criteria = criteria
         self.list = PagedList<TaskDayEntry> { page, limit in
             let answer = try await tasks.taskDays(criteria.current, page: page, limit: limit)
@@ -164,19 +167,24 @@ public final class TaskDaysModel {
         await setFilters(draft.selection)
     }
 
-    public func clearFilters() async {
-        await setFilters(TaskDayFilters())
-    }
-
-    private func setFilters(_ filters: TaskDayFilters) async {
-        self.filters = filters
-        criteria.current = TaskDayQuery(
+    private nonisolated static func query(taskID: String, filters: TaskDayFilters) -> TaskDayQuery {
+        TaskDayQuery(
             taskID: taskID,
             status: filters.status,
             approval: filters.approval,
             fromDate: filters.fromDate,
             toDate: filters.toDate
         )
+    }
+
+    public func clearFilters() async {
+        await setFilters(TaskDayFilters())
+    }
+
+    private func setFilters(_ filters: TaskDayFilters) async {
+        self.filters = filters
+        session.filterMemory.remember(filters, in: TaskDaysModel.self, context: taskID, unfiltered: TaskDayFilters())
+        criteria.current = Self.query(taskID: taskID, filters: filters)
         selectedAttempts = [:]
         await list.reload()
     }

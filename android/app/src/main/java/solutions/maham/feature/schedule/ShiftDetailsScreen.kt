@@ -25,6 +25,7 @@ import solutions.maham.R
 import solutions.maham.core.model.AssignedShift
 import solutions.maham.core.model.ScheduleInstruction
 import solutions.maham.designsystem.component.DetailCard
+import solutions.maham.designsystem.component.ContactLink
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.EmptyState
 import solutions.maham.designsystem.component.ErrorState
@@ -74,17 +75,29 @@ private fun ScheduleDetails(schedule: AssignedShift, zone: ZoneId, modifier: Mod
             DetailRow(stringResource(R.string.shift_name), schedule.shift?.shiftName?.trim()?.capitalized(locale).orEmpty())
             DetailRow(stringResource(R.string.from_date), schedule.fromDate.scheduleDay(zone))
             DetailRow(stringResource(R.string.to_date), schedule.toDate.scheduleDay(zone))
-            DetailRow(stringResource(R.string.address), schedule.site?.address?.fullAddress.orEmpty())
+            DetailRow(
+                stringResource(R.string.address),
+                schedule.site?.address?.fullAddress.orEmpty(),
+                link = ContactLink.map(schedule.site?.location),
+            )
         }
         DetailCard(title = stringResource(R.string.employee_details), iconRes = R.drawable.ic_profile) {
             DetailRow(stringResource(R.string.name), schedule.guard?.name?.trim()?.capitalized(locale).orEmpty())
             DetailRow(stringResource(R.string.email), schedule.guard?.email.orEmpty())
-            DetailRow(stringResource(R.string.mobile), schedule.guard?.mobile.orEmpty().leftToRight())
+            DetailRow(
+                stringResource(R.string.mobile),
+                schedule.guard?.mobile.orEmpty().leftToRight(),
+                link = ContactLink.call(schedule.guard?.mobile),
+            )
         }
         DetailCard(title = stringResource(R.string.site_details), iconRes = R.drawable.ic_site) {
             DetailRow(stringResource(R.string.name), schedule.site?.name?.trim()?.capitalized(locale).orEmpty())
             DetailRow(stringResource(R.string.email), schedule.site?.email.orEmpty())
-            DetailRow(stringResource(R.string.mobile), schedule.site?.mobile.orEmpty().leftToRight())
+            DetailRow(
+                stringResource(R.string.mobile),
+                schedule.site?.mobile.orEmpty().leftToRight(),
+                link = ContactLink.call(schedule.site?.mobile),
+            )
         }
         if (schedule.instructions.isNotEmpty()) {
             DetailCard(title = stringResource(R.string.instruction), iconRes = R.drawable.ic_instruction) {

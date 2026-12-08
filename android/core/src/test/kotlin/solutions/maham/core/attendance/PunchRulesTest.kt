@@ -103,6 +103,48 @@ class PunchRulesTest {
     }
 
     @Test
+    fun `before the scanner the picture and the schedule come first, then the two minutes, then the location switch`() {
+        val tooSoon = status(punch(checkIn = now - 30.seconds))
+
+        assertEquals(
+            PunchBlocker.PROFILE_IMAGE_MISSING,
+            PunchRules.blockerBeforeScan(guard(picture = null), AttendanceStatus(), running, locationOn = false, now = now),
+        )
+        assertEquals(
+            PunchBlocker.NO_ACTIVE_SCHEDULE,
+            PunchRules.blockerBeforeScan(guard(), tooSoon, RunningSchedule(), locationOn = false, now = now),
+        )
+        assertEquals(
+            PunchBlocker.SCANNED_TOO_SOON,
+            PunchRules.blockerBeforeScan(guard(), tooSoon, running, locationOn = false, now = now),
+        )
+        assertEquals(
+            PunchBlocker.LOCATION_OFF,
+            PunchRules.blockerBeforeScan(guard(), AttendanceStatus(), running, locationOn = false, now = now),
+        )
+        assertNull(PunchRules.blockerBeforeScan(guard(), AttendanceStatus(), running, locationOn = true, now = now))
+    }
+
+    @Test
+    fun `an open check-in makes the check before the scanner a check-out's, which needs no picture`() {
+        val open = status(punch(checkIn = now - 3_600.seconds))
+
+        assertNull(PunchRules.blockerBeforeScan(guard(picture = null), open, running, locationOn = true, now = now))
+    }
+
+    @Test
+    fun `a missing picture leads to the profile, location off to the settings, and the others to no button`() {
+        assertEquals(PunchNextStep.EDIT_PROFILE, PunchBlocker.PROFILE_IMAGE_MISSING.nextStep)
+        assertEquals(PunchNextStep.OPEN_LOCATION_SETTINGS, PunchBlocker.LOCATION_OFF.nextStep)
+        listOf(
+            PunchBlocker.NO_ACTIVE_SCHEDULE,
+            PunchBlocker.SCANNED_TOO_SOON,
+            PunchBlocker.OUTSIDE_SITE,
+            PunchBlocker.LOCATION_UNAVAILABLE,
+        ).forEach { assertNull("$it", it.nextStep) }
+    }
+
+    @Test
     fun `the distance is measured as the Flutter location plugin measures it`() {
         // One degree of longitude on the equator of a sphere with the WGS84 equatorial radius.
         val metres = PunchRules.distanceInMetres(DevicePosition(0.0, 0.0), DevicePosition(0.0, 1.0))

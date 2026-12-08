@@ -38,6 +38,11 @@ public final class SentEmailListModel {
         self.now = now
         self.seenRevision = changes.revision
         let criteria = SharedValue(SentEmailQuery())
+        let remembered = session.filterMemory.recall(SentEmailFilters.self, in: SentEmailListModel.self) ?? SentEmailFilters()
+        criteria.current.target = remembered.target
+        criteria.current.fromDate = remembered.fromDate
+        criteria.current.toDate = remembered.toDate
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<SentEmail> { page, limit in
@@ -97,6 +102,7 @@ public final class SentEmailListModel {
     private func use(_ chosen: SentEmailFilters) async {
         guard canView else { return }
         filters = chosen
+        session.filterMemory.remember(chosen, in: SentEmailListModel.self, unfiltered: SentEmailFilters())
         criteria.current.target = chosen.target
         criteria.current.fromDate = chosen.fromDate
         criteria.current.toDate = chosen.toDate

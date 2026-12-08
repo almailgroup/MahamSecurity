@@ -99,9 +99,6 @@ public final class BulletinListModel {
 
     public var isFilterApplied: Bool { filters.isApplied }
 
-    /// The empty list of the company's list invites the user to add one.
-    public var emptyMessage: LKey? { managesOwnList ? kind.emptyMessage : nil }
-
     // MARK: Loading
 
     /// The first load. Without the permission nothing is asked for.

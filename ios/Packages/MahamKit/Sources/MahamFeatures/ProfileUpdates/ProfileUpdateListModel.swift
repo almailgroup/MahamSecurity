@@ -132,6 +132,10 @@ public final class ProfileUpdateListModel {
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let criteria = SharedValue(ProfileUpdateQuery())
+        let remembered = session.filterMemory.recall(ProfileUpdateFilters.self, in: ProfileUpdateListModel.self)
+            ?? ProfileUpdateFilters()
+        Self.copy(remembered, into: criteria)
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<ProfileUpdateEntry> { page, limit in
@@ -191,12 +195,17 @@ public final class ProfileUpdateListModel {
 
     public func apply(_ filters: ProfileUpdateFilters) async {
         self.filters = filters
+        session.filterMemory.remember(filters, in: ProfileUpdateListModel.self, unfiltered: ProfileUpdateFilters())
+        Self.copy(filters, into: criteria)
+        await list.reload()
+    }
+
+    private static func copy(_ filters: ProfileUpdateFilters, into criteria: SharedValue<ProfileUpdateQuery>) {
         criteria.current.companyStatus = filters.companyStatus
         criteria.current.siteStatus = filters.siteStatus
         criteria.current.siteID = filters.site?.id
         criteria.current.fromDate = filters.fromDate
         criteria.current.toDate = filters.toDate
-        await list.reload()
     }
 
     public func clearFilters() async {

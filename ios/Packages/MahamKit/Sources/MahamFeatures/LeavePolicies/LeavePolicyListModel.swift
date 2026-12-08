@@ -45,6 +45,10 @@ public final class LeavePolicyListModel {
         self.changes = changes
         self.seenRevision = changes.revision
         let criteria = SharedValue(CompanyLeavePolicyQuery())
+        // The year type chosen last in this session.
+        let rememberedYear: LeaveYearType? = session.filterMemory.recall(LeaveYearType?.self, in: LeavePolicyListModel.self) ?? nil
+        criteria.current.yearType = rememberedYear
+        self.yearFilter = rememberedYear
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<CompanyLeavePolicy> { page, limit in
@@ -89,6 +93,7 @@ public final class LeavePolicyListModel {
     public func filter(by yearType: LeaveYearType?) async {
         guard canView, yearType != yearFilter else { return }
         yearFilter = yearType
+        session.filterMemory.remember(yearType, in: LeavePolicyListModel.self, unfiltered: nil)
         criteria.current.yearType = yearType
         await list.reload()
     }

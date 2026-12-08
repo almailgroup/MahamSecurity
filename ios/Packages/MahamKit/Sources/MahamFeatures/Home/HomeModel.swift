@@ -257,6 +257,9 @@ public final class HomeModel {
         navigation.push(.sosAlertDetails(id: alert.id))
     }
 
+    /// The schedule card's button, in the words the Android app uses.
+    public nonisolated static let shiftDetailsTitle: LKey = .shiftDetails
+
     public func openShiftDetails(_ shift: AssignedShift) {
         navigation.push(.shiftDetails(shift))
     }
@@ -311,6 +314,9 @@ public final class HomeModel {
         guard let id = attendance.first?.id, !id.isEmpty else { return nil }
         return id
     }
+
+    /// The attendance card's button, in the words the Android app uses.
+    public nonisolated static let attendanceDetailsTitle: LKey = .viewDetails
 
     public func openAttendanceDetails() {
         guard let id = attendanceDetailsID else { return }

@@ -234,12 +234,25 @@ public final class SupportTicketListModel {
             userType: Self.userTypeQuery(arguments),
             listScope: arguments?.listScope
         ))
+        let remembered = session.filterMemory.recall(
+            SupportTicketFilters.self,
+            in: SupportTicketListModel.self,
+            context: Self.memoryContext(arguments)
+        ) ?? SupportTicketFilters()
+        criteria.current.status = remembered.status
+        criteria.current.reviewStatus = remembered.reviewStatus
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<SupportTicket>(pageSize: Self.pageSize) { page, limit in
             let answer = try await tickets.tickets(criteria.current, page: page, limit: limit)
             return Page(items: answer.tickets, total: answer.total)
         }
+    }
+
+    /// Each list of tickets (own, assigned, by creator) keeps its own filters.
+    private nonisolated static func memoryContext(_ arguments: SupportTicketListArguments?) -> String {
+        arguments.map { String(describing: $0) } ?? ""
     }
 
     /// The creators asked for: the company's own tickets (`3,4`) for the admin list and a
@@ -367,6 +380,12 @@ public final class SupportTicketListModel {
 
     private func setFilters(_ new: SupportTicketFilters) async {
         filters = new
+        session.filterMemory.remember(
+            new,
+            in: SupportTicketListModel.self,
+            context: Self.memoryContext(arguments),
+            unfiltered: SupportTicketFilters()
+        )
         criteria.current.status = new.status
         criteria.current.reviewStatus = new.reviewStatus
         await list.reload()

@@ -20,12 +20,24 @@ fun Context.dial(number: String): Boolean {
 }
 
 /**
- * [number] as a `tel:` address takes it: digits and a leading plus, without the spaces, dashes and
- * brackets a number is written with. Null when no digit is left.
+ * [number] as a `tel:` address takes it: the digits, read in any script (an Arabic keyboard types
+ * Arabic-Indic digits), and a plus only in front, without the spaces, dashes, dots and brackets a
+ * number is written with. Null when too few digits are left to dial, as for "-" or "+12".
  */
-fun dialableNumber(number: String): String? {
-    val trimmed = number.trim()
-    val digits = trimmed.filter { it in '0'..'9' }
-    if (digits.isEmpty()) return null
-    return if (trimmed.startsWith("+")) "+$digits" else digits
+fun dialableNumber(number: String?): String? {
+    val dialable = StringBuilder()
+    var digits = 0
+    number.orEmpty().trim().forEach { character ->
+        when {
+            character == '+' && dialable.isEmpty() -> dialable.append('+')
+            character.isDigit() -> {
+                dialable.append(character.digitToInt())
+                digits++
+            }
+        }
+    }
+    return dialable.toString().takeIf { digits >= MINIMUM_DIGITS }
 }
+
+/** Local short codes have three digits; fewer is not a number worth offering to dial. */
+private const val MINIMUM_DIGITS = 3

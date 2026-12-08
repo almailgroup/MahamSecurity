@@ -24,6 +24,7 @@ import solutions.maham.core.selfie.SelfieSendBody
 import solutions.maham.core.sos.SosAlertBody
 import solutions.maham.core.sos.SosHistoryFilter
 import solutions.maham.feature.sos.ShakeSensor
+import solutions.maham.platform.SystemSettings
 
 private fun <T> paged(all: List<T>, page: Int, pageSize: Int) = Page(all.drop((page - 1) * pageSize).take(pageSize), total = all.size)
 
@@ -225,4 +226,23 @@ class FakeShakeSensor : ShakeSensor {
     }
 
     fun read(magnitude: Double) = listener?.invoke(magnitude)
+}
+
+/** The phone's settings pages, counted instead of opened. */
+class FakeSystemSettings : SystemSettings {
+    var appSettingsOpened = 0
+        private set
+
+    var locationSettingsOpened = 0
+        private set
+
+    override fun openAppSettings(): Boolean {
+        appSettingsOpened++
+        return true
+    }
+
+    override fun openLocationSettings(): Boolean {
+        locationSettingsOpened++
+        return true
+    }
 }

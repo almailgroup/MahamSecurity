@@ -42,6 +42,8 @@ import solutions.maham.core.site.SiteModule
 import solutions.maham.core.site.SiteRules
 import solutions.maham.designsystem.component.AccessDeniedState
 import solutions.maham.designsystem.component.CardIcon
+import solutions.maham.designsystem.component.ContactLink
+import solutions.maham.designsystem.component.ContactLinkButton
 import solutions.maham.designsystem.component.ConfirmationDialog
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
@@ -127,19 +129,25 @@ private fun SiteHeaderCard(site: Site) {
         }
         val radius = site.allowedRadius?.let { "${stringResource(R.string.allowed_radius_label)}: ${SiteRules.radiusText(it)}" }
         val lines = listOfNotNull(
-            site.mobile.filled()?.let { R.drawable.ic_support to it.leftToRight() },
-            site.email.filled()?.let { R.drawable.ic_email to it },
-            site.addressText?.let { R.drawable.ic_location to it },
-            radius?.let { R.drawable.ic_qr_scan to it },
+            site.mobile.filled()?.let { SiteLine(R.drawable.ic_support, it.leftToRight(), ContactLink.call(it)) },
+            site.email.filled()?.let { SiteLine(R.drawable.ic_email, it) },
+            site.addressText?.let { SiteLine(R.drawable.ic_location, it, ContactLink.map(site.location)) },
+            radius?.let { SiteLine(R.drawable.ic_qr_scan, it) },
         )
         if (lines.isNotEmpty()) {
             HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
-                lines.forEach { (icon, text) -> IconLine(icon, text) }
+                lines.forEach { line ->
+                    IconLine(line.icon, line.text)
+                    line.link?.let { ContactLinkButton(it) }
+                }
             }
         }
     }
 }
+
+/** A line of the site's card, with "Call" under the phone and "View on map" under a placed address. */
+private data class SiteLine(@DrawableRes val icon: Int, val text: String, val link: ContactLink? = null)
 
 /**
  * "Site QR Code": the code guards scan to check in at the site, the buttons that save it and

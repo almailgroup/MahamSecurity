@@ -36,7 +36,9 @@ public final class AssignedTasksModel {
         self.timekeeper = timekeeper
         self.seenDayRevision = changes.dayRevision
         self.seenListRevision = changes.dayListRevision
-        let criteria = SharedValue(AssignedTaskQuery())
+        let remembered = session.filterMemory.recall(AssignedTaskFilters.self, in: AssignedTasksModel.self) ?? AssignedTaskFilters()
+        let criteria = SharedValue(remembered.query)
+        self.filters = remembered
         self.criteria = criteria
         self.list = PagedList<TaskDayEntry> { page, limit in
             let answer = try await tasks.assignedTaskDays(criteria.current, page: page, limit: limit)
@@ -93,14 +95,20 @@ public final class AssignedTasksModel {
 
     public func apply(_ draft: AssignedTaskFilterDraft) async {
         filters = draft.selection
+        rememberFilters()
         criteria.current = filters.query
         await list.reload()
     }
 
     public func clearFilters() async {
         filters = AssignedTaskFilters()
+        rememberFilters()
         criteria.current = filters.query
         await list.reload()
+    }
+
+    private func rememberFilters() {
+        session.filterMemory.remember(filters, in: AssignedTasksModel.self, unfiltered: AssignedTaskFilters())
     }
 
     // MARK: Rows

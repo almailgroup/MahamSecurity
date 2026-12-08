@@ -10,6 +10,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -20,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.PlaceAddress
@@ -34,6 +36,7 @@ import solutions.maham.core.session.SessionManager
 import solutions.maham.core.sos.SosDay
 import solutions.maham.core.sos.SosWindow
 import solutions.maham.core.storage.InMemoryPreferenceStore
+import solutions.maham.designsystem.message.AppMessage
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.text.uiText
@@ -45,6 +48,7 @@ import solutions.maham.navigation.SosAlertDetailsRoute
 import solutions.maham.testing.FakeDeviceLocator
 import solutions.maham.testing.FakeExportFileStore
 import solutions.maham.testing.FakeShakeSensor
+import solutions.maham.testing.FakeSystemSettings
 import solutions.maham.testing.ScriptedHomeRepository
 import solutions.maham.testing.ScriptedSosRepository
 import solutions.maham.testing.TestTime
@@ -73,11 +77,12 @@ class SosAlerterTest {
     private val preferences = InMemoryPreferenceStore()
     private val shakes = FakeShakeSensor()
     private val messenger = AppMessenger()
+    private val settings = FakeSystemSettings()
     private val time = TestTime(NOW)
 
     private suspend fun TestScope.alerter(type: AccountType = AccountType.SITE_SUPERVISOR, scope: CoroutineScope = backgroundScope): Pair<SosAlerter, SessionManager> {
         val session = signedInSession(sosUser(type))
-        val alerter = SosAlerter(server, locator, preferences, session, shakes, messenger, time, scope)
+        val alerter = SosAlerter(server, locator, preferences, session, shakes, messenger, settings, time, scope)
         runCurrent()
         return alerter to session
     }
@@ -103,6 +108,72 @@ class SosAlerterTest {
         assertEquals(SosWindow(1, NOW), alerter.state.value.window)
         assertEquals("1:${NOW.toEpochMilliseconds()}", preferences.string(SosAlerter.WINDOW_KEY))
         assertEquals(uiText(R.string.sos_alert_desc), shown.last().text)
+    }
+
+    @Test
+    fun `each second of the countdown is counted down, and a call-off forgets it`() = runTest {
+        val (alerter, _) = alerter()
+        val seen = mutableListOf<Int?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { alerter.state.collect { seen += it.secondsLeft } }
+
+        alerter.press()
+        advanceTimeBy(5_001)
+        runCurrent()
+
+        assertEquals(listOf(null, 5, 4, 3, 2, 1, null), seen.distinctConsecutive())
+
+        alerter.press()
+        advanceTimeBy(2_500)
+        alerter.cancel()
+        assertNull(alerter.state.value.secondsLeft)
+    }
+
+    @Test
+    fun `an alert sent while the SOS screen shows is said there until the screen is left, without a banner`() = runTest {
+        val shown = record(messenger)
+        val (alerter, _) = alerter()
+        alerter.screenShown(true)
+
+        alerter.press()
+        advanceTimeBy(5_001)
+        runCurrent()
+
+        assertEquals(1, server.sent.size)
+        assertEquals(SosPhase.SENT, alerter.state.value.phase)
+        assertTrue("the screen says it", shown.isEmpty())
+
+        alerter.screenShown(false)
+
+        assertEquals(SosPhase.IDLE, alerter.state.value.phase)
+        assertTrue(shown.isEmpty())
+    }
+
+    @Test
+    fun `after a sent alert the button raises another one`() = runTest {
+        val (alerter, _) = alerter()
+        alerter.screenShown(true)
+        alerter.press()
+        advanceTimeBy(5_001)
+        runCurrent()
+
+        assertTrue(alerter.press())
+
+        assertEquals(SosPhase.COUNTING_DOWN, alerter.state.value.phase)
+    }
+
+    @Test
+    fun `an alert that goes out after the screen was left is said in the banner`() = runTest {
+        val shown = record(messenger)
+        val (alerter, _) = alerter()
+        alerter.screenShown(true)
+        alerter.press()
+
+        alerter.screenShown(false)
+        advanceTimeBy(5_001)
+        runCurrent()
+
+        assertEquals(SosPhase.IDLE, alerter.state.value.phase)
+        assertEquals(listOf(AppMessage(uiText(R.string.sos_alert_desc), MessageKind.SUCCESS)), shown.map { AppMessage(it.text, it.kind) })
     }
 
     @Test
@@ -154,6 +225,10 @@ class SosAlerterTest {
         locator.serviceOn = false
         assertFalse(alerter.press())
         assertEquals(uiText(R.string.please_enable_location_services_in_settings), shown.last().text)
+        val openSettings = checkNotNull(shown.last().action) { "location off says the way to switch it on" }
+        assertEquals(uiText(R.string.open_settings_button_label), openSettings.label)
+        openSettings.perform()
+        assertEquals(1, settings.locationSettingsOpened)
 
         locator.serviceOn = true
         locator.place = null
@@ -239,12 +314,13 @@ class SosViewModelTest {
     private val locator = FakeDeviceLocator(place = PLACE)
     private val shakes = FakeShakeSensor()
     private val messenger = AppMessenger()
+    private val gate = PunchGate()
     private val time = TestTime(NOW)
 
     private suspend fun TestScope.screen(type: AccountType): Pair<SosViewModel, SosAlerter> {
         val session = signedInSession(sosUser(type))
-        val alerter = SosAlerter(server, locator, InMemoryPreferenceStore(), session, shakes, messenger, time, backgroundScope)
-        val viewModel = SosViewModel(alerter, session, home, locator, messenger, time)
+        val alerter = SosAlerter(server, locator, InMemoryPreferenceStore(), session, shakes, messenger, FakeSystemSettings(), time, backgroundScope)
+        val viewModel = SosViewModel(alerter, session, home, locator, messenger, time, gate)
         runCurrent()
         return viewModel to alerter
     }
@@ -258,6 +334,31 @@ class SosViewModelTest {
         assertEquals(SosEvent.Close, viewModel.events.first())
         assertEquals(uiText(R.string.sos_alert_message), shown.single().text)
         assertEquals(0, shakes.starts)
+    }
+
+    @Test
+    fun `the refusal's Check-in button asks for the check-in, which Home starts`() = runTest {
+        val shown = record(messenger)
+        screen(AccountType.GUARD)
+        val requested = backgroundScope.launch { gate.checkInRequests.first() }
+
+        val checkIn = checkNotNull(shown.single().action)
+        assertEquals(uiText(R.string.attendance_check_in), checkIn.label)
+        checkIn.perform()
+        runCurrent()
+
+        assertTrue(requested.isCompleted)
+    }
+
+    @Test
+    fun `the countdown's seconds reach the screen`() = runTest {
+        val (viewModel, _) = screen(AccountType.SITE_SUPERVISOR)
+
+        viewModel.press()
+        assertEquals(5, viewModel.state.value.secondsLeft)
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(4, viewModel.state.value.secondsLeft)
     }
 
     @Test
@@ -443,3 +544,6 @@ class SosAlertDetailsViewModelTest {
         assertEquals(uiText("Not found"), shown.single().text)
     }
 }
+
+/** The values without the repeats that follow each other: what a screen sees change. */
+private fun <T> List<T>.distinctConsecutive(): List<T> = filterIndexed { index, value -> index == 0 || this[index - 1] != value }

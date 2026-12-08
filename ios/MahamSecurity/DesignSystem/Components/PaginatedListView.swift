@@ -17,11 +17,17 @@ import SwiftUI
 ///
 /// The view model owns the `PagedList` and calls `reload()` when a filter changes; this
 /// view starts the first load by itself.
+///
+/// An empty list offers the next step: `emptyAction` is the list's main action ("Add
+/// Complaint"), shown while the list has nothing yet; `filtering` tells whether a filter or
+/// the search empties it, which then says so and offers "Clear".
 struct PaginatedListView<Item: Identifiable & Sendable, Row: View>: View where Item.ID: Sendable {
     private let list: PagedList<Item>
     private let emptyTitle: String
     private let emptyMessage: String?
     private let emptySystemImage: String
+    private let emptyAction: EmptyStateAction?
+    private let filtering: ListFiltering?
     private let row: (Item) -> Row
 
     @Environment(Localizer.self) private var localizer
@@ -31,12 +37,16 @@ struct PaginatedListView<Item: Identifiable & Sendable, Row: View>: View where I
         emptyTitle: String,
         emptyMessage: String? = nil,
         emptySystemImage: String = "tray",
+        emptyAction: EmptyStateAction? = nil,
+        filtering: ListFiltering? = nil,
         @ViewBuilder row: @escaping (Item) -> Row
     ) {
         self.list = list
         self.emptyTitle = emptyTitle
         self.emptyMessage = emptyMessage
         self.emptySystemImage = emptySystemImage
+        self.emptyAction = emptyAction
+        self.filtering = filtering
         self.row = row
     }
 
@@ -66,8 +76,14 @@ struct PaginatedListView<Item: Identifiable & Sendable, Row: View>: View where I
             if list.isEmpty {
                 // Inside the scroll view so that an empty list can still be pulled to
                 // refresh.
-                EmptyStateView(title: emptyTitle, message: emptyMessage, systemImage: emptySystemImage)
-                    .padding(.top, MahamSpacing.xxxLarge)
+                EmptyListStateView(
+                    title: emptyTitle,
+                    message: emptyMessage,
+                    systemImage: emptySystemImage,
+                    action: emptyAction,
+                    filtering: filtering
+                )
+                .padding(.top, MahamSpacing.xxxLarge)
             } else {
                 rows
             }

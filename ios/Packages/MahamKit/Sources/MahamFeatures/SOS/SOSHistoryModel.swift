@@ -44,7 +44,10 @@ public final class SOSHistoryModel {
         self.sos = sos
         self.files = files
         self.timekeeper = timekeeper
-        let range = SharedValue(SOSHistoryRange())
+        let remembered = session.filterMemory.recall(RememberedDays.self, in: SOSHistoryModel.self) ?? RememberedDays()
+        self.fromDay = remembered.fromDay
+        self.toDay = remembered.toDay
+        let range = SharedValue(SOSHistoryRange(fromDate: remembered.fromDay, toDate: remembered.toDay))
         self.range = range
         self.list = PagedList<SOSAlert> { page, limit in
             let current = range.current
@@ -112,6 +115,11 @@ public final class SOSHistoryModel {
     }
 
     private func reload() async {
+        session.filterMemory.remember(
+            RememberedDays(fromDay: fromDay, toDay: toDay),
+            in: SOSHistoryModel.self,
+            unfiltered: RememberedDays()
+        )
         range.current = SOSHistoryRange(fromDate: fromDay, toDate: toDay)
         await list.reload()
     }

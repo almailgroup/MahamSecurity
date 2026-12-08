@@ -42,6 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 import solutions.maham.R
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendancePeriod
+import solutions.maham.core.attendance.PunchBlocker
 import solutions.maham.core.bulletin.BulletinKind
 import solutions.maham.core.bulletin.BulletinRights
 import solutions.maham.core.country.Countries
@@ -127,6 +128,7 @@ import solutions.maham.feature.home.HomeContent
 import solutions.maham.feature.home.HomeUiState
 import solutions.maham.feature.home.ScheduleCardUi
 import solutions.maham.feature.home.ScheduleEntryUi
+import solutions.maham.feature.home.SelfieReminderUi
 import solutions.maham.feature.home.SosAlertUi
 import solutions.maham.feature.notifications.NotificationsContent
 import solutions.maham.feature.notifications.NotificationsUiState
@@ -440,7 +442,9 @@ class ScreenshotCatalogTest : ScreenTest() {
             onRetry = {},
             onOpen = {},
             onOpenTasks = {},
-            onCheckInOrOut = {},
+            onAttendanceAction = {},
+            onNextStep = {},
+            onSelfieReminder = {},
             onWorkforce = {},
         )
     }
@@ -468,22 +472,23 @@ class ScreenshotCatalogTest : ScreenTest() {
         detailsId = "sch-1",
     )
 
-    private fun guardHome(status: AttendanceStatus) = HomeUiState(
+    private fun guardHome(status: AttendanceStatus, blocker: PunchBlocker? = null, reminder: SelfieReminderUi? = null) = HomeUiState(
         name = guardName,
         address = alHamraAddress,
         unreadCount = 2,
         showsSosButton = true,
         zone = kuwait,
         body = HomeBody.Guard(
-            attendance = AttendanceCardUi(status = status, isKnown = true, showsAction = true),
+            attendance = AttendanceCardUi(status = status, isKnown = true, showsAction = true, blocker = blocker),
             shortcuts = GuardShortcut.entries,
             schedule = guardSchedule,
+            selfieReminder = reminder,
         ),
     )
 
     @Composable
-    private fun GuardHome(status: AttendanceStatus) {
-        Shell(AccountType.GUARD, MainDestination.HOME) { Home(guardHome(status)) }
+    private fun GuardHome(status: AttendanceStatus, blocker: PunchBlocker? = null, reminder: SelfieReminderUi? = null) {
+        Shell(AccountType.GUARD, MainDestination.HOME) { Home(guardHome(status, blocker, reminder)) }
     }
 
     private val supervisorHome = HomeUiState(
@@ -958,13 +963,21 @@ class ScreenshotCatalogTest : ScreenTest() {
     }
 
     @Test
-    fun checkInConfirm() = shoot("18-check-in-confirm") {
-        Flow(AttendanceFlowState(step = AttendanceStep.Question(isReady = true)))
+    fun checkInBlocked() = shoot("18-check-in-blocked-on-home") {
+        GuardHome(AttendanceStatus(), blocker = PunchBlocker.LOCATION_OFF)
     }
 
     @Test
-    fun checkInLocating() = shoot("19-check-in-locating") {
-        Flow(AttendanceFlowState(step = AttendanceStep.Question(isReady = false)))
+    fun homeSelfieReminder() = shoot("19-home-selfie-reminder") {
+        val reminder = AppNotification(
+            id = "n-1",
+            message = "Please take a selfie at Al Hamra Tower to confirm your presence.",
+            notificationType = NotificationType.ATTENDANCE_ALERT.value,
+            createdAt = time.now,
+            attendanceId = "att-1",
+            selfieReminderId = "rem-1",
+        )
+        GuardHome(checkedInSince("06:52"), reminder = SelfieReminderUi(reminder, AccountType.GUARD, "guard-1"))
     }
 
     @Test
@@ -983,8 +996,8 @@ class ScreenshotCatalogTest : ScreenTest() {
     }
 
     @Test
-    fun checkOutConfirm() = shoot("24-check-out-confirm") {
-        Flow(AttendanceFlowState(isCheckOut = true, step = AttendanceStep.Question(isReady = true)), checkOut = true)
+    fun checkOutSelfie() = shoot("24-check-out-selfie") {
+        Flow(AttendanceFlowState(isCheckOut = true, step = AttendanceStep.Selfie()), checkOut = true)
     }
 
     // 25 to 29: attendance

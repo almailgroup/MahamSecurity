@@ -12,12 +12,15 @@ public struct ProfileHeader: Sendable, Hashable {
     public let imagePath: String?
     /// The account type's name. Nil for a type the app does not know.
     public let accountTypeLabel: LKey?
-    /// Whether the "User Profile" button is shown. A Company role needs
+    /// Whether the "Edit Profile" button is shown. A Company role needs
     /// `company_profile_view`.
     public let showsEditProfile: Bool
 
     /// Shown in place of a missing name or email address.
     public static let placeholder = "-"
+
+    /// The button's word says that it edits, as the message that points to it does.
+    public static let editProfileTitle: LKey = .editProfile
 
     public init(user: User?, access: AccessControl) {
         name = Self.text(user?.name) ?? Self.placeholder

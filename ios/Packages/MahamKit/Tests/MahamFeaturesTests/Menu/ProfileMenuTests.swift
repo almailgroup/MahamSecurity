@@ -41,9 +41,9 @@ struct ProfileMenuTests {
         #expect(entries.allSatisfy { $0.children.isEmpty })
         #expect(entries.map(\.title) == [
             MenuTitle(.attendance), MenuTitle(.peerVerification), MenuTitle(.penalties), MenuTitle(.leave),
-            MenuTitle(.complainTitle), MenuTitle(.incidentReports), MenuTitle(.deliveryTitle),
+            MenuTitle(.complaints), MenuTitle(.incidentReports), MenuTitle(.deliveryTitle),
             MenuTitle(.assets), MenuTitle(.visitorLog), MenuTitle(.sos), MenuTitle(.sosAlertsTitle),
-            MenuTitle(.payslips), MenuTitle(.markOrNote), MenuTitle(.myNews), MenuTitle(.myAnnouncements),
+            MenuTitle(.payslips), MenuTitle(.notes), MenuTitle(.myNews), MenuTitle(.myAnnouncements),
             MenuTitle(.chat), MenuTitle(.deactiveAccount), MenuTitle(.logout),
         ])
     }
@@ -95,6 +95,26 @@ struct ProfileMenuTests {
             MenuTitle(.attendance), MenuTitle(.employee, .attendance), MenuTitle(.attendanceApproval),
             MenuTitle(.attendanceApprovalManualEntry),
         ])
+    }
+
+    @Test("every account names the complaints row Complaints and the notes row Notes")
+    func oneWordForOneThing() {
+        let company = menu(.company)
+        #expect(company.entry("complaint")?.title == MenuTitle(.complaints))
+        #expect(company.entry("employeeNotes")?.title == MenuTitle(.notes))
+        let supervisor = menu(.siteSupervisor)
+        #expect(supervisor.entry("complaint")?.title == MenuTitle(.complaints))
+        #expect(supervisor.entry("employeeNotes")?.title == MenuTitle(.notes))
+        let guardMenu = menu(.guard)
+        #expect(guardMenu.entry("complaint")?.title == MenuTitle(.complaints))
+        #expect(guardMenu.entry("mark")?.title == MenuTitle(.notes))
+    }
+
+    @Test("the buttons say what they open, in the same words on both apps")
+    func buttonWords() {
+        #expect(ProfileHeader.editProfileTitle == .editProfile)
+        #expect(HomeModel.attendanceDetailsTitle == .viewDetails)
+        #expect(HomeModel.shiftDetailsTitle == .shiftDetails)
     }
 
     @Test("a site supervisor sees their own complaints and the ones assigned to them")

@@ -44,6 +44,26 @@ private struct SiteListContent: View {
     @State private var filter: SiteFilterRequest?
     @State private var confirmation: ConfirmationRequest?
 
+    /// The list's main action, offered again by its empty state.
+    private var emptyListAction: EmptyStateAction? {
+        guard model.canAdd else { return nil }
+        return EmptyStateAction(title: localizer(.addSite), systemImage: "plus", perform: { model.add() })
+    }
+
+    /// An empty list says when the filter or the search empties it, and offers "Clear".
+    private var listFiltering: ListFiltering {
+        ListFiltering(isFilterApplied: model.isFilterApplied, searchText: searchText, clear: { clearFiltersAndSearch() })
+    }
+
+    private func clearFiltersAndSearch() {
+        searchText = ""
+        if model.isFilterApplied {
+            Task {
+                await model.clearFilters()
+            }
+        }
+    }
+
     var body: some View {
         if model.canView {
             list
@@ -98,8 +118,9 @@ private struct SiteListContent: View {
         PaginatedListView(
             model.list,
             emptyTitle: localizer(.noSiteYet),
-            emptyMessage: model.canAdd ? localizer(.addWithBottomButton) : nil,
-            emptySystemImage: "building.2"
+            emptySystemImage: "building.2",
+            emptyAction: emptyListAction,
+            filtering: listFiltering
         ) { (site: Site) in
             SiteCardView(
                 card: model.card(for: site),

@@ -176,6 +176,11 @@ public final class TaskPenaltiesModel {
         self.counts = counts
         self.timekeeper = timekeeper
         let criteria = SharedValue(TaskPenaltyQuery())
+        let remembered = session.filterMemory.recall(TaskPenaltyFilters.self, in: TaskPenaltiesModel.self) ?? TaskPenaltyFilters()
+        criteria.current.decision = remembered.decision
+        criteria.current.fromDate = remembered.fromDate
+        criteria.current.toDate = remembered.toDate
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<TaskPenaltyEntry> { page, limit in
@@ -232,6 +237,7 @@ public final class TaskPenaltiesModel {
 
     private func setFilters(_ filters: TaskPenaltyFilters) async {
         self.filters = filters
+        session.filterMemory.remember(filters, in: TaskPenaltiesModel.self, unfiltered: TaskPenaltyFilters())
         criteria.current.decision = filters.decision
         criteria.current.fromDate = filters.fromDate
         criteria.current.toDate = filters.toDate

@@ -1,5 +1,6 @@
 package solutions.maham.feature
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -8,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,11 +29,13 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import solutions.maham.R
 import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.Address
 import solutions.maham.core.model.AssignedShift
+import solutions.maham.core.model.GeoPoint
 import solutions.maham.core.model.GuardDetails
 import solutions.maham.core.model.LocalizedText
 import solutions.maham.core.model.Payslip
@@ -230,6 +235,23 @@ class MyWorkFlowTest : ScreenTest() {
 
         pressBack()
         assertShown(string(R.string.view_info))
+    }
+
+    @Test
+    fun `shift details offer Call under each phone and View on map under a placed address`() {
+        val placed = schedule.site?.copy(mobile = "+965 2222 3333", location = GeoPoint(coordinates = listOf(47.9776, 29.3763)))
+        schedules.stored = { listOf(schedule.copy(site = placed)) }
+        open(testUser(AccountType.GUARD), tab = MainDestination.SHIFT)
+        tap(string(R.string.view_info))
+
+        compose.onNode(hasText(string(R.string.site_location_view_on_map)) and hasClickAction()).performScrollTo().assertIsDisplayed()
+        compose.onAllNodes(hasText(string(R.string.contact_call)) and hasClickAction()).assertCountEquals(2)
+
+        compose.onAllNodes(hasText(string(R.string.contact_call)) and hasClickAction()).onLast().performScrollTo().performClick()
+
+        val dialled = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, dialled.action)
+        assertEquals("tel:+96522223333", dialled.dataString)
     }
 
     @Test

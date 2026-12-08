@@ -76,6 +76,10 @@ public final class InstructionListModel {
         self.changes = changes
         self.seenRevision = changes.revision
         let criteria = SharedValue(InstructionQuery())
+        // The site chosen last in this session.
+        let rememberedSite = session.filterMemory.recall(String.self, in: InstructionListModel.self)
+        criteria.current.siteID = rememberedSite
+        self.siteID = rememberedSite
         self.criteria = criteria
         // The Flutter list trims and lower-cases what is typed.
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
@@ -148,6 +152,7 @@ public final class InstructionListModel {
     private func applySite(_ id: String?) async {
         guard canView, showsFilter else { return }
         siteID = id
+        session.filterMemory.remember(id ?? "", in: InstructionListModel.self, unfiltered: "")
         criteria.current.siteID = id
         await list.reload()
     }

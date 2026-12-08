@@ -56,6 +56,9 @@ public final class PenaltyListModel {
         self.seenRevision = changes.revision
         let showsTabs = Self.showsTabs(for: session.accountType)
         let criteria = SharedValue(PenaltyQuery(workforce: showsTabs ? .employees : nil))
+        let remembered = session.filterMemory.recall(PenaltyFilters.self, in: PenaltyListModel.self) ?? PenaltyFilters()
+        Self.copy(remembered, into: criteria)
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<Penalty> { page, limit in
@@ -197,12 +200,17 @@ public final class PenaltyListModel {
 
     private func setFilters(_ filters: PenaltyFilters) async {
         self.filters = filters
+        session.filterMemory.remember(filters, in: PenaltyListModel.self, unfiltered: PenaltyFilters())
+        Self.copy(filters, into: criteria)
+        await list.reload()
+    }
+
+    private static func copy(_ filters: PenaltyFilters, into criteria: SharedValue<PenaltyQuery>) {
         criteria.current.status = filters.status
         criteria.current.fromDate = filters.fromDate
         criteria.current.toDate = filters.toDate
         criteria.current.siteID = filters.site?.id
         criteria.current.siteSupervisorID = filters.siteSupervisor?.id
-        await list.reload()
     }
 
     // MARK: Rows

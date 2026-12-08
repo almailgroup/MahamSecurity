@@ -123,8 +123,10 @@ public final class VisitorListModel {
         }
     }
 
-    public var emptyMessage: LKey {
-        isGuardLog ? .addWithBottomButton : .showVisitorListDesc
+    /// Under the empty title. A guard's empty log offers "Add Visitor" itself, so it needs
+    /// no words about a button.
+    public var emptyMessage: LKey? {
+        isGuardLog ? nil : .showVisitorListDesc
     }
 
     public var isFilterApplied: Bool {

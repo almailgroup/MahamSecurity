@@ -23,7 +23,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchBlocker
+import solutions.maham.core.attendance.PunchNextStep
 import solutions.maham.core.home.AttendancePhase
 import solutions.maham.core.home.AttendanceStatus
 import solutions.maham.core.home.AvailabilityState
@@ -31,9 +34,12 @@ import solutions.maham.core.home.GuardShortcut
 import solutions.maham.core.home.HomeDashboard
 import solutions.maham.core.home.HomeShortcut
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.AttendancePunch
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeAvailability
+import solutions.maham.core.model.GeoPoint
+import solutions.maham.core.model.NotificationType
 import solutions.maham.core.network.ApiException
 import solutions.maham.core.repository.Workforce
 import solutions.maham.core.session.Access
@@ -69,7 +75,9 @@ class HomeScreenTest : ScreenTest() {
     private val time = TestTime(Instant.parse("2026-03-10T12:04:05Z"))
 
     private val opened = mutableListOf<Any>()
-    private val checks = mutableListOf<Boolean>()
+    private var attendanceActions = 0
+    private val nextSteps = mutableListOf<PunchNextStep>()
+    private var reminders = 0
     private val workforces = mutableListOf<Workforce>()
     private var profile = 0
     private var notifications = 0
@@ -98,7 +106,9 @@ class HomeScreenTest : ScreenTest() {
                 onRetry = { retries++ },
                 onOpen = { opened += it },
                 onOpenTasks = { tasks++ },
-                onCheckInOrOut = { checks += it },
+                onAttendanceAction = { attendanceActions++ },
+                onNextStep = { nextSteps += it },
+                onSelfieReminder = { reminders++ },
                 onWorkforce = { workforces += it },
             )
         }
@@ -176,9 +186,9 @@ class HomeScreenTest : ScreenTest() {
         compose.onNodeWithText(string(R.string.attendance_not_checked_in)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.view_details)).assertDoesNotExist()
 
-        tap(R.string.checkin)
+        tap(R.string.attendance_check_in)
 
-        assertEquals(listOf(false), checks)
+        assertEquals(1, attendanceActions)
     }
 
     @Test
@@ -188,10 +198,10 @@ class HomeScreenTest : ScreenTest() {
         compose.onNodeWithText("02:30:05").assertIsDisplayed()
         compose.onNodeWithText(string(R.string.attendance_checked_in)).assertIsDisplayed()
 
-        tap(R.string.checkout)
+        tap(R.string.attendance_check_out)
         compose.onNodeWithContentDescription(string(R.string.view_details)).performClick()
 
-        assertEquals(listOf(true), checks)
+        assertEquals(1, attendanceActions)
         assertEquals(listOf<Any>(AttendanceInfoRoute(attendanceId = "day-1")), opened)
     }
 
@@ -215,8 +225,65 @@ class HomeScreenTest : ScreenTest() {
 
         compose.onNodeWithText(string(R.string.attendance_checked_out)).assertIsDisplayed()
         compose.onNodeWithText("00:00:00").assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.checkin)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.checkout)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.attendance_check_in)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.attendance_check_out)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `what stopped the punch is said in the card, with the button of its next step`() {
+        show(state(guard(AttendanceCardUi(isKnown = true, showsAction = true, blocker = PunchBlocker.PROFILE_IMAGE_MISSING))))
+
+        compose.onNodeWithText(string(R.string.please_upload_profile_image_first_to_check_in)).performScrollTo().assertIsDisplayed()
+        tap(R.string.edit_profile)
+
+        assertEquals(listOf(PunchNextStep.EDIT_PROFILE), nextSteps)
+    }
+
+    @Test
+    fun `location switched off offers the settings`() {
+        show(state(guard(AttendanceCardUi(isKnown = true, showsAction = true, blocker = PunchBlocker.LOCATION_OFF))))
+
+        tap(R.string.open_settings_button_label)
+
+        assertEquals(listOf(PunchNextStep.OPEN_LOCATION_SETTINGS), nextSteps)
+    }
+
+    @Test
+    fun `a wait is said in the card without a button`() {
+        show(state(guard(AttendanceCardUi(isKnown = true, showsAction = true, blocker = PunchBlocker.SCANNED_TOO_SOON))))
+
+        compose.onNodeWithText(string(R.string.you_already_checked_in_recently_please_wait_before_scanning_again))
+            .performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.open_settings_button_label)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.edit_profile)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a waiting selfie reminder shows its card above the attendance, and Capture Selfie opens it`() {
+        val reminder = SelfieReminderUi(
+            notification = AppNotification(
+                id = "n-1",
+                message = "Please confirm your presence at Marina Mall.",
+                notificationType = NotificationType.ATTENDANCE_ALERT.value,
+                createdAt = time.now - 5.minutes,
+            ),
+            viewer = AccountType.GUARD,
+            viewerId = "user-5",
+        )
+        show(state(guard().copy(selfieReminder = reminder)))
+
+        compose.onNodeWithText(string(R.string.selfie_verification)).assertIsDisplayed()
+        compose.onNodeWithText("Please confirm your presence at Marina Mall.").assertIsDisplayed()
+        tap(R.string.capture_selfie)
+
+        assertEquals(1, reminders)
+    }
+
+    @Test
+    fun `without a waiting reminder there is no reminder card`() {
+        show(state(guard()))
+
+        compose.onNodeWithText(string(R.string.capture_selfie)).assertDoesNotExist()
     }
 
     @Test
@@ -225,7 +292,7 @@ class HomeScreenTest : ScreenTest() {
 
         compose.onNodeWithText("00:00:00").assertIsDisplayed()
         compose.onNodeWithText(string(R.string.attendance_not_checked_in)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.checkin)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.attendance_check_in)).assertDoesNotExist()
     }
 
     @Test
@@ -256,6 +323,23 @@ class HomeScreenTest : ScreenTest() {
         compose.onNodeWithContentDescription(string(R.string.shift_details)).performScrollTo().performClick()
 
         assertEquals(listOf<Any>(ShiftDetailsRoute("sch-1")), opened)
+    }
+
+    @Test
+    fun `the place of today's schedule offers View on map only when the site's position is known`() {
+        show(state(guard()))
+        compose.onNodeWithText("Salmiya, Kuwait").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.site_location_view_on_map)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `View on map on today's schedule opens the maps app at the site`() {
+        val placed = nightShift.copy(entries = nightShift.entries.map { it.copy(location = GeoPoint(coordinates = listOf(48.0833, 29.3336))) })
+        show(state(guard(schedule = placed)))
+
+        tap(R.string.site_location_view_on_map)
+
+        assertEquals("geo:29.333600,48.083300?q=29.333600,48.083300", shadowOf(compose.activity).nextStartedActivity.dataString)
     }
 
     @Test
@@ -329,7 +413,7 @@ class HomeScreenTest : ScreenTest() {
         )
 
         compose.onNodeWithText(string(R.string.total_sites)).assertDoesNotExist()
-        compose.onNodeWithText(string(R.string.checkin)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.attendance_check_in)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(string(R.string.no_schedule_found_for_today)).performScrollTo().assertIsDisplayed()
 
         tap(R.string.task_penalties)
@@ -500,11 +584,11 @@ class HomeScreenTest : ScreenTest() {
 
         compose.onNodeWithText("99+").assertIsDisplayed()
         compose.onNodeWithText("02:00:00").performScrollTo().assertIsDisplayed()
-        tap(R.string.checkout)
+        tap(R.string.attendance_check_out)
         tap(R.string.delivery_title)
         compose.onNodeWithText("Marina Mall").performScrollTo().assertIsDisplayed()
 
-        assertEquals(listOf(true), checks)
+        assertEquals(1, attendanceActions)
         assertEquals(listOf<Any>(DeliveryRoute), opened)
     }
 

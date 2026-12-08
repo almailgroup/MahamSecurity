@@ -99,6 +99,14 @@ public final class ProcessPayrollModel {
         self.changes = changes
         self.timekeeper = timekeeper
         let criteria = SharedValue(MonthlyPayrollQuery(month: period.month, year: period.year, workforce: period.workforce))
+        // The employee type chosen last in this session, for any month.
+        let rememberedType = session.filterMemory.recall(
+            String.self,
+            in: ProcessPayrollModel.self,
+            context: String(describing: period.workforce)
+        )
+        criteria.current.employeeTypeID = rememberedType
+        self.employeeTypeID = rememberedType
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
             text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -158,6 +166,12 @@ public final class ProcessPayrollModel {
     public func applyFilter(employeeTypeID: String?) async {
         guard canUse, employeeTypeID != self.employeeTypeID else { return }
         self.employeeTypeID = employeeTypeID
+        session.filterMemory.remember(
+            employeeTypeID ?? "",
+            in: ProcessPayrollModel.self,
+            context: String(describing: period.workforce),
+            unfiltered: ""
+        )
         criteria.current.employeeTypeID = employeeTypeID
         await list.reload()
     }

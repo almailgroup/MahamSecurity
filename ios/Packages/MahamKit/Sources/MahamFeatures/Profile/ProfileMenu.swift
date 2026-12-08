@@ -125,7 +125,7 @@ private struct Rows {
             peerVerification(needs: .key(.peerVerificationList)),
             taskGroup(needs: .key(.taskMainList)),
             builder.group(
-                "complaint", .complainTitle, icon: .info,
+                "complaint", .complaints, icon: .info,
                 badge: summary?.pendingComplaintsMenuCount,
                 needs: .key(.complaintList),
                 children: [
@@ -222,7 +222,7 @@ private struct Rows {
                 badge: summary?.pendingSupervisedIncidentReportsCount, opens: .incidentReports
             ),
             builder.group(
-                "complaint", .complainTitle, icon: .info,
+                "complaint", .complaints, icon: .info,
                 badge: summary?.pendingComplaintsMenuCount,
                 children: [
                     builder.row(
@@ -260,7 +260,7 @@ private struct Rows {
             peerVerification(),
             penalties(),
             leave(badge: summary?.pendingLeaveRequestsCount),
-            builder.row("complaint", .complainTitle, icon: .info, opens: .complaints),
+            builder.row("complaint", .complaints, icon: .info, opens: .complaints),
             builder.row(
                 "incidentReports", .incidentReports, icon: .note,
                 badge: summary?.pendingIncidentReportsMenuCount, opens: .incidentReports
@@ -271,7 +271,7 @@ private struct Rows {
             sos,
             sosAlertHistory(),
             payslips,
-            builder.row("mark", .markOrNote, icon: .note, opens: .employeeNotes),
+            builder.row("mark", .notes, icon: .note, opens: .employeeNotes),
             myNews,
             myAnnouncements,
             chat,

@@ -2,6 +2,7 @@ package solutions.maham.feature.home
 
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,6 +20,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchBlocker
+import solutions.maham.core.attendance.PunchGate
+import solutions.maham.core.attendance.PunchNextStep
 import solutions.maham.core.home.AttendancePhase
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.home.GuardShortcut
@@ -26,6 +30,7 @@ import solutions.maham.core.home.HomeShortcut
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.PlaceAddress
 import solutions.maham.core.model.AccountType
+import solutions.maham.core.model.AppNotification
 import solutions.maham.core.model.Address
 import solutions.maham.core.model.AssignedShift
 import solutions.maham.core.model.AttendancePunch
@@ -33,6 +38,7 @@ import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.DashboardData
 import solutions.maham.core.model.EmployeeAvailability
 import solutions.maham.core.model.EmployeeCounts
+import solutions.maham.core.model.NotificationType
 import solutions.maham.core.model.Permission
 import solutions.maham.core.model.RunningSchedule
 import solutions.maham.core.model.ScheduleSite
@@ -52,11 +58,14 @@ import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.feature.auth.httpFailure
 import solutions.maham.feature.auth.record
+import solutions.maham.navigation.EditProfileRoute
 import solutions.maham.navigation.MainDispatcherRule
+import solutions.maham.navigation.SelfieVerificationRoute
 import solutions.maham.testing.FakeDeviceLocator
 import solutions.maham.testing.FakeSocketClient
 import solutions.maham.testing.ScriptedAccountRepository
 import solutions.maham.testing.ScriptedHomeRepository
+import solutions.maham.testing.ScriptedNotificationRepository
 import solutions.maham.testing.TestTime
 import solutions.maham.testing.pendingCountsOf
 import solutions.maham.testing.signedInSession
@@ -78,6 +87,8 @@ class HomeViewModelTest {
     private val sosAlerts = ActiveSosAlerts(socket, now = { time.now })
     private val locator = FakeDeviceLocator()
     private val messenger = AppMessenger()
+    private val gate = PunchGate()
+    private val notifications = ScriptedNotificationRepository()
     private lateinit var sessionManager: SessionManager
 
     private fun kuwaiti(type: AccountType) = testUser(type).copy(attendanceTimezone = "Asia/Kuwait")
@@ -88,6 +99,7 @@ class HomeViewModelTest {
         val realtime = RealtimeSession(socket, sessionManager, pendingCountsOf(sessionManager), unread, sosAlerts)
         return HomeViewModel(
             sessionManager, home, AvailabilityOverview(home), sosAlerts, unread, realtime, locator, testMediaUrls, messenger, time,
+            gate, notifications,
         )
     }
 
@@ -573,12 +585,202 @@ class HomeViewModelTest {
         assertTrue(events.isEmpty())
         assertEquals(listOf(uiText(R.string.sos_alert_message)), shown.map { it.text })
         assertEquals(MessageKind.ERROR, shown.single().kind)
+        assertEquals("the refusal offers the check-in", uiText(R.string.attendance_check_in), shown.single().action?.label)
 
         home.attendanceAnswer = { listOf(open("2026-03-09T20:30:00Z")) }
         viewModel.refresh()
         viewModel.onSosPressed()
 
         assertEquals(listOf<HomeEvent>(HomeEvent.OpenSos), events)
+    }
+
+    @Test
+    fun `the check-in button on the SOS refusal starts the check-in`() = runTest {
+        home.runningScheduleAnswer = { RunningSchedule(id = "schedule-1") }
+        val viewModel = viewModel(kuwaiti(AccountType.GUARD).copy(profileImage = "profile/aisha.jpg"))
+        val events = eventsOf(viewModel)
+        val shown = record(messenger)
+        viewModel.refresh()
+
+        viewModel.onSosPressed()
+        checkNotNull(shown.single().action).perform()
+
+        assertEquals(listOf<HomeEvent>(HomeEvent.StartAttendance(checkOut = false)), events)
+    }
+
+    // The attendance button and what stops it
+
+    /** A guard with a picture and a running schedule, whom nothing stops. */
+    private suspend fun readyGuard(): HomeViewModel {
+        home.runningScheduleAnswer = { RunningSchedule(id = "schedule-1") }
+        return viewModel(kuwaiti(AccountType.GUARD).copy(profileImage = "profile/aisha.jpg")).also { it.refresh() }
+    }
+
+    @Test
+    fun `the attendance button opens the scanner when nothing stops the punch`() = runTest {
+        gate.block(PunchBlocker.LOCATION_OFF)
+        val viewModel = readyGuard()
+        val events = eventsOf(viewModel)
+
+        viewModel.onAttendanceAction()
+
+        assertEquals(listOf<HomeEvent>(HomeEvent.StartAttendance(checkOut = false)), events)
+        assertNull("what the card said last time is gone", viewModel.guard.attendance.blocker)
+    }
+
+    @Test
+    fun `with a check-in open the button starts the check-out`() = runTest {
+        home.attendanceAnswer = { listOf(open("2026-03-09T20:30:00Z")) }
+        val viewModel = readyGuard()
+        val events = eventsOf(viewModel)
+
+        viewModel.onAttendanceAction()
+
+        assertEquals(listOf<HomeEvent>(HomeEvent.StartAttendance(checkOut = true)), events)
+    }
+
+    @Test
+    fun `a missing profile picture is said in the card, which leads to the profile, and the scanner stays closed`() = runTest {
+        home.runningScheduleAnswer = { RunningSchedule(id = "schedule-1") }
+        val viewModel = viewModel(kuwaiti(AccountType.GUARD))
+        val events = eventsOf(viewModel)
+        val shown = record(messenger)
+        viewModel.refresh()
+
+        viewModel.onAttendanceAction()
+
+        assertEquals(PunchBlocker.PROFILE_IMAGE_MISSING, viewModel.guard.attendance.blocker)
+        assertTrue(events.isEmpty())
+        assertTrue("the card says it, not a banner", shown.isEmpty())
+
+        viewModel.takeNextStep(PunchNextStep.EDIT_PROFILE)
+
+        assertEquals(listOf<HomeEvent>(HomeEvent.Open(EditProfileRoute)), events)
+        assertNull(viewModel.guard.attendance.blocker)
+    }
+
+    @Test
+    fun `location switched off is said in the card, which opens the location settings`() = runTest {
+        val viewModel = readyGuard()
+        val events = eventsOf(viewModel)
+        locator.serviceOn = false
+
+        viewModel.onAttendanceAction()
+
+        assertEquals(PunchBlocker.LOCATION_OFF, viewModel.guard.attendance.blocker)
+        viewModel.takeNextStep(PunchNextStep.OPEN_LOCATION_SETTINGS)
+        assertEquals(listOf<HomeEvent>(HomeEvent.OpenLocationSettings), events)
+    }
+
+    @Test
+    fun `without a running schedule the card says so`() = runTest {
+        val viewModel = viewModel(kuwaiti(AccountType.SITE_SUPERVISOR))
+        viewModel.refresh()
+
+        viewModel.onAttendanceAction()
+
+        assertEquals(PunchBlocker.NO_ACTIVE_SCHEDULE, viewModel.dashboard.attendance?.blocker)
+    }
+
+    @Test
+    fun `within two minutes of a check-in the card says to wait`() = runTest {
+        home.attendanceAnswer = { listOf(open("2026-03-09T22:29:00Z")) }
+        val viewModel = readyGuard()
+        val events = eventsOf(viewModel)
+
+        viewModel.onAttendanceAction()
+
+        assertEquals(PunchBlocker.SCANNED_TOO_SOON, viewModel.guard.attendance.blocker)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun `what the attendance flow found is said in the card too`() = runTest {
+        val viewModel = readyGuard()
+
+        gate.block(PunchBlocker.OUTSIDE_SITE)
+
+        assertEquals(PunchBlocker.OUTSIDE_SITE, viewModel.guard.attendance.blocker)
+    }
+
+    // The selfie reminder's card
+
+    private fun reminder(
+        id: String = "n-1",
+        type: NotificationType = NotificationType.ATTENDANCE_ALERT,
+        createdAt: Instant = time.now - 10.minutes,
+        isRead: Boolean = false,
+    ) = AppNotification(
+        id = id,
+        notificationType = type.value,
+        isRead = isRead,
+        createdAt = createdAt,
+        attendanceId = "att-1",
+        selfieReminderId = "rem-1",
+    )
+
+    @Test
+    fun `an unread selfie reminder of today shows its card, which opens it and marks it read`() = runTest {
+        notifications.stored = listOf(AppNotification(id = "other", notificationType = NotificationType.TASK_SCHEDULE.value), reminder())
+        val viewModel = readyGuard()
+        val events = eventsOf(viewModel)
+
+        assertEquals("n-1", viewModel.guard.selfieReminder?.notification?.id)
+
+        viewModel.openSelfieReminder()
+
+        assertEquals(
+            listOf<HomeEvent>(HomeEvent.Open(SelfieVerificationRoute(attendanceId = "att-1", selfieReminderId = "rem-1"))),
+            events,
+        )
+        assertNull(viewModel.guard.selfieReminder)
+        assertTrue("markRead(n-1)" in notifications.calls)
+    }
+
+    @Test
+    fun `the card of a warning opens the warning`() = runTest {
+        notifications.stored = listOf(reminder(type = NotificationType.SELFIE_REMINDER_WARNING))
+        val viewModel = readyGuard()
+        val events = eventsOf(viewModel)
+
+        viewModel.openSelfieReminder()
+
+        assertEquals(
+            listOf<HomeEvent>(HomeEvent.Open(SelfieVerificationRoute(attendanceId = "att-1", selfieReminderId = "rem-1", isWarning = true))),
+            events,
+        )
+    }
+
+    @Test
+    fun `a site supervisor gets the card on the dashboard`() = runTest {
+        notifications.stored = listOf(reminder())
+        val viewModel = viewModel(kuwaiti(AccountType.SITE_SUPERVISOR))
+
+        viewModel.refresh()
+
+        assertNotNull(viewModel.dashboard.selfieReminder)
+    }
+
+    @Test
+    fun `a read reminder, or one of yesterday, shows no card`() = runTest {
+        // 01:30 in Kuwait: two hours ago was yesterday there.
+        notifications.stored = listOf(reminder(isRead = true), reminder(id = "n-2", createdAt = time.now - 2.hours))
+        val viewModel = readyGuard()
+
+        assertNull(viewModel.guard.selfieReminder)
+    }
+
+    @Test
+    fun `the company reads no notifications for the card, and a failure says nothing`() = runTest {
+        viewModel(testUser(AccountType.COMPANY)).refresh()
+        assertTrue(notifications.calls.isEmpty())
+
+        notifications.failure = ApiException.NoConnection()
+        val shown = record(messenger)
+        val viewModel = readyGuard()
+
+        assertNull(viewModel.guard.selfieReminder)
+        assertTrue(shown.isEmpty())
     }
 
     @Test

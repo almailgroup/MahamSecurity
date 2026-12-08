@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -41,6 +42,7 @@ import solutions.maham.core.realtime.RealtimeSession
 import solutions.maham.core.realtime.UnreadNotifications
 import solutions.maham.core.session.SessionManager
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MESSAGE_BANNER_TAG
 import solutions.maham.designsystem.message.MessageEffect
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.feature.auth.httpFailure
@@ -174,6 +176,9 @@ class AttendanceFlowTest : ScreenTest() {
 
     private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction())
 
+    /** The message banner's text, apart from the same words on Home's card. */
+    private fun inBanner(text: String) = compose.onNode(hasTestTag(MESSAGE_BANNER_TAG) and hasText(text))
+
     private fun scan(code: String) {
         compose.onNodeWithTag(FakeAttendanceCameras.QR_SCANNER).assertIsDisplayed()
         compose.runOnIdle { assertTrue(cameras.scan(code)) }
@@ -208,7 +213,7 @@ class AttendanceFlowTest : ScreenTest() {
 
         // Back on Home, which has read the attendance again.
         button(string(R.string.attendance_check_out)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.attendance_checked_in)).assertIsDisplayed()
+        inBanner(string(R.string.attendance_checked_in)).assertIsDisplayed()
 
         assertEquals(listOf("attendance-selfie"), uploads.uploads.map { it.folder })
         val sent = attendance.checkIns.single()
@@ -230,7 +235,7 @@ class AttendanceFlowTest : ScreenTest() {
         button(string(R.string.attendance_check_out)).performClick()
 
         button(string(R.string.attendance_check_in)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.attendance_checked_out)).assertIsDisplayed()
+        inBanner(string(R.string.attendance_checked_out)).assertIsDisplayed()
 
         assertEquals(listOf("attendance-selfie"), uploads.uploads.map { it.folder })
         val sent = attendance.checkOuts.single()

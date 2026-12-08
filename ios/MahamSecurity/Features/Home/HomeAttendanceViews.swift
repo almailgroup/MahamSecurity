@@ -81,7 +81,7 @@ struct HomeAttendanceCard: View {
     @ViewBuilder
     private var attendanceButton: some View {
         if model.attendanceDetailsID != nil {
-            MahamButton(localizer(.attendance), systemImage: "calendar.badge.clock", kind: .text) {
+            MahamButton(localizer(HomeModel.attendanceDetailsTitle), systemImage: "calendar.badge.clock", kind: .text) {
                 model.openAttendanceDetails()
             }
         }
@@ -244,7 +244,7 @@ private struct ScheduleEntries: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 if let details {
-                    MahamButton(localizer(.shift), systemImage: "info.circle", kind: .text) {
+                    MahamButton(localizer(HomeModel.shiftDetailsTitle), systemImage: "info.circle", kind: .text) {
                         model.openShiftDetails(details)
                     }
                 }

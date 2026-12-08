@@ -52,6 +52,8 @@ import solutions.maham.core.visitor.VisitorPurpose
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
+import solutions.maham.designsystem.component.ContactLink
+import solutions.maham.designsystem.component.ContactLinkButton
 import solutions.maham.designsystem.component.CountBadge
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
@@ -139,6 +141,7 @@ private fun VisitorFactsCard(visitor: Visitor, formats: VisitorFormats) {
                 }
                 VisitorStatusChip(visitor)
             }
+            ContactLink.call(visitor.mobile)?.let { ContactLinkButton(it) }
             HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.xSmall), color = MaterialTheme.colorScheme.outlineVariant)
             visitor.visitorPassId?.takeIf { it.isNotEmpty() }?.let { VisitorInfoLine(R.drawable.ic_qr_code, stringResource(R.string.pass_id_label), it) }
             VisitorInfoLine(R.drawable.ic_arrow_down_left, stringResource(R.string.checkin), formats.dateTime(visitor.checkIn).ifEmpty { "-" })

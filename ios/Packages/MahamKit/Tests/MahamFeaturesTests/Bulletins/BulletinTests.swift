@@ -147,7 +147,6 @@ struct BulletinListModelTests {
         let guardList = await BulletinHarness(.guard).list(.news, .assigned)
         #expect(guardList.canView)
         #expect(!guardList.canAdd && !guardList.showsActions && !guardList.hasFilter)
-        #expect(guardList.emptyMessage == nil)
         #expect(guardList.title == .myNews)
     }
 

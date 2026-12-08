@@ -5,12 +5,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -44,21 +49,51 @@ class MessageBannerTest : ScreenTest() {
     private val messenger = AppMessenger()
     private var submits by mutableIntStateOf(0)
     private var sheetOpen by mutableStateOf(true)
+    private val felt = mutableListOf<HapticFeedbackType>()
+
+    private val haptics = object : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            felt += hapticFeedbackType
+        }
+    }
 
     private fun showScreen() {
         compose.setContent {
-            MahamTheme {
-                val messages = remember { SnackbarHostState() }
-                MessageEffect(messenger.messages, messages)
-                Box(modifier = Modifier.fillMaxSize()) {
-                    MahamScreen(
-                        title = "Selfie",
-                        bottomBar = { BottomActionBar { PrimaryButton(text = "Submit", onClick = { submits++ }) } },
-                    ) { padding -> Text("Take a selfie", modifier = Modifier.padding(padding)) }
-                    MessageBannerHost(messages)
-                }
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) { Screen() }
+        }
+    }
+
+    @Composable
+    private fun Screen() {
+        MahamTheme {
+            val messages = remember { SnackbarHostState() }
+            MessageEffect(messenger.messages, messages)
+            Box(modifier = Modifier.fillMaxSize()) {
+                MahamScreen(
+                    title = "Selfie",
+                    bottomBar = { BottomActionBar { PrimaryButton(text = "Submit", onClick = { submits++ }) } },
+                ) { padding -> Text("Take a selfie", modifier = Modifier.padding(padding)) }
+                MessageBannerHost(messages)
             }
         }
+    }
+
+    @Test
+    fun `a success is felt as a confirmation, an error as a rejection, and plain information not at all`() {
+        showScreen()
+
+        messenger.showSuccess(uiText("Checked in"))
+        compose.onNodeWithText("Checked in").assertIsDisplayed()
+        compose.onNodeWithTag(MESSAGE_BANNER_TAG).performClick()
+        compose.waitForIdle()
+        messenger.show(uiText("You are not within the site location."), MessageKind.ERROR)
+        compose.onNodeWithText("You are not within the site location.").assertIsDisplayed()
+        compose.onNodeWithTag(MESSAGE_BANNER_TAG).performClick()
+        compose.waitForIdle()
+        messenger.show(uiText("Loading the list"), MessageKind.INFO)
+        compose.onNodeWithText("Loading the list").assertIsDisplayed()
+
+        assertEquals(listOf(HapticFeedbackType.Confirm, HapticFeedbackType.Reject), felt)
     }
 
     @Test

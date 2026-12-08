@@ -465,6 +465,7 @@ class HomeViewModel @Inject constructor(
             period = if (shift?.shift == null) SchedulePeriod(running.fromDate, running.toDate) else null,
             siteName = (shift?.site?.name ?: running.site?.name).orEmpty(),
             address = (shift?.site?.address?.fullAddress ?: running.site?.address?.fullAddress).orEmpty(),
+            location = shift?.site?.location ?: running.site?.location,
         )
         return ScheduleCardUi.Shifts(entries = listOf(entry), detailsId = shift?.id)
     }
@@ -475,6 +476,7 @@ class HomeViewModel @Inject constructor(
         endTime = shift?.endTime.orEmpty(),
         siteName = site?.name.orEmpty(),
         address = site?.address?.fullAddress.orEmpty(),
+        location = site?.location,
     )
 
     private fun List<SosAlert>.visibleTo(type: AccountType?): List<SosAlertUi> {

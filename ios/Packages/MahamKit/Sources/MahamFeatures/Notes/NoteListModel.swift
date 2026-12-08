@@ -128,11 +128,12 @@ public final class NoteListModel {
         }
     }
 
-    /// The empty list invites the user to write a note where they can.
-    public var emptyMessage: LKey {
+    /// Under the empty title. On the user's own tab the empty list offers "Add" itself, so
+    /// it needs no words about a button.
+    public var emptyMessage: LKey? {
         let ownTab = (session.accountType == .company && selectedTab == .company)
             || (session.accountType == .siteSupervisor && selectedTab == .siteSupervisor)
-        return ownTab ? .addWithBottomButton : .noComplaintListFoundDesc
+        return ownTab ? nil : .noComplaintListFoundDesc
     }
 
     public nonisolated static func title(of tab: AccountType) -> LKey {

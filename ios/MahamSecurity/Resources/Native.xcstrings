@@ -697,6 +697,35 @@
         }
       }
     },
+    "emptyListNoMatches" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing matches the filter or search."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد ما يطابق الفلتر أو البحث."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़िल्टर या खोज से कुछ नहीं मिला।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فلٹر یا تلاش سے کچھ نہیں ملا۔"
+          }
+        }
+      }
+    },
     "featureUnavailableMessage" : {
       "extractionState" : "manual",
       "localizations" : {

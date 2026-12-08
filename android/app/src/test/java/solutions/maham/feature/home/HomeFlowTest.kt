@@ -6,7 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.chat.ChatHub
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.model.AccountType
@@ -29,6 +32,7 @@ import solutions.maham.core.model.EmployeeCounts
 import solutions.maham.core.model.NotificationLeave
 import solutions.maham.core.model.NotificationType
 import solutions.maham.core.model.PersonSummary
+import solutions.maham.core.model.RunningSchedule
 import solutions.maham.core.model.User
 import solutions.maham.core.navigation.MainDestination
 import solutions.maham.core.navigation.MainNavigationState
@@ -37,6 +41,7 @@ import solutions.maham.core.realtime.RealtimeSession
 import solutions.maham.core.realtime.UnreadNotifications
 import solutions.maham.core.session.SessionManager
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MESSAGE_BANNER_TAG
 import solutions.maham.designsystem.message.MessageEffect
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.feature.notifications.NotificationsFeature
@@ -84,7 +89,7 @@ class HomeFlowTest : ScreenTest() {
                     viewModel {
                         HomeViewModel(
                             sessionManager, home, AvailabilityOverview(home), sosAlerts, unread, realtime,
-                            FakeDeviceLocator(), testMediaUrls, messenger, time,
+                            FakeDeviceLocator(), testMediaUrls, messenger, time, PunchGate(), notifications,
                         )
                     }
                 }
@@ -196,9 +201,10 @@ class HomeFlowTest : ScreenTest() {
 
     @Test
     fun `the check-in button opens the attendance route, whose screen is not part of this test`() {
-        open(testUser(AccountType.GUARD))
+        home.runningScheduleAnswer = { RunningSchedule(id = "schedule-1") }
+        open(testUser(AccountType.GUARD).copy(profileImage = "profile/me.jpg"))
 
-        tap(string(R.string.checkin))
+        tap(string(R.string.attendance_check_in))
 
         assertNotAvailable()
         pressBack()
@@ -231,12 +237,42 @@ class HomeFlowTest : ScreenTest() {
     }
 
     @Test
-    fun `a guard who is not checked in is told why SOS does not open`() {
-        open(testUser(AccountType.GUARD))
+    fun `a guard who is not checked in is told why SOS does not open, with a button that starts the check-in`() {
+        home.runningScheduleAnswer = { RunningSchedule(id = "schedule-1") }
+        open(testUser(AccountType.GUARD).copy(profileImage = "profile/me.jpg"))
 
         compose.onNodeWithContentDescription(string(R.string.sos)).performClick()
 
         compose.onNodeWithText(string(R.string.sos_alert_message)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.total_hours)).assertIsDisplayed()
+
+        // The banner's button, not the one on the card.
+        compose.onNode(hasText(string(R.string.attendance_check_in)) and hasClickAction() and hasAnyAncestor(hasTestTag(MESSAGE_BANNER_TAG)))
+            .performClick()
+        assertNotAvailable()
+    }
+
+    @Test
+    fun `an unread selfie reminder of today is a card on Home that opens it and marks it read`() {
+        notifications.stored = listOf(
+            AppNotification(
+                id = "n-9",
+                message = "Please confirm your presence at the site.",
+                notificationType = NotificationType.ATTENDANCE_ALERT.value,
+                isRead = false,
+                createdAt = time.now - 5.minutes,
+                attendanceId = "att-1",
+                selfieReminderId = "rem-1",
+            ),
+        )
+        open(testUser(AccountType.GUARD))
+
+        compose.onNodeWithText("Please confirm your presence at the site.").assertIsDisplayed()
+        tap(string(R.string.capture_selfie))
+
+        assertNotAvailable()
+        compose.waitUntil { "markRead(n-9)" in notifications.calls }
+        pressBack()
+        compose.onNodeWithText(string(R.string.capture_selfie)).assertDoesNotExist()
     }
 }

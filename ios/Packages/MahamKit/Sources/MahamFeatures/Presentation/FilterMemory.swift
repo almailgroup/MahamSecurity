@@ -48,3 +48,15 @@ public final class FilterMemory {
         "\(String(reflecting: owner))|\(String(reflecting: value))|\(context)"
     }
 }
+
+/// A range of days a list is filtered on, for lists whose only filter it is.
+public struct RememberedDays: Sendable, Hashable {
+    /// `yyyy-MM-dd`.
+    public var fromDay: String?
+    public var toDay: String?
+
+    public init(fromDay: String? = nil, toDay: String? = nil) {
+        self.fromDay = fromDay
+        self.toDay = toDay
+    }
+}

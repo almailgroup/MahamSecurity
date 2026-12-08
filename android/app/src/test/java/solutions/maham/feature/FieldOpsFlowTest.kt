@@ -1,11 +1,16 @@
 package solutions.maham.feature
 
+import android.os.Looper
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -20,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +36,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.PeerPerson
@@ -81,6 +89,7 @@ import solutions.maham.navigation.SosRoute
 import solutions.maham.testing.FakeDeviceLocator
 import solutions.maham.testing.FakeExportFileStore
 import solutions.maham.testing.FakeShakeSensor
+import solutions.maham.testing.FakeSystemSettings
 import solutions.maham.testing.ScreenTest
 import solutions.maham.testing.ScriptedDashboardRepository
 import solutions.maham.testing.ScriptedHomeRepository
@@ -114,6 +123,12 @@ class FieldOpsFlowTest : ScreenTest() {
     private val alerterScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var sessionManager: SessionManager
     private lateinit var alerter: SosAlerter
+    private val felt = mutableListOf<HapticFeedbackType>()
+    private val haptics = object : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+            felt += hapticFeedbackType
+        }
+    }
 
     @After
     fun tearDown() {
@@ -122,7 +137,7 @@ class FieldOpsFlowTest : ScreenTest() {
 
     private val sosViewModels = object : SosViewModels {
         @Composable
-        override fun sos() = viewModel { SosViewModel(alerter, sessionManager, ScriptedHomeRepository(), locator, messenger, time) }
+        override fun sos() = viewModel { SosViewModel(alerter, sessionManager, ScriptedHomeRepository(), locator, messenger, time, PunchGate()) }
 
         @Composable
         override fun history() = viewModel { SosHistoryViewModel(sos, sessionManager, time, testMediaUrls, messenger, FakeExportFileStore()) }
@@ -193,13 +208,15 @@ class FieldOpsFlowTest : ScreenTest() {
 
     private fun open(type: AccountType) {
         sessionManager = runBlocking { signedInSession(testUser(type).copy(attendanceTimezone = "Asia/Kuwait")) }
-        alerter = SosAlerter(sos, locator, InMemoryPreferenceStore(), sessionManager, FakeShakeSensor(), messenger, time, alerterScope)
+        alerter = SosAlerter(sos, locator, InMemoryPreferenceStore(), sessionManager, FakeShakeSensor(), messenger, FakeSystemSettings(), time, alerterScope)
         val navigation = MainNavigationState(MainDestination.forAccountType(type), MainDestination.HOME)
         compose.setContent {
-            MahamTheme {
-                val messages = remember { SnackbarHostState() }
-                MessageEffect(messenger.messages, messages)
-                SignedInNavHost(navigation = navigation, features = features, onSelectTab = { false }, onBackOnShell = {}, messages = messages)
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                MahamTheme {
+                    val messages = remember { SnackbarHostState() }
+                    MessageEffect(messenger.messages, messages)
+                    SignedInNavHost(navigation = navigation, features = features, onSelectTab = { false }, onBackOnShell = {}, messages = messages)
+                }
             }
         }
     }
@@ -222,6 +239,38 @@ class FieldOpsFlowTest : ScreenTest() {
 
         compose.onNode(hasContentDescription(string(R.string.sos_alert_history_title))).performClick()
         compose.onNodeWithText(string(R.string.sos_alert_history_empty_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the SOS screen says what the button does, and the countdown is shown and felt each second`() {
+        open(AccountType.SITE_SUPERVISOR)
+
+        tap("to sos")
+        compose.onNodeWithText(string(R.string.sos_instructions)).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasContentDescription(string(R.string.sos)) and hasClickAction()).performClick()
+
+        compose.onNodeWithText("5").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf(HapticFeedbackType.SegmentTick), felt) }
+    }
+
+    @Test
+    fun `a sent alert is said on the SOS screen and felt, until the screen is left`() {
+        open(AccountType.SITE_SUPERVISOR)
+        tap("to sos")
+        compose.onNode(hasContentDescription(string(R.string.sos)) and hasClickAction()).performClick()
+
+        repeat(6) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            compose.waitForIdle()
+        }
+
+        compose.onNodeWithText(string(R.string.sos_alert_desc)).assertIsDisplayed()
+        assertEquals(1, sos.sent.size)
+        compose.runOnIdle { assertEquals(HapticFeedbackType.Confirm, felt.last()) }
+
+        compose.onNode(hasContentDescription(string(R.string.sos_alert_history_title))).performClick()
+        pressBack()
+        compose.onNodeWithText(string(R.string.sos_alert_desc)).assertDoesNotExist()
     }
 
     @Test

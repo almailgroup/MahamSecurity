@@ -9,6 +9,7 @@ import solutions.maham.core.home.GuardShortcut
 import solutions.maham.core.home.HomeShortcut
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.AppNotification
+import solutions.maham.core.model.GeoPoint
 
 /**
  * The home screen.
@@ -119,6 +120,7 @@ sealed interface ScheduleCardUi {
  * @property shiftName empty when the schedule has no named shift.
  * @property period shown in place of the shift times when the shift is not known: the days the
  *   running schedule covers.
+ * @property location where the site is, for "View on map"; only today's schedules carry it.
  */
 data class ScheduleEntryUi(
     val shiftName: String = "",
@@ -127,6 +129,7 @@ data class ScheduleEntryUi(
     val period: SchedulePeriod? = null,
     val siteName: String = "",
     val address: String = "",
+    val location: GeoPoint? = null,
 )
 
 data class SchedulePeriod(val from: Instant?, val to: Instant?)

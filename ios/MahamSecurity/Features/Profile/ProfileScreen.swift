@@ -96,7 +96,7 @@ private struct ProfileHeaderView: View {
                 StatusChip(localizer(label), tone: .success)
             }
             if header.showsEditProfile {
-                MahamButton(localizer(.userProfile), kind: .secondary, size: .compact, action: onEditProfile)
+                MahamButton(localizer(ProfileHeader.editProfileTitle), kind: .secondary, size: .compact, action: onEditProfile)
                     .fixedSize(horizontal: true, vertical: false)
                     .padding(.top, MahamSpacing.small)
             }

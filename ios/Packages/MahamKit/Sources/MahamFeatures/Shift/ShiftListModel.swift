@@ -68,6 +68,11 @@ public final class ShiftListModel {
         self.navigation = navigation
         self.timekeeper = timekeeper
         let criteria = SharedValue(AssignedShiftQuery(workforce: Self.workforce(for: session.accountType)))
+        let remembered = session.filterMemory.recall(RememberedDays.self, in: ShiftListModel.self) ?? RememberedDays()
+        criteria.current.fromDate = remembered.fromDay
+        criteria.current.toDate = remembered.toDay
+        self.fromDay = remembered.fromDay
+        self.toDay = remembered.toDay
         self.criteria = criteria
         // The Flutter list trims and lower-cases what is typed.
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
@@ -135,6 +140,11 @@ public final class ShiftListModel {
     }
 
     private func reloadWithFilter() async {
+        session.filterMemory.remember(
+            RememberedDays(fromDay: fromDay, toDay: toDay),
+            in: ShiftListModel.self,
+            unfiltered: RememberedDays()
+        )
         criteria.current.fromDate = fromDay
         criteria.current.toDate = toDay
         await list.reload()

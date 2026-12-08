@@ -155,6 +155,9 @@ public extension LKey {
     /// The button under an address whose position is known; the Android app has the same
     /// words.
     static let siteLocationViewOnMap = LKey("siteLocationViewOnMap", table: nativeTable)
+    /// Under the empty title of a list whose filter or search hides every row, above
+    /// "Clear".
+    static let emptyListNoMatches = LKey("emptyListNoMatches", table: nativeTable)
 
     static let nativeTable = "Native"
 
@@ -237,5 +240,6 @@ public extension LKey {
         .sosInstructions,
         .contactCall,
         .siteLocationViewOnMap,
+        .emptyListNoMatches,
     ]
 }

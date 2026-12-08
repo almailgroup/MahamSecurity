@@ -52,6 +52,7 @@ struct StateMessageView: View {
     private let title: String
     private let message: String?
     private let actionTitle: String?
+    private let actionSystemImage: String?
     private let action: (() -> Void)?
 
     init(
@@ -60,6 +61,7 @@ struct StateMessageView: View {
         title: String,
         message: String? = nil,
         actionTitle: String? = nil,
+        actionSystemImage: String? = nil,
         action: (() -> Void)? = nil
     ) {
         self.systemImage = systemImage
@@ -67,6 +69,7 @@ struct StateMessageView: View {
         self.title = title
         self.message = message
         self.actionTitle = actionTitle
+        self.actionSystemImage = actionSystemImage
         self.action = action
     }
 
@@ -83,7 +86,7 @@ struct StateMessageView: View {
                     .foregroundStyle(MahamColor.textSecondary)
             }
             if let actionTitle, let action {
-                MahamButton(actionTitle, kind: .secondary, action: action)
+                MahamButton(actionTitle, systemImage: actionSystemImage, kind: .secondary, action: action)
                     .padding(.top, MahamSpacing.small)
             }
         }
@@ -95,29 +98,28 @@ struct StateMessageView: View {
     }
 }
 
-/// "Nothing here": a list without rows, a search without results.
+/// "Nothing here": a list without rows, a search without results. It offers the next
+/// step: the list's main action, or "Clear" when a filter or a search empties the list.
 ///
 /// ```swift
 /// EmptyStateView(title: localizer(.noDataFound))
+/// EmptyStateView(title: localizer(.noSiteYet), action: EmptyStateAction(title: localizer(.addSite)) { model.add() })
 /// ```
 struct EmptyStateView: View {
     private let title: String
     private let message: String?
     private let systemImage: String
-    private let actionTitle: String?
-    private let action: (() -> Void)?
+    private let action: EmptyStateAction?
 
     init(
         title: String,
         message: String? = nil,
         systemImage: String = "tray",
-        actionTitle: String? = nil,
-        action: (() -> Void)? = nil
+        action: EmptyStateAction? = nil
     ) {
         self.title = title
         self.message = message
         self.systemImage = systemImage
-        self.actionTitle = actionTitle
         self.action = action
     }
 
@@ -126,9 +128,59 @@ struct EmptyStateView: View {
             systemImage: systemImage,
             title: title,
             message: message,
-            actionTitle: actionTitle,
-            action: action
+            actionTitle: action?.title,
+            actionSystemImage: action?.systemImage,
+            action: action?.perform
         )
+    }
+}
+
+/// The next step an empty state offers: the list's main action with its words and symbol.
+struct EmptyStateAction {
+    let title: String
+    var systemImage: String = "plus"
+    let perform: () -> Void
+}
+
+/// Whether a filter or a search hides a list's rows, and how to clear both. An empty list
+/// then says so and offers "Clear" instead of its own empty words.
+struct ListFiltering {
+    let isApplied: Bool
+    let clear: () -> Void
+
+    /// - Parameter searchText: what the list's search field holds.
+    init(isFilterApplied: Bool, searchText: String = "", clear: @escaping () -> Void) {
+        isApplied = EmptyListContent.resolve(isFilterApplied: isFilterApplied, searchText: searchText) == .noMatches
+        self.clear = clear
+    }
+}
+
+/// The empty state of a list: its own words and main action while it has nothing yet,
+/// "nothing matches" with "Clear" while a filter or a search empties it.
+struct EmptyListStateView: View {
+    let title: String
+    var message: String? = nil
+    var systemImage: String = "tray"
+    var action: EmptyStateAction? = nil
+    var filtering: ListFiltering? = nil
+
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        if let filtering, filtering.isApplied {
+            EmptyStateView(
+                title: localizer(EmptyListContent.noMatchesTitle),
+                message: localizer(EmptyListContent.noMatchesMessage),
+                systemImage: "line.3.horizontal.decrease.circle",
+                action: EmptyStateAction(
+                    title: localizer(EmptyListContent.clearTitle),
+                    systemImage: "xmark.circle",
+                    perform: filtering.clear
+                )
+            )
+        } else {
+            EmptyStateView(title: title, message: message, systemImage: systemImage, action: action)
+        }
     }
 }
 

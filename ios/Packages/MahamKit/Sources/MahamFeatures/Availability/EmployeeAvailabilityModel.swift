@@ -137,7 +137,10 @@ public final class EmployeeAvailabilityModel {
         self.session = session
         self.timekeeper = timekeeper
         tab = initialTab
-        let criteria = SharedValue(Criteria(workforce: initialTab.workforce ?? .employees))
+        // The window chosen last in this session.
+        let rememberedWindow = session.filterMemory.recall(AvailabilityWindow.self, in: EmployeeAvailabilityModel.self) ?? .all
+        let criteria = SharedValue(Criteria(window: rememberedWindow, workforce: initialTab.workforce ?? .employees))
+        self.window = rememberedWindow
         self.criteria = criteria
         let employeeSiteSearch = SharedValue<String?>(nil)
         let supervisorSiteSearch = SharedValue<String?>(nil)
@@ -246,6 +249,7 @@ public final class EmployeeAvailabilityModel {
     public func applyWindow(_ window: AvailabilityWindow) async {
         guard canView, showsFilter else { return }
         self.window = window
+        session.filterMemory.remember(window, in: EmployeeAvailabilityModel.self, unfiltered: .all)
         criteria.current.window = window
         await people.reload()
     }

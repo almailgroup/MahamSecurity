@@ -58,6 +58,8 @@ import solutions.maham.designsystem.component.AttachmentTiles
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.DetailCard
+import solutions.maham.designsystem.component.ContactLink
+import solutions.maham.designsystem.component.ContactLinkButton
 import solutions.maham.designsystem.component.DetailRow
 import solutions.maham.designsystem.component.ErrorState
 import solutions.maham.designsystem.component.LoadingState
@@ -199,15 +201,19 @@ internal fun PersonHeaderCard(
                 )
             }
         }
+        // The phone carries "Call"; the address has no position to show on a map.
         val lines = listOfNotNull(
-            header.email?.let { R.drawable.ic_email to it },
-            header.mobile?.let { R.drawable.ic_support to it.leftToRight() },
-            header.location?.let { R.drawable.ic_location to it },
+            header.email?.let { Triple(R.drawable.ic_email, it, null) },
+            header.mobile?.let { Triple(R.drawable.ic_support, it.leftToRight(), ContactLink.call(it)) },
+            header.location?.let { Triple(R.drawable.ic_location, it, null) },
         )
         if (lines.isNotEmpty()) {
             HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
-                lines.forEach { (icon, text) -> IconLine(icon, text) }
+                lines.forEach { (icon, text, link) ->
+                    IconLine(icon, text)
+                    link?.let { ContactLinkButton(it) }
+                }
             }
         }
     }

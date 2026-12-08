@@ -76,7 +76,8 @@ struct NoteListTests {
         let owner = await NoteHarness(.company).list()
         #expect(owner.tabs == [.company, .siteManagement, .siteSupervisor, .guard])
         #expect(owner.canAdd)
-        #expect(owner.emptyMessage == .addWithBottomButton)
+        // The empty state offers "Add" itself.
+        #expect(owner.emptyMessage == nil)
         await owner.select(.guard)
         #expect(!owner.canAdd)
         #expect(owner.emptyMessage == .noComplaintListFoundDesc)

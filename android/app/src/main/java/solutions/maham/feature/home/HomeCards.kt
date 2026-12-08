@@ -70,6 +70,8 @@ import solutions.maham.core.time.formatShiftTime
 import solutions.maham.designsystem.component.Avatar
 import solutions.maham.designsystem.component.ButtonSize
 import solutions.maham.designsystem.component.CardIcon
+import solutions.maham.designsystem.component.ContactLink
+import solutions.maham.designsystem.component.ContactLinkButton
 import solutions.maham.designsystem.component.ControlLabel
 import solutions.maham.designsystem.component.KeyActionButton
 import solutions.maham.designsystem.component.MahamCard
@@ -379,12 +381,12 @@ private fun ScheduleEntry(entry: ScheduleEntryUi, zone: ZoneId) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         ScheduleLine(R.drawable.ic_clock, title, time)
         ScheduleLine(R.drawable.ic_assignment, stringResource(R.string.site), entry.siteName)
-        ScheduleLine(R.drawable.ic_location, stringResource(R.string.work_location), entry.address)
+        ScheduleLine(R.drawable.ic_location, stringResource(R.string.work_location), entry.address, ContactLink.map(entry.location))
     }
 }
 
 @Composable
-private fun ScheduleLine(@DrawableRes icon: Int, title: String, text: String) {
+private fun ScheduleLine(@DrawableRes icon: Int, title: String, text: String, link: ContactLink? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         Box(
             modifier = Modifier.size(32.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
@@ -395,6 +397,7 @@ private fun ScheduleLine(@DrawableRes icon: Int, title: String, text: String) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyMedium)
+            link?.let { ContactLinkButton(it) }
         }
     }
 }
