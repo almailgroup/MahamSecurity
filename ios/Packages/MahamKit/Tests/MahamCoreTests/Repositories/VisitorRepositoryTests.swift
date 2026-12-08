@@ -227,18 +227,118 @@ struct VisitorRepositoryTests {
         ])
     }
 
-    @Test("the one-tap check-out sends the visitor and the time only, so nothing else changes")
+    @Test("the one-tap check-out sends the visitor, the time and the civil ID with its pictures as objects, nothing else")
     func checkOut() async throws {
         let (repository, transport) = try makeRepository(["/api/visitor/update-visitor": try Fixture.encrypted(ok)])
+        let request = VisitorCheckOutRequest(
+            visitorID: "v-1",
+            checkOut: "2023-11-14T17:05:12.000",
+            identity: .civilID("123456789012", images: [
+                VisitorFile(fileURL: "document/civil.jpg", fileType: "image/png", fileSize: 10, name: "civil.jpg"),
+                VisitorFile(fileURL: "document/civil-back.jpg"),
+            ])
+        )
 
-        try await repository.checkOutVisitor(id: "v-1", at: "2023-11-14T17:05:12.000")
+        try await repository.checkOutVisitor(request)
 
         let sent = try transport.onlyRequest()
         #expect(sent.httpMethod == "PUT")
         #expect(try Fixture.decryptedBody(of: sent) == [
             "visitorId": "v-1",
             "checkOut": "2023-11-14T17:05:12.000",
+            "civilId": "123456789012",
+            "civilIdImages": [
+                ["fileUrl": "document/civil.jpg", "fileType": "image/png", "fileSize": 10, "name": "civil.jpg"],
+                ["fileUrl": "document/civil-back.jpg", "fileType": "image/jpeg", "fileSize": 0],
+            ],
         ])
+    }
+
+    @Test("a passport-only check-out sends the passport number with its pictures as objects, nothing else")
+    func checkOutWithPassport() async throws {
+        let (repository, transport) = try makeRepository(["/api/visitor/update-visitor": try Fixture.encrypted(ok)])
+        let request = VisitorCheckOutRequest(
+            visitorID: "v-1",
+            checkOut: "2023-11-14T17:05:12.000",
+            identity: .passport("A1234567", images: [VisitorFile(fileURL: "document/p.jpg", fileSize: 2048)])
+        )
+
+        try await repository.checkOutVisitor(request)
+
+        #expect(try Fixture.decryptedBody(of: transport.onlyRequest()) == [
+            "visitorId": "v-1",
+            "checkOut": "2023-11-14T17:05:12.000",
+            "passportNumber": "A1234567",
+            "passportImages": [["fileUrl": "document/p.jpg", "fileType": "image/jpeg", "fileSize": 2048]],
+        ])
+    }
+
+    @Test("the check-out takes the stored civil ID and pictures of the details, each picture as an object with its path")
+    func checkOutFromDetails() async throws {
+        let (repository, transport) = try makeRepository([
+            "/api/visitor/scan-history/v-1": try Fixture.encrypted(history),
+            "/api/visitor/update-visitor": try Fixture.encrypted(ok),
+        ])
+        let stored = try #require(try await repository.scanHistory(visitorID: "v-1").visitor)
+        let identity = try #require(VisitorCheckOutRequest.Identity(storedIn: stored))
+
+        try await repository.checkOutVisitor(VisitorCheckOutRequest(visitorID: stored.id, checkOut: "2023-11-14T17:05:12.000", identity: identity))
+
+        let requests = transport.requests
+        #expect(requests.count == 2)
+        #expect(try Fixture.decryptedBody(of: requests[1]) == [
+            "visitorId": "v-1",
+            "checkOut": "2023-11-14T17:05:12.000",
+            "civilId": "123456789012",
+            "civilIdImages": [["fileUrl": "document/civil.jpg", "fileType": "image/png", "fileSize": 10]],
+        ])
+    }
+
+    @Test("the check-out's identity: a civil ID of twelve digits with one or two pictures, else a passport number of seven to ten letters or digits with one or two")
+    func checkOutIdentity() {
+        let one = [VisitorFile(fileURL: "document/a.jpg")]
+        let two = one + [VisitorFile(fileURL: "document/b.jpg")]
+        let three = two + [VisitorFile(fileURL: "document/c.jpg")]
+        func identity(
+            civilID: String? = nil,
+            passport: String? = nil,
+            civilImages: [VisitorFile] = [],
+            passportImages: [VisitorFile] = [],
+            paths: [String] = []
+        ) -> VisitorCheckOutRequest.Identity? {
+            VisitorCheckOutRequest.Identity(storedIn: Visitor(
+                id: "v-1",
+                civilID: civilID,
+                passportNumber: passport,
+                documentPaths: paths,
+                civilIDImages: civilImages,
+                passportImages: passportImages
+            ))
+        }
+
+        #expect(identity(civilID: " 123456789012 ", civilImages: two) == .civilID("123456789012", images: two))
+        // The civil ID goes when both could.
+        #expect(identity(civilID: "123456789012", passport: "A1234567", civilImages: one, passportImages: two) == .civilID("123456789012", images: one))
+        // A civil ID that cannot go leaves the passport.
+        #expect(identity(civilID: "12345678901", passport: "A1234567", civilImages: one, passportImages: one) == .passport("A1234567", images: one))
+        #expect(identity(civilID: "123456789012", passport: "a1b2c3d4e5", passportImages: two) == .passport("a1b2c3d4e5", images: two))
+        #expect(identity(civilID: "123456789012", passport: "A1234567", civilImages: three, passportImages: one) == .passport("A1234567", images: one))
+        // Neither can go.
+        #expect(identity(civilID: "123456789012") == nil)
+        #expect(identity(civilID: "١٢٣٤٥٦٧٨٩٠١٢", civilImages: one) == nil)
+        #expect(identity(civilID: "12345678901X", civilImages: one) == nil)
+        #expect(identity(passport: "A12345", passportImages: one) == nil)
+        #expect(identity(passport: "A1234567890", passportImages: one) == nil)
+        #expect(identity(passport: "A123-4567", passportImages: one) == nil)
+        #expect(identity(passport: "A1234567", passportImages: three) == nil)
+        #expect(identity() == nil)
+        // Older records keep the pictures in the single document field, as the form loads them.
+        #expect(identity(civilID: "123456789012", paths: ["document/old.jpg"]) == .civilID("123456789012", images: [VisitorFile(fileURL: "document/old.jpg")]))
+        #expect(identity(
+            civilID: "1234",
+            passport: "A1234567",
+            paths: ["document/one.jpg", "65a0aaaaaaaaaaaaaaaaaaaa", "document/two.jpg"]
+        ) == .passport("A1234567", images: [VisitorFile(fileURL: "document/two.jpg")]))
     }
 
     @Test("a deletion names the visitor in the path; the export sends the filters and the format")

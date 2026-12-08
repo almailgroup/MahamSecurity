@@ -13,11 +13,11 @@ public protocol VisitorRepository: Sendable {
     /// `PUT /visitor/update-visitor`.
     func updateVisitor(_ request: VisitorRequest) async throws
 
-    /// `PUT /visitor/update-visitor` with the visitor and the check-out only, for the
-    /// one-tap "Check-out". The server keeps every field the body leaves out, so the
-    /// documents and vehicles stay as stored even when the list did not carry them. The
-    /// time is the company's local time, as `VisitorRequest.checkOut` takes it.
-    func checkOutVisitor(id: String, at time: String) async throws
+    /// `PUT /visitor/update-visitor` for the one-tap "Check-out": the visitor, the check-out
+    /// and the one stored identity the server needs with every update. The server keeps
+    /// every field the body leaves out, so the name, the notes and the vehicles stay as
+    /// stored.
+    func checkOutVisitor(_ request: VisitorCheckOutRequest) async throws
 
     /// `DELETE /visitor/delete-visitor/{id}`.
     func deleteVisitor(id: String) async throws
@@ -54,9 +54,8 @@ public struct LiveVisitorRepository: VisitorRepository {
         try await client.perform(APIRequest(.put, "/visitor/update-visitor", body: .json(request.body)))
     }
 
-    public func checkOutVisitor(id: String, at time: String) async throws {
-        let body: JSONValue = ["visitorId": .string(id), "checkOut": .string(time)]
-        try await client.perform(APIRequest(.put, "/visitor/update-visitor", body: .json(body)))
+    public func checkOutVisitor(_ request: VisitorCheckOutRequest) async throws {
+        try await client.perform(APIRequest(.put, "/visitor/update-visitor", body: .json(request.body)))
     }
 
     public func deleteVisitor(id: String) async throws {

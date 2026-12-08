@@ -142,12 +142,12 @@ public final class VisitorFormModel {
         self.changes = changes
         self.configuration = configuration
         self.timekeeper = timekeeper
-        if case .edit(let visitor, _) = arguments {
-            fill(from: visitor)
+        if case .edit(let visitor, _, let checkOut) = arguments {
+            fill(from: visitor, checkOut: checkOut ?? visitor.checkOut)
         }
     }
 
-    private func fill(from visitor: Visitor) {
+    private func fill(from visitor: Visitor, checkOut: Date?) {
         name = visitor.name ?? ""
         let phone = Self.splitMobile(visitor.mobile)
         country = phone.country
@@ -169,7 +169,7 @@ public final class VisitorFormModel {
             firstCheckInDay = day
             checkInTime = checkIn
         }
-        if let checkOut = visitor.checkOut {
+        if let checkOut {
             checkOutDay = clock.calendar.startOfDay(for: checkOut)
             checkOutTime = checkOut
         }
@@ -213,33 +213,20 @@ public final class VisitorFormModel {
     /// In a change, the populated record replaces the list's pictures and vehicles, as
     /// long as the user has not changed them yet.
     public func start() async {
-        guard canUse, !hasStarted, case .edit(let visitor, _) = arguments else { return }
+        guard canUse, !hasStarted, case .edit(let visitor, _, _) = arguments else { return }
         hasStarted = true
         guard let populated = try? await visitors.scanHistory(visitorID: visitor.id).visitor else { return }
         apply(populated: populated)
     }
 
     /// Flutter `VisitorEntryCubit.loadPopulatedVisitor`, with its fallback to the older
-    /// single document field.
+    /// single document field (`Visitor.storedIdentityImages`, which the one-tap check-out
+    /// sends too).
     func apply(populated: Visitor) {
         if !hasTouchedDocuments {
-            var civil = populated.civilIDImages
-            var passport = populated.passportImages
-            if civil.isEmpty && passport.isEmpty {
-                let paths = populated.documentPaths.filter { $0.contains("/") }
-                let hasCivil = !(populated.civilID ?? "").isEmpty
-                let hasPassport = !(populated.passportNumber ?? "").isEmpty
-                if hasCivil && hasPassport {
-                    civil = paths.prefix(1).map { VisitorFile(fileURL: $0) }
-                    passport = paths.dropFirst().prefix(1).map { VisitorFile(fileURL: $0) }
-                } else if hasCivil {
-                    civil = paths.map { VisitorFile(fileURL: $0) }
-                } else if hasPassport {
-                    passport = paths.map { VisitorFile(fileURL: $0) }
-                }
-            }
-            if !civil.isEmpty { storedCivilIDImages = civil }
-            if !passport.isEmpty { storedPassportImages = passport }
+            let stored = populated.storedIdentityImages
+            if !stored.civilID.isEmpty { storedCivilIDImages = stored.civilID }
+            if !stored.passport.isEmpty { storedPassportImages = stored.passport }
         }
         if !hasTouchedVehicles {
             vehicles = populated.vehicles.map(Self.draft)
@@ -761,7 +748,7 @@ public final class VisitorFormModel {
                 try await visitors.addVisitor(request)
                 messages.showSuccess(.key(.visitorEntrySuccess))
                 finish(closesDetails: false)
-            case .edit(let visitor, let fromDetails):
+            case .edit(let visitor, let fromDetails, _):
                 guard let request = try await updateRequest(
                     visitorID: visitor.id,
                     purpose: purpose,

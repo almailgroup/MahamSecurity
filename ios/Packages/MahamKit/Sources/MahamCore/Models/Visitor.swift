@@ -83,6 +83,17 @@ public struct VisitorFile: Sendable, Hashable, Decodable {
     }
 }
 
+/// The stored pictures of a visitor's civil ID and passport.
+public struct VisitorIdentityImages: Sendable, Hashable {
+    public var civilID: [VisitorFile]
+    public var passport: [VisitorFile]
+
+    public init(civilID: [VisitorFile] = [], passport: [VisitorFile] = []) {
+        self.civilID = civilID
+        self.passport = passport
+    }
+}
+
 /// One vehicle a visitor came with.
 public struct VisitorVehicle: Sendable, Hashable, Decodable {
     public var id: String?
@@ -323,6 +334,29 @@ public struct Visitor: Sendable, Hashable, Identifiable, Decodable {
 
     /// The first stored document, which the older records keep alone.
     public var documentImagePath: String? { documentImagePaths.first }
+
+    /// The stored pictures of the civil ID and the passport, as the visitor form loads them
+    /// (Flutter `VisitorEntryCubit.loadPopulatedVisitor`). An older record with neither keeps
+    /// them in the single document field: its paths go to the number the visitor has, and
+    /// with both numbers the first path to the civil ID and the second to the passport.
+    public var storedIdentityImages: VisitorIdentityImages {
+        guard civilIDImages.isEmpty && passportImages.isEmpty else {
+            return VisitorIdentityImages(civilID: civilIDImages, passport: passportImages)
+        }
+        let files = documentPaths.filter { $0.contains("/") }.map { VisitorFile(fileURL: $0) }
+        let hasCivilID = !(civilID ?? "").isEmpty
+        let hasPassport = !(passportNumber ?? "").isEmpty
+        switch (hasCivilID, hasPassport) {
+        case (true, true):
+            return VisitorIdentityImages(civilID: Array(files.prefix(1)), passport: Array(files.dropFirst().prefix(1)))
+        case (true, false):
+            return VisitorIdentityImages(civilID: files)
+        case (false, true):
+            return VisitorIdentityImages(passport: files)
+        case (false, false):
+            return VisitorIdentityImages()
+        }
+    }
 
     /// A 24-character lower-case hexadecimal value is a record id, not a stored path.
     static func validFilePath(_ value: String?) -> String? {
@@ -646,5 +680,81 @@ public struct VisitorRequest: Sendable, Hashable {
 
     private static func filled(_ text: String) -> String? {
         text.isEmpty ? nil : text
+    }
+}
+
+/// The body of the one-tap "Check-out" (`PUT /visitor/update-visitor`): the visitor, the
+/// check-out and one stored identity with its stored pictures, and nothing else, so the
+/// server keeps every other field as stored. The server refuses an update without a civil
+/// ID or a passport number, and a number without its pictures (`visitorUpdateValidator`).
+public struct VisitorCheckOutRequest: Sendable, Hashable {
+    /// A number with the one or two stored pictures that go with it.
+    public enum Identity: Sendable, Hashable {
+        case civilID(String, images: [VisitorFile])
+        case passport(String, images: [VisitorFile])
+
+        /// The stored civil ID when it has the twelve digits the server asks for and one or
+        /// two stored pictures; otherwise the stored passport number when it has seven to ten
+        /// letters or digits and one or two stored pictures. Nil when neither does. The
+        /// pictures are the ones the visitor form loads, older records included.
+        public init?(storedIn visitor: Visitor) {
+            let images = visitor.storedIdentityImages
+            let civilNumber = (visitor.civilID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if VisitorCheckOutRequest.isValidCivilID(civilNumber), VisitorCheckOutRequest.imageCount.contains(images.civilID.count) {
+                self = .civilID(civilNumber, images: images.civilID)
+                return
+            }
+            let passportNumber = (visitor.passportNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if VisitorCheckOutRequest.isValidPassportNumber(passportNumber), VisitorCheckOutRequest.imageCount.contains(images.passport.count) {
+                self = .passport(passportNumber, images: images.passport)
+                return
+            }
+            return nil
+        }
+    }
+
+    public var visitorID: String
+    /// The company's local time, as `VisitorRequest.checkOut` takes it.
+    public var checkOut: String
+    public var identity: Identity
+
+    public init(visitorID: String, checkOut: String, identity: Identity) {
+        self.visitorID = visitorID
+        self.checkOut = checkOut
+        self.identity = identity
+    }
+
+    /// Each picture goes as the object the visitor form sends, with its stored path: the
+    /// server then makes a new record of the same file and keeps the file. A bare record id
+    /// would make the server delete that record and the stored file with it.
+    public var body: JSONValue {
+        var object: [String: JSONValue] = [
+            "visitorId": .string(visitorID),
+            "checkOut": .string(checkOut),
+        ]
+        switch identity {
+        case .civilID(let number, let images):
+            object["civilId"] = .string(number)
+            object["civilIdImages"] = .array(images.map(\.jsonValue))
+        case .passport(let number, let images):
+            object["passportNumber"] = .string(number)
+            object["passportImages"] = .array(images.map(\.jsonValue))
+        }
+        return .object(object)
+    }
+
+    /// The server takes one or two pictures with a number.
+    static let imageCount = 1...2
+
+    /// Twelve digits (`/^\d{12}$/`).
+    static func isValidCivilID(_ text: String) -> Bool {
+        text.unicodeScalars.count == 12 && text.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
+    }
+
+    /// Seven to ten letters or digits (`/^[A-Za-z0-9]+$/`).
+    static func isValidPassportNumber(_ text: String) -> Bool {
+        (7...10).contains(text.unicodeScalars.count) && text.unicodeScalars.allSatisfy {
+            ("0"..."9").contains($0) || ("a"..."z").contains($0) || ("A"..."Z").contains($0)
+        }
     }
 }

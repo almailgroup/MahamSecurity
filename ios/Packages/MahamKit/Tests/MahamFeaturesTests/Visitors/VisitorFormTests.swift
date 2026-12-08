@@ -323,6 +323,44 @@ struct VisitorFormTests {
         #expect(harness.visitors.updated.get().isEmpty)
     }
 
+    @Test("opened by a check-out, the form starts with the check-out now, shows what is missing and saves both")
+    func checkOutFromList() async throws {
+        let harness = await VisitorHarness(.guard)
+        harness.uploads.outcome.set(.success(UploadedFile(key: "document/stored.jpg")))
+        // A civil ID without pictures, in the list and in the details.
+        let visitor = VisitorSample.visitor(civilImages: [])
+        harness.visitors.historyOutcome.set(.success(VisitorScanHistory(visitor: visitor)))
+        let model = harness.form(.edit(visitor, fromDetails: false, checkOut: harness.time.now))
+        harness.navigation.push(.visitorLog)
+        harness.navigation.push(.visitorForm(.edit(visitor, fromDetails: false, checkOut: harness.time.now)))
+        await model.start()
+
+        let clock = model.clock
+        let checkOutDay = try #require(model.checkOutDay)
+        #expect(clock.dayText(checkOutDay) == "2023-11-15")
+        #expect(model.checkOutTime == harness.time.now)
+        #expect(model.checkOutError == nil)
+        #expect(model.missingImagesText(of: .civilID) == .key(.civilIdDocumentImageRequired))
+        #expect(!model.canSave)
+
+        model.addImage([VisitorSample.photo()], to: .civilID)
+        await model.save()
+
+        let sent = try #require(harness.visitors.updated.get().first)
+        #expect(sent.checkIn == "2023-11-14T09:30:00.000")
+        #expect(sent.checkOut == "2023-11-15T01:13:00.000")
+        #expect(sent.civilID == "123456789012")
+        #expect(sent.civilIDImages == [VisitorFile(fileURL: "document/stored.jpg", fileType: "image/jpeg", fileSize: 4)])
+        #expect(harness.menu.successText == .key(.visitorUpdatedSuccessfully))
+        #expect(harness.changes.revision == 1)
+        #expect(harness.pushed == [.visitorLog])
+
+        // An ordinary change keeps the visitor's own check-out, here none.
+        let plain = harness.form(.edit(visitor, fromDetails: false))
+        #expect(plain.checkOutDay == nil)
+        #expect(plain.checkOutTime == nil)
+    }
+
     @Test("a failed upload stops the save and is shown")
     func uploadFailure() async {
         let harness = await VisitorHarness(.guard)

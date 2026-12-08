@@ -150,13 +150,16 @@ struct VisitorListTests {
         #expect(harness.menu.errorText == .verbatim("Visitor not found."))
     }
 
-    @Test("Check-out on a visitor still inside saves the time now at once and marks the card")
+    @Test("Check-out on a visitor still inside reads the stored visitor, saves the time now with its civil ID and marks the card")
     func checkOut() async {
         let harness = await VisitorHarness(.guard)
         harness.visitors.pages.set([1: .success(VisitorPage(visitors: [
-            VisitorSample.visitor("v-1"),
+            VisitorSample.visitor("v-1", civilImages: []),
             VisitorSample.visitor("v-2", checkOut: "2023-11-14T09:00:00Z"),
         ]))])
+        // The details carry the pictures the list's row lacks.
+        let civil = VisitorFile(fileURL: "document/civil.jpg", fileType: "image/png", fileSize: 10)
+        harness.visitors.historyOutcome.set(.success(VisitorScanHistory(visitor: VisitorSample.visitor("v-1", civilImages: [civil]))))
         let model = harness.list()
         await model.start()
         #expect(model.card(for: model.list.items[0]).showsCheckOut)
@@ -165,9 +168,22 @@ struct VisitorListTests {
         await model.checkOut(model.list.items[0])
         await model.checkOut(model.list.items[1])
 
-        // The company's time (Kuwait), with the seconds, as the form sends a time.
-        #expect(harness.visitors.checkOuts.get() == ["v-1|2023-11-15T01:13:20.000"])
+        #expect(harness.visitors.historyRequests.get() == ["v-1"])
+        // The company's time (Kuwait), with the seconds, as the form sends a time. Only the
+        // civil ID and its stored picture go with it, the picture as the form sends one.
+        #expect(harness.visitors.checkOuts.get() == [VisitorCheckOutRequest(
+            visitorID: "v-1",
+            checkOut: "2023-11-15T01:13:20.000",
+            identity: .civilID("123456789012", images: [civil])
+        )])
+        #expect(harness.visitors.checkOuts.get().map(\.body) == [[
+            "visitorId": "v-1",
+            "checkOut": "2023-11-15T01:13:20.000",
+            "civilId": "123456789012",
+            "civilIdImages": [["fileUrl": "document/civil.jpg", "fileType": "image/png", "fileSize": 10]],
+        ]])
         #expect(harness.visitors.updated.get().isEmpty)
+        #expect(harness.pushed.isEmpty)
         #expect(model.list.items[0].checkOut == harness.time.now)
         #expect(!model.card(for: model.list.items[0]).showsCheckOut)
         #expect(model.checkingOutVisitorID == nil)
@@ -183,6 +199,7 @@ struct VisitorListTests {
     func checkOutRefused() async {
         let harness = await VisitorHarness(.guard)
         harness.visitors.pages.set([1: .success(VisitorPage(visitors: [VisitorSample.visitor("v-1")]))])
+        harness.visitors.historyOutcome.set(.success(VisitorScanHistory(visitor: VisitorSample.visitor("v-1"))))
         harness.visitors.saveOutcome.set(.failure(MenuSample.refusal(400, "You must be checked in.")))
         let model = harness.list()
         await model.start()
@@ -198,6 +215,88 @@ struct VisitorListTests {
         #expect(!ownerList.card(for: VisitorSample.visitor()).showsCheckOut)
         await ownerList.checkOut(VisitorSample.visitor())
         #expect(owner.visitors.checkOuts.get().isEmpty)
+    }
+
+    @Test("a visitor with a passport only checks out with the passport and its stored pictures, nothing else")
+    func checkOutWithPassport() async {
+        let harness = await VisitorHarness(.guard)
+        let front = VisitorFile(fileURL: "document/p1.jpg", fileType: "image/jpeg", fileSize: 2048, name: "p1.jpg")
+        let back = VisitorFile(fileURL: "document/p2.jpg")
+        let visitor = VisitorSample.visitor(
+            "v-1",
+            civilID: nil,
+            passportNumber: " A1234567 ",
+            civilImages: [],
+            passportImages: [front, back],
+            vehicles: [VisitorVehicle(vehicleNo: "AB1", imagePath: "document/car.jpg", imageID: "d-9")]
+        )
+        harness.visitors.pages.set([1: .success(VisitorPage(visitors: [visitor]))])
+        harness.visitors.historyOutcome.set(.success(VisitorScanHistory(visitor: visitor)))
+        let model = harness.list()
+        await model.start()
+
+        await model.checkOut(model.list.items[0])
+
+        #expect(harness.visitors.checkOuts.get().map(\.body) == [[
+            "visitorId": "v-1",
+            "checkOut": "2023-11-15T01:13:20.000",
+            "passportNumber": "A1234567",
+            "passportImages": [
+                ["fileUrl": "document/p1.jpg", "fileType": "image/jpeg", "fileSize": 2048, "name": "p1.jpg"],
+                ["fileUrl": "document/p2.jpg", "fileType": "image/jpeg", "fileSize": 0],
+            ],
+        ]])
+        #expect(model.list.items[0].checkOut == harness.time.now)
+        #expect(harness.menu.successText == .key(.visitorUpdatedSuccessfully))
+        #expect(harness.pushed.isEmpty)
+    }
+
+    @Test("a visitor whose civil ID and passport cannot go as stored is not sent: the form opens with the check-out now")
+    func checkOutOpensForm() async {
+        let harness = await VisitorHarness(.guard)
+        // A civil ID one digit short, and a passport number without pictures.
+        let listed = VisitorSample.visitor("v-1", civilID: "12345678901", passportNumber: "A1234567")
+        harness.visitors.pages.set([1: .success(VisitorPage(visitors: [listed]))])
+        harness.visitors.historyOutcome.set(.success(VisitorScanHistory(visitor: listed)))
+        let model = harness.list()
+        await model.start()
+
+        await model.checkOut(model.list.items[0])
+
+        #expect(harness.visitors.checkOuts.get().isEmpty)
+        #expect(harness.visitors.updated.get().isEmpty)
+        #expect(harness.pushed == [.visitorForm(.edit(listed, fromDetails: false, checkOut: harness.time.now))])
+        #expect(harness.menu.messages.current?.kind == .info)
+        #expect(harness.menu.messages.current?.text == .key(.visitorCheckOutNeedsIdentity))
+        #expect(model.list.items[0].isCheckedIn)
+        #expect(model.checkingOutVisitorID == nil)
+        #expect(harness.changes.revision == 0)
+    }
+
+    @Test("a visitor that is gone sends nothing and says so")
+    func checkOutGone() async {
+        let harness = await VisitorHarness(.guard)
+        harness.visitors.pages.set([1: .success(VisitorPage(visitors: [VisitorSample.visitor("v-1")]))])
+        harness.visitors.historyOutcome.set(.failure(MenuSample.refusal(404, "Visitor not found.")))
+        let model = harness.list()
+        await model.start()
+
+        await model.checkOut(model.list.items[0])
+
+        #expect(harness.visitors.historyRequests.get() == ["v-1"])
+        #expect(harness.visitors.checkOuts.get().isEmpty)
+        #expect(harness.menu.errorText == .verbatim("Visitor not found."))
+        #expect(harness.pushed.isEmpty)
+        #expect(model.list.items[0].isCheckedIn)
+
+        // An answer without the visitor is no data either.
+        harness.visitors.historyOutcome.set(.success(VisitorScanHistory()))
+        await model.checkOut(model.list.items[0])
+
+        #expect(harness.visitors.checkOuts.get().isEmpty)
+        #expect(harness.menu.errorText == .key(.noDataFound))
+        #expect(harness.pushed.isEmpty)
+        #expect(harness.changes.revision == 0)
     }
 
     @Test("a site supervisor cannot delete")

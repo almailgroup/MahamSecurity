@@ -13,8 +13,8 @@ final class StubVisitorRepository: VisitorRepository, @unchecked Sendable {
     let added = Locked<[VisitorRequest]>([])
     let updated = Locked<[VisitorRequest]>([])
     let saveOutcome = Locked<Result<Void, APIError>>(.success(()))
-    /// `id|time` of every one-tap check-out.
-    let checkOuts = Locked<[String]>([])
+    /// Every one-tap check-out.
+    let checkOuts = Locked<[VisitorCheckOutRequest]>([])
     let deleted = Locked<[String]>([])
     let deleteOutcome = Locked<Result<Void, APIError>>(.success(()))
     /// `id|location` of every scan.
@@ -39,8 +39,8 @@ final class StubVisitorRepository: VisitorRepository, @unchecked Sendable {
         try saveOutcome.get().get()
     }
 
-    func checkOutVisitor(id: String, at time: String) async throws {
-        checkOuts.update { $0.append("\(id)|\(time)") }
+    func checkOutVisitor(_ request: VisitorCheckOutRequest) async throws {
+        checkOuts.update { $0.append(request) }
         try saveOutcome.get().get()
     }
 

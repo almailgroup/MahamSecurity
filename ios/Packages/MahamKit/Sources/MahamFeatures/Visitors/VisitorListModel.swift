@@ -234,17 +234,21 @@ public final class VisitorListModel {
         navigation.push(.visitorForm(.edit(visitor, fromDetails: false)))
     }
 
-    /// "Check-out" on a visitor still inside: saved at once with the time now. The card
-    /// then shows the check-out; other screens load again.
+    /// "Check-out" on a visitor still inside: saved at once with the time now, with the
+    /// visitor's stored civil ID or passport. The card then shows the check-out; other
+    /// screens load again. A visitor whose identity cannot go as stored opens its form
+    /// instead, with the check-out filled in.
     public func checkOut(_ visitor: Visitor) async {
         guard showsEdit, visitor.isCheckedIn, checkingOutVisitorID == nil, busyVisitorID == nil else { return }
         checkingOutVisitorID = visitor.id
         defer { checkingOutVisitorID = nil }
         guard let updated = await VisitorCheckOut.save(
             visitor,
+            fromDetails: false,
             now: timekeeper.now(),
             clock: clock,
             visitors: visitors,
+            navigation: navigation,
             messages: messages,
             changes: changes
         ) else { return }

@@ -31,26 +31,50 @@ public final class VisitorChangeLog {
     }
 }
 
-/// How the visitor screens write dates and reach stored files.
 /// The one-tap "Check-out" of a visitor still inside, shared by the list and the details.
 /// No question first: the time can still be changed on the form.
+///
+/// The server refuses an update without a civil ID or a passport number with its
+/// pictures, so the stored visitor is read first, from the details the form loads, and its
+/// identity goes with the check-out. A visitor whose identity cannot go as stored is not
+/// sent: its form opens with the check-out filled in, and shows what is missing.
 enum VisitorCheckOut {
-    /// Saves the check-out at `now` and answers the visitor as it now is, or nil when the
-    /// save failed, which is then shown.
+    /// Saves the check-out at `now` and answers the visitor as it now is, or nil when
+    /// nothing was saved: a failure is then shown, or the form was opened.
     @MainActor
     static func save(
         _ visitor: Visitor,
+        fromDetails: Bool,
         now: Date,
         clock: CompanyClock,
         visitors: any VisitorRepository,
+        navigation: NavigationState,
         messages: MessageCenter,
         changes: VisitorChangeLog
     ) async -> Visitor? {
+        let stored: Visitor
+        do {
+            guard let found = try await visitors.scanHistory(visitorID: visitor.id).visitor else {
+                messages.show(.key(.noDataFound), kind: .error)
+                return nil
+            }
+            stored = found
+        } catch {
+            // A visitor that is gone is refused with the server's words ("Visitor not
+            // found."), as the update itself was.
+            TaskErrors.report(error, to: messages)
+            return nil
+        }
+        guard let identity = VisitorCheckOutRequest.Identity(storedIn: stored) else {
+            navigation.push(.visitorForm(.edit(visitor, fromDetails: fromDetails, checkOut: now)))
+            messages.show(.key(.visitorCheckOutNeedsIdentity), kind: .info)
+            return nil
+        }
         // The company's local time, as the form sends it. The seconds are kept so that a
         // visitor checked in this very minute is not checked out before the check-in.
         let time = clock.text(now, pattern: "yyyy-MM-dd'T'HH:mm:ss.SSS")
         do {
-            try await visitors.checkOutVisitor(id: visitor.id, at: time)
+            try await visitors.checkOutVisitor(VisitorCheckOutRequest(visitorID: visitor.id, checkOut: time, identity: identity))
         } catch {
             TaskErrors.report(error, to: messages)
             return nil
@@ -63,6 +87,7 @@ enum VisitorCheckOut {
     }
 }
 
+/// How the visitor screens write dates and reach stored files.
 enum VisitorText {
     /// `2026-12-02 09:30 AM` in the company's time, as the cards show a check-in.
     static func moment(_ date: Date?, clock: CompanyClock) -> String? {

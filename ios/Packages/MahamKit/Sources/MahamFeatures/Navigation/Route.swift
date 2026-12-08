@@ -520,8 +520,10 @@ public enum VisitorFormArguments: Sendable, Hashable {
     /// A new visitor at the site of the guard's running schedule.
     case add(siteID: String)
     /// A change of a visitor. Opened from the visitor's details, saving returns to the
-    /// list, as the Flutter details screen closes after an edit.
-    case edit(Visitor, fromDetails: Bool)
+    /// list, as the Flutter details screen closes after an edit. `checkOut` is the
+    /// check-out the form starts with: the moment of a one-tap "Check-out" whose stored
+    /// civil ID or passport cannot go to the server as it is.
+    case edit(Visitor, fromDetails: Bool, checkOut: Date? = nil)
 }
 
 /// What the manual attendance form is opened for (Flutter `ViewAttendanceInfoArgs` with a

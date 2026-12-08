@@ -2407,6 +2407,35 @@
           }
         }
       }
+    },
+    "visitorCheckOutNeedsIdentity" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To check out this visitor, complete the civil ID or passport and its pictures, then tap Update."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لتسجيل مغادرة هذا الزائر، أكمل البطاقة المدنية أو جواز السفر وصوره، ثم اضغط على تحديث."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस विज़िटर को चेक आउट करने के लिए सिविल आईडी या पासपोर्ट और उसकी छवियाँ पूरी करें, फिर अद्यतन पर टैप करें।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس وزیٹر کو چیک آؤٹ کرنے کے لیے سول آئی ڈی یا پاسپورٹ اور اس کی تصاویر مکمل کریں، پھر اپڈیٹ پر ٹیپ کریں۔"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -96,17 +96,21 @@ public final class VisitorDetailsModel {
         navigation.push(.visitorForm(.edit(visitor, fromDetails: true)))
     }
 
-    /// Saves the check-out at once with the time now; the details then show it and the
-    /// list loads again when it comes back.
+    /// Saves the check-out at once with the time now, with the visitor's stored civil ID or
+    /// passport; the details then show it and the list loads again when it comes back. A
+    /// visitor whose identity cannot go as stored opens its form instead, with the
+    /// check-out filled in.
     public func checkOut() async {
         guard canCheckOut, !isCheckingOut else { return }
         isCheckingOut = true
         defer { isCheckingOut = false }
         guard let updated = await VisitorCheckOut.save(
             visitor,
+            fromDetails: true,
             now: timekeeper.now(),
             clock: clock,
             visitors: visitors,
+            navigation: navigation,
             messages: messages,
             changes: changes
         ) else { return }

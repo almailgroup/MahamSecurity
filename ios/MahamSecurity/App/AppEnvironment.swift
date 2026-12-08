@@ -557,10 +557,14 @@ final class AppEnvironment {
         let home: HomeModel = self.home
         // The Tasks tab says why it is empty before the check-in; the site supervisor's
         // "Site" tab, a filtered list, does not.
-        let checkInState: (@MainActor () -> Bool?)? = remembersFilters
-            ? nil
-            : { home.hasLoadedAttendance ? home.isCheckedIn : nil }
-        let checkIn: (@MainActor () -> Void)? = remembersFilters ? nil : { home.checkInFromAnywhere() }
+        // Plain if/else: a closure literal inside a ternary with an optional function type
+        // is ambiguous to the compiler.
+        var checkInState: (@MainActor () -> Bool?)? = nil
+        var checkIn: (@MainActor () -> Void)? = nil
+        if !remembersFilters {
+            checkInState = { home.hasLoadedAttendance ? home.isCheckedIn : nil }
+            checkIn = { home.checkInFromAnywhere() }
+        }
         return AssignedTasksModel(
             session: session,
             navigation: navigation,
