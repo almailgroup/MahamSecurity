@@ -126,7 +126,7 @@ class PayrollPayslipViewModel @AssistedInject constructor(
             canView = Access.of(session).allows(PayrollAccess.PAYSLIPS),
             phase = local.phase,
             month = local.month,
-            years = PayrollPayslips.years(joinDay, today),
+            years = PayrollPayslips.pickableYears(joinDay, lastDay, today),
             months = PayrollPayslips.months(local.month.year, joinDay, lastDay, today),
             profile = local.profile,
             summary = local.summary,
@@ -197,7 +197,7 @@ class PayrollPayslipViewModel @AssistedInject constructor(
     fun selectYear(year: Int) {
         val current = local.value.month
         local.update { it.copy(picker = null) }
-        if (year == current.year) return
+        if (year == current.year || year !in state.value.years) return
         val session = sessionManager.state.value
         val zone = zone(session)
         val today = today(session)

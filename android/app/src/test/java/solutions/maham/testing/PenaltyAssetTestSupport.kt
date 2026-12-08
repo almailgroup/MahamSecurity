@@ -37,6 +37,9 @@ class ScriptedPenaltyRepository : PenaltyRepository {
     var people: List<PenaltyPerson> = emptyList()
     var failure: Exception? = null
 
+    /** The total a list answers with; none by default, as the list ends on a short page. */
+    var total: (PenaltyListQuery) -> Int? = { null }
+
     val queries = mutableListOf<PenaltyListQuery>()
     val countCalls = mutableListOf<TaskWorkforce>()
     val exports = mutableListOf<Pair<PenaltyListQuery, ExportFormat>>()
@@ -53,7 +56,7 @@ class ScriptedPenaltyRepository : PenaltyRepository {
     override suspend fun penalties(page: Int, pageSize: Int, query: PenaltyListQuery): Page<Penalty> {
         queries += query
         fail()
-        return Page(if (page == 1) rows else emptyList())
+        return Page(if (page == 1) rows else emptyList(), total(query))
     }
 
     override suspend fun pendingCount(workforce: TaskWorkforce): Int {

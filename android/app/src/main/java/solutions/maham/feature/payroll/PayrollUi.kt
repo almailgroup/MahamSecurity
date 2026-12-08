@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -201,7 +202,7 @@ internal fun MonthPickerSheet(
     onPick: (YearMonth) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var year by rememberSaveable { mutableStateOf(initial.year) }
+    var year by rememberSaveable { mutableIntStateOf(initial.year) }
     var pickingYear by rememberSaveable { mutableStateOf(false) }
     MahamBottomSheet(onDismiss = onDismiss, title = title.takeUnless { pickingYear }, scrollsContent = false) {
         if (pickingYear) {

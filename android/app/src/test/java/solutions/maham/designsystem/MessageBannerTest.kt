@@ -78,7 +78,7 @@ class MessageBannerTest : ScreenTest() {
         val button = compose.onNode(hasText("Submit") and hasClickAction()).getUnclippedBoundsInRoot()
         assertTrue("The banner starts below the top bar", banner.top >= title.bottom)
         assertTrue("The banner ends above the button", banner.bottom <= button.top)
-        assertTrue("The banner is big enough to tap", banner.height >= Sizes.touchTarget)
+        assertTrue("The banner is big enough to tap", banner.bottom - banner.top >= Sizes.touchTarget)
 
         compose.onNodeWithTag(MESSAGE_BANNER_TAG).performClick()
         compose.waitForIdle()

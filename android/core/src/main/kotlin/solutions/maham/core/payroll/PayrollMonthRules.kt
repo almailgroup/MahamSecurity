@@ -78,6 +78,14 @@ object PayrollPayslips {
         return if (first > last) emptyList() else (first..last).toList()
     }
 
+    /**
+     * The years the picker offers: those with a month to show. The Flutter picker also offers
+     * the current year in January, and a deleted person's later years, which have none and
+     * would open on a month still to come.
+     */
+    fun pickableYears(joinDay: LocalDate?, lastDay: LocalDate, today: LocalDate): List<Int> =
+        years(joinDay, today).filter { months(it, joinDay, lastDay, today).isNotEmpty() }
+
     /** A year whose months do not include [month] moves to its last month. */
     fun monthAfterYearChange(month: Int, available: List<Int>): Int =
         if (available.isEmpty() || month in available) month else available.last()

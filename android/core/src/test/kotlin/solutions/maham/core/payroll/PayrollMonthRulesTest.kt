@@ -61,6 +61,18 @@ class PayrollMonthRulesTest {
     }
 
     @Test
+    fun `the picker offers only the years with a month to show`() {
+        val join = LocalDate.of(2025, 6, 10)
+        val january = LocalDate.of(2027, 1, 10)
+
+        // In January the current year has no month yet.
+        assertEquals(listOf(2025, 2026), PayrollPayslips.pickableYears(join, january, january))
+        // A person deleted in January 2026 has nothing after December 2025.
+        assertEquals(listOf(2025), PayrollPayslips.pickableYears(join, LocalDate.of(2026, 1, 20), january))
+        assertEquals(listOf(2025, 2026, 2027), PayrollPayslips.pickableYears(join, LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 1)))
+    }
+
+    @Test
     fun `a year without the chosen month moves to its last month`() {
         assertEquals(3, PayrollPayslips.monthAfterYearChange(11, listOf(1, 2, 3)))
         assertEquals(2, PayrollPayslips.monthAfterYearChange(2, listOf(1, 2, 3)))

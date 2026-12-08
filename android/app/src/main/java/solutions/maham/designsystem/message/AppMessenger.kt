@@ -22,8 +22,9 @@ data class AppMessage(val text: UiText, val kind: MessageKind = MessageKind.INFO
  * The one way to tell the user something in passing: "Saved", "No Internet Connection".
  *
  * Inject it into a ViewModel and call [show], [showSuccess] or [showError]. The message appears
- * as a snackbar over whatever screen is in front, also when the screen that caused it has
- * already been left. Messages wait in line and are shown one after another.
+ * in a banner at the top of whatever screen is in front, under its top bar, also when the
+ * screen that caused it has already been left. Messages wait in line and are shown one after
+ * another.
  */
 @Singleton
 class AppMessenger @Inject constructor() {
