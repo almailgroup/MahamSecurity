@@ -1,6 +1,7 @@
 package solutions.maham.feature.attendance
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,7 @@ import solutions.maham.feature.home.HomeFeature
 import solutions.maham.feature.home.HomeViewModel
 import solutions.maham.navigation.AppFeature
 import solutions.maham.navigation.FeatureRegistry
+import solutions.maham.navigation.SelfieVerificationRoute
 import solutions.maham.navigation.SignedInNavHost
 import solutions.maham.testing.FakeAttendanceCameras
 import solutions.maham.testing.FakeCameraPermission
@@ -105,14 +107,25 @@ class AttendanceFlowTest : ScreenTest() {
                 }
             },
             AppFeature { app ->
-                AttendanceFeature(cameras).register(app) {
-                    viewModel {
-                        AttendanceFlowViewModel(
-                            sessionManager, home, attendance, uploads, locator, FakeCameraPermission(),
-                            { "samsungSM-A546E" }, messenger, time,
-                        )
-                    }
-                }
+                AttendanceFeature(cameras).register(
+                    app,
+                    object : AttendanceViewModels {
+                        @Composable
+                        override fun flow(): AttendanceFlowViewModel = viewModel {
+                            AttendanceFlowViewModel(
+                                sessionManager, home, attendance, uploads, locator, FakeCameraPermission(),
+                                { "samsungSM-A546E" }, messenger, time,
+                            )
+                        }
+
+                        @Composable
+                        override fun selfieVerification(route: SelfieVerificationRoute): SelfieVerificationViewModel = viewModel {
+                            SelfieVerificationViewModel(
+                                route, sessionManager, home, attendance, uploads, locator, FakeCameraPermission(), messenger, time,
+                            )
+                        }
+                    },
+                )
             },
         ),
     )

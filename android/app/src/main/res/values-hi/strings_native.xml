@@ -109,4 +109,5 @@
     <string name="manual_entry_day_requests_submitted_note">इस दिन इस कर्मचारी के लिए पहले से सबमिट किए गए मैन्युअल प्रविष्टि अनुरोध और प्रत्येक पर की गई कार्रवाई।</string>
     <string name="manual_entry_no_reason">कोई कारण नहीं</string>
     <string name="holiday_day_taken">यह दिन पहले से ही छुट्टी है। कोई दूसरा दिन चुनें।</string>
+    <string name="selfie_verification_not_checked_in">सेल्फ़ी सत्यापन भेजने के लिए, कृपया सुनिश्चित करें कि आपने पहले चेक इन कर लिया है।</string>
 </resources>

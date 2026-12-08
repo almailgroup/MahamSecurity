@@ -172,6 +172,60 @@ struct AttendanceGraceFormTests {
         #expect(harness.grace.calls.get().isEmpty)
     }
 
+    @Test("a group name may have 100 characters and a description 500, counted after trimming")
+    func groupLengths() async {
+        let harness = await GraceHarness()
+        let model = await harness.started()
+        let form = model.groupForm(for: nil)
+        #expect(GraceGroupFormModel.nameMaxLength == 100)
+        #expect(GraceGroupFormModel.descriptionMaxLength == 500)
+
+        form.name = String(repeating: "n", count: 101)
+        form.details = String(repeating: "d", count: 501)
+        #expect(form.nameError == .key(.maximumMaxlengthCharactersOnlyAllowed, ["100"]))
+        #expect(form.detailsError == .key(.maximumMaxlengthCharactersOnlyAllowed, ["500"]))
+        #expect(await form.save() == false)
+        #expect(harness.grace.calls.get().isEmpty)
+
+        form.name = "  " + String(repeating: "n", count: 100) + "  "
+        #expect(form.nameError == nil)
+        #expect(await form.save() == false)
+        #expect(harness.grace.calls.get().isEmpty)
+
+        form.details = " " + String(repeating: "d", count: 500) + "\n"
+        #expect(form.detailsError == nil)
+        #expect(await form.save())
+        #expect(harness.grace.calls.get() == [.createGroup(
+            name: String(repeating: "n", count: 100),
+            description: String(repeating: "d", count: 500),
+            workforce: .employees
+        )])
+    }
+
+    @Test("the length is counted in UTF-16 units, as the server counts")
+    func groupLengthUnits() {
+        // Each face is two UTF-16 units.
+        #expect(GraceGroupFormModel.lengthError(String(repeating: "😀", count: 50), limit: 100) == nil)
+        #expect(GraceGroupFormModel.lengthError(String(repeating: "😀", count: 51), limit: 100)
+            == .key(.maximumMaxlengthCharactersOnlyAllowed, ["100"]))
+    }
+
+    @Test("an empty description is fine, and a long description stops the save of an existing group")
+    func groupDescriptionOnEdit() async {
+        let harness = await GraceHarness()
+        let model = await harness.started()
+        let form = model.groupForm(for: GraceSample.nightTeam)
+        form.details = String(repeating: "d", count: 501)
+
+        #expect(await form.save() == false)
+        #expect(harness.grace.calls.get().isEmpty)
+
+        form.details = "   "
+        #expect(form.detailsError == nil)
+        #expect(await form.save())
+        #expect(harness.grace.calls.get() == [.updateGroup(id: "gr-1", name: "Night Team", description: "")])
+    }
+
     // MARK: Members
 
     private func membersHarness() async -> GraceHarness {

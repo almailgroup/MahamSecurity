@@ -44,6 +44,33 @@ final class StubLegalRepository: LegalRepository, @unchecked Sendable {
         await gates.get()[languageCode]?.pass()
         return try answer.get()
     }
+
+    // Every language at once, for the editor.
+
+    struct Save: Sendable, Equatable {
+        let type: LegalDocumentType
+        let descriptions: [String: String]
+    }
+
+    let translationRequests = Locked<[LegalDocumentType]>([])
+    let translationsOutcome = Locked<Result<LegalDocumentTranslations, APIError>>(
+        .success(LegalDocumentTranslations(descriptions: [:]))
+    )
+    let saves = Locked<[Save]>([])
+    let saveOutcome = Locked<Result<Void, APIError>>(.success(()))
+    /// Holds the answer to a save.
+    let saveGate = Locked<Gate?>(nil)
+
+    func translations(_ type: LegalDocumentType) async throws -> LegalDocumentTranslations {
+        translationRequests.update { $0.append(type) }
+        return try translationsOutcome.get().get()
+    }
+
+    func save(_ type: LegalDocumentType, descriptions: [String: String]) async throws {
+        saves.update { $0.append(Save(type: type, descriptions: descriptions)) }
+        await saveGate.get()?.pass()
+        try saveOutcome.get().get()
+    }
 }
 
 final class StubClipboard: TextClipboard, @unchecked Sendable {
@@ -93,6 +120,7 @@ struct MenuHarness {
     let messages: MessageCenter
     let dashboard = StubDashboardRepository()
     let legal = StubLegalRepository()
+    let legalChanges = LegalDocumentChangeLog()
     let clipboard = StubClipboard()
     let counts: PendingCounts
 
@@ -148,7 +176,25 @@ struct MenuHarness {
     }
 
     func legalDocument(_ type: LegalDocumentType, language: AppLanguage = .english) -> LegalDocumentModel {
-        LegalDocumentModel(type: type, language: language, session: session, navigation: navigation, legal: legal)
+        LegalDocumentModel(
+            type: type,
+            language: language,
+            session: session,
+            navigation: navigation,
+            legal: legal,
+            changes: legalChanges
+        )
+    }
+
+    func legalEditor(_ type: LegalDocumentType) -> LegalDocumentEditorModel {
+        LegalDocumentEditorModel(
+            type: type,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            legal: legal,
+            changes: legalChanges
+        )
     }
 }
 

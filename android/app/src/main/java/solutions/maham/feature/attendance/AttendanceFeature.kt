@@ -11,29 +11,56 @@ import javax.inject.Inject
 import solutions.maham.navigation.AppFeature
 import solutions.maham.navigation.AttendanceScanRoute
 import solutions.maham.navigation.FeatureRegistry
+import solutions.maham.navigation.SelfieVerificationRoute
 
 /**
- * Check-in and check-out of a guard and a site supervisor. Home opens [AttendanceScanRoute];
- * the whole flow (checks, question, QR scan, selfie, sending) is that one screen, and it
- * closes itself when the flow is over. Home then reloads the attendance it shows.
+ * Check-in and check-out of a guard and a site supervisor, and the selfie a notification asks
+ * for during the shift.
+ *
+ * Home opens [AttendanceScanRoute]; the whole flow (checks, question, QR scan, selfie, sending)
+ * is that one screen, and it closes itself when the flow is over. Home then reloads the
+ * attendance it shows. A selfie reminder, its warning and an attendance alert open
+ * [SelfieVerificationRoute], from the notification list or a tap in the system tray; it goes
+ * back when the selfie or the reason has been sent.
  */
 class AttendanceFeature @Inject constructor(private val cameras: AttendanceCameras) : AppFeature {
 
-    override fun register(app: FeatureRegistry) = register(app) { hiltViewModel() }
+    override fun register(app: FeatureRegistry) = register(app, HiltAttendanceViewModels)
 
-    /** @param viewModel where the screen gets its ViewModel: Hilt in the app, built by hand in tests. */
-    internal fun register(app: FeatureRegistry, viewModel: @Composable () -> AttendanceFlowViewModel) {
+    internal fun register(app: FeatureRegistry, viewModels: AttendanceViewModels) {
         app.signedInScreens {
             screen<AttendanceScanRoute> { route ->
                 AttendanceFlowScreen(
-                    viewModel = viewModel(),
+                    viewModel = viewModels.flow(),
                     cameras = cameras,
                     checkOutHint = route.checkOut,
                     onClose = { navigator.back() },
                 )
             }
+            screen<SelfieVerificationRoute> { route ->
+                SelfieVerificationScreen(
+                    viewModel = viewModels.selfieVerification(route),
+                    cameras = cameras,
+                    onClose = { navigator.back() },
+                )
+            }
         }
     }
+}
+
+/** Where the screens get their ViewModels: Hilt in the app, built by hand in JVM tests. */
+internal interface AttendanceViewModels {
+    @Composable fun flow(): AttendanceFlowViewModel
+
+    @Composable fun selfieVerification(route: SelfieVerificationRoute): SelfieVerificationViewModel
+}
+
+private object HiltAttendanceViewModels : AttendanceViewModels {
+    @Composable override fun flow(): AttendanceFlowViewModel = hiltViewModel()
+
+    @Composable
+    override fun selfieVerification(route: SelfieVerificationRoute): SelfieVerificationViewModel =
+        hiltViewModel<SelfieVerificationViewModel, SelfieVerificationViewModel.Factory> { it.create(route) }
 }
 
 @Module

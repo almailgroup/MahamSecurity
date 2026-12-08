@@ -7,10 +7,8 @@ import SwiftUI
 // below are exhaustive on purpose (no `default`), so a new destination does not compile
 // until it has a screen here.
 //
-// To replace a "not available yet" screen with the real one:
-//   1. Put the screen's logic in MahamKit (`MahamFeatures/<Feature>/`, a view model with
-//      tests) and its SwiftUI view in `Features/<Feature>/` in this target.
-//   2. Change the destination's case below from `FeatureUnavailableView` to that view.
+// A screen's logic lives in MahamKit (`MahamFeatures/<Feature>/`, a view model with
+// tests) and its SwiftUI view in `Features/<Feature>/` in this target.
 //
 // To add a screen that is pushed from somewhere:
 //   1. Add a case to `Route` (MahamFeatures/Navigation/Route.swift) carrying the typed
@@ -32,8 +30,8 @@ import SwiftUI
 // `session.access.allows(...)` and shows `AccessDeniedView`.
 //
 // The profile menu and the settings menu (MahamFeatures `ProfileMenu`, `SettingsMenu`)
-// already list every module and lead to its route. A route whose feature is not built is
-// in the last case of `RouteScreen`; its title comes from `Route.title`.
+// already list every module and lead to its route; a route's title comes from
+// `Route.title`.
 
 /// The first screen of each bottom bar destination.
 struct DestinationRootScreen: View {
@@ -353,9 +351,8 @@ struct RouteScreen: View {
             SentEmailListScreen()
         case .sendEmailForm:
             SendEmailFormScreen()
-        case .selfieVerification:
-            // Opened from notifications; its feature is not built yet.
-            FeatureUnavailableView(title: route.title)
+        case .selfieVerification(let arguments):
+            SelfieVerificationScreen(arguments: arguments)
         case .companySettings:
             CompanySettingsScreen()
         case .commonSetting:
@@ -372,8 +369,8 @@ struct RouteScreen: View {
             LeavePolicyFormScreen()
         case .attendanceGraceSettings:
             AttendanceGraceSettingsScreen()
-        case .legalDocumentEditor:
-            FeatureUnavailableView(title: route.title)
+        case .legalDocumentEditor(let type):
+            LegalDocumentEditorScreen(type: type)
         }
     }
 }

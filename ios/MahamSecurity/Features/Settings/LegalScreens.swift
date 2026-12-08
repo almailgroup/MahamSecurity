@@ -73,7 +73,8 @@ struct LegalDocumentScreen: View {
                 language: localizer.language,
                 session: app.session,
                 navigation: app.navigation,
-                legal: app.legalRepository
+                legal: app.legalRepository,
+                changes: app.legalChanges
             )
             model = current
             await current.loadIfNeeded()
@@ -112,6 +113,12 @@ private struct LegalDocumentContent: View {
                     MahamDialogAction.cancel()
                 ]
             )
+            .onAppear {
+                // Back from the editor: a saved text is read again.
+                Task {
+                    await model.reappeared()
+                }
+            }
     }
 
     @ViewBuilder

@@ -111,4 +111,5 @@
     <string name="manual_entry_day_requests_submitted_note">Manual entry requests already submitted for this employee on this day and the action performed on each.</string>
     <string name="manual_entry_no_reason">No reason</string>
     <string name="holiday_day_taken">This day is already a holiday. Choose another day.</string>
+    <string name="selfie_verification_not_checked_in">To send a selfie verification, please make sure you have checked in first.</string>
 </resources>

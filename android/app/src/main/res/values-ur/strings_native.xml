@@ -109,4 +109,5 @@
     <string name="manual_entry_day_requests_submitted_note">اس دن اس ملازم کے لیے پہلے سے جمع کی گئی دستی اندراج کی درخواستیں اور ہر ایک پر کی گئی کارروائی۔</string>
     <string name="manual_entry_no_reason">کوئی وجہ نہیں</string>
     <string name="holiday_day_taken">یہ دن پہلے سے ہی چھٹی ہے۔ کوئی دوسرا دن منتخب کریں۔</string>
+    <string name="selfie_verification_not_checked_in">سیلفی کی تصدیق بھیجنے کے لیے، براہ کرم یقینی بنائیں کہ آپ نے پہلے چیک ان کیا ہے۔</string>
 </resources>

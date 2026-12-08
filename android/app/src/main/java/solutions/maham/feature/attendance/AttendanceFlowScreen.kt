@@ -207,7 +207,7 @@ private fun PunchQuestion(isCheckOut: Boolean, isReady: Boolean, onConfirm: () -
 }
 
 @Composable
-private fun PermissionAlertDialog(alert: PermissionAlert, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+internal fun PermissionAlertDialog(alert: PermissionAlert, onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
     val name = stringResource(
         when (alert.permission) {
             FlowPermission.LOCATION -> R.string.location
@@ -224,7 +224,7 @@ private fun PermissionAlertDialog(alert: PermissionAlert, onOpenSettings: () -> 
     )
 }
 
-private fun Context.openAppSettings() {
+internal fun Context.openAppSettings() {
     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     startActivity(intent)

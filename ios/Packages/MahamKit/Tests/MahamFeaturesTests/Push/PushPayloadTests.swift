@@ -170,6 +170,14 @@ struct PushTapRouteTests {
         #expect(action(["notificationType": "15"], viewer: .guard) == .push(.selfieVerification(nil)))
     }
 
+    @Test("a site supervisor's selfie push opens the same screen; a company's opens nothing")
+    func supervisorSelfie() {
+        #expect(action(["notificationType": "15", "attendanceId": "att-2"], viewer: .siteSupervisor)
+            == .push(.selfieVerification(SelfieVerificationArguments(attendanceID: "att-2"))))
+        #expect(action(["notificationType": "58", "attendanceId": "att-1", "selfieReminderId": "rem-1"], viewer: .company)
+            == .none)
+    }
+
     @Test("document expiry goes to the employee for the owner and a site supervisor")
     func documents() {
         #expect(action(["notificationType": "50", "guardId": "g-1"], viewer: .company) == .push(.employeeDetails(id: "g-1")))

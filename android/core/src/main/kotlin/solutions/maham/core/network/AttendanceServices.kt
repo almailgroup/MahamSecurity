@@ -23,7 +23,38 @@ internal interface AttendanceService {
 
     @POST("attendance/check-out")
     suspend fun checkOut(@Body body: PunchBody): ApiResult<Unit>
+
+    /** From a guard and a site supervisor, for the check-in that is still open. */
+    @POST("attendance/selfie-verification")
+    suspend fun verifySelfie(@Body body: SelfieVerificationBody): ApiResult<Unit>
+
+    /** From a guard only. Refused once the reminder's time is over, with a translated text. */
+    @POST("selfie-reminders/upload")
+    suspend fun answerSelfieReminder(@Body body: SelfieReminderAnswerBody): ApiResult<Unit>
 }
+
+/** The body of `attendance/selfie-verification`; the server needs every member. */
+@Serializable
+internal data class SelfieVerificationBody(
+    val attendanceId: String,
+    val selfieImage: String,
+    val latitude: Double,
+    val longitude: Double,
+)
+
+/**
+ * The body of `selfie-reminders/upload`. Members that are null are left out: the server counts
+ * an empty selfie or reason as given.
+ *
+ * @property coordinates longitude first, then latitude.
+ */
+@Serializable
+internal data class SelfieReminderAnswerBody(
+    val selfieReminderId: String,
+    val selfieImage: String? = null,
+    val coordinates: List<Double>? = null,
+    val reason: String? = null,
+)
 
 /**
  * The body of both punches. A check-in carries [schedulingId] and [checkInImage], a check-out

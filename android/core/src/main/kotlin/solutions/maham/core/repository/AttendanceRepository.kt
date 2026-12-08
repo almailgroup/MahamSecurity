@@ -3,6 +3,7 @@ package solutions.maham.core.repository
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.Punch
+import solutions.maham.core.attendance.SelfieVerificationRequest
 import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.model.DailyAttendance
 import solutions.maham.core.model.EmployeeOption
@@ -14,6 +15,8 @@ import solutions.maham.core.network.AttendanceService
 import solutions.maham.core.network.LookupService
 import solutions.maham.core.network.PunchBody
 import solutions.maham.core.network.QueryParams
+import solutions.maham.core.network.SelfieReminderAnswerBody
+import solutions.maham.core.network.SelfieVerificationBody
 import solutions.maham.core.network.apiCall
 import solutions.maham.core.network.queryParams
 import solutions.maham.core.paging.Page
@@ -32,6 +35,13 @@ interface AttendanceRepository {
 
     /** @param attendanceId the check-in that is still open. */
     suspend fun checkOut(attendanceId: String, punch: Punch)
+
+    /**
+     * Sends the selfie a notification asked for during a shift: for the open check-in, or in
+     * answer to a selfie reminder. A refusal (outside the site's radius, face not matching, the
+     * reminder's time over, no open check-in) is an [ApiException.Http] with the server's text.
+     */
+    suspend fun verifySelfie(request: SelfieVerificationRequest)
 
     /**
      * One page of the days of the employees or site supervisors, newest day first. Without
@@ -108,6 +118,31 @@ class DefaultAttendanceRepository(client: ApiClient) : AttendanceRepository {
 
     override suspend fun checkOut(attendanceId: String, punch: Punch) {
         apiCall { service.checkOut(punch.body().copy(attendanceId = attendanceId.sendable(), checkOutImage = punch.selfieKey.sendable())) }
+    }
+
+    override suspend fun verifySelfie(request: SelfieVerificationRequest) {
+        when (request) {
+            is SelfieVerificationRequest.Visit -> apiCall {
+                service.verifySelfie(
+                    SelfieVerificationBody(
+                        attendanceId = request.attendanceId,
+                        selfieImage = request.selfieKey,
+                        latitude = request.position.latitude,
+                        longitude = request.position.longitude,
+                    ),
+                )
+            }
+            is SelfieVerificationRequest.Reminder -> apiCall {
+                service.answerSelfieReminder(
+                    SelfieReminderAnswerBody(
+                        selfieReminderId = request.reminderId,
+                        selfieImage = request.selfieKey.sendable(),
+                        coordinates = request.position?.let { listOf(it.longitude, it.latitude) },
+                        reason = request.reason?.trim().sendable(),
+                    ),
+                )
+            }
+        }
     }
 
     private fun Punch.body() = PunchBody(

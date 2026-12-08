@@ -61,7 +61,7 @@ private struct AttendanceSelfieContent: View {
                     .font(MahamFont.body)
                     .foregroundStyle(MahamColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
-                SelfiePhotoArea(model: model)
+                SelfiePhotoArea(capture: model.selfie, isLocked: model.isSubmitting)
             }
             .padding(MahamSpacing.normal)
             .frame(maxWidth: MahamSize.readableWidth)
@@ -77,23 +77,7 @@ private struct AttendanceSelfieContent: View {
                 submit()
             }
         }
-        .fullScreenCover(isPresented: isCameraOpen) {
-            SelfieCameraView(model: model, session: session)
-        }
-        .permissionAlert(
-            model.permissionAlert,
-            onOpenSettings: { model.openSettings() },
-            onDismiss: { model.dismissPermissionAlert() }
-        )
-    }
-
-    private var isCameraOpen: Binding<Bool> {
-        Binding(
-            get: { model.isCameraOpen },
-            set: { (isOpen: Bool) in
-                if !isOpen { model.closeCamera() }
-            }
-        )
+        .selfieCamera(model.selfie, session: session)
     }
 
     private func submit() {
@@ -103,10 +87,47 @@ private struct AttendanceSelfieContent: View {
     }
 }
 
+extension View {
+    /// The full-screen front camera while `capture` has it open, and the question about
+    /// camera access when the system refused it. Shared by the check-in selfie and the
+    /// selfie a notification asks for.
+    func selfieCamera(_ capture: SelfieCapture, session: AVCaptureSession) -> some View {
+        modifier(SelfieCameraPresenter(capture: capture, session: session))
+    }
+}
+
+private struct SelfieCameraPresenter: ViewModifier {
+    let capture: SelfieCapture
+    let session: AVCaptureSession
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(isPresented: isCameraOpen) {
+                SelfieCameraView(capture: capture, session: session)
+            }
+            .permissionAlert(
+                capture.permissionAlert,
+                onOpenSettings: { capture.openSettings() },
+                onDismiss: { capture.dismissPermissionAlert() }
+            )
+    }
+
+    private var isCameraOpen: Binding<Bool> {
+        Binding(
+            get: { capture.isCameraOpen },
+            set: { (isOpen: Bool) in
+                if !isOpen { capture.closeCamera() }
+            }
+        )
+    }
+}
+
 /// Where the photo is shown. Empty, it invites a tap that opens the camera; with a photo,
-/// a tap takes another one and the button in its corner removes it.
-private struct SelfiePhotoArea: View {
-    let model: AttendanceSelfieModel
+/// a tap takes another one and the button in its corner removes it. Nothing can be
+/// changed while `isLocked`, which is while the photo is being sent.
+struct SelfiePhotoArea: View {
+    let capture: SelfieCapture
+    let isLocked: Bool
 
     @Environment(Localizer.self) private var localizer
 
@@ -125,22 +146,22 @@ private struct SelfiePhotoArea: View {
                 .contentShape(RoundedRectangle.mahamRounded(MahamRadius.medium))
         }
         .buttonStyle(.plain)
-        .disabled(model.isSubmitting)
+        .disabled(isLocked)
         .accessibilityLabel(localizer(areaLabel))
         .overlay(alignment: .topTrailing) {
-            if model.photo != nil {
+            if capture.photo != nil {
                 removeButton
             }
         }
     }
 
     private var areaLabel: LKey {
-        model.photo == nil ? LKey.tapToCaptureSelfie : LKey.captureSelfie
+        capture.photo == nil ? LKey.tapToCaptureSelfie : LKey.captureSelfie
     }
 
     @ViewBuilder
     private var photo: some View {
-        if let data: Data = model.photo, let image: UIImage = UIImage(data: data) {
+        if let data: Data = capture.photo, let image: UIImage = UIImage(data: data) {
             Color.clear
                 .overlay {
                     Image(uiImage: image)
@@ -165,15 +186,15 @@ private struct SelfiePhotoArea: View {
 
     private var removeButton: some View {
         MahamIconButton(localizer(.cancel), systemImage: "xmark", titlePlacement: .beside, style: .onMedia) {
-            model.removePhoto()
+            capture.removePhoto()
         }
-        .disabled(model.isSubmitting)
+        .disabled(isLocked)
         .padding(MahamSpacing.small)
     }
 
     private func openCamera() {
         Task {
-            await model.openCamera()
+            await capture.openCamera()
         }
     }
 }
@@ -181,7 +202,7 @@ private struct SelfiePhotoArea: View {
 /// The front camera, full screen, with the shutter. It is drawn over live video, so its
 /// controls are white on black in both appearances.
 private struct SelfieCameraView: View {
-    let model: AttendanceSelfieModel
+    let capture: SelfieCapture
     let session: AVCaptureSession
 
     @Environment(Localizer.self) private var localizer
@@ -202,7 +223,7 @@ private struct SelfieCameraView: View {
 
     @ViewBuilder
     private var picture: some View {
-        switch model.cameraPhase {
+        switch capture.cameraPhase {
         case .ready, .capturing:
             CameraPreview(session: session)
                 .accessibilityHidden(true)
@@ -223,7 +244,7 @@ private struct SelfieCameraView: View {
     private var header: some View {
         HStack(spacing: MahamSpacing.medium) {
             MahamIconButton(localizer(.close), systemImage: "xmark", titlePlacement: .beside, style: .onMedia) {
-                model.closeCamera()
+                capture.closeCamera()
             }
             Text(localizer(.captureSelfie))
                 .font(MahamFont.bodyStrong)
@@ -259,8 +280,8 @@ private struct SelfieCameraView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!model.canCapture)
-        .opacity(model.canCapture ? 1 : 0.4)
+        .disabled(!capture.canCapture)
+        .opacity(capture.canCapture ? 1 : 0.4)
         .padding(.vertical, MahamSpacing.large)
         .frame(maxWidth: .infinity)
         .background(Color.black.opacity(0.6))
@@ -269,7 +290,7 @@ private struct SelfieCameraView: View {
 
     private func capture() {
         Task {
-            await model.capture()
+            await capture.capture()
         }
     }
 }

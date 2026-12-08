@@ -32,7 +32,6 @@ import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.model.AssignedShift
 import solutions.maham.core.model.RunningSchedule
 import solutions.maham.core.model.User
-import solutions.maham.core.network.ApiException
 import solutions.maham.core.repository.AttendanceRepository
 import solutions.maham.core.repository.HomeRepository
 import solutions.maham.core.repository.UploadRepository
@@ -311,22 +310,15 @@ class AttendanceFlowViewModel @Inject constructor(
     }
 
     private suspend fun submitSelfie(subject: Subject, photo: File): Outcome {
-        val known = place ?: return Outcome.Failed(LOCATION_NEEDED)
-        val position = locator.currentPosition() ?: return Outcome.Failed(LOCATION_NEEDED)
+        val known = place ?: return Outcome.Failed(SELFIE_LOCATION_NEEDED)
+        val position = locator.currentPosition() ?: return Outcome.Failed(SELFIE_LOCATION_NEEDED)
         val site = PunchRules.siteLocation(subject.running, subject.shifts)
         if (!PunchRules.isWithinSite(position, site, subject.running.site?.allowedRadius)) {
             return Outcome.Failed(uiText(R.string.you_are_outside_the_allowed_site_location_radius_for_selfie))
         }
 
         var key = ""
-        attempt { key = uploads.uploadImage(photo, SELFIE_TYPE, PunchRules.SELFIE_FOLDER) }?.let { failure ->
-            return Outcome.Failed(
-                when (failure) {
-                    is ApiException.NoConnection, is ApiException.Timeout, is ApiException.SessionEnded -> failure.toMessage()
-                    else -> uiText(R.string.unable_to_submit_selfie_please_retry)
-                },
-            )
-        }
+        attempt { key = uploads.uploadSelfie(photo) }?.let { failure -> return Outcome.Failed(selfieUploadFailure(failure)) }
 
         val punch = Punch(
             deviceInfo = device.describe(),
@@ -408,7 +400,5 @@ class AttendanceFlowViewModel @Inject constructor(
 
     private companion object {
         val LOCATE_AGAIN_AFTER = 3.seconds
-        const val SELFIE_TYPE = "image/jpeg"
-        val LOCATION_NEEDED = uiText(R.string.please_enable_location_services_or_grant_permission_in_app_settings)
     }
 }

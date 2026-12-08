@@ -83,6 +83,19 @@ final class StubAttendanceRepository: AttendanceRepository, @unchecked Sendable 
         return try punchOutcome.get().get()
     }
 
+    // A selfie sent for a visit or in answer to a reminder.
+
+    let selfieRequests = Locked<[SelfieVerificationRequest]>([])
+    let selfieOutcome = Locked<Result<Void, APIError>>(.success(()))
+    /// Holds the answer to a selfie.
+    let selfieGate = Locked<Gate?>(nil)
+
+    func verifySelfie(_ request: SelfieVerificationRequest) async throws {
+        selfieRequests.update { $0.append(request) }
+        await selfieGate.get()?.pass()
+        try selfieOutcome.get().get()
+    }
+
     // The employee list, one day in full, deleting a visit and the export.
 
     struct ListRequest: Sendable, Equatable {

@@ -195,6 +195,41 @@ struct PayrollPayslipTests {
         #expect(viewer.model.months(in: 2026).isEmpty)
     }
 
+    @Test("the year picker offers only years with a month to show", arguments: [
+        // In January the current year has no ended month yet.
+        ("2027-01-10T09:00:00Z", [2025, 2026, 2027], [2025, 2026]),
+        ("2027-03-01T09:00:00Z", [2025, 2026, 2027], [2025, 2026, 2027]),
+        ("2026-07-15T09:00:00Z", [2025, 2026], [2025, 2026]),
+    ])
+    func pickableYears(now: String, years: [Int], pickable: [Int]) async {
+        let profile = PayrollProfile(name: "Ali", joinDate: PayrollSample.date("2025-06-10T00:00:00Z"))
+        let viewer = await viewer(now: now, profile: profile)
+        await viewer.model.start()
+        #expect(viewer.model.years == years)
+        #expect(viewer.model.pickableYears == pickable)
+    }
+
+    @Test("a deleted person's year picker stops at the year of their last month")
+    func pickableYearsDeleted() async {
+        var summary = PayrollSample.summary()
+        summary.isDeleted = 1
+        summary.deletedAt = PayrollSample.date("2026-01-20T00:00:00Z")
+        let profile = PayrollProfile(name: "Ali", joinDate: PayrollSample.date("2025-06-10T00:00:00Z"))
+        let viewer = await viewer(now: "2027-01-10T09:00:00Z", profile: profile, months: [12: summary])
+        await viewer.model.start()
+        #expect(viewer.model.years == [2025, 2026, 2027])
+        #expect(viewer.model.pickableYears == [2025])
+    }
+
+    @Test("someone who joined this month has no year to pick")
+    func pickableYearsNone() async {
+        let profile = PayrollProfile(name: "Ali", joinDate: PayrollSample.date("2026-03-02T00:00:00Z"))
+        let viewer = await viewer(profile: profile)
+        await viewer.model.start()
+        #expect(viewer.model.years == [2026])
+        #expect(viewer.model.pickableYears.isEmpty)
+    }
+
     @Test("a year without the chosen month moves to its last one")
     func yearClamps() async {
         let profile = PayrollProfile(name: "Ali", joinDate: PayrollSample.date("2025-06-10T00:00:00Z"))

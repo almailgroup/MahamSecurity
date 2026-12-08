@@ -109,4 +109,5 @@
     <string name="manual_entry_day_requests_submitted_note">طلبات الإدخال اليدوي المقدمة بالفعل لهذا الموظف في هذا اليوم والإجراء المتخذ على كل منها.</string>
     <string name="manual_entry_no_reason">لا يوجد سبب</string>
     <string name="holiday_day_taken">هذا اليوم عطلة بالفعل. اختر يومًا آخر.</string>
+    <string name="selfie_verification_not_checked_in">لإرسال التحقق عبر صورة السيلفي، يرجى التأكد من تسجيل الحضور أولاً.</string>
 </resources>

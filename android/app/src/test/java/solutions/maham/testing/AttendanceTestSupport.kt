@@ -12,6 +12,7 @@ import java.io.IOException
 import solutions.maham.core.attendance.AttendanceFilter
 import solutions.maham.core.attendance.AttendanceWorkforce
 import solutions.maham.core.attendance.Punch
+import solutions.maham.core.attendance.SelfieVerificationRequest
 import solutions.maham.core.export.ExportFileStore
 import solutions.maham.core.export.ExportFormat
 import solutions.maham.core.export.SavedFile
@@ -48,6 +49,15 @@ class ScriptedAttendanceRepository : AttendanceRepository {
     override suspend fun checkOut(attendanceId: String, punch: Punch) {
         checkOuts += CheckOut(attendanceId, punch)
         checkOutAnswer()
+    }
+
+    /** Every selfie a notification asked for that was sent, in order. */
+    val selfieVerifications = mutableListOf<SelfieVerificationRequest>()
+    var selfieVerificationAnswer: suspend () -> Unit = {}
+
+    override suspend fun verifySelfie(request: SelfieVerificationRequest) {
+        selfieVerifications += request
+        selfieVerificationAnswer()
     }
 
     data class DaysRequest(val page: Int, val pageSize: Int, val filter: AttendanceFilter, val workforce: AttendanceWorkforce)

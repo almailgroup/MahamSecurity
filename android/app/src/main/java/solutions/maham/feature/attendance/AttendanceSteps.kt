@@ -8,11 +8,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -201,38 +204,82 @@ internal fun SelfieScreen(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    SelfieScreen(
+        photo = step.photo,
+        isSubmitting = step.isSubmitting,
+        onBack = onBack,
+        onOpenCamera = onOpenCamera,
+        onRemove = onRemove,
+        onSubmit = onSubmit,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The screen of every attendance selfie: what it is for, the box that takes and shows the
+ * picture, and "Submit Verification" pinned to the foot.
+ *
+ * @param introduction the first words on the screen.
+ * @param details what comes between the introduction and the picture, such as a reason.
+ * @param showsPhoto false when no picture is sent, as when a reason stands in for it.
+ */
+@Composable
+internal fun SelfieScreen(
+    photo: File?,
+    isSubmitting: Boolean,
+    onBack: () -> Unit,
+    onOpenCamera: () -> Unit,
+    onRemove: () -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+    introduction: String = stringResource(R.string.selfie_description),
+    showsPhoto: Boolean = true,
+    details: @Composable ColumnScope.() -> Unit = {},
+) {
     MahamScreen(
         title = stringResource(R.string.selfie_verification),
         onBack = onBack,
         modifier = modifier,
         bottomBar = {
-            BottomActionBar {
+            BottomActionBar(Modifier.imePadding()) {
                 KeyActionButton(
                     text = stringResource(R.string.submit_verification),
                     icon = painterResource(R.drawable.ic_tick),
                     onClick = onSubmit,
-                    loading = step.isSubmitting,
+                    loading = isSubmitting,
                 )
             }
         },
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.normal),
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(Spacing.normal),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.normal),
         ) {
             Text(
-                text = stringResource(R.string.selfie_description),
-                modifier = Modifier.fillMaxWidth(),
+                text = introduction,
+                modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            SelfieBox(
-                photo = step.photo,
-                enabled = !step.isSubmitting,
-                onOpenCamera = onOpenCamera,
-                onRemove = onRemove,
-                modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth().aspectRatio(3f / 4f),
+            Column(
+                modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Spacing.normal),
+                content = details,
             )
+            if (showsPhoto) {
+                SelfieBox(
+                    photo = photo,
+                    enabled = !isSubmitting,
+                    onOpenCamera = onOpenCamera,
+                    onRemove = onRemove,
+                    modifier = Modifier.widthIn(max = Sizes.contentMaxWidth).fillMaxWidth().aspectRatio(3f / 4f),
+                )
+            }
         }
     }
 }

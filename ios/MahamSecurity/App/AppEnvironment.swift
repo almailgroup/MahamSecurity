@@ -189,6 +189,8 @@ final class AppEnvironment {
     /// Lets the company's leave policy list know that a policy or one of its leave types
     /// was saved above it.
     @ObservationIgnored let leavePolicyChanges: LeavePolicyChangeLog
+    /// Lets an open legal page know that its text was saved in the editor above it.
+    @ObservationIgnored let legalChanges: LegalDocumentChangeLog
     /// The chat's one listener on the socket, which keeps the unread count of the Chat row.
     @ObservationIgnored let chatHub: ChatHub
     /// The device's position and the addresses of positions, for the screens that send
@@ -311,6 +313,7 @@ final class AppEnvironment {
         self.broadcastChanges = BroadcastChangeLog()
         self.sendEmailChanges = SendEmailChangeLog()
         self.leavePolicyChanges = LeavePolicyChangeLog()
+        self.legalChanges = LegalDocumentChangeLog()
         self.location = services.location
         self.addresses = services.addresses
 
@@ -431,6 +434,27 @@ final class AppEnvironment {
     /// The selfie screen's model lives as long as its screen, which owns the camera.
     func makeAttendanceSelfieModel(camera: any SelfieCamera) -> AttendanceSelfieModel {
         AttendanceSelfieModel(flow: attendance, messages: messages, access: cameraAccess, camera: camera)
+    }
+
+    /// The selfie a notification asks for. It lives as long as its screen, which owns the
+    /// camera.
+    func makeSelfieVerificationModel(
+        arguments: SelfieVerificationArguments?,
+        camera: any SelfieCamera
+    ) -> SelfieVerificationModel {
+        SelfieVerificationModel(
+            arguments: arguments,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            home: home,
+            attendances: attendanceRepository,
+            uploads: uploadRepository,
+            location: location,
+            cameraAccess: cameraAccess,
+            camera: camera,
+            settings: SystemSettingsOpener()
+        )
     }
 
     /// The attendance screens load afresh every time they are opened.
@@ -1894,6 +1918,19 @@ final class AppEnvironment {
             emails: sendEmailRepository,
             uploads: uploadRepository,
             changes: sendEmailChanges
+        )
+    }
+
+    // MARK: Legal pages
+
+    func makeLegalDocumentEditorModel(type: LegalDocumentType) -> LegalDocumentEditorModel {
+        LegalDocumentEditorModel(
+            type: type,
+            session: session,
+            navigation: navigation,
+            messages: messages,
+            legal: legalRepository,
+            changes: legalChanges
         )
     }
 

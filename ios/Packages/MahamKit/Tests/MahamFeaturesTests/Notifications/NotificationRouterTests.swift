@@ -111,6 +111,37 @@ struct NotificationRouterTests {
         #expect(action(.attendanceAlert, .guard) == .push(.selfieVerification(nil)))
     }
 
+    @Test("a site supervisor is asked for the selfie as a guard is, with both ids", arguments: [
+        NotificationKind.attendanceAlert, .selfieReminderWarning,
+    ])
+    func supervisorSelfie(kind: NotificationKind) {
+        let both: (inout AppNotification) -> Void = {
+            $0.attendanceID = " att-2 "
+            $0.selfieReminderID = "rem-2"
+        }
+        let expected = SelfieVerificationArguments(
+            attendanceID: "att-2",
+            selfieReminderID: "rem-2",
+            isWarning: kind == .selfieReminderWarning
+        )
+
+        #expect(action(kind, .siteSupervisor, both) == .push(.selfieVerification(expected)))
+        #expect(action(kind, .guard, both) == .push(.selfieVerification(expected)))
+        #expect(action(kind, .siteSupervisor) == .push(.selfieVerification(nil)))
+    }
+
+    @Test("a selfie notification opens nothing for an account that takes no selfies", arguments: [
+        NotificationKind.attendanceAlert, .selfieReminderWarning,
+    ])
+    func selfieForOthers(kind: NotificationKind) {
+        let withIDs: (inout AppNotification) -> Void = {
+            $0.attendanceID = "att-1"
+            $0.selfieReminderID = "rem-1"
+        }
+        #expect(action(kind, .company, withIDs) == .none)
+        #expect(action(kind, .companyRole, withIDs) == .none)
+    }
+
     @Test("missed selfies and attendance approvals are for those who manage a site")
     func siteManagers() {
         for kind in [NotificationKind.selfieReminderNeedsReview, .selfieReminderEscalated] {
