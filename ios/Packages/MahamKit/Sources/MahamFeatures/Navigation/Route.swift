@@ -340,6 +340,8 @@ public enum Route: Sendable, Hashable {
     case holidayForm(HolidayFormArguments)
     /// `/home/send-notifications`
     case sendNotifications
+    /// "Send Notification" (`/home/send-notifications/add-send-notification`).
+    case sendNotificationForm
     /// `/home/send-emails`
     case sendEmails
     /// `/home/policy`: the company's policies, to create and manage.
@@ -720,6 +722,7 @@ public extension Route {
         case .holidaySetting: return .holidaySetting
         case .holidayForm: return .addHoliday
         case .sendNotifications: return .sendNotification
+        case .sendNotificationForm: return .sendNotification
         case .sendEmails: return .sendEmail
         case .managePolicies: return .createPolicy
         case .policyForm(let policy): return policy?.id?.isEmpty == false ? .editPolicy : .addPolicy

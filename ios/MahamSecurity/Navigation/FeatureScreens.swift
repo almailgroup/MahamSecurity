@@ -345,12 +345,16 @@ struct RouteScreen: View {
             HolidayListScreen()
         case .holidayForm(let arguments):
             HolidayFormScreen(arguments: arguments)
+        case .sendNotifications:
+            SentNotificationListScreen()
+        case .sendNotificationForm:
+            NotificationBroadcastFormScreen()
         case .selfieVerification:
             // Opened from notifications; its feature is not built yet.
             FeatureUnavailableView(title: route.title)
         case .leavePolicies,
              .commonSetting, .attendanceGraceSettings,
-             .companySettings, .selfieReminderSettings, .sendNotifications, .sendEmails,
+             .companySettings, .selfieReminderSettings, .sendEmails,
              .myLeavePolicy, .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }
