@@ -370,7 +370,9 @@ struct RouteScreen: View {
             LeavePolicyDetailsScreen(policy: policy)
         case .leavePolicyForm:
             LeavePolicyFormScreen()
-        case .attendanceGraceSettings, .legalDocumentEditor:
+        case .attendanceGraceSettings:
+            AttendanceGraceSettingsScreen()
+        case .legalDocumentEditor:
             FeatureUnavailableView(title: route.title)
         }
     }

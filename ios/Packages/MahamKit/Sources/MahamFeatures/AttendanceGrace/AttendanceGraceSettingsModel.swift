@@ -97,6 +97,8 @@ public final class AttendanceGraceSettingsModel {
 
     public var canView: Bool { session.access.allows(AttendanceGraceRules.view) }
 
+    /// Without it every button that changes a rule or a group is shown disabled, as the
+    /// other settings screens show their fields to readers.
     public var canUpdate: Bool { session.access.allows(AttendanceGraceRules.update) }
 
     var isSiteSupervisorTrack: Bool { workforce == .siteSupervisors }
@@ -126,6 +128,20 @@ public final class AttendanceGraceSettingsModel {
             await people.loadIfNeeded()
         case .preview:
             if previewOptionsPhase == .idle { await loadPreviewOptions() }
+        }
+    }
+
+    /// Pull to refresh: the company default, quietly once it is shown, and the visible
+    /// list or the preview's choices.
+    public func refreshVisibleSection() async {
+        guard canView else { return }
+        await loadBaseline(quietly: baseline != nil)
+        switch section {
+        case .company: break
+        case .sites: await sites.refresh()
+        case .groups: await groups.refresh()
+        case .people: await people.refresh()
+        case .preview: await loadPreviewOptions()
         }
     }
 
@@ -275,9 +291,8 @@ public final class AttendanceGraceSettingsModel {
 
     // MARK: Main actions
 
-    /// The button at the bottom of the visible part, for those who may change the rules.
+    /// The button at the bottom of the visible part; disabled without `canUpdate`.
     public var mainAction: GraceMainAction? {
-        guard canUpdate else { return nil }
         switch section {
         case .company:
             guard companyPhase == .loaded else { return nil }
@@ -334,24 +349,24 @@ public final class AttendanceGraceSettingsModel {
     }
 
     public var siteEmptyState: GraceEmptyState {
-        GraceEmptyState(title: .graceNoSites, message: nil, action: nil)
+        GraceEmptyState(title: .graceNoSites, message: nil, actionTitle: nil)
     }
 
     /// While searching: no match. Otherwise an invitation to create the first group.
     public var groupEmptyState: GraceEmptyState {
         if !appliedGroupSearch.isEmpty {
-            return GraceEmptyState(title: .graceNoGroupsMatch, message: nil, action: nil)
+            return GraceEmptyState(title: .graceNoGroupsMatch, message: nil, actionTitle: nil)
         }
         let supervisors = isSiteSupervisorTrack
         return GraceEmptyState(
             title: supervisors ? .graceNoGroupsTitleSiteSupervisor : .graceNoGroupsTitle,
             message: supervisors ? .graceNoGroupsTextSiteSupervisor : .graceNoGroupsText,
-            action: canUpdate ? .createGroup : nil
+            actionTitle: .graceCreateFirstGroup
         )
     }
 
     public var personEmptyState: GraceEmptyState {
-        GraceEmptyState(title: isSiteSupervisorTrack ? .graceNoGuardsSiteSupervisor : .graceNoGuards, message: nil, action: nil)
+        GraceEmptyState(title: isSiteSupervisorTrack ? .graceNoGuardsSiteSupervisor : .graceNoGuards, message: nil, actionTitle: nil)
     }
 
     // MARK: Cards
@@ -397,14 +412,10 @@ public final class AttendanceGraceSettingsModel {
 
     public func card(for group: GraceGroup) -> GraceGroupCard {
         let rule = group.graceConfig
-        var actions: [GraceCardAction] = []
-        if canUpdate {
-            actions.append(.members)
-            actions.append(rule == nil ? .setGroupGrace : .editGroupGrace)
-            if rule != nil { actions.append(.resetGroupGrace) }
-            actions.append(.editGroup)
-            actions.append(.deleteGroup)
-        }
+        var actions: [GraceCardAction] = [.members, rule == nil ? .setGroupGrace : .editGroupGrace]
+        if rule != nil { actions.append(.resetGroupGrace) }
+        actions.append(.editGroup)
+        actions.append(.deleteGroup)
         let badge: GraceBadge? = rule.map { (config: GraceConfig) in
             GraceBadge(
                 text: .key(.graceLateEarly, [String(config.lateCheckInTime), String(config.earlyCheckOutTime)]),
@@ -422,8 +433,7 @@ public final class AttendanceGraceSettingsModel {
     }
 
     private func overrideActions(hasRule: Bool) -> [GraceCardAction] {
-        guard canUpdate else { return [] }
-        return hasRule ? [.edit, .remove] : [.override]
+        hasRule ? [.edit, .remove] : [.override]
     }
 
     /// `Late Grace: 10 minutes`.

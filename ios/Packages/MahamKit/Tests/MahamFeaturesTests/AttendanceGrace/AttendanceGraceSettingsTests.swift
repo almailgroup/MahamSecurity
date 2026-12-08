@@ -40,25 +40,32 @@ struct AttendanceGraceSettingsTests {
         #expect(model.section == .company)
     }
 
-    @Test("a reader sees the rules without any button, and a form of theirs sends nothing")
-    func readerHasNoActions() async {
+    @Test("a reader sees every button, disabled, and nothing they try is sent")
+    func readerSeesDisabledActions() async throws {
         let harness = await GraceHarness.reader()
         harness.grace.rules.set([GraceSample.siteRule])
         let model = await harness.started()
 
-        #expect(model.mainAction == nil)
-        #expect(model.card(for: SiteGraceRow(id: "s-1", name: "Tower A")).actions.isEmpty)
-        #expect(model.card(for: SiteGraceRow(id: "s-2", name: "Tower B", grace: GraceSample.siteRule)).actions.isEmpty)
-        #expect(model.card(for: PersonGraceRow(id: "u-1", name: "Huda")).actions.isEmpty)
-        #expect(model.card(for: GraceSample.nightTeam).actions.isEmpty)
-        #expect(model.groupEmptyState.action == nil)
+        #expect(!model.canUpdate)
+        #expect(model.mainAction == .setDefault)
+        #expect(model.card(for: SiteGraceRow(id: "s-1", name: "Tower A")).actions == [.override])
+        #expect(model.card(for: SiteGraceRow(id: "s-2", name: "Tower B", grace: GraceSample.siteRule)).actions == [.edit, .remove])
+        #expect(model.card(for: GraceSample.nightTeam).actions == [.members, .editGroupGrace, .resetGroupGrace, .editGroup, .deleteGroup])
+        #expect(model.groupEmptyState.actionTitle == .graceCreateFirstGroup)
 
-        let form = model.minutesForm(for: model.request(for: SiteGraceRow(id: "s-2", name: "Tower B", grace: GraceSample.siteRule)))
-        #expect(!form.canSave)
-        #expect(await form.save() == false)
+        let minutes = model.minutesForm(for: model.request(for: SiteGraceRow(id: "s-2", name: "Tower B", grace: GraceSample.siteRule)))
+        #expect(!minutes.canSave)
+        #expect(await minutes.save() == false)
+        let group = model.groupForm(for: GraceSample.nightTeam)
+        #expect(!group.canSave)
+        #expect(await group.save() == false)
+        let members = model.membersForm(for: GraceSample.nightTeam)
+        #expect(!members.canSave)
+        #expect(await members.save() == false)
         await model.removeGrace(configID: "g-2")
         await model.deleteGroup(GraceSample.nightTeam)
         #expect(harness.grace.calls.get().isEmpty)
+        #expect(harness.grace.baselineReads.get().count == 1)
     }
 
     // MARK: Company default
@@ -271,14 +278,32 @@ struct AttendanceGraceSettingsTests {
         model.select(.groups)
         await model.loadVisibleSection()
 
-        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsTitle, message: .graceNoGroupsText, action: .createGroup))
+        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsTitle, message: .graceNoGroupsText, actionTitle: .graceCreateFirstGroup))
 
         model.groupSearchText = "  night "
         await model.searchGroups()
 
         #expect(try #require(harness.grace.groupQueries.get().last).search == "night")
         #expect(model.appliedGroupSearch == "night")
-        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsMatch, message: nil, action: nil))
+        #expect(model.groupEmptyState == GraceEmptyState(title: .graceNoGroupsMatch, message: nil, actionTitle: nil))
+    }
+
+    @Test("pull to refresh reads the default again and only the visible list")
+    func refreshVisible() async {
+        let harness = await GraceHarness()
+        harness.showSites([GraceSample.site("s-1", "Tower A")])
+        let model = await harness.started()
+        model.select(.sites)
+        await model.loadVisibleSection()
+        model.select(.groups)
+        await model.loadVisibleSection()
+
+        await model.refreshVisibleSection()
+
+        #expect(harness.grace.baselineReads.get().count == 2)
+        #expect(harness.grace.groupQueries.get().count == 2)
+        #expect(harness.sites.queries.get().count == 1)
+        #expect(model.companyPhase == .loaded)
     }
 
     // MARK: Deleting

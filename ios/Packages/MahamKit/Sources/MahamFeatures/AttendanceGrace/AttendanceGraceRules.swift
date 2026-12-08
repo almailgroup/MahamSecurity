@@ -277,11 +277,12 @@ public struct GraceListHeader: Sendable, Hashable {
     public let searchPrompt: LKey
 }
 
-/// What an empty list says, and the button it may offer.
+/// What an empty list says, and the button it may offer, which opens the new group form.
 public struct GraceEmptyState: Sendable, Hashable {
     public let title: LKey
     public let message: LKey?
-    public let action: GraceMainAction?
+    /// "Create First Group"; disabled without `canUpdate`.
+    public let actionTitle: LKey?
 }
 
 /// What the company part of the screen shows.

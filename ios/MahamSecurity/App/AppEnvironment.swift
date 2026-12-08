@@ -102,6 +102,7 @@ final class AppEnvironment {
     @ObservationIgnored let sendEmailRepository: any SendEmailRepository
     @ObservationIgnored let companySettingsRepository: any CompanySettingsRepository
     @ObservationIgnored let companyLeavePolicyRepository: any CompanyLeavePolicyRepository
+    @ObservationIgnored let attendanceGraceRepository: any AttendanceGraceRepository
 
     @ObservationIgnored let session: SessionStore
     @ObservationIgnored let navigation: NavigationState
@@ -281,6 +282,7 @@ final class AppEnvironment {
         self.sendEmailRepository = LiveSendEmailRepository(client: client)
         self.companySettingsRepository = LiveCompanySettingsRepository(client: client)
         self.companyLeavePolicyRepository = LiveCompanyLeavePolicyRepository(client: client)
+        self.attendanceGraceRepository = LiveAttendanceGraceRepository(client: client)
         self.attendanceChanges = AttendanceChangeLog()
         self.policyChanges = PolicyChangeLog()
         self.taskChanges = TaskChangeLog()
@@ -1911,6 +1913,17 @@ final class AppEnvironment {
 
     func makeCommonSettingsModel() -> CommonSettingsModel {
         CommonSettingsModel(session: session, navigation: navigation, messages: messages, settings: companySettingsRepository)
+    }
+
+    func makeAttendanceGraceSettingsModel() -> AttendanceGraceSettingsModel {
+        AttendanceGraceSettingsModel(
+            session: session,
+            messages: messages,
+            grace: attendanceGraceRepository,
+            sites: siteRepository,
+            employees: employeeRepository,
+            supervisors: siteSupervisorRepository
+        )
     }
 
     func makeSelfieReminderSettingsModel() -> SelfieReminderSettingsModel {
