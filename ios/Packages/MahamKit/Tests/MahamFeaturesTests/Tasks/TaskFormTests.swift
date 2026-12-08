@@ -434,6 +434,7 @@ struct TaskDayUpdateTests {
         await model.submit()
         #expect(harness.tasks.updates.get().isEmpty)
         #expect(harness.menu.errorText == .key(.pleaseSelectDocument))
+        #expect(model.check.firstInvalidField == .note)
 
         model.setNote("x")
         #expect(model.noteError == .key(.minimumMinlengthCharactersRequired, ["2"]))
@@ -591,8 +592,10 @@ struct TaskPenaltyFormTests {
         let harness = await TaskHarness(.companyRole)
         let model = harness.penalty()
         await model.start()
+        #expect(model.optionError == nil)
         await model.submit()
         #expect(model.optionError == .key(.penaltyPleaseSelectOption))
+        #expect(model.check.firstInvalidField == .option)
 
         model.selectOption(TaskSample.options[0])
         model.setAmount("7.5")

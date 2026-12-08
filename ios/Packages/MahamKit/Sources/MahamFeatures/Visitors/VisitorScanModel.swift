@@ -23,8 +23,16 @@ public final class VisitorScanModel {
     /// The visitor id read from a pass; the location sheet is shown while it is set.
     public private(set) var scannedVisitorID: String?
     public private(set) var locationError: DisplayText?
+    /// A tap on "Submit" without a location: the sheet scrolls to the field and the phone
+    /// gives the warning tap.
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSubmitting = false
     private var storedLocation = ""
+
+    /// The location sheet's one field.
+    public enum Field: Hashable, Sendable {
+        case location
+    }
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -149,6 +157,7 @@ public final class VisitorScanModel {
         }
         storedLocation = ""
         locationError = nil
+        check.reset()
         scannedVisitorID = visitorID
     }
 
@@ -159,7 +168,7 @@ public final class VisitorScanModel {
     public func submitLocation() async {
         guard let visitorID = scannedVisitorID, !isSubmitting else { return }
         let place = storedLocation.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !place.isEmpty else {
+        guard check.attempt(place.isEmpty ? [.location] : []) else {
             locationError = .key(.locationRequired)
             return
         }

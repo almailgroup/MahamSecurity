@@ -43,7 +43,12 @@ public final class LeaveTypeFormModel {
     public var advanceNoticeRequired: Bool
     public private(set) var rules: [LeaveNoticeRuleInput]
     /// The messages show once "Add Type" or "Save Type" was tapped.
-    public private(set) var isSubmitted = false
+    public private(set) var check = FormCheck<Field>()
+
+    /// The form's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case name, daysPerYear
+    }
 
     @ObservationIgnored private let original: CompanyLeaveType?
 
@@ -116,21 +121,23 @@ public final class LeaveTypeFormModel {
     // MARK: Messages
 
     public var nameError: DisplayText? {
-        guard isSubmitted, trimmed(name).isEmpty else { return nil }
-        return .key(.required)
+        check.shows(isNameMissing ? DisplayText.key(.required) : nil)
     }
 
     public var daysError: DisplayText? {
-        guard isSubmitted, (Int(trimmed(daysPerYear)) ?? 0) <= 0 else { return nil }
-        return .key(.enterValidDays)
+        check.shows(areDaysMissing ? DisplayText.key(.enterValidDays) : nil)
     }
+
+    private var isNameMissing: Bool { trimmed(name).isEmpty }
+
+    private var areDaysMissing: Bool { (Int(trimmed(daysPerYear)) ?? 0) <= 0 }
 
     // MARK: Submitting
 
     /// The finished type, or nil with the messages shown when the name or the days are
     /// missing. Notice rules count only while notice is required, and only whole ones.
     public func submit() -> CompanyLeaveType? {
-        isSubmitted = true
+        guard check.attempt(FormCheck.failing((.name, isNameMissing), (.daysPerYear, areDaysMissing))) else { return nil }
         let name = trimmed(name)
         guard !name.isEmpty, let days = Int(trimmed(daysPerYear)), days > 0 else { return nil }
         let noticeRules: [LeaveNoticeRule] = advanceNoticeRequired

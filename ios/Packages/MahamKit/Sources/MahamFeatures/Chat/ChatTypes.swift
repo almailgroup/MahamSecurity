@@ -213,6 +213,11 @@ public struct ChatPendingLocation: Sendable, Hashable {
     }
 }
 
+/// The fields of the group forms that can fail, top to bottom.
+public enum ChatGroupField: Sendable, Hashable {
+    case name, members
+}
+
 /// A group form's problem, shown under its field (Flutter's error codes).
 public enum ChatGroupError: Sendable, Hashable {
     case nameRequired

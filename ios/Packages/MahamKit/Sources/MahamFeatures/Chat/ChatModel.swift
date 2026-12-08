@@ -80,6 +80,9 @@ public final class ChatModel {
     public internal(set) var isSubmittingGroup = false
     public internal(set) var groupNameError: ChatGroupError?
     public internal(set) var groupMembersError: ChatGroupError?
+    /// A tap on "Create Group", "Add Members" or "Save" while something is missing: the
+    /// form scrolls to it and the phone gives the warning tap.
+    public internal(set) var groupCheck = FormCheck<ChatGroupField>()
     /// The group's stored picture while the group is edited; nil once it is taken away.
     public internal(set) var groupImagePath: String?
     /// A new picture for the group, not stored yet.

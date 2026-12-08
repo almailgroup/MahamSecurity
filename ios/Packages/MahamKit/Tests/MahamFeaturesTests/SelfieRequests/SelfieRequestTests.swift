@@ -326,9 +326,11 @@ struct SelfieRequestActionTests {
         let model = harness.review(decision: .accepted)
         model.notes = " ok  "
 
+        #expect(model.notesError == nil)
         let refused = await model.submit()
         #expect(!refused)
         #expect(model.notesError == .key(.selfieReminderApproveReasonRequired))
+        #expect(model.check.firstInvalidField == .notes)
 
         model.notes = "Was on patrol"
         let done = await model.submit()
@@ -337,7 +339,7 @@ struct SelfieRequestActionTests {
         #expect(harness.menu.successText == .key(.selfieReminderReviewedSuccessfully))
     }
 
-    @Test("a rejection with a penalty needs an option and an amount above zero")
+    @Test("a rejection with a penalty needs an option and an amount above zero, each said under its field")
     func rejectWithPenalty() async throws {
         let harness = await SelfieHarness(.company)
         harness.requests.options.set([
@@ -351,15 +353,21 @@ struct SelfieRequestActionTests {
 
         var done = await model.submit()
         #expect(!done)
-        #expect(harness.menu.errorText == .key(.selfieReminderPenaltyOptionRequired))
+        #expect(model.optionError == .key(.selfieReminderPenaltyOptionRequired))
+        #expect(model.amountError == .key(.selfieReminderPenaltyAmountRequired))
+        #expect(model.notesError == nil)
+        #expect(model.check.firstInvalidField == .option)
 
         let option = try #require(model.penaltyOptions.first)
         model.choose(option)
         #expect(model.amount == "7.50")
+        #expect(model.optionError == nil)
         model.amount = "0"
         done = await model.submit()
         #expect(!done)
-        #expect(harness.menu.errorText == .key(.selfieReminderPenaltyAmountRequired))
+        #expect(model.amountError == .key(.selfieReminderPenaltyAmountRequired))
+        #expect(model.check.firstInvalidField == .amount)
+        #expect(harness.requests.reviews.get().isEmpty)
 
         model.amount = "9a.25"
         #expect(model.amount == "9.25")
@@ -430,11 +438,15 @@ struct SelfieRequestActionTests {
         await model.load()
         #expect(model.choices.map(\.id) == ["g-1", "g-2"])
 
+        #expect(model.targetError == nil)
         var done = await model.send()
         #expect(!done)
-        #expect(harness.menu.errorText == .key(.selfieReminderSelectTarget))
+        #expect(model.targetError == .key(.selfieReminderSelectTarget))
+        #expect(model.check.firstInvalidField == .target)
+        #expect(harness.requests.sent.get().isEmpty)
 
         model.pick("g-2")
+        #expect(model.targetError == nil)
         done = await model.send()
         #expect(done)
 

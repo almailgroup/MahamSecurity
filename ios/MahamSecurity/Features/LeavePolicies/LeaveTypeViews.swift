@@ -199,6 +199,7 @@ struct LeaveTypeFormSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .formCheckFeedback(model.check)
             .background { MahamBackground() }
             .navigationTitle(localizer(model.title))
             .navigationBarTitleDisplayMode(.inline)
@@ -234,6 +235,7 @@ struct LeaveTypeFormSheet: View {
                 error: localizer.text(model.nameError)
             )
             .textInputAutocapitalization(.words)
+            .formField(LeaveTypeFormModel.Field.name)
             MahamTextField(
                 localizer(.leaveCodeLettersOnly),
                 text: Binding(get: { model.code }, set: { (text: String) in model.setCode(text) }),
@@ -262,6 +264,7 @@ struct LeaveTypeFormSheet: View {
                 error: localizer.text(model.daysError)
             )
             .keyboardType(.numberPad)
+            .formField(LeaveTypeFormModel.Field.daysPerYear)
             MahamTextField(
                 localizer(.eligibleAfterDays),
                 text: Binding(get: { model.eligibleAfterDays }, set: { (text: String) in model.setEligibleAfterDays(text) }),

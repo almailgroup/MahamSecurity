@@ -269,7 +269,7 @@ struct DeliveryDetailsTests {
 @MainActor
 @Suite("Deliveries: the proof sheet")
 struct DeliveryProofTests {
-    @Test("a report checks the type, the comment and the files in that order, then stores the files and creates the delivery")
+    @Test("a report says under the type, the comment and the files what is missing, then stores the files and creates the delivery")
     func report() async {
         let harness = await DeliveryHarness(.guard)
         harness.uploads.outcome.set(.success(UploadedFile(key: "/document/1_a.jpg")))
@@ -278,15 +278,23 @@ struct DeliveryProofTests {
         #expect(model.types == DeliverySample.types)
         #expect(model.typeID == nil)
 
+        #expect(model.typeError == nil && model.commentError == nil && model.filesError == nil)
         await model.save()
-        #expect(model.error == .key(.deliveryTypeRequired))
+        #expect(model.typeError == .key(.deliveryTypeRequired))
+        #expect(model.commentError == .key(.deliveryCommentRequired))
+        #expect(model.filesError == .key(.deliveryAttachmentRequired))
+        #expect(model.check.firstInvalidField == .type)
         model.selectType("t-1")
+        #expect(model.typeError == nil)
         #expect(model.typeTitle(languageCode: "ar") == "طرد")
         await model.save()
-        #expect(model.error == .key(.deliveryCommentRequired))
+        #expect(model.check.firstInvalidField == .comment)
         model.comment = "  Box at gate "
+        #expect(model.commentError == nil)
         await model.save()
-        #expect(model.error == .key(.deliveryAttachmentRequired))
+        #expect(model.filesError == .key(.deliveryAttachmentRequired))
+        #expect(model.check.firstInvalidField == .files)
+        #expect(harness.deliveries.calls.get().isEmpty)
 
         model.addFiles([DeliverySample.file("a.jpg")])
         await model.save()

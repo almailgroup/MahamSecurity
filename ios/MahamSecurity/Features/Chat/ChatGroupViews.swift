@@ -21,8 +21,12 @@ struct ChatGroupFormView: View {
             membersHeader
                 .padding(.horizontal, MahamSpacing.normal)
                 .padding(.top, MahamSpacing.small)
+                .formField(ChatGroupField.members)
             ChatEligibleList(model: model)
         }
+        // The name and the members' header stay on screen above the list, so the tap is
+        // felt rather than scrolled to.
+        .formCheckFeedback(model.groupCheck)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(localizer(.chatSearchMembers)))
         .autocorrectionDisabled()
         .onChange(of: searchText) { _, text in
@@ -75,6 +79,7 @@ private struct ChatGroupFields: View {
                 error: model.groupNameError.map { (error: ChatGroupError) -> String in localizer(error.text) },
                 maxLength: ChatModel.groupNameMax
             )
+            .formField(ChatGroupField.name)
             MahamTextArea(localizer(.chatGroupDescription), text: description, maxLength: ChatModel.groupDescriptionMax)
         }
     }
@@ -349,6 +354,7 @@ struct ChatEditGroupView: View {
                 }
             }
         }
+        .formCheckFeedback(model.groupCheck)
         .filePicker($pickRequest) { (files: [PickedFile]) in
             if let file = files.first {
                 model.setGroupImage(file)

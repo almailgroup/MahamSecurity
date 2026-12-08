@@ -168,6 +168,7 @@ struct TwoFactorSetupModelTests {
         await model.submit()
 
         #expect(model.codeError == .key(error))
+        #expect(model.check.firstInvalidField == .code)
         #expect(harness.users.calls.get().toggledCodes.isEmpty)
         #expect(model.showsCompleted == false)
     }

@@ -352,6 +352,7 @@ struct TaskDaysModelTests {
         #expect(empty == nil)
         #expect(draft.reasonError == .key(.pleaseEnterRescheduledReason))
         #expect(draft.dateError == .key(.required))
+        #expect(draft.check.firstInvalidField == .reason)
         draft.reason = "Too short"
         #expect(draft.reasonError == .key(.minimumMinlengthCharactersRequired, ["10"]))
         draft.reason = "  The guard was sick  "

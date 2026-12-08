@@ -18,6 +18,7 @@ extension ChatModel {
         isSubmittingGroup = false
         groupNameError = nil
         groupMembersError = nil
+        groupCheck.reset()
         loadEligibleContacts("")
     }
 
@@ -85,7 +86,8 @@ extension ChatModel {
         if description.utf16.count > Self.groupDescriptionMax && nameError == nil {
             nameError = .descriptionTooLong
         }
-        guard nameError == nil, membersError == nil else {
+        let invalid = FormCheck<ChatGroupField>.failing((.name, nameError != nil), (.members, membersError != nil))
+        guard groupCheck.attempt(invalid) else {
             groupNameError = nameError
             groupMembersError = membersError
             return
@@ -131,12 +133,14 @@ extension ChatModel {
         selectedMemberIDs = []
         isSubmittingGroup = false
         groupMembersError = nil
+        groupCheck.reset()
         loadEligibleContacts("")
     }
 
     public func submitAddMembers() {
         guard let commonID = activeCommonID, !selectedMemberIDs.isEmpty else {
             groupMembersError = .noMembers
+            groupCheck.attempt([.members])
             return
         }
         isSubmittingGroup = true
@@ -184,6 +188,7 @@ extension ChatModel {
         groupImageFile = nil
         isSubmittingGroup = false
         groupNameError = nil
+        groupCheck.reset()
     }
 
     /// A new picture from the library; one over 5 MB is refused.
@@ -212,6 +217,7 @@ extension ChatModel {
         let error = Self.nameError(name) ?? (description.utf16.count > Self.groupDescriptionMax ? .descriptionTooLong : nil)
         if let error {
             groupNameError = error
+            groupCheck.attempt([.name])
             return
         }
         isSubmittingGroup = true

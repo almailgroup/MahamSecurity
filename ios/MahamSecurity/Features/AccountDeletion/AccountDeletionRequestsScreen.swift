@@ -294,6 +294,11 @@ struct DecisionButtons: View {
     }
 }
 
+/// The reject sheet's one field.
+enum RejectReasonField: Hashable, Sendable {
+    case reason
+}
+
 /// Asks why a request is rejected. What the reason needs is the screen's rule; its
 /// message shows once "Reject" was tried.
 struct RejectReasonSheet<Header: View>: View {
@@ -305,7 +310,7 @@ struct RejectReasonSheet<Header: View>: View {
     let header: Header
 
     @State private var reason: String = ""
-    @State private var hasTried: Bool = false
+    @State private var check: FormCheck<RejectReasonField> = FormCheck<RejectReasonField>()
 
     @Environment(\.dismiss) private var dismiss
     @Environment(Localizer.self) private var localizer
@@ -334,9 +339,10 @@ struct RejectReasonSheet<Header: View>: View {
                     fieldLabel,
                     text: $reason,
                     prompt: prompt,
-                    error: hasTried ? localizer.text(validate(reason)) : nil,
+                    error: localizer.text(check.shows(validate(reason))),
                     isRequired: true
                 )
+                .formField(RejectReasonField.reason)
                 MahamButton(localizer(.reject), systemImage: "xmark", size: .key, role: .destructive) {
                     submit()
                 }
@@ -344,12 +350,12 @@ struct RejectReasonSheet<Header: View>: View {
                     dismiss()
                 }
             }
+            .formCheckFeedback(check)
         }
     }
 
     private func submit() {
-        hasTried = true
-        guard validate(reason) == nil else { return }
+        guard check.attempt(FormCheck.failing((RejectReasonField.reason, validate(reason) != nil))) else { return }
         KeyboardControl.dismiss()
         onSubmit(reason.trimmingCharacters(in: .whitespacesAndNewlines))
     }

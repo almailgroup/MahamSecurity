@@ -51,8 +51,11 @@ private struct TaskDayUpdateForm: View {
                 maxLength: TaskDayUpdateModel.noteMaximum,
                 isRequired: model.requiresCompletionDetails
             )
+            .formField(TaskDayUpdateModel.Field.note)
             TaskDayUpdateFiles(model: model, onAdd: askForFiles)
+                .formField(TaskDayUpdateModel.Field.files)
         }
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting) {
                 Task {

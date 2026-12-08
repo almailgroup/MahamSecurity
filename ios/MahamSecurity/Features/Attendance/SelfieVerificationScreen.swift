@@ -98,6 +98,7 @@ private struct SelfieVerificationContent: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formCheckFeedback(model.check)
         .safeAreaInset(edge: .bottom) {
             BottomActionButton(
                 title: localizer(.submitVerification),
@@ -128,6 +129,7 @@ private struct SelfieVerificationContent: View {
             isRequired: true
         )
         .disabled(model.isSubmitting)
+        .formField(SelfieVerificationModel.Field.reason)
     }
 
     /// "Unable to upload selfie right now": a reason goes in place of the photo.

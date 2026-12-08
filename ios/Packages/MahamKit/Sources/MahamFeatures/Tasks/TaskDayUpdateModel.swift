@@ -22,6 +22,14 @@ public final class TaskDayUpdateModel {
     /// Set once the note is typed in or the status changed: from then on the note's
     /// rule applies and its mistakes are shown.
     public private(set) var isNoteChecked = false
+    /// A tap on "Submit" while the note or the files fail: the screen scrolls to the first
+    /// and the phone gives the warning tap. Their messages show as soon as they fail.
+    public private(set) var check = FormCheck<Field>()
+
+    /// The form's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case note, files
+    }
 
     @ObservationIgnored private let originalStatus: TaskDayStatus?
     @ObservationIgnored private let navigation: NavigationState
@@ -145,14 +153,13 @@ public final class TaskDayUpdateModel {
     /// the day close and the list loads again, as in the Flutter app.
     public func submit() async {
         guard !isSubmitting, let dayID = day.id else { return }
-        if requiresCompletionDetails {
-            isNoteChecked = true
-            if files.isEmpty {
+        isNoteChecked = true
+        guard check.attempt(FormCheck.failing((.note, noteFailure != nil), (.files, filesError != nil))) else {
+            if filesError != nil {
                 messages.show(.key(.pleaseSelectDocument), kind: .error)
-                return
             }
+            return
         }
-        guard noteFailure == nil else { return }
 
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let statusChanged = status != originalStatus

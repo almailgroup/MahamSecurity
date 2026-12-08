@@ -434,6 +434,7 @@ private struct IncompleteTasksSheet: View {
                     .foregroundStyle(MahamColor.textSecondary)
                 ForEach(model.tasks) { (task: IncompleteTaskPenalty) in
                     taskCard(task)
+                        .formField(task.id)
                 }
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(
@@ -449,6 +450,7 @@ private struct IncompleteTasksSheet: View {
                     MahamButton(localizer(.cancel), kind: .secondary, action: onCancel)
                 }
             }
+            .formCheckFeedback(model.check)
         }
     }
 

@@ -344,6 +344,7 @@ struct IncompleteTaskDecisionTests {
 
         #expect(await model.submit() == false)
         #expect(model.choiceError(for: first) == .key(.penaltyPleaseChooseApplyOrSkip))
+        #expect(model.check.firstInvalidField == "task-1")
 
         model.choose(.applyPenalty, for: first)
         model.choose(.skipPenalty, for: second)
@@ -352,6 +353,8 @@ struct IncompleteTaskDecisionTests {
         #expect(model.amountError(for: first) == .key(.penaltyPleaseEnterAmount))
         #expect(model.commentError(for: first) == .key(.penaltyPleaseEnterComments))
         #expect(model.amountError(for: second) == nil)
+        #expect(model.check.firstInvalidField == "task-1")
+        #expect(model.check.incompleteTap?.number == 2)
 
         model.setAmount("12.505", for: first)
         model.setComment("  Late work  ", for: first)

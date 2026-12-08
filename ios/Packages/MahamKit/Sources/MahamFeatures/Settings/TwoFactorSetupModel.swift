@@ -50,6 +50,14 @@ public final class TwoFactorSetupModel {
     public private(set) var showsCompleted = false
 
     private var input = AuthenticatorCodeInput()
+    /// A tap on "Verify" with a missing or short code: the screen scrolls to the field and
+    /// the phone gives the warning tap. The field's message is the code input's own.
+    public private(set) var check = FormCheck<Field>()
+
+    /// The verify step's one field.
+    public enum Field: Hashable, Sendable {
+        case code
+    }
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -141,7 +149,7 @@ public final class TwoFactorSetupModel {
     /// shows its error and sends nothing; a wrong code is shown as a message.
     public func submit() async {
         guard !isSubmitting, !showsCompleted else { return }
-        guard input.isValid else {
+        guard check.attempt(input.isValid ? [] : [.code]) else {
             input.markEdited()
             return
         }

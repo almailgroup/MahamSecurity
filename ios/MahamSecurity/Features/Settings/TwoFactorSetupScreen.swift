@@ -51,6 +51,7 @@ private struct TwoFactorSetupContent: View {
                     .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
+            .formCheckFeedback(model.check)
         }
         .safeAreaInset(edge: .bottom) {
             TwoFactorStepButtons(model: model)
@@ -332,6 +333,7 @@ private struct VerifyCodeStep: View {
             )
             .keyboardType(.asciiCapableNumberPad)
             .textContentType(.oneTimeCode)
+            .formField(TwoFactorSetupModel.Field.code)
         }
         .onAppear {
             typed = model.code

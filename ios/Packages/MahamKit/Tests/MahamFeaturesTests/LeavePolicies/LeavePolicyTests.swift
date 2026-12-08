@@ -238,6 +238,7 @@ struct LeaveTypeFormTests {
         #expect(form.submit() == nil)
         #expect(form.nameError == .key(.required))
         #expect(form.daysError == .key(.enterValidDays))
+        #expect(form.check.firstInvalidField == .name)
     }
 
     @Test("a finished type trims the name, capitalises the code and keeps whole notice rules only while notice is on")

@@ -30,8 +30,14 @@ public final class SelfieVerificationModel {
     public private(set) var isUnableNow = false
     public var reason = ""
 
-    private var hasTriedSubmitting = false
+    /// The reason's message shows from the first tap on "Submit Verification".
+    public private(set) var check = FormCheck<Field>()
     @ObservationIgnored private var hasStarted = false
+
+    /// The screen's one field that can fail.
+    public enum Field: Hashable, Sendable {
+        case reason
+    }
 
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
@@ -108,8 +114,8 @@ public final class SelfieVerificationModel {
 
     /// Shown under the reason from the first attempt to send on.
     public var reasonError: LKey? {
-        guard hasTriedSubmitting, showsReasonField else { return nil }
-        return Self.reasonFailure(reason)
+        guard showsReasonField else { return nil }
+        return check.shows(Self.reasonFailure(reason))
     }
 
     nonisolated static func reasonFailure(_ text: String) -> LKey? {
@@ -167,8 +173,7 @@ public final class SelfieVerificationModel {
         guard mayOpen, !isSubmitting else { return }
         let sendsReason = showsReasonField
         if sendsReason {
-            hasTriedSubmitting = true
-            guard Self.reasonFailure(reason) == nil else { return }
+            guard check.attempt(FormCheck.failing((.reason, Self.reasonFailure(reason) != nil))) else { return }
         }
         guard let target else {
             messages.show(.key(.selfieVerificationNotCheckedIn), kind: .error)

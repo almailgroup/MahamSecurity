@@ -118,6 +118,7 @@ struct VisitorScanTests {
         model.location = "   "
         await model.submitLocation()
         #expect(model.locationError == .key(.locationRequired))
+        #expect(model.check.firstInvalidField == .location)
         #expect(harness.visitors.scans.get().isEmpty)
 
         model.location = " Gate 1 "

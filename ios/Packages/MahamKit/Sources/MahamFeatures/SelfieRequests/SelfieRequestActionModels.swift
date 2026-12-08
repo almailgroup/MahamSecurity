@@ -16,12 +16,19 @@ public final class SelfieReviewModel {
     public private(set) var penaltyOption: PenaltyOption?
     public private(set) var isLoadingOptions = false
     public private(set) var isSubmitting = false
-    public private(set) var hasTriedToSubmit = false
+    /// The fields' messages show from the first tap on "Submit".
+    public private(set) var check = FormCheck<Field>()
     private var storedNotes = ""
     private var storedAmount = ""
 
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let requests: any SelfieRequestRepository
+
+    /// The sheet's fields that can fail, top to bottom: a penalty's option and amount,
+    /// then the reason.
+    public enum Field: Hashable, Sendable {
+        case option, amount, notes
+    }
 
     public init(
         request: SelfieRequest,
@@ -50,8 +57,29 @@ public final class SelfieReviewModel {
 
     /// Shown once "Submit" was tried: the reason needs five characters.
     public var notesError: DisplayText? {
-        guard hasTriedToSubmit, !isNotesValid else { return nil }
-        return .key(decision == .accepted ? .selfieReminderApproveReasonRequired : .selfieReminderRejectReasonRequired)
+        guard !isNotesValid else { return nil }
+        return check.shows(.key(decision == .accepted ? .selfieReminderApproveReasonRequired : .selfieReminderRejectReasonRequired))
+    }
+
+    /// A penalty needs its option.
+    public var optionError: DisplayText? { check.shows(optionFailure) }
+
+    /// A penalty needs an amount above zero.
+    public var amountError: DisplayText? { check.shows(amountFailure) }
+
+    private var asksPenalty: Bool { decision == .rejected && action == .penalty }
+
+    private var optionFailure: DisplayText? {
+        asksPenalty && penaltyOption == nil ? .key(.selfieReminderPenaltyOptionRequired) : nil
+    }
+
+    private var penaltyAmount: Double? {
+        guard let amount = Double(storedAmount.trimmingCharacters(in: .whitespaces)), amount > 0 else { return nil }
+        return amount
+    }
+
+    private var amountFailure: DisplayText? {
+        asksPenalty && penaltyAmount == nil ? .key(.selfieReminderPenaltyAmountRequired) : nil
     }
 
     private var isNotesValid: Bool {
@@ -96,22 +124,18 @@ public final class SelfieReviewModel {
     /// Returns true once it was accepted.
     public func submit() async -> Bool {
         guard !isSubmitting else { return false }
-        hasTriedToSubmit = true
-        guard isNotesValid else { return false }
+        let invalid = FormCheck<Field>.failing(
+            (.option, optionFailure != nil),
+            (.amount, amountFailure != nil),
+            (.notes, !isNotesValid)
+        )
+        guard check.attempt(invalid) else { return false }
         var draft = SelfieReviewDraft(decision: decision, notes: storedNotes)
         if decision == .rejected {
             draft.action = action
             if action == .penalty {
-                guard let option = penaltyOption else {
-                    messages.show(.key(.selfieReminderPenaltyOptionRequired), kind: .error)
-                    return false
-                }
-                guard let amount = Double(storedAmount.trimmingCharacters(in: .whitespaces)), amount > 0 else {
-                    messages.show(.key(.selfieReminderPenaltyAmountRequired), kind: .error)
-                    return false
-                }
-                draft.penaltyOptionID = option.id
-                draft.penaltyAmount = amount
+                draft.penaltyOptionID = penaltyOption?.id
+                draft.penaltyAmount = penaltyAmount
             }
         }
         isSubmitting = true
@@ -192,11 +216,18 @@ public final class SendSelfieReminderModel {
     public private(set) var chosenIDs: [String] = []
     public private(set) var isLoading = false
     public private(set) var isSending = false
+    /// The choice's message shows from the first tap on "Send".
+    public private(set) var check = FormCheck<Field>()
 
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let requests: any SelfieRequestRepository
     @ObservationIgnored private let directory: any DirectoryRepository
     @ObservationIgnored private var generation = 0
+
+    /// The sheet's one field that can fail: whom the reminder goes to.
+    public enum Field: Hashable, Sendable {
+        case target
+    }
 
     public init(messages: MessageCenter, requests: any SelfieRequestRepository, directory: any DirectoryRepository) {
         self.messages = messages
@@ -244,6 +275,7 @@ public final class SendSelfieReminderModel {
         self.kind = kind
         chosenID = nil
         chosenIDs = []
+        check.reset()
         await load()
     }
 
@@ -272,13 +304,15 @@ public final class SendSelfieReminderModel {
         }
     }
 
+    /// Under the choice once "Send" was tapped without one.
+    public var targetError: DisplayText? {
+        check.shows(target == nil ? DisplayText.key(.selfieReminderSelectTarget) : nil)
+    }
+
     /// Returns true once the reminder went out.
     public func send() async -> Bool {
         guard !isSending else { return false }
-        guard let target else {
-            messages.show(.key(.selfieReminderSelectTarget), kind: .error)
-            return false
-        }
+        guard check.attempt(target == nil ? [.target] : []), let target else { return false }
         isSending = true
         defer { isSending = false }
         do {

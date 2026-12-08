@@ -46,7 +46,9 @@ public final class IncompleteTaskDecisionsModel {
 
     public let tasks: [IncompleteTaskPenalty]
     public private(set) var choices: [String: IncompleteTaskChoice] = [:]
-    public private(set) var hasTriedToSubmit = false
+    /// Every task's messages show from the first tap on "Save and continue"; a task is
+    /// named by its id, and the sheet scrolls to the first one that still needs something.
+    public private(set) var check = FormCheck<String>()
     public private(set) var isSubmitting = false
     private var amounts: [String: String] = [:]
     private var comments: [String: String] = [:]
@@ -88,17 +90,28 @@ public final class IncompleteTaskDecisionsModel {
     }
 
     public func choiceError(for task: IncompleteTaskPenalty) -> DisplayText? {
-        guard hasTriedToSubmit, choices[task.id] == nil else { return nil }
-        return .key(.penaltyPleaseChooseApplyOrSkip)
+        check.shows(choiceFailure(of: task))
     }
 
     public func amountError(for task: IncompleteTaskPenalty) -> DisplayText? {
-        guard hasTriedToSubmit, choices[task.id] == .applyPenalty else { return nil }
-        return IncompleteTaskPenaltyRules.amountError(amount(for: task))
+        check.shows(amountFailure(of: task))
     }
 
     public func commentError(for task: IncompleteTaskPenalty) -> DisplayText? {
-        guard hasTriedToSubmit, choices[task.id] == .applyPenalty else { return nil }
+        check.shows(commentFailure(of: task))
+    }
+
+    private func choiceFailure(of task: IncompleteTaskPenalty) -> DisplayText? {
+        choices[task.id] == nil ? .key(.penaltyPleaseChooseApplyOrSkip) : nil
+    }
+
+    private func amountFailure(of task: IncompleteTaskPenalty) -> DisplayText? {
+        guard choices[task.id] == .applyPenalty else { return nil }
+        return IncompleteTaskPenaltyRules.amountError(amount(for: task))
+    }
+
+    private func commentFailure(of task: IncompleteTaskPenalty) -> DisplayText? {
+        guard choices[task.id] == .applyPenalty else { return nil }
         return IncompleteTaskPenaltyRules.commentError(comment(for: task))
     }
 
@@ -132,8 +145,10 @@ public final class IncompleteTaskDecisionsModel {
     /// Checks every task, then sends the decisions. Returns true once they were accepted.
     public func submit() async -> Bool {
         guard !isSubmitting else { return false }
-        hasTriedToSubmit = true
-        guard let decisions else { return false }
+        let invalid = tasks.filter { (task: IncompleteTaskPenalty) -> Bool in
+            choiceFailure(of: task) != nil || amountFailure(of: task) != nil || commentFailure(of: task) != nil
+        }
+        guard check.attempt(invalid.map(\.id)), let decisions else { return false }
         isSubmitting = true
         defer { isSubmitting = false }
         return await submitDecisions(decisions)

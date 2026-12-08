@@ -29,8 +29,10 @@ public final class DeliveryProofModel {
     public private(set) var isLoadingTypes = false
     public private(set) var typeID: String?
     public private(set) var files: [PickedFile] = []
-    /// What is wrong, under the form, as the Flutter sheet shows it.
+    /// Why no further file can be added, under the files.
     public private(set) var error: DisplayText?
+    /// The fields' messages show from the first tap on the main button.
+    public private(set) var check = FormCheck<Field>()
     public private(set) var isSaving = false
     /// The delivery as the server answered; the sheet closes once it is set.
     public private(set) var saved: Delivery?
@@ -40,6 +42,11 @@ public final class DeliveryProofModel {
     @ObservationIgnored private let deliveries: any DeliveryRepository
     @ObservationIgnored private let uploads: any UploadRepository
     @ObservationIgnored private var hasStarted = false
+
+    /// The sheet's fields that can fail, top to bottom.
+    public enum Field: Hashable, Sendable {
+        case type, comment, files
+    }
 
     public init(
         purpose: Purpose,
@@ -119,25 +126,39 @@ public final class DeliveryProofModel {
         files.removeAll { $0.id == id }
     }
 
+    // MARK: Errors, shown once the main button was tapped
+
+    public var typeError: DisplayText? { check.shows(typeFailure) }
+
+    public var commentError: DisplayText? { check.shows(commentFailure) }
+
+    public var filesError: DisplayText? { check.shows(filesFailure) }
+
+    private var typeFailure: DisplayText? {
+        needsType && (typeID ?? "").isEmpty ? .key(.deliveryTypeRequired) : nil
+    }
+
+    private var commentFailure: DisplayText? {
+        storedComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .key(.deliveryCommentRequired) : nil
+    }
+
+    private var filesFailure: DisplayText? {
+        files.isEmpty ? .key(.deliveryAttachmentRequired) : nil
+    }
+
     // MARK: Saving
 
-    /// Checks the type, the comment and the files in that order, as the Flutter sheet
-    /// does, then stores the files and sends the proof.
+    /// Checks the type, the comment and the files, each saying under it what is missing,
+    /// then stores the files and sends the proof.
     public func save() async {
         guard !isSaving, saved == nil else { return }
         let text = storedComment.trimmingCharacters(in: .whitespacesAndNewlines)
-        if needsType, (typeID ?? "").isEmpty {
-            error = .key(.deliveryTypeRequired)
-            return
-        }
-        guard !text.isEmpty else {
-            error = .key(.deliveryCommentRequired)
-            return
-        }
-        guard !files.isEmpty else {
-            error = .key(.deliveryAttachmentRequired)
-            return
-        }
+        let invalid = FormCheck<Field>.failing(
+            (.type, typeFailure != nil),
+            (.comment, commentFailure != nil),
+            (.files, filesFailure != nil)
+        )
+        guard check.attempt(invalid) else { return }
         error = nil
         isSaving = true
         defer { isSaving = false }

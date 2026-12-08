@@ -571,6 +571,7 @@ struct ChatGroupTests {
         model.submitCreateGroup()
         #expect(model.groupNameError == .nameRequired)
         #expect(model.groupMembersError == .noMembers)
+        #expect(model.groupCheck.firstInvalidField == .name)
         model.groupName = "ab"
         model.submitCreateGroup()
         #expect(model.groupNameError == .nameTooShort)
@@ -652,8 +653,10 @@ struct ChatGroupTests {
         model.openGroupMembers()
 
         model.openAddMembers()
+        #expect(model.groupCheck.incompleteTap == nil)
         model.submitAddMembers()
         #expect(model.groupMembersError == .noMembers)
+        #expect(model.groupCheck.firstInvalidField == .members)
         model.toggleMember("u-4")
         model.submitAddMembers()
         #expect(harness.payloads(ChatClientEvent.addGroupMembers) == [["commonId": "group_1", "memberIds": ["u-4"]]])

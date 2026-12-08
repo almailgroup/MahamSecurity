@@ -52,27 +52,31 @@ private struct DeliveryProofForm: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if model.needsType {
                     DeliveryTypeField(model: model)
+                        .formField(DeliveryProofModel.Field.type)
                 }
                 MahamTextArea(
                     localizer(.deliveryComment),
                     text: comment,
                     prompt: localizer(.deliveryCommentHint),
+                    error: localizer.text(model.commentError),
                     maxLength: DeliveryProofModel.commentLimit
                 )
-                sourceButtons
-                if !model.files.isEmpty {
-                    PickedFilesWrap(files: model.files) { (id: PickedFile.ID) in
-                        model.removeFile(id: id)
+                .formField(DeliveryProofModel.Field.comment)
+                VStack(alignment: .leading, spacing: MahamSpacing.small) {
+                    sourceButtons
+                    if !model.files.isEmpty {
+                        PickedFilesWrap(files: model.files) { (id: PickedFile.ID) in
+                            model.removeFile(id: id)
+                        }
+                    }
+                    if let error = localizer.text(model.filesError ?? model.error) {
+                        FieldErrorText(text: error)
                     }
                 }
-                if let error = localizer.text(model.error) {
-                    Text(error)
-                        .font(MahamFont.caption)
-                        .foregroundStyle(MahamColor.error)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .formField(DeliveryProofModel.Field.files)
                 actions
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSaving)
         .filePicker($pickRequest) { (files: [PickedFile]) in
@@ -145,6 +149,16 @@ private struct DeliveryTypeField: View {
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
+        VStack(alignment: .leading, spacing: MahamSpacing.xSmall) {
+            choice
+            if let error = localizer.text(model.typeError) {
+                FieldErrorText(text: error)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var choice: some View {
         if model.isLoadingTypes {
             ProgressView()
                 .frame(maxWidth: .infinity)

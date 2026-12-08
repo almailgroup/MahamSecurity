@@ -295,6 +295,7 @@ struct SelfieReviewSheet: View {
                     error: localizer.text(model.notesError),
                     isRequired: true
                 )
+                .formField(SelfieReviewModel.Field.notes)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -303,6 +304,7 @@ struct SelfieReviewSheet: View {
                     .disabled(model.isSubmitting)
                 }
             }
+            .formCheckFeedback(model.check)
         }
         .interactiveDismissDisabled(model.isSubmitting)
         .fullScreenCover(item: $photo) { (request: AttachmentRequest) in
@@ -389,7 +391,7 @@ private struct SelfieRejectFields: View {
 
     @ViewBuilder
     private var penaltyFields: some View {
-        LabeledField(localizer(.penaltyOption)) {
+        LabeledField(localizer(.penaltyOption), error: localizer.text(model.optionError)) {
             if model.isLoadingOptions {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: MahamSize.control)
@@ -414,8 +416,15 @@ private struct SelfieRejectFields: View {
                 .buttonStyle(.plain)
             }
         }
-        MahamTextField(localizer(.penaltyOptionAmount), text: amount, prompt: localizer(.penaltyOptionAmount))
-            .keyboardType(.decimalPad)
+        .formField(SelfieReviewModel.Field.option)
+        MahamTextField(
+            localizer(.penaltyOptionAmount),
+            text: amount,
+            prompt: localizer(.penaltyOptionAmount),
+            error: localizer.text(model.amountError)
+        )
+        .keyboardType(.decimalPad)
+        .formField(SelfieReviewModel.Field.amount)
     }
 
     private var optionChoices: [OptionChoice] {
@@ -455,9 +464,10 @@ struct SendSelfieReminderSheet: View {
                         localizer(kind.title)
                     }
                 }
-                LabeledField(choiceTitle) {
+                LabeledField(choiceTitle, error: localizer.text(model.targetError)) {
                     choices
                 }
+                .formField(SendSelfieReminderModel.Field.target)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.selfieReminderSend), systemImage: "paperplane", size: .key, isLoading: model.isSending, action: send)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -465,6 +475,7 @@ struct SendSelfieReminderSheet: View {
                     }
                 }
             }
+            .formCheckFeedback(model.check)
         }
         .task {
             await model.load()

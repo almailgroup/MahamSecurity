@@ -195,6 +195,7 @@ struct SelfieVerificationTests {
 
         await model.submit()
         #expect(model.reasonError == .selfieReminderReasonRequired)
+        #expect(model.check.firstInvalidField == .reason)
 
         model.reason = "  abcd  "
         await model.submit()

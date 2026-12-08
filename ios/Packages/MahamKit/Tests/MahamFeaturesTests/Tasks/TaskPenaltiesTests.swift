@@ -70,8 +70,10 @@ struct TaskPenaltiesModelTests {
     @Test("a revoke reason must hold a Latin letter")
     func revokeReason() {
         var draft = TaskPenaltyRevokeDraft()
+        #expect(draft.reasonError == nil)
         #expect(draft.validate() == nil)
         #expect(draft.reasonError == .key(.revokeReasonRequired))
+        #expect(draft.check.firstInvalidField == .reason)
         draft.reason = "خطأ ١٢"
         #expect(draft.validate() == nil)
         #expect(draft.reasonError == .key(.revokeReasonInvalid))

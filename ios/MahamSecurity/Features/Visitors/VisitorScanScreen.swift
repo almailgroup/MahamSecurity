@@ -184,6 +184,7 @@ private struct VisitorScanLocationSheet: View {
                 .onSubmit {
                     submit()
                 }
+                .formField(VisitorScanModel.Field.location)
                 VStack(spacing: MahamSpacing.betweenButtons) {
                     MahamButton(localizer(.submit), systemImage: "checkmark", size: .key, isLoading: model.isSubmitting, action: submit)
                     MahamButton(localizer(.cancel), kind: .secondary, size: .key) {
@@ -193,6 +194,7 @@ private struct VisitorScanLocationSheet: View {
                 }
                 .padding(.top, MahamSpacing.small)
             }
+            .formCheckFeedback(model.check)
         }
     }
 
