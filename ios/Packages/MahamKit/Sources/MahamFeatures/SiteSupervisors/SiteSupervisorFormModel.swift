@@ -126,6 +126,9 @@ public final class SiteSupervisorFormModel {
         self.uploads = uploads
         self.changes = changes
         self.timekeeper = timekeeper
+        if !arguments.isEditing {
+            joinDate = Prefill.today(session.companyClock(now: timekeeper.now))
+        }
     }
 
     // MARK: What the form is
@@ -211,6 +214,13 @@ public final class SiteSupervisorFormModel {
         phase = .loaded
         await loadOptions()
         await resolveAddressLists()
+        await presetHomeCountry()
+    }
+
+    /// A new supervisor's address starts in Kuwait; a country already chosen stays.
+    private func presetHomeCountry() async {
+        guard !isEditing, !permanent.hasCountry, let home = Prefill.homeCountry(in: countryChoices) else { return }
+        await selectCountry(id: home.id, for: .permanent)
     }
 
     /// Pull to refresh: the lists the form chooses from are read again.

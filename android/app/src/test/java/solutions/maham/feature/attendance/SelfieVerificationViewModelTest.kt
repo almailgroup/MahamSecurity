@@ -127,33 +127,31 @@ class SelfieVerificationViewModelTest {
     // What the screen offers
 
     @Test
-    fun `a reminder offers a reason in place of the selfie and shows no warning`() = runTest {
+    fun `a reminder opens the camera by itself and offers a reason in place of the selfie`() = runTest {
         val state = screenOf(guard, reminder).state.value
 
         assertTrue(state.mayUse)
+        assertTrue("the screen's job is a photo", state.isCapturing)
         assertTrue(state.offersUnableNow)
         assertFalse(state.requiresReason)
-        assertFalse(state.showsWarning)
         assertFalse(state.showsReason)
         assertTrue(state.showsPhoto)
     }
 
     @Test
-    fun `a warning asks for a reason and says so once in a notice`() = runTest {
+    fun `a warning asks for the reason first and leaves the camera closed`() = runTest {
         val screen = screenOf(guard, warning)
 
         assertTrue(screen.state.value.requiresReason)
         assertTrue(screen.state.value.showsReason)
         assertFalse(screen.state.value.offersUnableNow)
-        assertTrue(screen.state.value.showsWarning)
-
-        screen.dismissWarning()
-        assertFalse(screen.state.value.showsWarning)
+        assertFalse(screen.state.value.isCapturing)
     }
 
     @Test
     fun `ticking unable now hides the picture and shows the reason`() = runTest {
         val screen = screenOf(guard, reminder)
+        screen.closeCamera()
 
         screen.setUnableNow(true)
 
@@ -180,7 +178,7 @@ class SelfieVerificationViewModelTest {
         assertTrue(state.mayUse)
         assertFalse(state.requiresReason)
         assertFalse(state.offersUnableNow)
-        assertFalse(state.showsWarning)
+        assertTrue(state.isCapturing)
     }
 
     @Test
@@ -235,6 +233,7 @@ class SelfieVerificationViewModelTest {
     @Test
     fun `a reason that is too short is not sent and says why, from the first try on`() = runTest {
         val screen = screenOf(guard, reminder)
+        screen.closeCamera()
         screen.setUnableNow(true)
         screen.reason.type("abc")
         assertNull("nothing is said before the first try", screen.state.value.reasonError)
@@ -344,6 +343,7 @@ class SelfieVerificationViewModelTest {
     fun `without a selfie it asks for one`() = runTest {
         val shown = record(messenger)
         val screen = screenOf(guard, reminder)
+        screen.closeCamera()
 
         screen.submit()
 
@@ -414,6 +414,7 @@ class SelfieVerificationViewModelTest {
         locator.permission = false
         val screen = screenOf(guard, reminder)
         val events = eventsOf(screen)
+        screen.closeCamera()
         screen.setUnableNow(true)
         screen.reason.type("Battery almost empty")
 
@@ -469,12 +470,11 @@ class SelfieVerificationViewModelTest {
     // The camera and leaving
 
     @Test
-    fun `the camera asks for its permission and shows the alert when it is refused`() = runTest {
+    fun `the camera asks for its permission as the screen opens and shows the alert when it is refused`() = runTest {
         camera.granted = false
         val screen = screenOf(guard, reminder)
         val events = eventsOf(screen)
 
-        screen.openCamera()
         assertEquals(listOf(SelfieVerificationEvent.RequestCameraPermission), events)
 
         screen.onCameraPermissionAnswered(canAskAgain = true)

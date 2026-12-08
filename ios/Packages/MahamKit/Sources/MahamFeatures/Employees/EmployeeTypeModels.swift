@@ -40,6 +40,10 @@ public final class EmployeeTypeListModel {
         self.messages = messages
         self.employees = employees
         let criteria = SharedValue(EmployeeTypeQuery())
+        // The status chosen last in this session.
+        let rememberedStatus = session.filterMemory.recall(ActiveStatusFilter.self, in: EmployeeTypeListModel.self) ?? .all
+        criteria.current.activeStatus = rememberedStatus.activeStatus
+        self.statusFilter = rememberedStatus
         self.criteria = criteria
         // The Flutter list trims and lower-cases what is typed.
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
@@ -83,6 +87,7 @@ public final class EmployeeTypeListModel {
 
     public func selectStatus(_ filter: ActiveStatusFilter) async {
         statusFilter = filter
+        session.filterMemory.remember(filter, in: EmployeeTypeListModel.self, unfiltered: .all)
         criteria.current.activeStatus = filter.activeStatus
         await list.reload()
     }

@@ -195,6 +195,28 @@ struct SiteFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("a new site's address starts in Kuwait, with Kuwait's states ready; the radius stays empty")
+    func presets() async {
+        let harness = await SiteHarness(.company)
+        let model = harness.form()
+        await model.start()
+
+        #expect(model.address.countryID == "c-kw" && model.address.countryName == "Kuwait")
+        #expect(model.canChooseState)
+        #expect(model.address.states?.map(\.id) == ["st-1", "st-2"])
+        // Owner question 6 is open: no default radius.
+        #expect(model.radius.isEmpty)
+    }
+
+    @Test("without Kuwait in the list the country waits to be chosen")
+    func presetOnlyWhereKnown() async {
+        let harness = await SiteHarness(.company)
+        harness.profiles.countries.set([NationalityOption(id: "c-in", name: "India", nationality: "Indian")])
+        let model = harness.form()
+        await model.start()
+        #expect(!model.address.hasCountry)
+    }
+
     @Test("a change opens on the row, finds the country, state and city by name, and sends no password")
     func edit() async {
         let harness = await SiteHarness(.company)

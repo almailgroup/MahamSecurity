@@ -24,7 +24,7 @@ public struct SiteLocationChoice: Sendable, Hashable {
 /// The form loads the countries; a change starts from the list's row, as the Flutter form
 /// does, and finds the country, state and city again by name. The position is chosen on a
 /// map. A field shows its message once the user has changed it, and "Create" or "Update"
-/// stays disabled until every rule passes.
+/// stays disabled until every rule passes. A new site's address starts in Kuwait.
 @MainActor
 @Observable
 public final class SiteFormModel {
@@ -129,6 +129,13 @@ public final class SiteFormModel {
         }
         phase = .loaded
         await resolveAddressLists()
+        await presetHomeCountry()
+    }
+
+    /// A new site's address starts in Kuwait; a country already chosen stays.
+    private func presetHomeCountry() async {
+        guard !isEditing, !address.hasCountry, let home = Prefill.homeCountry(in: countryChoices) else { return }
+        await selectCountry(id: home.id)
     }
 
     /// Fills the form from the list's row (Flutter `AddSiteArgs`).

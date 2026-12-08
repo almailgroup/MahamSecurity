@@ -124,6 +124,11 @@ public final class AttendanceApprovalListModel {
             workforce: AttendanceApprovalRules.showsWorkforceTabs(accountType) ? .employees : nil,
             isSiteSide: AttendanceApprovalRules.isSiteSide(accountType)
         ))
+        let remembered = session.filterMemory.recall(AttendanceApprovalFilters.self, in: AttendanceApprovalListModel.self)
+        if let remembered {
+            Self.copy(remembered, into: criteria)
+        }
+        self.filters = remembered ?? AttendanceApprovalFilters()
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<AttendanceApproval> { page, limit in
@@ -208,12 +213,17 @@ public final class AttendanceApprovalListModel {
     }
 
     private func reloadWithFilters() async {
+        session.filterMemory.remember(filters, in: AttendanceApprovalListModel.self, unfiltered: AttendanceApprovalFilters())
+        Self.copy(filters, into: criteria)
+        await list.reload()
+    }
+
+    private static func copy(_ filters: AttendanceApprovalFilters, into criteria: SharedValue<AttendanceApprovalQuery>) {
         criteria.current.type = filters.type
         criteria.current.siteStatus = filters.siteStatus
         criteria.current.companyStatus = filters.companyStatus
         criteria.current.fromDate = filters.fromDate
         criteria.current.toDate = filters.toDate
-        await list.reload()
     }
 
     // MARK: Rows

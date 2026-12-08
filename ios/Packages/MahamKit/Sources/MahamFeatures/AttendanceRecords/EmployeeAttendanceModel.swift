@@ -111,7 +111,11 @@ public final class EmployeeAttendanceModel {
         self.files = files
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
-        let filters = AttendanceFilters(site: initialSite)
+        // A list opened for one site starts on that site; the general list on the filters
+        // used last in this session.
+        let filters = initialSite == nil
+            ? session.filterMemory.recall(AttendanceFilters.self, in: EmployeeAttendanceModel.self) ?? AttendanceFilters()
+            : AttendanceFilters(site: initialSite)
         self.filters = filters
         let criteria = Criteria(Self.query(for: filters, workforce: .employees))
         self.criteria = criteria
@@ -193,6 +197,13 @@ public final class EmployeeAttendanceModel {
     }
 
     private func reload() async {
+        if initialSite == nil {
+            // The list reopens on the employees' tab, so a site supervisor chosen on the
+            // other tab is not kept.
+            var kept = filters
+            if workforce != .employees { kept.employee = nil }
+            session.filterMemory.remember(kept, in: EmployeeAttendanceModel.self, unfiltered: AttendanceFilters())
+        }
         criteria.current = Self.query(for: filters, workforce: workforce)
         await list.reload()
     }

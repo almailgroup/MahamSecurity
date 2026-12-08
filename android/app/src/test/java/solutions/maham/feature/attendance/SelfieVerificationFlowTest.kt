@@ -8,11 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.attendance.SelfieVerificationRequest
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.DevicePosition
@@ -82,7 +83,7 @@ class SelfieVerificationFlowTest : ScreenTest() {
             listOf(
                 AppFeature { app -> app.tab(MainDestination.HOME) { Text("Home tab") } },
                 AppFeature { app ->
-                    AttendanceFeature(cameras).register(
+                    AttendanceFeature(cameras, PunchGate()).register(
                         app,
                         object : AttendanceViewModels {
                             @Composable
@@ -127,8 +128,9 @@ class SelfieVerificationFlowTest : ScreenTest() {
 
     private fun button(text: String) = compose.onNode(hasText(text) and hasClickAction())
 
+    /** The shutter of the camera that opened by itself with the reminder. */
     private fun takeSelfie() {
-        compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performClick()
+        compose.onNodeWithTag(FakeAttendanceCameras.SELFIE_CAMERA).assertIsDisplayed()
         compose.onNode(hasClickAction() and hasContentDescription(string(R.string.capture_selfie))).performClick()
     }
 
@@ -138,10 +140,10 @@ class SelfieVerificationFlowTest : ScreenTest() {
 
         tapPush(NotificationType.ATTENDANCE_ALERT, "attendanceId" to "att-1", "selfieReminderId" to "rem-1")
 
+        takeSelfie()
         compose.onNodeWithText(string(R.string.selfie_description)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.selfie_reminder_unable_now)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.feature_unavailable_title)).assertDoesNotExist()
-        takeSelfie()
         button(string(R.string.submit_verification)).performClick()
 
         compose.onNodeWithText(string(R.string.selfie_verification_submitted_successfully)).assertIsDisplayed()
@@ -158,9 +160,9 @@ class SelfieVerificationFlowTest : ScreenTest() {
 
         tapPush(NotificationType.ATTENDANCE_ALERT, "attendanceId" to "att-1", "selfieReminderId" to "rem-1")
 
+        takeSelfie()
         compose.onNodeWithText(string(R.string.selfie_description)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.selfie_reminder_unable_now)).assertDoesNotExist()
-        takeSelfie()
         button(string(R.string.submit_verification)).performClick()
 
         compose.onNodeWithText(string(R.string.selfie_verification_submitted_successfully)).assertIsDisplayed()
@@ -171,14 +173,15 @@ class SelfieVerificationFlowTest : ScreenTest() {
     }
 
     @Test
-    fun `the warning opens with its notice and asks for a reason`() {
+    fun `the warning is a red note on the page, without a dialog or the camera, and asks for a reason`() {
         open(AccountType.GUARD)
 
         tapPush(NotificationType.SELFIE_REMINDER_WARNING, "attendanceId" to "att-1", "selfieReminderId" to "rem-1")
 
         compose.onNodeWithText(string(R.string.selfie_reminder_warning_title)).assertIsDisplayed()
-        compose.onNode(hasText(string(R.string.submit_verification)) and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
-        compose.onNodeWithText(string(R.string.selfie_reminder_warning_title)).assertDoesNotExist()
+        compose.onNodeWithText(string(R.string.selfie_reminder_attendance_at_risk)).assertIsDisplayed()
+        compose.onNode(isDialog()).assertDoesNotExist()
+        compose.onNodeWithTag(FakeAttendanceCameras.SELFIE_CAMERA).assertDoesNotExist()
         compose.onNodeWithText(string(R.string.selfie_reminder_reason_label)).assertIsDisplayed()
 
         button(string(R.string.submit_verification)).performClick()

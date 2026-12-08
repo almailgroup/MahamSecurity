@@ -51,6 +51,10 @@ public final class SessionStore {
     /// still signed in during that time; the views block input.
     public private(set) var isSigningOut = false
 
+    /// The filters applied to each list during this session; emptied when the session
+    /// starts or ends.
+    public let filterMemory = FilterMemory()
+
     private let auth: any AuthRepository
     private let users: any UserRepository
     private let tokenStore: any TokenStore
@@ -370,6 +374,7 @@ public final class SessionStore {
     private func transition(to newState: SessionState) {
         guard state != newState else { return }
         state = newState
+        filterMemory.clear()
         for observer in stateObservers {
             observer(newState)
         }

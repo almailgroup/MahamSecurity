@@ -52,6 +52,14 @@ public final class BulletinListModel {
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let criteria = SharedValue(BulletinListQuery(scope: scope))
+        let remembered = session.filterMemory.recall(
+            BulletinFilters.self,
+            in: BulletinListModel.self,
+            context: Self.memoryContext(kind: kind, scope: scope)
+        ) ?? BulletinFilters()
+        criteria.current.audience = remembered.audience
+        criteria.current.status = remembered.status
+        self.filters = remembered
         self.criteria = criteria
         // Both Flutter lists trim and lower-case what is typed.
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
@@ -120,9 +128,20 @@ public final class BulletinListModel {
     public func apply(_ filters: BulletinFilters) async {
         guard hasFilter else { return }
         self.filters = filters
+        session.filterMemory.remember(
+            filters,
+            in: BulletinListModel.self,
+            context: Self.memoryContext(kind: kind, scope: scope),
+            unfiltered: BulletinFilters()
+        )
         criteria.current.audience = filters.audience
         criteria.current.status = filters.status
         await list.reload()
+    }
+
+    /// News and announcements, and each of their lists, keep their own filters.
+    private nonisolated static func memoryContext(kind: BulletinKind, scope: BulletinListQuery.Scope) -> String {
+        "\(kind)-\(scope)"
     }
 
     public func clearFilters() async {

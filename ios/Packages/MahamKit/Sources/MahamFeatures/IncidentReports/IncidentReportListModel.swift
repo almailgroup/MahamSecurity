@@ -60,7 +60,11 @@ public final class IncidentReportListModel {
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         self.selectedTab = session.accountType == .siteSupervisor ? .siteSupervisor : .siteManagement
-        self.filters = IncidentReportFilters(site: initialSite)
+        // A list opened for one site starts on that site; the general list on the filters
+        // used last in this session.
+        self.filters = initialSite == nil
+            ? session.filterMemory.recall(IncidentReportFilters.self, in: IncidentReportListModel.self) ?? IncidentReportFilters()
+            : IncidentReportFilters(site: initialSite)
         let criteria = SharedValue(IncidentReportQuery())
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
@@ -196,6 +200,12 @@ public final class IncidentReportListModel {
     }
 
     private func reload() async {
+        if initialSite == nil {
+            // The list reopens on its first tab, where no employee is chosen.
+            var kept = filters
+            kept.employee = nil
+            session.filterMemory.remember(kept, in: IncidentReportListModel.self, unfiltered: IncidentReportFilters())
+        }
         criteria.current = query(search: searchField.applied)
         await list.reload()
     }

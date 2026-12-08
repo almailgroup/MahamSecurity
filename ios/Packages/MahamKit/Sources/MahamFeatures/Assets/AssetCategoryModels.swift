@@ -40,6 +40,10 @@ public final class AssetCategoryListModel {
         self.messages = messages
         self.assets = assets
         let criteria = SharedValue(AssetCategoryQuery())
+        // The status chosen last in this session.
+        let rememberedStatus = session.filterMemory.recall(ActiveStatusFilter.self, in: AssetCategoryListModel.self) ?? .all
+        criteria.current.activeStatus = rememberedStatus.activeStatus
+        self.statusFilter = rememberedStatus
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<AssetCategory> { page, limit in
@@ -73,6 +77,7 @@ public final class AssetCategoryListModel {
 
     public func selectStatus(_ filter: ActiveStatusFilter) async {
         statusFilter = filter
+        session.filterMemory.remember(filter, in: AssetCategoryListModel.self, unfiltered: .all)
         criteria.current.activeStatus = filter.activeStatus
         await list.reload()
     }

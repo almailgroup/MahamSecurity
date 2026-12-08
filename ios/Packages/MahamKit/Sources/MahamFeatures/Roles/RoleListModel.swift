@@ -45,6 +45,10 @@ public final class RoleListModel {
         self.changes = changes
         self.seenRevision = changes.revision
         let criteria = SharedValue(CompanyRoleQuery())
+        // The status chosen last in this session.
+        let rememberedStatus = session.filterMemory.recall(ActiveStatusFilter.self, in: RoleListModel.self) ?? .all
+        criteria.current.status = rememberedStatus.activeStatus
+        self.status = rememberedStatus
         self.criteria = criteria
         // The Flutter list trims and lower-cases what is typed.
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
@@ -113,6 +117,7 @@ public final class RoleListModel {
     public func apply(_ status: ActiveStatusFilter) async {
         guard canView else { return }
         self.status = status
+        session.filterMemory.remember(status, in: RoleListModel.self, unfiltered: .all)
         criteria.current.status = status.activeStatus
         await list.reload()
     }

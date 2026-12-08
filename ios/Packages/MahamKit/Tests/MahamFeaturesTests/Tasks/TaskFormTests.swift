@@ -130,15 +130,68 @@ struct TaskFormModelTests {
         let tomorrow = model.clock.calendar.date(byAdding: .day, value: 1, to: model.today) ?? model.today
         let yesterday = model.clock.calendar.date(byAdding: .day, value: -1, to: model.today) ?? model.today
 
-        model.setEndDate(tomorrow)
-        #expect(model.endDate == nil)
-        model.setStartDate(yesterday)
+        // The start is today already, so the end can be chosen at once.
         #expect(model.dayText(model.startDate) == "2023-11-15")
         model.setEndDate(tomorrow)
+        #expect(model.dayText(model.endDate) == "2023-11-16")
+        model.setStartDate(yesterday)
+        #expect(model.dayText(model.startDate) == "2023-11-15")
         model.setStartDate(model.clock.calendar.date(byAdding: .day, value: 3, to: model.today) ?? model.today)
         #expect(model.endDate == nil)
         #expect(model.endDateError == .key(.errorExtraInputRequired))
         #expect(model.dayText(model.endRange.lowerBound) == "2023-11-18")
+    }
+
+    @Test("without a start date the end date waits for one")
+    func endDateNeedsStart() async {
+        let harness = await TaskHarness(.company)
+        var task = TaskSample.task()
+        task.startDate = nil
+        let model = harness.form(.edit(task))
+        let before = model.endDate
+        let later = model.clock.calendar.date(byAdding: .day, value: 2, to: model.today) ?? model.today
+
+        model.setEndDate(later)
+
+        #expect(model.startDate == nil)
+        #expect(model.endDate == before)
+    }
+
+    @Test("a new task starts as a one-time task of medium priority from today, and sends them unchanged")
+    func presets() async throws {
+        let harness = await TaskHarness(.company)
+        harness.directory.employeeOutcome.set(.success(activeEmployees))
+        harness.tasks.schedulesOutcome.set(.success([schedules[0]]))
+        harness.navigation.push(.taskForm(.add(.employees)))
+        let model = harness.form(.add(.employees))
+
+        #expect(model.kind == .oneTime)
+        #expect(model.priority == .medium)
+        #expect(model.dayText(model.startDate) == "2023-11-15")
+        #expect(!model.needsEndDate)
+
+        await model.start()
+        await model.selectAssignee(id: "g-1")
+        model.setTitle("Lock the gate")
+        model.setDescription("Lock the gate every evening")
+        // Nothing else to choose.
+        #expect(model.canSave)
+        await model.save()
+
+        let draft = try #require(harness.tasks.saved.get().first)
+        #expect(draft.kind == .oneTime)
+        #expect(draft.priority == .medium)
+        #expect(draft.startDate == "2023-11-15")
+        #expect(draft.endDate == nil)
+    }
+
+    @Test("a change keeps the task's own type, priority and start date")
+    func editKeepsValues() async {
+        let harness = await TaskHarness(.company)
+        let model = harness.form(.edit(TaskSample.task(kind: .weekly)))
+        #expect(model.kind == .weekly)
+        #expect(model.priority == .high)
+        #expect(model.dayText(model.startDate) == "2023-11-15")
     }
 
     @Test("the new task is uploaded and saved with its schedule, then the list loads again")
@@ -262,7 +315,8 @@ struct TaskFormModelTests {
         #expect(model.mode == .extra)
         #expect(model.assigneeID == "ss-1")
         #expect(model.priority == .medium)
-        #expect(model.kind == nil)
+        #expect(model.kind == .oneTime)
+        #expect(model.dayText(model.startDate) == "2023-11-15")
         #expect(!model.canChooseAssignee)
         #expect(model.showsSchedule)
         #expect(harness.tasks.scheduleRequests.get() == ["ss-1"])

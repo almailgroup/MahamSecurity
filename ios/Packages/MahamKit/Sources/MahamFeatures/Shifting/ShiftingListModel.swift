@@ -94,7 +94,11 @@ public final class ShiftingListModel {
         self.employees = employees
         self.changes = changes
         self.seenRevision = changes.revision
-        let filters = ShiftingFilters(siteID: initialSite?.id)
+        // A list opened for one site starts on that site; the general list on the filters
+        // used last in this session.
+        let filters = initialSite == nil
+            ? session.filterMemory.recall(ShiftingFilters.self, in: ShiftingListModel.self) ?? ShiftingFilters(siteID: nil)
+            : ShiftingFilters(siteID: initialSite?.id)
         self.filters = filters
         let criteria = SharedValue(Self.query(for: filters, search: nil, accountType: session.accountType))
         self.criteria = criteria
@@ -188,6 +192,9 @@ public final class ShiftingListModel {
     private func apply(_ chosen: ShiftingFilters) async {
         guard canView else { return }
         filters = chosen
+        if initialSite == nil {
+            session.filterMemory.remember(chosen, in: ShiftingListModel.self, unfiltered: ShiftingFilters(siteID: nil))
+        }
         let search = criteria.current.search
         criteria.current = Self.query(for: chosen, search: search, accountType: session.accountType)
         await list.reload()

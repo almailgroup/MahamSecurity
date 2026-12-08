@@ -78,6 +78,9 @@ public final class ManualEntryListModel {
     @ObservationIgnored private let criteria: SharedValue<ManualEntryQuery>
     @ObservationIgnored private let searchField: ListSearch
     @ObservationIgnored private var seenRevision: Int
+    /// A list opened on a request or a status starts there; the plain list starts on the
+    /// filters used last in this session.
+    @ObservationIgnored private let remembersFilters: Bool
 
     public init(
         arguments: ManualEntryListArguments = ManualEntryListArguments(),
@@ -102,12 +105,19 @@ public final class ManualEntryListModel {
         let search = SelfieRequestText.filled(arguments.search)
         self.workforce = workforce
         self.initialSearch = search ?? ""
-        self.filters = ManualEntryFilters(status: arguments.status)
+        let remembersFilters = arguments == ManualEntryListArguments()
+        self.remembersFilters = remembersFilters
+        let initialFilters = remembersFilters
+            ? session.filterMemory.recall(ManualEntryFilters.self, in: ManualEntryListModel.self) ?? ManualEntryFilters()
+            : ManualEntryFilters(status: arguments.status)
+        self.filters = initialFilters
         let criteria = SharedValue(ManualEntryQuery(
             workforce: showsTabs ? workforce : nil,
             search: search,
-            status: arguments.status
+            status: initialFilters.status
         ))
+        criteria.current.fromDate = initialFilters.fromDate
+        criteria.current.toDate = initialFilters.toDate
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<ManualEntryRequest> { page, limit in
@@ -191,6 +201,9 @@ public final class ManualEntryListModel {
     }
 
     private func reloadWithFilters() async {
+        if remembersFilters {
+            session.filterMemory.remember(filters, in: ManualEntryListModel.self, unfiltered: ManualEntryFilters())
+        }
         criteria.current.status = filters.status
         criteria.current.fromDate = filters.fromDate
         criteria.current.toDate = filters.toDate

@@ -62,6 +62,37 @@ struct EmployeeFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("a new employee joins today and lives in Kuwait, with Kuwait's states ready")
+    func presets() async {
+        let harness = await EmployeeHarness(.company)
+        let model = harness.form()
+        #expect(model.dayText(model.joinDate) == "2023-11-15")
+
+        await model.start()
+
+        #expect(model.permanent.countryID == "c-kw" && model.permanent.countryName == "Kuwait")
+        #expect(model.permanent.states?.map(\.id) == ["st-1", "st-2"])
+        #expect(model.canChooseState(.permanent))
+        // The present address is optional and stays empty.
+        #expect(!model.present.hasCountry)
+        let draft = model.makeDraft(documents: [], photoPath: nil)
+        #expect(draft.joinDate == "2023-11-15" && draft.country == "Kuwait" && draft.countryID == "c-kw")
+    }
+
+    @Test("without Kuwait in the list the country waits to be chosen; a change keeps the employee's own values")
+    func presetsOnlyWhereKnown() async {
+        let harness = await EmployeeHarness(.company)
+        harness.profiles.countries.set([NationalityOption(id: "c-in", name: "India", nationality: "Indian")])
+        let model = harness.form()
+        await model.start()
+        #expect(!model.permanent.hasCountry)
+
+        let change = harness.form(.edit(employeeID: "g-1"))
+        #expect(change.joinDate == nil)
+        await change.start()
+        #expect(change.dayText(change.joinDate) == "2023-01-10")
+    }
+
     @Test("the field rules are the server's")
     func rules() async {
         let harness = await EmployeeHarness(.company)

@@ -63,7 +63,11 @@ public final class VisitorListModel {
         self.files = files
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
-        let filters = VisitorFilters(site: initialSite)
+        // A list opened for one site starts on that site; the general list on the filters
+        // used last in this session.
+        let filters = initialSite == nil
+            ? session.filterMemory.recall(VisitorFilters.self, in: VisitorListModel.self) ?? VisitorFilters()
+            : VisitorFilters(site: initialSite)
         self.filters = filters
         let criteria = SharedValue(Self.query(filters: filters, search: ""))
         self.criteria = criteria
@@ -195,13 +199,20 @@ public final class VisitorListModel {
 
     public func apply(_ draft: VisitorFilterDraft) async {
         filters = draft.selection
+        rememberFilters()
         await reload()
     }
 
     /// "Clear" goes back to the site the list was opened for and keeps the search.
     public func clearFilters() async {
         filters = VisitorFilters(site: initialSite)
+        rememberFilters()
         await reload()
+    }
+
+    private func rememberFilters() {
+        guard initialSite == nil else { return }
+        session.filterMemory.remember(filters, in: VisitorListModel.self, unfiltered: VisitorFilters())
     }
 
     // MARK: Rows

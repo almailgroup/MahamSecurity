@@ -64,7 +64,11 @@ public final class TaskListModel {
         self.files = files
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
-        let filters = TaskFilters()
+        // A list opened for one site keeps to it; the general list starts on the filters
+        // used last in this session.
+        let filters = initialSite == nil
+            ? session.filterMemory.recall(TaskFilters.self, in: TaskListModel.self) ?? TaskFilters()
+            : TaskFilters()
         self.filters = filters
         let criteria = SharedValue(Self.query(filters: filters, workforce: .employees, search: "", initialSite: initialSite))
         self.criteria = criteria
@@ -149,6 +153,13 @@ public final class TaskListModel {
     }
 
     private func reload() async {
+        if initialSite == nil {
+            // The list reopens on the employees' tab, so a site supervisor chosen on the
+            // other tab is not kept.
+            var kept = filters
+            if workforce != .employees { kept.employee = nil }
+            session.filterMemory.remember(kept, in: TaskListModel.self, unfiltered: TaskFilters())
+        }
         criteria.current = Self.query(
             filters: filters,
             workforce: workforce,

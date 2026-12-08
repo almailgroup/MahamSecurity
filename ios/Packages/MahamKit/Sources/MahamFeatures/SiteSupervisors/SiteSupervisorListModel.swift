@@ -73,6 +73,10 @@ public final class SiteSupervisorListModel {
         self.seenRevision = changes.revision
         self.passwordGate = AccountPasswordGate(session: session, navigation: navigation, messages: messages, users: users)
         let criteria = SharedValue(SiteSupervisorQuery())
+        // The status chosen last in this session.
+        let rememberedStatus = session.filterMemory.recall(ActiveStatusFilter.self, in: SiteSupervisorListModel.self) ?? .all
+        criteria.current.activeStatus = rememberedStatus.activeStatus
+        self.status = rememberedStatus
         self.criteria = criteria
         // The Flutter list trims and lower-cases what is typed.
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
@@ -131,6 +135,7 @@ public final class SiteSupervisorListModel {
     public func apply(_ status: ActiveStatusFilter) async {
         guard canView else { return }
         self.status = status
+        session.filterMemory.remember(status, in: SiteSupervisorListModel.self, unfiltered: .all)
         criteria.current.activeStatus = status.activeStatus
         await list.reload()
     }

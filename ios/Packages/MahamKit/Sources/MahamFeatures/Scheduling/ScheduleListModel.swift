@@ -211,7 +211,11 @@ public final class ScheduleListModel {
         self.changes = changes
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
-        let filters = ScheduleFilters(siteID: initialSite?.id)
+        // A list opened for one site starts on that site; the general list on the filters
+        // used last in this session.
+        let filters = initialSite == nil
+            ? session.filterMemory.recall(ScheduleFilters.self, in: ScheduleListModel.self) ?? ScheduleFilters(siteID: nil)
+            : ScheduleFilters(siteID: initialSite?.id)
         self.filters = filters
         let isSupervisor = session.accountType == .siteSupervisor
         let criteria = SharedValue(Self.query(for: filters, workforce: .employees, search: nil))
@@ -357,6 +361,13 @@ public final class ScheduleListModel {
 
     private func reloadWithFilters() async {
         guard canView else { return }
+        if initialSite == nil {
+            // The list reopens on the employees' tab, so a site supervisor chosen on the
+            // other tab is not kept.
+            var kept = filters
+            if workforce != .employees { kept.assigneeID = nil }
+            session.filterMemory.remember(kept, in: ScheduleListModel.self, unfiltered: ScheduleFilters(siteID: nil))
+        }
         let search = criteria.current.search
         criteria.current = Self.query(for: filters, workforce: workforce, search: search)
         await list.reload()

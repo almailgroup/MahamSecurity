@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.input.clearText
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -32,9 +33,11 @@ import solutions.maham.core.sos.SosWindow
 import solutions.maham.core.storage.PreferenceStore
 import solutions.maham.core.time.TimeSource
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MessageAction
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 import solutions.maham.di.ApplicationScope
+import solutions.maham.platform.SystemSettings
 
 /** The accelerometer, read for the shake that raises an SOS. */
 interface ShakeSensor {
@@ -56,14 +59,23 @@ enum class SosPhase {
     LOCATING,
 
     SENDING,
+
+    /**
+     * The alert went out. Said on the SOS screen until the screen is left; the button, or a
+     * shake, raises another one.
+     */
+    SENT,
 }
 
 /**
+ * @property secondsLeft the whole seconds left to call the alert off: 5, 4, 3, 2, 1. Null outside
+ *   the countdown. The screen gives a light tap each time it changes.
  * @property window the alerts of the current five minutes, as kept on the phone.
  * @property shakePending a shake asked for an alert that the SOS screen has not started yet.
  */
 data class SosAlerterState(
     val phase: SosPhase = SosPhase.IDLE,
+    val secondsLeft: Int? = null,
     val window: SosWindow? = null,
     val shakePending: Boolean = false,
 )
@@ -71,7 +83,9 @@ data class SosAlerterState(
 /**
  * The alert of a guard or a site supervisor, as the Flutter `SosBloc` raises it: pressing the
  * button starts a five-second countdown that a second press calls off; then the phone is
- * located and the alert is sent with the address and the note.
+ * located and the alert is sent with the address and the note. A sent alert is said on the SOS
+ * screen until it is left, rather than in a banner that goes away; when the screen was left
+ * while the alert went out, the banner says it wherever the user is.
  *
  * One instance lives for the whole run of the app, like the Flutter bloc: an alert under way is
  * sent even when the user leaves the screen, and the shake that raises an alert listens from
@@ -86,6 +100,7 @@ class SosAlerter @Inject constructor(
     private val sessionManager: SessionManager,
     private val shakes: ShakeSensor,
     private val messenger: AppMessenger,
+    private val settings: SystemSettings,
     private val time: TimeSource,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -104,6 +119,7 @@ class SosAlerter @Inject constructor(
     private val detector = ShakeDetector()
     private var listening = false
     private var run: Job? = null
+    private var screenShowing = false
 
     init {
         scope.launch { current.update { it.copy(window = SosWindow.decode(preferences.string(WINDOW_KEY))) } }
@@ -123,6 +139,19 @@ class SosAlerter @Inject constructor(
 
     private fun noteMissing(): Boolean = isNoteRequired && note.text.isBlank()
 
+    /** No alert is under way, so the button, or a shake, may raise one. */
+    private val mayStart: Boolean
+        get() = current.value.phase.let { it == SosPhase.IDLE || it == SosPhase.SENT }
+
+    /**
+     * The SOS screen came to the front, or went: "sent" is said on it only while it shows, and
+     * is not said again when the screen comes back.
+     */
+    fun screenShown(showing: Boolean) {
+        screenShowing = showing
+        if (!showing) current.update { if (it.phase == SosPhase.SENT) it.copy(phase = SosPhase.IDLE) else it }
+    }
+
     /** Starts listening for the shake; called when the SOS screen has opened for a sender. */
     fun armShake() {
         if (listening || !SosRules.isSender(accountType)) return
@@ -133,7 +162,7 @@ class SosAlerter @Inject constructor(
     /** One reading of the accelerometer. Two firm shakes ask for an alert, under the same rules as the button. */
     internal fun onReading(magnitude: Double) {
         if (!detector.register(magnitude, time.now())) return
-        if (!SosRules.isSender(accountType) || current.value.phase != SosPhase.IDLE) return
+        if (!SosRules.isSender(accountType) || !mayStart) return
         if (noteMissing()) {
             messenger.show(uiText(R.string.please_enter_emergency_note), MessageKind.ERROR)
             return
@@ -160,17 +189,23 @@ class SosAlerter @Inject constructor(
      * says why it cannot. Returns true when the countdown started.
      */
     fun press(): Boolean {
-        if (current.value.phase != SosPhase.IDLE || !SosRules.isSender(accountType)) return false
+        if (!mayStart || !SosRules.isSender(accountType)) return false
         if (noteMissing()) {
             messenger.show(uiText(R.string.please_enter_emergency_note), MessageKind.ERROR)
             return false
         }
         if (!locator.isLocationServiceOn()) {
-            messenger.show(uiText(R.string.please_enable_location_services_in_settings), MessageKind.ERROR)
+            messenger.show(
+                uiText(R.string.please_enable_location_services_in_settings),
+                MessageKind.ERROR,
+                MessageAction(uiText(R.string.open_settings_button_label)) { settings.openLocationSettings() },
+            )
             return false
         }
         openWindowIfNeeded()
-        current.update { it.copy(phase = SosPhase.COUNTING_DOWN, shakePending = false) }
+        current.update {
+            it.copy(phase = SosPhase.COUNTING_DOWN, secondsLeft = SosRules.COUNTDOWN.inWholeSeconds.toInt(), shakePending = false)
+        }
         run = scope.launch { countDownAndSend() }
         return true
     }
@@ -181,12 +216,17 @@ class SosAlerter @Inject constructor(
         if (phase != SosPhase.COUNTING_DOWN && phase != SosPhase.LOCATING) return
         run?.cancel()
         run = null
-        current.update { it.copy(phase = SosPhase.IDLE) }
+        current.update { it.copy(phase = SosPhase.IDLE, secondsLeft = null) }
     }
 
     private suspend fun countDownAndSend() {
-        delay(SosRules.COUNTDOWN)
-        current.update { it.copy(phase = SosPhase.LOCATING) }
+        var left = SosRules.COUNTDOWN.inWholeSeconds.toInt()
+        while (left > 0) {
+            delay(1.seconds)
+            left -= 1
+            current.update { it.copy(secondsLeft = left.takeIf { seconds -> seconds > 0 }) }
+        }
+        current.update { it.copy(phase = SosPhase.LOCATING, secondsLeft = null) }
         val place = locator.currentPlace()
         if (place == null) {
             messenger.show(uiText(R.string.please_enable_location_services_or_grant_permission_in_app_settings), MessageKind.ERROR)
@@ -197,7 +237,11 @@ class SosAlerter @Inject constructor(
         try {
             repository.sendAlert(SosAlertBody.of(place, note.text.toString()))
             recordSent()
-            messenger.showSuccess(uiText(R.string.sos_alert_desc))
+            if (screenShowing) {
+                current.update { it.copy(phase = SosPhase.SENT) }
+            } else {
+                messenger.showSuccess(uiText(R.string.sos_alert_desc))
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {

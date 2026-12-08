@@ -178,7 +178,7 @@ private fun PunchBlockerNote(blocker: PunchBlocker, onNextStep: (PunchNextStep) 
             horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_info),
+                painter = painterResource(R.drawable.ic_warning),
                 contentDescription = null,
                 modifier = Modifier.size(IconSizes.listLeading),
                 tint = colors.onErrorContainer,
@@ -219,7 +219,7 @@ private val PunchNextStep.labelRes: Int
 
 private val PunchNextStep.iconRes: Int
     get() = when (this) {
-        PunchNextStep.EDIT_PROFILE -> R.drawable.ic_person
+        PunchNextStep.EDIT_PROFILE -> R.drawable.ic_profile
         PunchNextStep.OPEN_LOCATION_SETTINGS -> R.drawable.ic_location
     }
 
@@ -231,7 +231,7 @@ private val PunchNextStep.iconRes: Int
 internal fun SelfieReminderCard(reminder: SelfieReminderUi, zone: ZoneId, onCapture: () -> Unit, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     val locale = currentLocale
-    val now by rememberNow(every = 1.seconds)
+    val now by rememberNow(every = HALF_A_MINUTE)
     val message = remember(reminder, resources, locale, zone) {
         NotificationTexts(resources, locale, zone, reminder.viewer, reminder.viewerId)
     }.message(reminder.notification, now)

@@ -98,6 +98,9 @@ public final class AssetListModel {
         self.seenRevision = changes.revision
         self.permissions = AssetPermissions(session: session)
         let criteria = SharedValue(AssetQuery())
+        let remembered = session.filterMemory.recall(AssetFilters.self, in: AssetListModel.self) ?? AssetFilters()
+        Self.copy(remembered, into: criteria)
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         let isGuard = session.accountType == .guard
@@ -183,11 +186,16 @@ public final class AssetListModel {
 
     private func setFilters(_ filters: AssetFilters) async {
         self.filters = filters
+        session.filterMemory.remember(filters, in: AssetListModel.self, unfiltered: AssetFilters())
+        Self.copy(filters, into: criteria)
+        await list.reload()
+    }
+
+    private static func copy(_ filters: AssetFilters, into criteria: SharedValue<AssetQuery>) {
         criteria.current.holding = filters.holding
         criteria.current.categoryID = filters.categoryID
         criteria.current.condition = filters.condition
         criteria.current.siteID = filters.siteID
-        await list.reload()
     }
 
     // MARK: Rows

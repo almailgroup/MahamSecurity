@@ -25,6 +25,9 @@ public final class ComplaintListModel {
     public var exportedFile: ExportedFile?
 
     @ObservationIgnored private var filtersByKind: [ComplaintKind: ComplaintFilters]
+    /// The plain list starts on the filters used last in this session; a list opened for a
+    /// site or from a count starts on what it was opened for.
+    @ObservationIgnored private let remembersFilters: Bool
     @ObservationIgnored private let session: SessionStore
     @ObservationIgnored private let navigation: NavigationState
     @ObservationIgnored private let messages: MessageCenter
@@ -69,6 +72,11 @@ public final class ComplaintListModel {
         var byKind: [ComplaintKind: ComplaintFilters] = [:]
         for each in ComplaintKind.allCases {
             byKind[each] = ComplaintFilters(site: each == .siteManagement ? initialSite : nil)
+        }
+        let remembersFilters = resolved == nil && initialSite == nil
+        self.remembersFilters = remembersFilters
+        if remembersFilters, let remembered = session.filterMemory.recall([ComplaintKind: ComplaintFilters].self, in: ComplaintListModel.self) {
+            byKind = remembered
         }
         self.filtersByKind = byKind
         let current = byKind[kind] ?? ComplaintFilters()
@@ -286,6 +294,12 @@ public final class ComplaintListModel {
     private func setFilters(_ new: ComplaintFilters) {
         filters = new
         filtersByKind[selectedKind] = new
+        guard remembersFilters else { return }
+        var unfiltered: [ComplaintKind: ComplaintFilters] = [:]
+        for each in ComplaintKind.allCases {
+            unfiltered[each] = ComplaintFilters()
+        }
+        session.filterMemory.remember(filtersByKind, in: ComplaintListModel.self, unfiltered: unfiltered)
     }
 
     // MARK: Rows

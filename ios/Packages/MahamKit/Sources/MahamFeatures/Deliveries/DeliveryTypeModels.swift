@@ -56,6 +56,10 @@ public final class DeliveryTypeListModel {
         self.messages = messages
         self.deliveries = deliveries
         let criteria = SharedValue(DeliveryTypeQuery())
+        // The status chosen last in this session.
+        let rememberedStatus = session.filterMemory.recall(DeliveryTypeStatusFilter.self, in: DeliveryTypeListModel.self) ?? .all
+        criteria.current.activeStatus = rememberedStatus.activeStatus
+        self.statusFilter = rememberedStatus
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<DeliveryType> { page, limit in
@@ -92,6 +96,7 @@ public final class DeliveryTypeListModel {
 
     public func selectStatus(_ filter: DeliveryTypeStatusFilter) async {
         statusFilter = filter
+        session.filterMemory.remember(filter, in: DeliveryTypeListModel.self, unfiltered: .all)
         criteria.current.activeStatus = filter.activeStatus
         await list.reload()
     }

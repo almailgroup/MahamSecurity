@@ -133,6 +133,11 @@ public final class SelfieRequestListModel {
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let criteria = SharedValue(SelfieRequestQuery())
+        let remembered = session.filterMemory.recall(SelfieRequestFilters.self, in: SelfieRequestListModel.self)
+        if let remembered {
+            Self.copy(remembered, into: criteria)
+        }
+        self.filters = remembered ?? SelfieRequestFilters()
         self.criteria = criteria
         // The Flutter list trims and lower-cases the search before it sends it.
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
@@ -224,10 +229,15 @@ public final class SelfieRequestListModel {
     }
 
     private func reloadWithFilters() async {
+        session.filterMemory.remember(filters, in: SelfieRequestListModel.self, unfiltered: SelfieRequestFilters())
+        Self.copy(filters, into: criteria)
+        await list.reload()
+    }
+
+    private static func copy(_ filters: SelfieRequestFilters, into criteria: SharedValue<SelfieRequestQuery>) {
         criteria.current.siteID = filters.siteID
         criteria.current.fromDate = filters.fromDate
         criteria.current.toDate = filters.toDate
-        await list.reload()
     }
 
     // MARK: Rows

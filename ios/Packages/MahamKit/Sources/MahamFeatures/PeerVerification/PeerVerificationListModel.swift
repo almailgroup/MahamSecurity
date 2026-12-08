@@ -96,7 +96,15 @@ public final class PeerVerificationListModel {
         self.changes = changes
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
-        let criteria = SharedValue(PeerVerificationQuery())
+        let remembered = session.filterMemory.recall(PeerVerificationFilters.self, in: PeerVerificationListModel.self)
+            ?? PeerVerificationFilters()
+        let criteria = SharedValue(PeerVerificationQuery(
+            status: remembered.status,
+            siteID: remembered.siteID,
+            fromDate: remembered.fromDate,
+            toDate: remembered.toDate
+        ))
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<PeerVerification> { page, limit in
@@ -169,6 +177,7 @@ public final class PeerVerificationListModel {
     }
 
     private func reload() async {
+        session.filterMemory.remember(filters, in: PeerVerificationListModel.self, unfiltered: PeerVerificationFilters())
         criteria.current = PeerVerificationQuery(
             search: searchField.applied.isEmpty ? nil : searchField.applied,
             status: filters.status,

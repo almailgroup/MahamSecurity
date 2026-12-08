@@ -9,8 +9,9 @@ import MahamCore
 /// the form was opened from, and hidden for a site supervisor, who assigns employees
 /// only), the assignee, the schedule (new tasks only; picked by itself when there is just
 /// one), start and end dates, the weekdays of a weekly task, priority, description and up
-/// to five files. A change sends every member a new task does, as the web panel does,
-/// because the server checks them again.
+/// to five files. A new task starts as a one-time task of medium priority from today. A
+/// change sends every member a new task does, as the web panel does, because the server
+/// checks them again.
 @MainActor
 @Observable
 public final class TaskFormModel {
@@ -26,6 +27,10 @@ public final class TaskFormModel {
     public static let descriptionLimit = 500
     public static let maxFiles = 5
     public static let fileRules = FilePickRules(extensions: FilePickRules.imagesAndPDF, maxCount: maxFiles, maxMegabytes: 30)
+    /// A new task starts as a one-time task of medium priority from today; the server
+    /// requires the type only, so these fill what the person would pick.
+    public static let presetKind: TaskKind = .oneTime
+    public static let presetPriority: TaskPriority = .medium
 
     public let mode: Mode
     /// Whose task it is: fixed for the whole form.
@@ -91,12 +96,17 @@ public final class TaskFormModel {
         self.changes = changes
         self.timekeeper = timekeeper
         let clock = session.companyClock(now: timekeeper.now)
+        let today = Prefill.today(clock)
         switch arguments {
         case .add(let workforce):
             mode = .add
             task = nil
             // A site supervisor assigns employees only.
             self.workforce = session.accountType == .siteSupervisor ? .employees : workforce
+            // What most tasks are, so a new task asks only for what differs.
+            kind = Self.presetKind
+            priority = Self.presetPriority
+            startDate = today
             title = ""
             description = ""
             daysOfWeek = []
@@ -120,9 +130,11 @@ public final class TaskFormModel {
             mode = .extra
             self.task = task
             workforce = task.workforce
+            kind = Self.presetKind
+            priority = Self.presetPriority
+            startDate = today
             title = ""
             description = ""
-            priority = .medium
             assigneeID = task.assigneeID ?? person?.id
             daysOfWeek = []
             storedDocuments = []

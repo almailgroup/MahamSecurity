@@ -89,7 +89,11 @@ public final class EmployeeListModel {
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         self.passwordGate = AccountPasswordGate(session: session, navigation: navigation, messages: messages, users: users)
-        let filters = EmployeeFilters(siteID: initialSite?.id)
+        // A list opened for one site starts on that site; the general list on the filters
+        // used last in this session.
+        let filters = initialSite == nil
+            ? session.filterMemory.recall(EmployeeFilters.self, in: EmployeeListModel.self) ?? EmployeeFilters(siteID: nil)
+            : EmployeeFilters(siteID: initialSite?.id)
         self.filters = filters
         let criteria = SharedValue(Self.query(for: filters, search: nil, accountType: session.accountType))
         self.criteria = criteria
@@ -198,6 +202,9 @@ public final class EmployeeListModel {
 
     private func apply(_ chosen: EmployeeFilters) async {
         filters = chosen
+        if initialSite == nil {
+            session.filterMemory.remember(chosen, in: EmployeeListModel.self, unfiltered: EmployeeFilters(siteID: nil))
+        }
         criteria.current = Self.query(for: chosen, search: criteria.current.search, accountType: session.accountType)
         await list.reload()
     }

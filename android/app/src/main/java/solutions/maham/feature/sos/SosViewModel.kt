@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.location.DeviceLocator
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.repository.HomeRepository
@@ -32,6 +33,7 @@ import solutions.maham.core.task.isCheckedIn
 import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.time.TimeSource
 import solutions.maham.designsystem.message.AppMessenger
+import solutions.maham.designsystem.message.MessageAction
 import solutions.maham.designsystem.message.MessageKind
 import solutions.maham.designsystem.text.uiText
 
@@ -46,6 +48,7 @@ enum class SosEntry {
 }
 
 /**
+ * @property secondsLeft the whole seconds left to call the alert off; null outside the countdown.
  * @property noteError shown under the note once it was typed in, as the Flutter field does; it
  *   does not stop the alert.
  * @property isNoteRequired from the third alert in five minutes the note must be filled in.
@@ -54,6 +57,7 @@ enum class SosEntry {
 data class SosUiState(
     val entry: SosEntry = SosEntry.CHECKING,
     val phase: SosPhase = SosPhase.IDLE,
+    val secondsLeft: Int? = null,
     val isNoteRequired: Boolean = false,
     val noteError: SosNoteError? = null,
     val showsLocationDenied: Boolean = false,
@@ -72,8 +76,9 @@ sealed interface SosEvent {
  * is raised by [SosAlerter], which outlives the screen.
  *
  * Every way in (Home's button, the profile menu, a shake) leads here, and the screen applies
- * the Flutter rule of those entry points: a guard must be checked in. When the server cannot be
- * asked, the screen stays usable, as the alert needs the server anyway.
+ * the Flutter rule of those entry points: a guard must be checked in. The refusal carries a
+ * "Check-in" button that starts the check-in from Home. When the server cannot be asked, the
+ * screen stays usable, as the alert needs the server anyway.
  */
 @HiltViewModel
 class SosViewModel @Inject constructor(
@@ -83,6 +88,7 @@ class SosViewModel @Inject constructor(
     private val locator: DeviceLocator,
     private val messenger: AppMessenger,
     private val time: TimeSource,
+    private val gate: PunchGate,
 ) : ViewModel() {
 
     val note: TextFieldState
@@ -98,6 +104,7 @@ class SosViewModel @Inject constructor(
         SosUiState(
             entry = local.entry,
             phase = alert.phase,
+            secondsLeft = alert.secondsLeft,
             isNoteRequired = alerter.isNoteRequired,
             noteError = if (local.noteEdited) SosNoteRule.error(local.noteText) else null,
             showsLocationDenied = local.showsLocationDenied,
@@ -138,13 +145,22 @@ class SosViewModel @Inject constructor(
     }
 
     private fun refuse(message: Boolean) {
-        if (message) messenger.show(uiText(R.string.sos_alert_message), MessageKind.ERROR)
+        if (message) {
+            messenger.show(
+                uiText(R.string.sos_alert_message),
+                MessageKind.ERROR,
+                MessageAction(uiText(R.string.attendance_check_in), gate::requestCheckIn),
+            )
+        }
         alerter.dropShakePress()
         local.update { it.copy(entry = SosEntry.REFUSED) }
         eventChannel.trySend(SosEvent.Close)
     }
 
     fun hasLocationPermission(): Boolean = locator.hasPermission()
+
+    /** The screen came to the front, or went; "sent" is said on it only while it shows. */
+    fun onScreenShown(showing: Boolean) = alerter.screenShown(showing)
 
     /** The SOS button: starts the countdown, or calls the alert off while it runs. */
     fun press() {

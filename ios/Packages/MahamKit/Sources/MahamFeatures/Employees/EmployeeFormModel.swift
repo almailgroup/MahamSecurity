@@ -8,7 +8,8 @@ import MahamCore
 /// policies, and for a change the employee again. It cannot be saved while the company
 /// lacks an employee type, a leave policy or an active site, or while a changed employee's
 /// site is inactive. Field rules are the server's; a field shows its message once the user
-/// has changed it, and "Create" or "Update" stays disabled until every rule passes.
+/// has changed it, and "Create" or "Update" stays disabled until every rule passes. A new
+/// employee joins today and lives in Kuwait until the form says otherwise.
 @MainActor
 @Observable
 public final class EmployeeFormModel {
@@ -128,6 +129,9 @@ public final class EmployeeFormModel {
         self.faces = faces
         self.changes = changes
         self.timekeeper = timekeeper
+        if !arguments.isEditing {
+            joinDate = Prefill.today(session.companyClock(now: timekeeper.now))
+        }
     }
 
     // MARK: What the form is
@@ -235,6 +239,13 @@ public final class EmployeeFormModel {
             assetReturnEnabled = defaults.assetReturnEnabled
         }
         await resolveAddressLists()
+        await presetHomeCountry()
+    }
+
+    /// A new employee's address starts in Kuwait; a country already chosen stays.
+    private func presetHomeCountry() async {
+        guard !isEditing, !permanent.hasCountry, let home = Prefill.homeCountry(in: countryChoices) else { return }
+        await selectCountry(id: home.id, for: .permanent)
     }
 
     /// Pull to refresh: the lists the form chooses from are read again.

@@ -357,6 +357,19 @@ struct SiteSupervisorFormTests {
         #expect(harness.changes.revision == 1)
     }
 
+    @Test("a new supervisor joins today and lives in Kuwait; a change keeps the record's values")
+    func presets() async {
+        let harness = await SupervisorHarness(.company)
+        let model = harness.form()
+        #expect(model.dayText(model.joinDate) == "2023-11-15")
+        await model.start()
+        #expect(model.permanent.countryID == "c-kw" && model.permanent.countryName == "Kuwait")
+        #expect(model.permanent.states?.map(\.id) == ["st-1", "st-2"])
+
+        let change = harness.form(.edit(supervisorID: "u-1"))
+        #expect(change.joinDate == nil)
+    }
+
     @Test("a change opens on the record, keeps its policy choosable and keeps an inactive site")
     func edit() async {
         let harness = await SupervisorHarness(.company)

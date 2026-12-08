@@ -23,6 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchBlocker
+import solutions.maham.core.attendance.PunchGate
+import solutions.maham.core.attendance.PunchNextStep
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.DevicePosition
 import solutions.maham.core.location.PlaceAddress
@@ -65,6 +68,7 @@ class AttendanceFlowViewModelTest {
     private val uploads = ScriptedUploadRepository()
     private val messenger = AppMessenger()
     private val camera = FakeCameraPermission()
+    private val gate = PunchGate()
 
     private val address = PlaceAddress(
         fullAddress = "Tower 4, Block 2, Sharq, Kuwait City, Al Asimah, 15000, Kuwait",
@@ -111,6 +115,7 @@ class AttendanceFlowViewModelTest {
         device = { "samsungSM-A546E" },
         messenger = messenger,
         time = time,
+        gate = gate,
     ).also(created::add)
 
     private fun TestScope.eventsOf(flow: AttendanceFlowViewModel): List<AttendanceFlowEvent> {
@@ -140,20 +145,25 @@ class AttendanceFlowViewModelTest {
     private val AttendanceFlowViewModel.selfie: AttendanceStep.Selfie
         get() = step as AttendanceStep.Selfie
 
-    /** A guard who has said yes, scanned the code and taken a selfie. */
+    /** A guard who has scanned the code and taken a selfie with the camera that opened by itself. */
     private suspend fun guardWithSelfie(code: String = "site-code"): AttendanceFlowViewModel {
         val flow = flowOf(guard)
-        flow.confirm()
         flow.onCodeScanned(code)
-        flow.openCamera()
         flow.onSelfieTaken(photo())
         return flow
+    }
+
+    /** The flow went back to Home, whose attendance card says [blocker], and nothing was said in a banner. */
+    private fun TestScope.assertStoppedAtHome(blocker: PunchBlocker, flow: AttendanceFlowViewModel, shown: List<AppMessage>) {
+        assertEquals(blocker, gate.blocker.value)
+        assertEquals(listOf(AttendanceFlowEvent.Close), eventsOf(flow))
+        assertEquals(emptyList<AppMessage>(), shown)
     }
 
     // Starting
 
     @Test
-    fun `it reads the schedule, yesterday's and today's attendance and today's schedules, then asks`() = runTest {
+    fun `it reads the schedule, yesterday's and today's attendance and today's schedules, then opens the scanner without a question`() = runTest {
         val flow = flowOf(guard)
 
         val today = time.now.dayAt(CompanyTime.zoneOf(guard))
@@ -165,7 +175,8 @@ class AttendanceFlowViewModelTest {
             ),
             home.calls.toSet(),
         )
-        assertEquals(AttendanceStep.Question(isReady = true), flow.step)
+        assertEquals(AttendanceStep.Scan(camera = CameraAccess.GRANTED), flow.step)
+        assertTrue(flow.scan.isScanning)
         assertFalse(flow.state.value.isCheckOut)
     }
 
@@ -195,18 +206,18 @@ class AttendanceFlowViewModelTest {
 
         val flow = flowOf(guard)
 
-        assertEquals(AttendanceStep.Question(isReady = true), flow.step)
+        assertEquals(AttendanceStep.Scan(camera = CameraAccess.GRANTED), flow.step)
     }
 
     @Test
-    fun `a guard without a profile picture is told to upload one and cannot check in`() = runTest {
+    fun `a guard without a profile picture goes back to Home, whose card says to upload one`() = runTest {
         val shown = record(messenger)
 
         val flow = flowOf(guard.copy(profileImage = null))
 
-        assertEquals(listOf(error(R.string.please_upload_profile_image_first_to_check_in)), shown)
-        assertEquals(listOf(AttendanceFlowEvent.Close), eventsOf(flow))
+        assertStoppedAtHome(PunchBlocker.PROFILE_IMAGE_MISSING, flow, shown)
         assertEquals(AttendanceStep.Preparing, flow.step)
+        assertEquals(PunchNextStep.EDIT_PROFILE, gate.blocker.value?.nextStep)
     }
 
     @Test
@@ -215,29 +226,37 @@ class AttendanceFlowViewModelTest {
 
         val flow = flowOf(guard.copy(profileImage = null))
 
-        assertEquals(AttendanceStep.Question(isReady = true), flow.step)
+        assertEquals(AttendanceStep.Scan(camera = CameraAccess.GRANTED), flow.step)
     }
 
     @Test
-    fun `without a running schedule it says so and closes`() = runTest {
+    fun `without a running schedule it goes back to Home, whose card says so`() = runTest {
         val shown = record(messenger)
         home.runningScheduleAnswer = { RunningSchedule() }
 
         val flow = flowOf(supervisor)
 
-        assertEquals(listOf(error(R.string.you_do_not_have_an_active_schedule_at_the_moment)), shown)
-        assertEquals(listOf(AttendanceFlowEvent.Close), eventsOf(flow))
+        assertStoppedAtHome(PunchBlocker.NO_ACTIVE_SCHEDULE, flow, shown)
     }
 
     @Test
-    fun `with location switched off it says so and closes`() = runTest {
+    fun `with location switched off it goes back to Home, whose card offers the settings`() = runTest {
         val shown = record(messenger)
         locator.serviceOn = false
 
         val flow = flowOf(guard)
 
-        assertEquals(listOf(error(R.string.please_enable_location_services_in_settings)), shown)
-        assertEquals(listOf(AttendanceFlowEvent.Close), eventsOf(flow))
+        assertStoppedAtHome(PunchBlocker.LOCATION_OFF, flow, shown)
+        assertEquals(PunchNextStep.OPEN_LOCATION_SETTINGS, gate.blocker.value?.nextStep)
+    }
+
+    @Test
+    fun `checks that pass clear what Home's card said last time`() = runTest {
+        gate.block(PunchBlocker.LOCATION_OFF)
+
+        flowOf(guard)
+
+        assertNull(gate.blocker.value)
     }
 
     // Location permission
@@ -254,7 +273,7 @@ class AttendanceFlowViewModelTest {
         locator.permission = true
         flow.onLocationPermissionAnswered(canAskAgain = false)
 
-        assertEquals(AttendanceStep.Question(isReady = true), flow.step)
+        assertEquals(AttendanceStep.Scan(camera = CameraAccess.GRANTED), flow.step)
         assertNull(flow.state.value.permissionAlert)
     }
 
@@ -284,33 +303,62 @@ class AttendanceFlowViewModelTest {
         assertEquals(PermissionAlert(FlowPermission.LOCATION, isPermanent = true), flow.state.value.permissionAlert)
     }
 
-    // The question
+    // The place, looked for while the code is scanned
 
     @Test
-    fun `the question waits until the phone's place has an address`() = runTest {
-        locator.place = null
-        val flow = flowOf(guard)
-
-        assertEquals(AttendanceStep.Question(isReady = false), flow.step)
-        flow.confirm()
-        assertEquals("yes cannot be said yet", AttendanceStep.Question(isReady = false), flow.step)
-
+    fun `the address is looked for again while the code is scanned, and goes with the punch`() = runTest {
         locator.place = atSite.copy(address = null)
-        advanceTimeBy(3.seconds)
-        runCurrent()
-        assertEquals(AttendanceStep.Question(isReady = false), flow.step)
+        val flow = flowOf(guard)
+        assertEquals(AttendanceStep.Scan(camera = CameraAccess.GRANTED), flow.step)
 
         locator.place = atSite
         advanceTimeBy(3.seconds)
         runCurrent()
-        assertEquals(AttendanceStep.Question(isReady = true), flow.step)
+        flow.onCodeScanned("site-code")
+        flow.onSelfieTaken(photo())
+        flow.submitSelfie()
+
+        assertEquals(address, attendance.checkIns.single().punch.address)
     }
 
     @Test
-    fun `cancel closes the flow and sends nothing`() = runTest {
+    fun `a place without an address is enough, as the server takes the punch without one`() = runTest {
+        locator.place = atSite.copy(address = null)
+        val flow = guardWithSelfie()
+
+        flow.submitSelfie()
+
+        val sent = attendance.checkIns.single().punch
+        assertEquals(atSite.position, sent.position)
+        assertNull(sent.address)
+    }
+
+    @Test
+    fun `a place outside the site found while scanning takes the guard back to Home before the photo`() = runTest {
+        val shown = record(messenger)
+        locator.place = atSite.copy(latitude = 29.40)
+
         val flow = flowOf(guard)
 
-        flow.cancel()
+        assertStoppedAtHome(PunchBlocker.OUTSIDE_SITE, flow, shown)
+        assertTrue(uploads.uploads.isEmpty())
+    }
+
+    @Test
+    fun `a phone that cannot find itself takes the guard back to Home before the photo`() = runTest {
+        val shown = record(messenger)
+        locator.place = null
+
+        val flow = flowOf(guard)
+
+        assertStoppedAtHome(PunchBlocker.LOCATION_UNAVAILABLE, flow, shown)
+    }
+
+    @Test
+    fun `back on the scanner closes the flow and sends nothing`() = runTest {
+        val flow = flowOf(guard)
+
+        flow.onBack()
 
         assertEquals(listOf(AttendanceFlowEvent.Close), eventsOf(flow))
         assertTrue(attendance.checkIns.isEmpty())
@@ -319,22 +367,10 @@ class AttendanceFlowViewModelTest {
     // The scanner's camera
 
     @Test
-    fun `yes opens the scanner`() = runTest {
-        val flow = flowOf(guard)
-
-        flow.confirm()
-
-        assertEquals(AttendanceStep.Scan(camera = CameraAccess.GRANTED), flow.step)
-        assertTrue(flow.scan.isScanning)
-    }
-
-    @Test
     fun `without the camera permission the scanner asks for it and says when it is refused`() = runTest {
         camera.granted = false
         val flow = flowOf(guard)
         val events = eventsOf(flow)
-
-        flow.confirm()
 
         assertEquals(CameraAccess.ASKING, flow.scan.camera)
         assertEquals(listOf(AttendanceFlowEvent.RequestCameraPermission), events)
@@ -350,7 +386,6 @@ class AttendanceFlowViewModelTest {
     fun `the scanner starts when the camera was allowed in the settings meanwhile`() = runTest {
         camera.granted = false
         val flow = flowOf(guard)
-        flow.confirm()
         flow.onCameraPermissionAnswered(canAskAgain = false)
 
         flow.onResume()
@@ -364,7 +399,6 @@ class AttendanceFlowViewModelTest {
     @Test
     fun `the torch can be switched while scanning`() = runTest {
         val flow = flowOf(guard)
-        flow.confirm()
 
         flow.toggleTorch()
         assertTrue(flow.scan.torchOn)
@@ -377,29 +411,25 @@ class AttendanceFlowViewModelTest {
     @Test
     fun `a guard's scan leads to the selfie and sends nothing yet`() = runTest {
         val flow = flowOf(guard)
-        flow.confirm()
 
         flow.onCodeScanned("   ")
         assertTrue("an empty reading is not a code", flow.step is AttendanceStep.Scan)
 
         flow.onCodeScanned("site-code")
 
-        assertEquals(AttendanceStep.Selfie(), flow.step)
+        assertEquals("the camera opens by itself", AttendanceStep.Selfie(isCapturing = true), flow.step)
         assertTrue(attendance.checkIns.isEmpty())
     }
 
     @Test
-    fun `a guard who scans within two minutes of a check-in is told to wait`() = runTest {
+    fun `a guard within two minutes of a check-in goes back to Home, whose card says to wait, before the scanner`() = runTest {
         val shown = record(messenger)
         checkedInSince(time.now - 119.seconds)
+
         val flow = flowOf(guard)
-        val events = eventsOf(flow)
-        flow.confirm()
 
-        flow.onCodeScanned("site-code")
-
-        assertEquals(listOf(error(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)), shown)
-        assertEquals(listOf(AttendanceFlowEvent.Close), events)
+        assertStoppedAtHome(PunchBlocker.SCANNED_TOO_SOON, flow, shown)
+        assertEquals(AttendanceStep.Preparing, flow.step)
         assertTrue(attendance.checkOuts.isEmpty())
     }
 
@@ -407,8 +437,8 @@ class AttendanceFlowViewModelTest {
     fun `submitting without a selfie asks for one`() = runTest {
         val shown = record(messenger)
         val flow = flowOf(guard)
-        flow.confirm()
         flow.onCodeScanned("site-code")
+        flow.closeCamera()
 
         flow.submitSelfie()
 
@@ -417,17 +447,18 @@ class AttendanceFlowViewModelTest {
     }
 
     @Test
-    fun `the selfie camera opens, and its picture is kept until it is removed`() = runTest {
+    fun `the selfie camera opens by itself, a tap on the picture takes another, and it is kept until it is removed`() = runTest {
         val flow = flowOf(guard)
-        flow.confirm()
         flow.onCodeScanned("site-code")
-
-        flow.openCamera()
         assertTrue(flow.selfie.isCapturing)
 
         val first = photo()
         flow.onSelfieTaken(first)
         assertEquals(AttendanceStep.Selfie(photo = first), flow.step)
+
+        flow.openCamera()
+        assertTrue(flow.selfie.isCapturing)
+        flow.closeCamera()
 
         flow.removeSelfie()
         assertEquals(AttendanceStep.Selfie(), flow.step)
@@ -438,11 +469,9 @@ class AttendanceFlowViewModelTest {
     fun `a refused camera permission shows the alert and leaves the selfie step open`() = runTest {
         val flow = flowOf(guard)
         val events = eventsOf(flow)
-        flow.confirm()
-        flow.onCodeScanned("site-code")
         camera.granted = false
 
-        flow.openCamera()
+        flow.onCodeScanned("site-code")
         assertEquals(listOf(AttendanceFlowEvent.RequestCameraPermission), events)
         assertFalse(flow.selfie.isCapturing)
 
@@ -456,12 +485,22 @@ class AttendanceFlowViewModelTest {
     }
 
     @Test
+    fun `the selfie camera opens as soon as the camera is allowed`() = runTest {
+        val flow = flowOf(guard)
+        camera.granted = false
+        flow.onCodeScanned("site-code")
+
+        camera.granted = true
+        flow.onCameraPermissionAnswered(canAskAgain = true)
+
+        assertTrue(flow.selfie.isCapturing)
+    }
+
+    @Test
     fun `a camera that takes no picture closes with a message`() = runTest {
         val shown = record(messenger)
         val flow = flowOf(guard)
-        flow.confirm()
         flow.onCodeScanned("site-code")
-        flow.openCamera()
 
         flow.onCaptureFailed()
 
@@ -475,9 +514,7 @@ class AttendanceFlowViewModelTest {
         uploads.answer = { "attendance-selfie/1_abc.jpg" }
         val flow = flowOf(guard)
         val events = eventsOf(flow)
-        flow.confirm()
         flow.onCodeScanned("  NjRhMWIy.a3f9c2e1 \n")
-        flow.openCamera()
         val picture = photo()
         flow.onSelfieTaken(picture)
         // By now the guard has walked on a little.
@@ -489,20 +526,21 @@ class AttendanceFlowViewModelTest {
         val sent = attendance.checkIns.single()
         assertEquals("schedule-1", sent.schedulingId)
         assertEquals("samsungSM-A546E", sent.punch.deviceInfo)
-        assertEquals("the place where yes was said", atSite.position, sent.punch.position)
+        assertEquals("the place found while the code was scanned", atSite.position, sent.punch.position)
         assertEquals(address, sent.punch.address)
         assertEquals("the position when sending", DevicePosition(29.3761, 47.9776), sent.punch.reportedPosition)
         assertEquals("the code as scanned, without the white space around it", "NjRhMWIy.a3f9c2e1", sent.punch.qrKey)
         assertEquals("attendance-selfie/1_abc.jpg", sent.punch.selfieKey)
         assertTrue(attendance.checkOuts.isEmpty())
 
-        assertEquals(listOf(success(R.string.selfie_verification_submitted_successfully)), shown)
+        assertEquals(listOf(success(R.string.attendance_checked_in)), shown)
         assertEquals(listOf(AttendanceFlowEvent.Close), events)
         assertFalse("a sent picture does not stay on the phone", picture.exists())
     }
 
     @Test
     fun `a guard's check-out closes the open check-in`() = runTest {
+        val shown = record(messenger)
         checkedInSince(time.now - 3.hours)
         val flow = guardWithSelfie()
 
@@ -513,6 +551,7 @@ class AttendanceFlowViewModelTest {
         assertEquals("site-code", sent.punch.qrKey)
         assertEquals("attendance-selfie/stored.jpg", sent.punch.selfieKey)
         assertTrue(attendance.checkIns.isEmpty())
+        assertEquals(listOf(success(R.string.attendance_checked_out)), shown)
     }
 
     @Test
@@ -553,17 +592,16 @@ class AttendanceFlowViewModelTest {
     }
 
     @Test
-    fun `a selfie taken outside the site's radius is not sent`() = runTest {
+    fun `a selfie taken outside the site's radius is not sent, and Home's card says why`() = runTest {
         val shown = record(messenger)
         val flow = guardWithSelfie()
         locator.position = DevicePosition(latitude = 29.40, longitude = 47.9774)
 
         flow.submitSelfie()
 
-        assertEquals(listOf(error(R.string.you_are_outside_the_allowed_site_location_radius_for_selfie)), shown)
+        assertStoppedAtHome(PunchBlocker.OUTSIDE_SITE, flow, shown)
         assertTrue(uploads.uploads.isEmpty())
         assertTrue(attendance.checkIns.isEmpty())
-        assertFalse(flow.selfie.isSubmitting)
     }
 
     @Test
@@ -578,14 +616,14 @@ class AttendanceFlowViewModelTest {
     }
 
     @Test
-    fun `without a position the selfie is not sent`() = runTest {
+    fun `without a position the selfie is not sent, and Home's card says why`() = runTest {
         val shown = record(messenger)
         val flow = guardWithSelfie()
         locator.serviceOn = false
 
         flow.submitSelfie()
 
-        assertEquals(listOf(error(R.string.please_enable_location_services_or_grant_permission_in_app_settings)), shown)
+        assertStoppedAtHome(PunchBlocker.LOCATION_OFF, flow, shown)
         assertTrue(uploads.uploads.isEmpty())
     }
 
@@ -697,9 +735,7 @@ class AttendanceFlowViewModelTest {
     fun `back closes the camera first, then the flow`() = runTest {
         val flow = flowOf(guard)
         val events = eventsOf(flow)
-        flow.confirm()
         flow.onCodeScanned("site-code")
-        flow.openCamera()
 
         flow.onBack()
         assertEquals(AttendanceStep.Selfie(), flow.step)
@@ -711,12 +747,10 @@ class AttendanceFlowViewModelTest {
 
     // A site supervisor
 
-    /** A site supervisor who has said yes, scanned the code and taken a selfie. */
+    /** A site supervisor who has scanned the code and taken a selfie. */
     private suspend fun supervisorWithSelfie(user: User = supervisor): AttendanceFlowViewModel {
         val flow = flowOf(user)
-        flow.confirm()
         flow.onCodeScanned("site-code")
-        flow.openCamera()
         flow.onSelfieTaken(photo())
         return flow
     }
@@ -724,11 +758,10 @@ class AttendanceFlowViewModelTest {
     @Test
     fun `a site supervisor's scan leads to the same selfie step and sends nothing yet`() = runTest {
         val flow = flowOf(supervisor)
-        flow.confirm()
 
         flow.onCodeScanned("site-code")
 
-        assertEquals(AttendanceStep.Selfie(), flow.step)
+        assertEquals(AttendanceStep.Selfie(isCapturing = true), flow.step)
         assertTrue(attendance.checkIns.isEmpty())
         assertTrue(uploads.uploads.isEmpty())
     }
@@ -739,9 +772,7 @@ class AttendanceFlowViewModelTest {
         uploads.answer = { "attendance-selfie/2_def.jpg" }
         val flow = flowOf(supervisor)
         val events = eventsOf(flow)
-        flow.confirm()
         flow.onCodeScanned("site-code")
-        flow.openCamera()
         val picture = photo()
         flow.onSelfieTaken(picture)
 
@@ -754,7 +785,7 @@ class AttendanceFlowViewModelTest {
         assertEquals("attendance-selfie/2_def.jpg", sent.punch.selfieKey)
         assertEquals(atSite.position, sent.punch.position)
         assertEquals(address, sent.punch.address)
-        assertEquals(listOf(success(R.string.selfie_verification_submitted_successfully)), shown)
+        assertEquals(listOf(success(R.string.attendance_checked_in)), shown)
         assertEquals(listOf(AttendanceFlowEvent.Close), events)
     }
 
@@ -805,7 +836,7 @@ class AttendanceFlowViewModelTest {
 
         flow.submitSelfie()
 
-        assertEquals(listOf(error(R.string.you_are_outside_the_allowed_site_location_radius_for_selfie)), shown)
+        assertStoppedAtHome(PunchBlocker.OUTSIDE_SITE, flow, shown)
         assertTrue(uploads.uploads.isEmpty())
         assertTrue(attendance.checkIns.isEmpty())
     }
@@ -814,14 +845,10 @@ class AttendanceFlowViewModelTest {
     fun `a site supervisor waits two minutes after a check-in before any scan`() = runTest {
         val shown = record(messenger)
         checkedInSince(time.now - 30.seconds)
+
         val flow = flowOf(supervisor)
-        val events = eventsOf(flow)
-        flow.confirm()
 
-        flow.onCodeScanned("site-code")
-
-        assertEquals(listOf(error(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)), shown)
-        assertEquals(listOf(AttendanceFlowEvent.Close), events)
+        assertStoppedAtHome(PunchBlocker.SCANNED_TOO_SOON, flow, shown)
         assertTrue(attendance.checkOuts.isEmpty())
     }
 
@@ -838,11 +865,8 @@ class AttendanceFlowViewModelTest {
             )
         }
         val flow = flowOf(supervisor)
-        flow.confirm()
 
-        flow.onCodeScanned("site-code")
-
-        assertEquals(listOf(error(R.string.you_already_checked_in_recently_please_wait_before_scanning_again)), shown)
+        assertStoppedAtHome(PunchBlocker.SCANNED_TOO_SOON, flow, shown)
         assertTrue(attendance.checkIns.isEmpty())
     }
 }

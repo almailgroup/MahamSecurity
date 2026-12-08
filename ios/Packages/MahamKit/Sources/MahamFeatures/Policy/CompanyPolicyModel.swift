@@ -65,6 +65,10 @@ public final class CompanyPolicyModel {
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let criteria = SharedValue(PolicyListQuery(scope: .created))
+        let remembered = session.filterMemory.recall(PolicyFilters.self, in: CompanyPolicyModel.self) ?? PolicyFilters()
+        criteria.current.audience = remembered.audience
+        criteria.current.status = remembered.status
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep) { text in
             PolicySearch.normalize(text, lowercased: true)
@@ -117,6 +121,7 @@ public final class CompanyPolicyModel {
 
     public func apply(_ filters: PolicyFilters) async {
         self.filters = filters
+        session.filterMemory.remember(filters, in: CompanyPolicyModel.self, unfiltered: PolicyFilters())
         criteria.current.audience = filters.audience
         criteria.current.status = filters.status
         await list.reload()

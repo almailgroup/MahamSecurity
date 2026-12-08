@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -35,8 +34,6 @@ class AttendanceFlowContentTest : ScreenTest() {
 
     private val actions = AttendanceFlowActions(
         onBack = { done += "back" },
-        onConfirm = { done += "confirm" },
-        onCancel = { done += "cancel" },
         onCodeScanned = { done += "code($it)" },
         onToggleTorch = { done += "torch" },
         onOpenCamera = { done += "openCamera" },
@@ -65,39 +62,8 @@ class AttendanceFlowContentTest : ScreenTest() {
     fun `while it prepares, the screen carries the name the button had`() {
         show(AttendanceFlowState(), checkOutHint = true)
 
-        compose.onNodeWithText(string(R.string.checkout)).assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.attendance_check_out)).assertIsDisplayed()
         compose.onNodeWithContentDescription(string(R.string.loading)).assertIsDisplayed()
-    }
-
-    @Test
-    fun `the question for a check-in can be answered once the place is known`() {
-        show(AttendanceFlowState(step = AttendanceStep.Question(isReady = true)))
-
-        compose.onNodeWithText(string(R.string.are_you_sure_want_to_checkin)).assertIsDisplayed()
-        button(string(R.string.checkin)).performClick()
-        button(string(R.string.cancel)).performClick()
-
-        assertEquals(listOf("confirm", "cancel"), done)
-    }
-
-    @Test
-    fun `the question for a check-out asks about checking out`() {
-        show(AttendanceFlowState(isCheckOut = true, step = AttendanceStep.Question(isReady = true)))
-
-        compose.onNodeWithText(string(R.string.are_you_sure_want_to_checkout)).assertIsDisplayed()
-        button(string(R.string.checkout)).assertIsDisplayed()
-    }
-
-    @Test
-    fun `while the place is looked for, yes waits and cancel still works`() {
-        show(AttendanceFlowState(step = AttendanceStep.Question(isReady = false)))
-
-        compose.onNodeWithText(string(R.string.attendance_locating), substring = true).assertIsDisplayed()
-        button(string(R.string.checkin)).performClick()
-        assertTrue("a waiting yes does nothing", done.isEmpty())
-
-        button(string(R.string.cancel)).assertIsEnabled().performClick()
-        assertEquals(listOf("cancel"), done)
     }
 
     @Test
@@ -143,15 +109,25 @@ class AttendanceFlowContentTest : ScreenTest() {
     }
 
     @Test
-    fun `the selfie step explains itself, opens the camera and submits`() {
+    fun `the selfie step explains itself, opens the camera and sends the check-in by its name`() {
         show(selfie())
 
         compose.onNodeWithText(string(R.string.selfie_verification)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.selfie_description)).assertIsDisplayed()
         compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performClick()
-        button(string(R.string.submit_verification)).performClick()
+        button(string(R.string.attendance_check_in)).performClick()
 
         assertEquals(listOf("openCamera", "submit"), done)
+        button(string(R.string.submit_verification)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the last button of a check-out says check-out`() {
+        show(AttendanceFlowState(isCheckOut = true, step = AttendanceStep.Selfie(photo = picture())))
+
+        button(string(R.string.attendance_check_out)).performClick()
+
+        assertEquals(listOf("submit"), done)
     }
 
     @Test
@@ -169,7 +145,7 @@ class AttendanceFlowContentTest : ScreenTest() {
         show(selfie(AttendanceStep.Selfie(photo = picture(), isSubmitting = true)))
 
         compose.onNodeWithContentDescription(string(R.string.cancel)).assertIsNotEnabled()
-        button(string(R.string.submit_verification)).performClick()
+        button(string(R.string.attendance_check_in)).performClick()
 
         assertTrue(done.isEmpty())
     }
@@ -218,7 +194,7 @@ class AttendanceFlowContentTest : ScreenTest() {
 
     @Test
     fun `the steps draw in the dark, right to left and at twice the text size`() {
-        var state by mutableStateOf(AttendanceFlowState(step = AttendanceStep.Question(isReady = false)))
+        var state by mutableStateOf(AttendanceFlowState())
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -228,7 +204,7 @@ class AttendanceFlowContentTest : ScreenTest() {
                 MahamTheme(darkTheme = true) { AttendanceFlowContent(state, cameras, checkOutHint = false, actions) }
             }
         }
-        button(string(R.string.cancel)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(string(R.string.loading)).assertIsDisplayed()
 
         state = scan()
         compose.onNodeWithText(string(R.string.qr_scan_hint)).assertIsDisplayed()
@@ -238,7 +214,7 @@ class AttendanceFlowContentTest : ScreenTest() {
 
         state = selfie()
         compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performScrollTo().assertIsDisplayed()
-        button(string(R.string.submit_verification)).assertIsDisplayed()
+        button(string(R.string.attendance_check_in)).assertIsDisplayed()
 
         state = selfie(AttendanceStep.Selfie(isCapturing = true))
         compose.onNodeWithContentDescription(string(R.string.capture_selfie)).assertIsDisplayed()

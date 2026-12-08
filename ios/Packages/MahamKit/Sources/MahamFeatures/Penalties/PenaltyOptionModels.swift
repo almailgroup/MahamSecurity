@@ -76,6 +76,10 @@ public final class PenaltyOptionListModel {
         self.changes = changes
         self.seenRevision = changes.revision
         let criteria = SharedValue(PenaltyOptionQuery())
+        // The status chosen last in this session.
+        let rememberedStatus = session.filterMemory.recall(ActiveStatusFilter.self, in: PenaltyOptionListModel.self) ?? .all
+        criteria.current.activeStatus = rememberedStatus.activeStatus
+        self.statusFilter = rememberedStatus
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<PenaltyOption> { page, limit in
@@ -117,6 +121,7 @@ public final class PenaltyOptionListModel {
 
     public func selectStatus(_ filter: ActiveStatusFilter) async {
         statusFilter = filter
+        session.filterMemory.remember(filter, in: PenaltyOptionListModel.self, unfiltered: .all)
         criteria.current.activeStatus = filter.activeStatus
         await list.reload()
     }

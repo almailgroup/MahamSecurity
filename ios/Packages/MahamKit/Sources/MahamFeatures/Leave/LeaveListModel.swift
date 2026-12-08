@@ -58,8 +58,14 @@ public final class LeaveListModel {
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
         let isSiteSupervisor = session.accountType == .siteSupervisor
+        // A list opened for one site starts on that site; the general list on the filters
+        // used last in this session.
+        let initialFilters = initialSite == nil
+            ? session.filterMemory.recall(LeaveFilters.self, in: LeaveListModel.self) ?? LeaveFilters()
+            : LeaveFilters()
+        self.filters = initialFilters
         let criteria = SharedValue(Self.query(
-            filters: LeaveFilters(),
+            filters: initialFilters,
             workforce: .employees,
             search: "",
             initialSite: initialSite,
@@ -170,13 +176,20 @@ public final class LeaveListModel {
 
     public func apply(_ draft: LeaveFilterDraft) async {
         filters = draft.selection
+        rememberFilters()
         await reload()
     }
 
     /// "Clear" keeps the search that is on screen.
     public func clearFilters() async {
         filters = LeaveFilters()
+        rememberFilters()
         await reload()
+    }
+
+    private func rememberFilters() {
+        guard initialSite == nil else { return }
+        session.filterMemory.remember(filters, in: LeaveListModel.self, unfiltered: LeaveFilters())
     }
 
     // MARK: Rows

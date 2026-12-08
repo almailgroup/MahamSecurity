@@ -122,7 +122,15 @@ public final class DeliveryListModel {
         self.changes = changes
         self.timekeeper = timekeeper
         self.seenRevision = changes.revision
-        let criteria = SharedValue(DeliveryQuery())
+        let remembered = session.filterMemory.recall(DeliveryFilters.self, in: DeliveryListModel.self) ?? DeliveryFilters()
+        let criteria = SharedValue(DeliveryQuery(
+            status: remembered.status,
+            typeID: remembered.typeID,
+            siteID: remembered.siteID,
+            fromDate: remembered.fromDate,
+            toDate: remembered.toDate
+        ))
+        self.filters = remembered
         self.criteria = criteria
         self.searchField = ListSearch(sleep: timekeeper.sleep)
         self.list = PagedList<Delivery> { page, limit in
@@ -187,6 +195,7 @@ public final class DeliveryListModel {
     }
 
     private func reload() async {
+        session.filterMemory.remember(filters, in: DeliveryListModel.self, unfiltered: DeliveryFilters())
         let search = searchField.applied
         criteria.current = DeliveryQuery(
             search: search.isEmpty ? nil : search,

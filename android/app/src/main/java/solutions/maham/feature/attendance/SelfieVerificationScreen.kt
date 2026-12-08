@@ -195,7 +195,7 @@ private fun WarningNote() {
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_info),
+            painter = painterResource(R.drawable.ic_warning),
             contentDescription = null,
             modifier = Modifier.size(IconSizes.listLeading),
             tint = colors.onErrorContainer,

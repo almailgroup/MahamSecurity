@@ -22,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import solutions.maham.R
+import solutions.maham.core.attendance.PunchGate
 import solutions.maham.core.home.AvailabilityOverview
 import solutions.maham.core.location.DevicePlace
 import solutions.maham.core.location.PlaceAddress
@@ -57,6 +58,7 @@ import solutions.maham.testing.ScreenTest
 import solutions.maham.testing.ScriptedAccountRepository
 import solutions.maham.testing.ScriptedAttendanceRepository
 import solutions.maham.testing.ScriptedHomeRepository
+import solutions.maham.testing.ScriptedNotificationRepository
 import solutions.maham.testing.ScriptedUploadRepository
 import solutions.maham.testing.TestTime
 import solutions.maham.testing.pendingCountsOf
@@ -81,6 +83,7 @@ class AttendanceFlowTest : ScreenTest() {
     private val sosAlerts = ActiveSosAlerts(socket, now = { time.now })
     private val messenger = AppMessenger()
     private val cameras = FakeAttendanceCameras()
+    private val gate = PunchGate()
     private val address = PlaceAddress(
         fullAddress = "Block 2, Sharq, Kuwait City, Kuwait",
         street = "Block 2",
@@ -101,20 +104,20 @@ class AttendanceFlowTest : ScreenTest() {
                     viewModel {
                         HomeViewModel(
                             sessionManager, home, AvailabilityOverview(home), sosAlerts, unread, realtime,
-                            locator, testMediaUrls, messenger, time,
+                            locator, testMediaUrls, messenger, time, gate, ScriptedNotificationRepository(),
                         )
                     }
                 }
             },
             AppFeature { app ->
-                AttendanceFeature(cameras).register(
+                AttendanceFeature(cameras, gate).register(
                     app,
                     object : AttendanceViewModels {
                         @Composable
                         override fun flow(): AttendanceFlowViewModel = viewModel {
                             AttendanceFlowViewModel(
                                 sessionManager, home, attendance, uploads, locator, FakeCameraPermission(),
-                                { "samsungSM-A546E" }, messenger, time,
+                                { "samsungSM-A546E" }, messenger, time, gate,
                             )
                         }
 
@@ -176,6 +179,13 @@ class AttendanceFlowTest : ScreenTest() {
         compose.runOnIdle { assertTrue(cameras.scan(code)) }
     }
 
+    /** The shutter of the selfie camera, which opened by itself after the scan. */
+    private fun takeSelfie() {
+        compose.onNodeWithTag(FakeAttendanceCameras.SELFIE_CAMERA).assertIsDisplayed()
+        compose.onNode(hasClickAction() and hasContentDescription(string(R.string.capture_selfie))).performClick()
+        compose.onNodeWithText(string(R.string.selfie_description)).assertIsDisplayed()
+    }
+
     private fun openPunch() = listOf(
         DailyAttendance(
             id = "day-1",
@@ -189,20 +199,16 @@ class AttendanceFlowTest : ScreenTest() {
         attendance.checkInAnswer = { home.attendanceAnswer = { openPunch() } }
         open(testUser(AccountType.GUARD).copy(profileImage = "profile/me.jpg"))
 
-        tap(string(R.string.checkin))
-        compose.onNodeWithText(string(R.string.are_you_sure_want_to_checkin)).assertIsDisplayed()
-        button(string(R.string.checkin)).performClick()
-
+        // No question: the scanner comes first, the camera opens by itself, and the last
+        // button is named after the punch.
+        tap(string(R.string.attendance_check_in))
         scan("NjRhMWIy.a3f9c2e1")
-
-        compose.onNodeWithText(string(R.string.selfie_description)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performClick()
-        compose.onNode(hasClickAction() and hasContentDescription(string(R.string.capture_selfie))).performClick()
-        button(string(R.string.submit_verification)).performClick()
+        takeSelfie()
+        button(string(R.string.attendance_check_in)).performClick()
 
         // Back on Home, which has read the attendance again.
-        button(string(R.string.checkout)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.selfie_verification_submitted_successfully)).assertIsDisplayed()
+        button(string(R.string.attendance_check_out)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.attendance_checked_in)).assertIsDisplayed()
 
         assertEquals(listOf("attendance-selfie"), uploads.uploads.map { it.folder })
         val sent = attendance.checkIns.single()
@@ -218,19 +224,13 @@ class AttendanceFlowTest : ScreenTest() {
         attendance.checkOutAnswer = { home.attendanceAnswer = { emptyList() } }
         open(testUser(AccountType.SITE_SUPERVISOR).copy(profileImage = null))
 
-        tap(string(R.string.checkout))
-        compose.onNodeWithText(string(R.string.are_you_sure_want_to_checkout)).assertIsDisplayed()
-        button(string(R.string.checkout)).performClick()
-
+        tap(string(R.string.attendance_check_out))
         scan("site-code")
+        takeSelfie()
+        button(string(R.string.attendance_check_out)).performClick()
 
-        compose.onNodeWithText(string(R.string.selfie_description)).assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performClick()
-        compose.onNode(hasClickAction() and hasContentDescription(string(R.string.capture_selfie))).performClick()
-        button(string(R.string.submit_verification)).performClick()
-
-        button(string(R.string.checkin)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(string(R.string.selfie_verification_submitted_successfully)).assertIsDisplayed()
+        button(string(R.string.attendance_check_in)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.attendance_checked_out)).assertIsDisplayed()
 
         assertEquals(listOf("attendance-selfie"), uploads.uploads.map { it.folder })
         val sent = attendance.checkOuts.single()
@@ -244,45 +244,53 @@ class AttendanceFlowTest : ScreenTest() {
         attendance.checkInAnswer = { throw httpFailure(400, "You are not within the site location.") }
         open(testUser(AccountType.SITE_SUPERVISOR))
 
-        tap(string(R.string.checkin))
-        button(string(R.string.checkin)).performClick()
+        tap(string(R.string.attendance_check_in))
         scan("site-code")
-        compose.onNodeWithText(string(R.string.tap_to_capture_selfie)).performClick()
-        compose.onNode(hasClickAction() and hasContentDescription(string(R.string.capture_selfie))).performClick()
-        button(string(R.string.submit_verification)).performClick()
+        takeSelfie()
+        button(string(R.string.attendance_check_in)).performClick()
 
         compose.onNodeWithText("You are not within the site location.").assertIsDisplayed()
 
         // The message is shown under the top bar, so the button can be tapped again at once.
         attendance.checkInAnswer = { home.attendanceAnswer = { openPunch() } }
-        button(string(R.string.submit_verification)).performClick()
+        button(string(R.string.attendance_check_in)).performClick()
 
         assertEquals(2, attendance.checkIns.size)
-        button(string(R.string.checkout)).performScrollTo().assertIsDisplayed()
+        button(string(R.string.attendance_check_out)).performScrollTo().assertIsDisplayed()
         assertEquals("attendance-selfie/stored.jpg", attendance.checkIns.last().punch.selfieKey)
     }
 
     @Test
-    fun `a guard without a profile picture stays on Home and is told why`() {
+    fun `a guard without a profile picture stays on Home, whose card says why and leads to the profile`() {
         open(testUser(AccountType.GUARD))
 
-        tap(string(R.string.checkin))
+        tap(string(R.string.attendance_check_in))
 
-        compose.onNodeWithText(string(R.string.please_upload_profile_image_first_to_check_in)).assertIsDisplayed()
-        button(string(R.string.checkin)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(string(R.string.please_upload_profile_image_first_to_check_in)).performScrollTo().assertIsDisplayed()
+        button(string(R.string.edit_profile)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(FakeAttendanceCameras.QR_SCANNER).assertDoesNotExist()
+        button(string(R.string.attendance_check_in)).performScrollTo().assertIsDisplayed()
         assertTrue(attendance.checkIns.isEmpty())
     }
 
     @Test
-    fun `cancel on the question and back on the scanner both return to Home`() {
+    fun `a guard found outside the site while scanning is taken back to Home, whose card says why`() {
+        locator.place = DevicePlace(latitude = 29.40, longitude = 47.9775, address = address)
+        open(testUser(AccountType.GUARD).copy(profileImage = "profile/me.jpg"))
+
+        tap(string(R.string.attendance_check_in))
+
+        compose.onNodeWithText(string(R.string.you_are_outside_the_allowed_site_location_radius_for_selfie))
+            .performScrollTo().assertIsDisplayed()
+        button(string(R.string.attendance_check_in)).performScrollTo().assertIsDisplayed()
+        assertTrue(uploads.uploads.isEmpty())
+    }
+
+    @Test
+    fun `back on the scanner returns to Home`() {
         open(testUser(AccountType.SITE_SUPERVISOR))
 
-        tap(string(R.string.checkin))
-        button(string(R.string.cancel)).performClick()
-        compose.onNodeWithText(string(R.string.total_hours)).performScrollTo().assertIsDisplayed()
-
-        tap(string(R.string.checkin))
-        button(string(R.string.checkin)).performClick()
+        tap(string(R.string.attendance_check_in))
         compose.onNodeWithText(string(R.string.qr_scan_title)).assertIsDisplayed()
         pressBack()
 
