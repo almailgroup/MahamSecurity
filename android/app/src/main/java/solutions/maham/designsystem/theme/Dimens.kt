@@ -21,20 +21,32 @@ object Spacing {
 }
 
 /**
- * The sizes of the owner's "large, clear controls" rule. Most users are guards with little
- * experience of smartphones, so every control is bigger than Material's defaults. The
+ * The sizes of the owner's "clear controls" rule. Most users are guards with little experience
+ * of smartphones, so every control is easy to find and to hit, but not oversized. The
  * components apply these sizes themselves; a screen only needs them for a control it draws on
  * its own.
  */
 object Sizes {
-    /** The smallest area anything tappable may have, in both directions. */
+    /**
+     * The tap area of a stand-alone icon button in a header or a toolbar, such as back, and of a
+     * top-bar action.
+     */
     val touchTarget = 56.dp
 
-    /** The least height of every button. */
+    /** The smallest area anything tappable may have, in both directions. */
+    val minTouchTarget = 48.dp
+
+    /** The least height of the main action of a screen, a dialog or a sheet. */
     val buttonHeight = 56.dp
 
     /** The least height of a key guard action: check-in and out, SOS, a task, submitting a form. */
     val keyActionHeight = 64.dp
+
+    /**
+     * The least height of a secondary action inside a card, a row or next to content: Read more,
+     * Delete, Edit, View, Call, Retry and the like.
+     */
+    val compactButtonHeight = 48.dp
 
     /** The least height of a list row; the whole row is the tap area. */
     val listRowMinHeight = 64.dp
@@ -52,6 +64,28 @@ object Sizes {
 
     /** Forms and empty views stop growing here on tablets and in landscape. */
     val contentMaxWidth = 600.dp
+}
+
+/**
+ * The sizes of icons that are not part of a labelled control. An icon inside a button, a chip
+ * or a menu entry takes its size from its words instead (see `controlIconSize`), so that it is
+ * always a little smaller than the label next to it.
+ */
+object IconSizes {
+    /** The symbol of a stand-alone icon button, inside its 48 or 56dp tap area. */
+    val standalone = 20.dp
+
+    /** The icons of a top bar, its back arrow and the bottom navigation bar. */
+    val toolbar = 22.dp
+
+    /** The icon in front of a list or menu row, inside its tile if it has one. */
+    val listLeading = 22.dp
+
+    /** The arrow or chevron at the end of a row. */
+    val rowTrailing = 20.dp
+
+    /** A status or detail icon in front of a line of small text, such as an address. */
+    val inline = 16.dp
 }
 
 /** Corner radii: buttons and fields 8, cards 12, dialogs and sheets 16. */

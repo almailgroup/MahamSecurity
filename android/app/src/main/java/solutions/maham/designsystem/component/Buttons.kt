@@ -1,10 +1,8 @@
 package solutions.maham.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -19,6 +17,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -30,43 +31,62 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import solutions.maham.R
+import solutions.maham.designsystem.theme.IconSizes
 import solutions.maham.designsystem.theme.MahamTheme
 import solutions.maham.designsystem.theme.Sizes
 import solutions.maham.designsystem.theme.Spacing
 import solutions.maham.designsystem.theme.TINT_ALPHA
 
 /*
- * The buttons of the app. The owner's rule: every action looks like a button, every button is
- * at least 56dp tall with an 18sp semibold label that wraps instead of being cut, and the key
- * guard actions are 64dp tall and fill the width. The sizes live here and in [Sizes], so a
- * screen never sets them itself.
+ * The buttons of the app. The owner's rule: every action looks like a button and has its word;
+ * the main action of a screen is 56dp tall, a key guard action 64dp, and a secondary action
+ * inside a card, a row or next to content a compact 48dp. Labels are 18sp semibold (17sp on
+ * compact buttons), grow with the text size up to a cap, and are never split or cut (see
+ * [ControlLabel]). The sizes live here and in [Sizes], so a screen never sets them itself.
  */
 
-/** How tall a button is. */
+/** How tall a button is, and the label it takes. */
 enum class ButtonSize(val minHeight: Dp) {
-    /** Every button: [Sizes.buttonHeight]. */
+    /** The main action of a screen, a dialog or a sheet: [Sizes.buttonHeight]. */
     REGULAR(Sizes.buttonHeight),
 
     /**
-     * A key guard action, [Sizes.keyActionHeight] tall with a larger label and icon: check-in,
-     * check-out and break, SOS, starting and finishing a task, submitting a guard's form, approve
-     * and reject. Give it `Modifier.fillMaxWidth()` and an icon.
+     * A key guard action, [Sizes.keyActionHeight] tall: check-in, check-out and break, SOS,
+     * starting and finishing a task, submitting a guard's form, approve and reject. Give it
+     * `Modifier.fillMaxWidth()` and an icon.
      */
     KEY(Sizes.keyActionHeight),
+
+    /**
+     * A secondary action inside a card, a row or next to content, [Sizes.compactButtonHeight]
+     * tall with a 17sp label: Read more, Delete, Edit, View, Call, Copy, Retry, Clear, Assign.
+     * [ButtonRow] gives its buttons this size.
+     */
+    COMPACT(Sizes.compactButtonHeight),
 }
+
+/**
+ * The size a button takes when it is not given one: [ButtonSize.REGULAR], and
+ * [ButtonSize.COMPACT] inside a [ButtonRow] of card actions.
+ */
+val LocalButtonSize = compositionLocalOf { ButtonSize.REGULAR }
 
 private fun ButtonSize.padding() = when (this) {
     ButtonSize.REGULAR -> PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium)
     ButtonSize.KEY -> PaddingValues(horizontal = Spacing.xLarge, vertical = Spacing.medium)
+    ButtonSize.COMPACT -> PaddingValues(horizontal = Spacing.normal, vertical = Spacing.small)
 }
 
-private val ButtonSize.iconSize: Dp
-    get() = if (this == ButtonSize.KEY) 28.dp else 24.dp
+/** The label style of a button of this size. */
+@Composable
+@ReadOnlyComposable
+fun ButtonSize.labelStyle(): TextStyle =
+    if (this == ButtonSize.COMPACT) MahamTheme.controlType.compact else MahamTheme.controlType.button
 
 /**
  * The main action of a screen or a dialog, filled with the accent colour. Pass
@@ -87,7 +107,7 @@ fun PrimaryButton(
     loading: Boolean = false,
     destructive: Boolean = false,
     leadingIcon: Painter? = null,
-    size: ButtonSize = ButtonSize.REGULAR,
+    size: ButtonSize = LocalButtonSize.current,
 ) {
     val colors = MaterialTheme.colorScheme
     val danger = MahamTheme.destructive
@@ -122,7 +142,7 @@ fun SecondaryButton(
     loading: Boolean = false,
     destructive: Boolean = false,
     leadingIcon: Painter? = null,
-    size: ButtonSize = ButtonSize.REGULAR,
+    size: ButtonSize = LocalButtonSize.current,
 ) {
     val colors = MaterialTheme.colorScheme
     val content = if (destructive) MahamTheme.destructive.content else colors.onSurface
@@ -152,9 +172,9 @@ fun SecondaryButton(
 }
 
 /**
- * A rare, low-key action inside content, such as "Show more" under a text. It is a tinted
- * shape, so it still reads as a button. Actions a person must find ("Retry", "See all",
- * "Clear", "Cancel") are a [SecondaryButton] instead.
+ * A low-key action inside content, such as "Read more" under a text or an action at the foot
+ * of a card. It is a tinted shape, so it still reads as a button, and compact unless given
+ * another [size].
  *
  * @param destructive tints the shape red and draws the label in the red of
  *   [MahamTheme.destructive].
@@ -168,7 +188,7 @@ fun MahamTextButton(
     loading: Boolean = false,
     destructive: Boolean = false,
     leadingIcon: Painter? = null,
-    size: ButtonSize = ButtonSize.REGULAR,
+    size: ButtonSize = ButtonSize.COMPACT,
 ) {
     val colors = MaterialTheme.colorScheme
     val danger = MahamTheme.destructive
@@ -193,13 +213,14 @@ fun MahamTextButton(
 }
 
 /**
- * An action shown as its icon, with a [Sizes.touchTarget] square to hit: a close button, the
- * clear button of a field. An action a guard needs gets its word too: pass [showLabel], or use
- * a button with an icon instead. In a top bar use [TopBarAction].
+ * An action shown as its icon, a [IconSizes.standalone] symbol in a [Sizes.touchTarget] square
+ * to hit: a close button, the clear button of a field. Use it only for universal symbols such as
+ * close, back and clear; an action a guard needs gets its word too: pass [showLabel], or use a
+ * button with an icon instead. In a top bar use [TopBarAction].
  *
  * @param contentDescription what the action does, read by a screen reader; with [showLabel]
  *   it is also the word on the button.
- * @param showLabel draws [contentDescription] next to the icon on a tinted shape.
+ * @param showLabel draws [contentDescription] next to the icon on a compact tinted button.
  * @param tint the colour of the icon; ignored with [showLabel].
  */
 @Composable
@@ -229,7 +250,12 @@ fun MahamIconButton(
         modifier = modifier.sizeIn(minWidth = Sizes.touchTarget, minHeight = Sizes.touchTarget),
         enabled = enabled,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = if (enabled) tint else tint.copy(alpha = 0.38f))
+        Icon(
+            painter = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(IconSizes.standalone),
+            tint = if (enabled) tint else tint.copy(alpha = 0.38f),
+        )
     }
 }
 
@@ -237,11 +263,14 @@ fun MahamIconButton(
  * Buttons on top of each other, each as wide as the column and all as tall as the tallest,
  * [Spacing.betweenButtons] apart: the foot of a dialog, a sheet or a form. Put the main action
  * first and the safe choice last, where the thumb reaches it most easily. Put only buttons in
- * it.
+ * it. They are [ButtonSize.REGULAR] unless given another size.
  */
 @Composable
 fun StackedButtons(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Layout(content = content, modifier = modifier) { measurables, constraints ->
+    Layout(
+        content = { CompositionLocalProvider(LocalButtonSize provides ButtonSize.REGULAR, content = content) },
+        modifier = modifier,
+    ) { measurables, constraints ->
         val gap = Spacing.betweenButtons.roundToPx()
         val width = if (constraints.hasBoundedWidth) {
             constraints.maxWidth
@@ -321,28 +350,19 @@ private fun Modifier.loadingState(loading: Boolean): Modifier {
 
 @Composable
 private fun ButtonContent(text: String, loading: Boolean, leadingIcon: Painter?, size: ButtonSize) {
-    val type = MahamTheme.controlType
+    val style = size.labelStyle()
     Box(contentAlignment = Alignment.Center) {
         // The label stays in the layout while loading, so the button keeps its size and a
-        // screen reader still names it. It has no line limit: a long label or a large font
-        // wraps onto a second line and the button grows, never cutting a word.
-        Row(
+        // screen reader still names it. It wraps between words and never cuts a word.
+        IconAndLabel(
+            text = text,
+            style = style,
+            icon = leadingIcon,
             modifier = Modifier.alpha(if (loading) 0f else 1f),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(size.iconSize))
-            }
-            Text(
-                text = text,
-                style = if (size == ButtonSize.KEY) type.keyAction else type.button,
-                textAlign = TextAlign.Center,
-            )
-        }
+        )
         if (loading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(size.iconSize),
+                modifier = Modifier.size(controlIconSize(style)),
                 color = LocalContentColor.current,
                 strokeWidth = 2.5.dp,
             )
