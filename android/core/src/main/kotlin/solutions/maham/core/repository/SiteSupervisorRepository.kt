@@ -81,6 +81,7 @@ class DefaultSiteSupervisorRepository(client: ApiClient) : SiteSupervisorReposit
                     page(page, pageSize)
                     put("search", query.search?.trim()?.takeIf { it.isNotEmpty() })
                     put("isActive", query.isActive)
+                    if (query.skipsPermissionCheck) put("isPermission", true)
                 },
             )
         }

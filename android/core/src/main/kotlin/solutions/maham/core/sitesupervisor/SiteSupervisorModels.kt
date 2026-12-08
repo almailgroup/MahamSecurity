@@ -170,8 +170,15 @@ data class SiteSupervisorProfile(
  * What the supervisor list is asked for.
  *
  * @property isActive 1 active only, 2 inactive only, null both.
+ * @property skipsPermissionCheck sends `isPermission=true`, with which the server lists the
+ *   supervisors to a company role without `site_supervisor_list`, for a screen that only picks
+ *   among them, as the Flutter grace settings ask.
  */
-data class SiteSupervisorQuery(val search: String? = null, val isActive: Int? = null)
+data class SiteSupervisorQuery(
+    val search: String? = null,
+    val isActive: Int? = null,
+    val skipsPermissionCheck: Boolean = false,
+)
 
 internal fun String?.filled(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 

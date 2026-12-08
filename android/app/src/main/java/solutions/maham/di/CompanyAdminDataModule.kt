@@ -10,9 +10,11 @@ import solutions.maham.core.broadcast.NotificationChanges
 import solutions.maham.core.holiday.HolidayChanges
 import solutions.maham.core.leavepolicy.LeavePolicyChanges
 import solutions.maham.core.network.ApiClient
+import solutions.maham.core.repository.AttendanceGraceRepository
 import solutions.maham.core.repository.BroadcastRepository
 import solutions.maham.core.repository.CompanyLeavePolicyRepository
 import solutions.maham.core.repository.CompanySettingsRepository
+import solutions.maham.core.repository.DefaultAttendanceGraceRepository
 import solutions.maham.core.repository.DefaultBroadcastRepository
 import solutions.maham.core.repository.DefaultCompanyLeavePolicyRepository
 import solutions.maham.core.repository.DefaultCompanySettingsRepository
@@ -22,7 +24,7 @@ import solutions.maham.core.repository.HolidayRepository
 import solutions.maham.core.repository.RoleRepository
 import solutions.maham.core.role.RoleChanges
 
-/** What the role, company setting and sending screens draw from. */
+/** What the role, company setting, grace setting and sending screens draw from. */
 @Module
 @InstallIn(SingletonComponent::class)
 object CompanyAdminDataModule {
@@ -66,4 +68,8 @@ object CompanyAdminDataModule {
     @Provides
     @Singleton
     fun leavePolicyChanges(): LeavePolicyChanges = LeavePolicyChanges()
+
+    @Provides
+    @Singleton
+    fun attendanceGraceRepository(client: ApiClient): AttendanceGraceRepository = DefaultAttendanceGraceRepository(client)
 }
