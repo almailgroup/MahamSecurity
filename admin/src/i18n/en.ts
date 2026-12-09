@@ -39,6 +39,7 @@ export const en = {
     search: "Search",
     optional: "(optional)",
     all: "All",
+    backToSignIn: "Back to sign in",
     comingSoon: "This page is coming in the next update.",
     comingSoonDetail: "The menu and layout are ready. The content of this page is being built now.",
   },

@@ -102,6 +102,8 @@
   --color-overlay: var(--c-overlay);
   --color-selected: var(--c-selected);
   --color-on-selected: var(--c-on-selected);
+  /* The logo artwork has a white background, so its tile stays white in dark mode too. */
+  --color-logo-bg: #ffffff;
 
   --font-sans: var(--font-stack);
 

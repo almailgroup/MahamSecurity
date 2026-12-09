@@ -33,6 +33,7 @@ export const ar: Dictionary = {
     search: "بحث",
     optional: "(اختياري)",
     all: "الكل",
+    backToSignIn: "العودة إلى تسجيل الدخول",
     comingSoon: "ستتوفر هذه الصفحة في التحديث القادم.",
     comingSoonDetail: "القائمة والتصميم جاهزان، ويجري الآن إعداد محتوى هذه الصفحة.",
   },
