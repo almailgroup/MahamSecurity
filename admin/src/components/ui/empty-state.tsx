@@ -32,7 +32,9 @@ export function StateFrame({
         <Icon aria-hidden="true" className="size-8" strokeWidth={2} />
       </span>
       <div className="max-w-prose text-body text-fg">{children}</div>
-      {action ? <div className="flex w-full justify-center sm:w-auto [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}
+      {action ? (
+        <div className="flex w-full justify-center sm:w-auto [&>*]:w-full sm:[&>*]:w-auto">{action}</div>
+      ) : null}
     </div>
   );
 }

@@ -56,9 +56,15 @@ export function Pagination({ page, totalPages, className, onPageChange, hrefForP
   };
 
   return (
-    <nav aria-label={t("a11y.pagination")} className={cn("flex flex-wrap items-center justify-between gap-3", className)}>
+    <nav
+      aria-label={t("a11y.pagination")}
+      className={cn("flex flex-wrap items-center justify-between gap-3", className)}
+    >
       {step(page - 1, hasPrevious, t("common.previous"), "previous")}
-      <p className="order-first w-full text-center text-body font-semibold text-fg sm:order-none sm:w-auto" aria-live="polite">
+      <p
+        className="order-first w-full text-center text-body font-semibold text-fg sm:order-none sm:w-auto"
+        aria-live="polite"
+      >
         {t("common.pageOf", { page, total: totalPages })}
       </p>
       {step(page + 1, hasNext, t("common.next"), "next")}

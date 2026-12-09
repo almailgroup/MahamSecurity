@@ -1,0 +1,56 @@
+name: Admin
+
+# Checks and builds the new Admin web app (admin/) and keeps screenshots of its main screens.
+
+on:
+  push:
+    branches: [main]
+    paths: ["admin/**", ".github/workflows/admin.yml"]
+  pull_request:
+    paths: ["admin/**", ".github/workflows/admin.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: admin-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Lint, test, build and screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Install the browser for screenshots
+        run: npx playwright install --with-deps chromium
+      - name: Screenshots
+        run: npm run screenshots
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-screenshots
+          path: admin/screenshots
+          if-no-files-found: warn
+          retention-days: 14

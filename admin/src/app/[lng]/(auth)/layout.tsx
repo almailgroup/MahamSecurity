@@ -14,7 +14,11 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
         <header className="flex justify-end px-4 pt-4 sm:px-6 sm:pt-6">
           <LanguageSwitch />
         </header>
-        <main id="main-content" tabIndex={-1} className="flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:items-center sm:pt-0">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex flex-1 items-start justify-center px-4 pt-6 pb-16 sm:items-center sm:pt-0"
+        >
           {children}
         </main>
       </div>

@@ -76,7 +76,11 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
           {initials(name)}
         </span>
         <bdi className="hidden max-w-48 text-start sm:inline">{name}</bdi>
-        <ChevronDown aria-hidden="true" className={cn("size-icon flex-none transition-transform", open && "rotate-180")} strokeWidth={2.25} />
+        <ChevronDown
+          aria-hidden="true"
+          className={cn("size-icon flex-none transition-transform", open && "rotate-180")}
+          strokeWidth={2.25}
+        />
       </button>
 
       <div
@@ -101,7 +105,11 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             </Link>
           </li>
           <li>
-            <Link href={`${localizePath(locale, "/profile")}#password`} className={itemClass} onClick={() => setOpen(false)}>
+            <Link
+              href={`${localizePath(locale, "/profile")}#password`}
+              className={itemClass}
+              onClick={() => setOpen(false)}
+            >
               <KeyRound aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={2} />
               {t("shell.changePassword")}
             </Link>
@@ -146,6 +154,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
         message={t("shell.signOutMessage")}
         confirmLabel={t("shell.signOut")}
         cancelLabel={t("shell.stay")}
+        returnFocusTo={buttonRef}
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
           setConfirming(false);

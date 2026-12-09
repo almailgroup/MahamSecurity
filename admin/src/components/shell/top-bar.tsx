@@ -54,7 +54,10 @@ export function TopBar({
           <span>{t("shell.menu")}</span>
         </button>
 
-        <p className="min-w-0 flex-1 text-bar font-semibold text-fg">{title}</p>
+        {/* Very narrow phones have no room for it; the page heading below says the same. */}
+        <p className="min-w-0 flex-1 text-bar font-semibold text-fg">
+          <span className="max-[399px]:hidden">{title}</span>
+        </p>
 
         <Link
           href={localizePath(locale, "/notifications")}
@@ -81,7 +84,12 @@ export function TopBar({
         closeLabel={t("a11y.closeMenu")}
         header={<BrandMark title={t("app.brand")} subtitle={t("app.panel")} />}
       >
-        <NavMenu permissions={permissions} counts={counts} idPrefix="drawer-menu" onNavigate={() => setDrawerOpen(false)} />
+        <NavMenu
+          permissions={permissions}
+          counts={counts}
+          idPrefix="drawer-menu"
+          onNavigate={() => setDrawerOpen(false)}
+        />
       </Drawer>
     </header>
   );

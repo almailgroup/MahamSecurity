@@ -27,7 +27,14 @@ import type { MessageKey } from "@/i18n/types";
 import { appPages, type AppPageId } from "./pages";
 
 /** Counts that menu items can show in a pill. Filled from the backend in a later batch. */
-export type CountKey = "activationRequests" | "deleteRequests" | "support" | "chat" | "sos" | "feedback" | "notifications";
+export type CountKey =
+  | "activationRequests"
+  | "deleteRequests"
+  | "support"
+  | "chat"
+  | "sos"
+  | "feedback"
+  | "notifications";
 
 export type MenuCounts = Partial<Record<CountKey, number>>;
 
@@ -73,7 +80,12 @@ export type MenuGroup = {
   items: MenuItem[];
 };
 
-function item(id: AppPageId, labelKey: MessageKey, icon: LucideIcon, extra: Pick<MenuItem, "permission" | "countKey"> = {}): MenuItem {
+function item(
+  id: AppPageId,
+  labelKey: MessageKey,
+  icon: LucideIcon,
+  extra: Pick<MenuItem, "permission" | "countKey"> = {},
+): MenuItem {
   return { id, href: appPages[id].path, labelKey, icon, ...extra };
 }
 
@@ -94,7 +106,10 @@ export const menu: MenuGroup[] = [
         permission: ["activationRequests"],
         countKey: "activationRequests",
       }),
-      item("deleteRequests", "nav.deleteRequests", UserX, { permission: ["deleteRequests"], countKey: "deleteRequests" }),
+      item("deleteRequests", "nav.deleteRequests", UserX, {
+        permission: ["deleteRequests"],
+        countKey: "deleteRequests",
+      }),
     ],
   },
   {

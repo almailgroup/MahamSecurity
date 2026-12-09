@@ -32,6 +32,13 @@ they cover every feature, `mobile/` stays as the reference and as the app in the
 Both apps use the Flutter app's store identifier, `solutions.maham`, so each can replace it
 as an update. Start with `docs/native-apps/README.md`.
 
+### Admin portal (new)
+
+`admin/` is the Admin panel rebuilt as a new, simpler web app (Next.js 16, React 19, Tailwind,
+English and Arabic) that matches the native apps and talks to the same backend. It will replace
+the Admin part of `portal/` and is hosted on Vercel with **Root Directory** set to `admin`. It is a
+skeleton for now: layout, menu, design system and sign-in page. See `admin/README.md`.
+
 ## Left out of Git on purpose
 
 These were in the GitLab history and were removed during the copy, because they are

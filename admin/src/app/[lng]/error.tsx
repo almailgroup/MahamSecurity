@@ -18,7 +18,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <main id="main-content" className="flex min-h-dvh items-center justify-center px-4 py-12">
-      <title>{t("pages.error.title")}</title>
+      <title>{`${t("pages.error.title")} · ${t("app.shortName")}`}</title>
       <div className="flex w-full max-w-[36rem] flex-col items-center gap-5 rounded-card border border-outline bg-surface px-6 py-10 text-center sm:px-10">
         <span className="flex size-16 items-center justify-center rounded-pill bg-surface-muted text-danger-fg">
           <CircleAlert aria-hidden="true" className="size-8" strokeWidth={2} />

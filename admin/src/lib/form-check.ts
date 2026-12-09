@@ -27,7 +27,14 @@ export function checkValues<S extends z.ZodType>(schema: S, values: unknown): Ch
 export function readForm(form: HTMLFormElement): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   for (const element of Array.from(form.elements)) {
-    if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement)) continue;
+    if (
+      !(
+        element instanceof HTMLInputElement ||
+        element instanceof HTMLSelectElement ||
+        element instanceof HTMLTextAreaElement
+      )
+    )
+      continue;
     if (!element.name || element.disabled) continue;
     if (element instanceof HTMLInputElement && element.type === "checkbox") {
       values[element.name] = element.checked;
@@ -48,8 +55,7 @@ export function focusFirstInvalid(form: HTMLFormElement, errors: FieldErrors): H
       element instanceof HTMLElement && "name" in element && Boolean(errors[(element as HTMLInputElement).name]),
   );
   if (!first) return null;
-  const reduceMotion =
-    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   first.scrollIntoView?.({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
   first.focus({ preventScroll: true });
   return first;

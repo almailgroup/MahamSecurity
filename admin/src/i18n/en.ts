@@ -329,7 +329,7 @@ export const en = {
       monthly: "Monthly",
       yearly: "Yearly, two months free",
       search: "Search companies",
-      searchPlaceholder: "Name, email or phone",
+      searchPlaceholder: "Name or email",
     },
     formCheck: {
       intro: "Press Save with empty fields: every problem is shown and the first field gets the focus.",

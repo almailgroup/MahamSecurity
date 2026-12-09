@@ -38,8 +38,8 @@
   --c-on-selected: #ffffff;
 
   /* Fonts that cover Latin and Arabic well, with no download */
-  --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Sans",
-    "Geeza Pro", Tahoma, sans-serif;
+  --font-stack:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Sans", "Geeza Pro", Tahoma, sans-serif;
 
   /* Layout sizes */
   --sidebar-width: 280px;
@@ -277,8 +277,12 @@
   }
 
   .confirm-dialog {
+    /* Centred on the screen (Tailwind's reset removes the browser's auto margin). */
+    margin: auto;
     width: min(30rem, calc(100vw - 2rem));
     max-width: none;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     padding: 0;
     border: 0;
     border-radius: var(--radius-card);

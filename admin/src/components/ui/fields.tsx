@@ -22,9 +22,9 @@ import { Button } from "./button";
 
 const controlBase =
   "block w-full min-h-control-lg rounded-control border-2 bg-surface px-4 text-body text-fg placeholder:text-fg-muted transition-colors";
-const controlBorder = (invalid: boolean) =>
-  invalid ? "border-danger-fg" : "border-outline-strong hover:border-fg";
-const controlDisabled = "disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled-bg disabled:text-disabled-fg";
+const controlBorder = (invalid: boolean) => (invalid ? "border-danger-fg" : "border-outline-strong hover:border-fg");
+const controlDisabled =
+  "disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled-bg disabled:text-disabled-fg";
 
 type FieldIds = { inputId: string; helpId?: string; errorId?: string; describedBy?: string };
 
@@ -219,7 +219,13 @@ export function SearchField({ value, onValueChange, ref, ...props }: SearchField
       startIcon={<Search aria-hidden="true" className="size-5" strokeWidth={2.25} />}
       end={
         value ? (
-          <Button variant="secondary" size="lg" icon={X} aria-label={t("a11y.clearSearch")} onClick={() => onValueChange("")}>
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={X}
+            aria-label={t("a11y.clearSearch")}
+            onClick={() => onValueChange("")}
+          >
             {t("common.clear")}
           </Button>
         ) : null
@@ -263,7 +269,18 @@ export type SelectProps = FieldFrameProps &
     ref?: Ref<HTMLSelectElement>;
   };
 
-export function Select({ label, help, error, optional, className, id, options, placeholder, ref, ...select }: SelectProps) {
+export function Select({
+  label,
+  help,
+  error,
+  optional,
+  className,
+  id,
+  options,
+  placeholder,
+  ref,
+  ...select
+}: SelectProps) {
   const ids = useFieldIds(id, help, error);
   const invalid = Boolean(error);
   return (
@@ -332,7 +349,18 @@ export function Checkbox({ label, help, error, className, id, ref, ...input }: C
 }
 
 /** On/off switch. Shows the state as a word too, so it never depends on colour or position alone. */
-export function Switch({ label, help, error, className, id, ref, checked, defaultChecked, onChange, ...input }: CheckProps) {
+export function Switch({
+  label,
+  help,
+  error,
+  className,
+  id,
+  ref,
+  checked,
+  defaultChecked,
+  onChange,
+  ...input
+}: CheckProps) {
   const { t } = useI18n();
   const ids = useFieldIds(id, help, error);
   const controlled = checked !== undefined;
@@ -340,7 +368,10 @@ export function Switch({ label, help, error, className, id, ref, checked, defaul
   const on = controlled ? Boolean(checked) : inner;
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <label htmlFor={ids.inputId} className="flex min-h-control-md cursor-pointer items-center justify-between gap-4 py-2">
+      <label
+        htmlFor={ids.inputId}
+        className="flex min-h-control-md cursor-pointer items-center justify-between gap-4 py-2"
+      >
         <span className="flex flex-col gap-1">
           <span className="text-body text-fg">{label}</span>
           <FieldHelp id={ids.helpId}>{help}</FieldHelp>
@@ -426,7 +457,11 @@ export function RadioGroup({
         {options.map((option) => {
           const optionId = `${base}-${option.value}`;
           return (
-            <label key={option.value} htmlFor={optionId} className="flex min-h-control-md cursor-pointer items-start gap-3 py-2.5">
+            <label
+              key={option.value}
+              htmlFor={optionId}
+              className="flex min-h-control-md cursor-pointer items-start gap-3 py-2.5"
+            >
               <span className="btn-icon-slot">
                 <input
                   id={optionId}

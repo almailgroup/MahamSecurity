@@ -51,8 +51,7 @@ const variants: Record<ButtonVariant, string> = {
   primary: "border-transparent bg-brand text-on-brand hover:bg-brand-hover",
   secondary: "border-outline-strong bg-surface text-fg hover:bg-surface-muted",
   danger: "border-transparent bg-danger text-on-danger hover:bg-danger-hover",
-  ghost:
-    "border-transparent bg-transparent text-fg underline decoration-2 underline-offset-4 hover:bg-surface-muted",
+  ghost: "border-transparent bg-transparent text-fg underline decoration-2 underline-offset-4 hover:bg-surface-muted",
 };
 
 const disabledStyles: Record<ButtonVariant, string> = {
@@ -75,7 +74,13 @@ export function buttonClasses({
   disabled?: boolean;
   className?: string;
 }): string {
-  return cn(base, sizes[size], disabled ? disabledStyles[variant] : variants[variant], fullWidth && "w-full", className);
+  return cn(
+    base,
+    sizes[size],
+    disabled ? disabledStyles[variant] : variants[variant],
+    fullWidth && "w-full",
+    className,
+  );
 }
 
 function ButtonContent({
@@ -164,7 +169,13 @@ export function Button({
       aria-disabled={busy || undefined}
       aria-busy={busy || undefined}
       data-busy={busy || undefined}
-      className={buttonClasses({ variant, size, fullWidth, disabled: disabled && !busy, className: cn(busy && "cursor-progress", className) })}
+      className={buttonClasses({
+        variant,
+        size,
+        fullWidth,
+        disabled: disabled && !busy,
+        className: cn(busy && "cursor-progress", className),
+      })}
       onClick={handleClick}
       {...rest}
     >

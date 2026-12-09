@@ -96,7 +96,10 @@ export function DataList<T>({
                 ) : null,
               )}
               {actions.length > 0 ? (
-                <th scope="col" className="sticky top-topbar z-10 border-b-2 border-outline bg-surface-muted px-4 py-3 text-end text-label font-semibold text-fg">
+                <th
+                  scope="col"
+                  className="sticky top-topbar z-10 border-b-2 border-outline bg-surface-muted px-4 py-3 text-end text-label font-semibold text-fg"
+                >
                   {t("a11y.rowActions")}
                 </th>
               ) : null}
@@ -148,7 +151,9 @@ export function DataList<T>({
                 ))}
               </dl>
             ) : null}
-            {actions.length > 0 ? <ButtonRow>{actions.map((action, index) => renderAction(action, row, index))}</ButtonRow> : null}
+            {actions.length > 0 ? (
+              <ButtonRow>{actions.map((action, index) => renderAction(action, row, index))}</ButtonRow>
+            ) : null}
           </li>
         ))}
       </ul>

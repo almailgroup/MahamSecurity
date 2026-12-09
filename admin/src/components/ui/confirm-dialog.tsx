@@ -1,7 +1,7 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 
 import { Button } from "./button";
 import { ButtonRow } from "./button-row";
@@ -19,6 +19,11 @@ export type ConfirmDialogProps = {
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
+  /**
+   * Where the focus goes when the dialog closes. Defaults to the element that had the focus
+   * when it opened; pass this when that element disappears (for example a menu item).
+   */
+  returnFocusTo?: RefObject<HTMLElement | null>;
 };
 
 /**
@@ -34,6 +39,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   busy = false,
+  returnFocusTo,
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -52,9 +58,10 @@ export function ConfirmDialog({
     } else if (!open && dialog.open) {
       if (typeof dialog.close === "function") dialog.close();
       else dialog.removeAttribute("open");
-      returnFocus.current?.focus?.();
+      const target = returnFocusTo?.current ?? returnFocus.current;
+      if (target?.isConnected) target.focus();
     }
-  }, [open]);
+  }, [open, returnFocusTo]);
 
   return (
     <dialog

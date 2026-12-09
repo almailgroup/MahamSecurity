@@ -22,7 +22,9 @@ function measure(element: HTMLElement): ButtonRowLayout {
   const style = getComputedStyle(element);
   const gap = Number.parseFloat(style.columnGap) || 0;
   const available =
-    element.clientWidth - (Number.parseFloat(style.paddingInlineStart) || 0) - (Number.parseFloat(style.paddingInlineEnd) || 0);
+    element.clientWidth -
+    (Number.parseFloat(style.paddingInlineStart) || 0) -
+    (Number.parseFloat(style.paddingInlineEnd) || 0);
   const widths = Array.from(element.children).map((child) => child.getBoundingClientRect().width);
   element.removeAttribute("data-measuring");
   return rowFits(widths, gap, available) ? "row" : "stacked";
@@ -62,8 +64,7 @@ export function ButtonRow({
     };
     const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     resizeObserver?.observe(element);
-    const mutationObserver =
-      typeof MutationObserver === "undefined" ? null : new MutationObserver(schedule);
+    const mutationObserver = typeof MutationObserver === "undefined" ? null : new MutationObserver(schedule);
     mutationObserver?.observe(element, { childList: true, subtree: true, characterData: true });
     return () => {
       cancelAnimationFrame(frame);

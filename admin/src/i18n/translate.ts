@@ -28,7 +28,11 @@ export function lookup(dictionary: Dictionary, key: string): string | PluralMess
 }
 
 /** Replaces `{name}` with values. Numbers are formatted for the language. Unknown names stay as they are. */
-export function interpolate(template: string, values: MessageValues | undefined, numberFormat: Intl.NumberFormat): string {
+export function interpolate(
+  template: string,
+  values: MessageValues | undefined,
+  numberFormat: Intl.NumberFormat,
+): string {
   if (!values) return template;
   return template.replace(/\{(\w+)\}/g, (match, name: string) => {
     const value = values[name];

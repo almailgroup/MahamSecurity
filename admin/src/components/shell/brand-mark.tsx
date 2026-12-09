@@ -26,7 +26,9 @@ export function BrandMark({
         className="flex-none rounded-control border border-outline bg-logo-bg"
       />
       <div className="flex min-w-0 flex-col">
-        <span className={cn("font-bold text-fg", size === "lg" ? "text-heading" : "text-body leading-tight")}>{title}</span>
+        <span className={cn("font-bold text-fg", size === "lg" ? "text-heading" : "text-body leading-tight")}>
+          {title}
+        </span>
         {subtitle ? <span className="text-caption text-fg-muted">{subtitle}</span> : null}
       </div>
     </div>

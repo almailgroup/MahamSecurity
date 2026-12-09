@@ -54,7 +54,10 @@ export function LoadingState({
   const { t } = useI18n();
   if (variant === "skeleton") {
     return (
-      <div role="status" className={cn("flex flex-col gap-3 rounded-card border border-outline bg-surface p-4", className)}>
+      <div
+        role="status"
+        className={cn("flex flex-col gap-3 rounded-card border border-outline bg-surface p-4", className)}
+      >
         <span className="text-label font-medium text-fg-muted">{t("common.loading")}</span>
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} aria-hidden="true" className="skeleton h-row rounded-control" />
