@@ -1,0 +1,305 @@
+@import "tailwindcss";
+
+/*
+ * Maham Admin design tokens.
+ * Every colour and size lives here (or in a component). Screens use the utilities these
+ * tokens create (bg-surface, text-fg-muted, min-h-control-lg, text-body ...), never raw values.
+ * Type sizes are in rem so they follow the browser's text size; at the default size
+ * 1rem = 16px, so 1.125rem = 18px.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Light colours (the priority) */
+  --c-brand: #3d3d3d;
+  --c-brand-hover: #2a2a2a;
+  --c-on-brand: #ffffff;
+  --c-fg: #161616;
+  --c-fg-muted: #5c5c5c;
+  --c-bg: #f3f3f3;
+  --c-surface: #ffffff;
+  --c-surface-muted: #f3f3f3;
+  --c-outline: #e6e7ea;
+  --c-outline-strong: #5c5c5c;
+  --c-danger: #d60032;
+  --c-danger-hover: #b8002b;
+  --c-on-danger: #ffffff;
+  --c-danger-fg: #a30026;
+  --c-success: #00aa73;
+  --c-pending: #f5af19;
+  --c-progress: #ff6b00;
+  --c-info: #32ade6;
+  --c-focus: #161616;
+  --c-disabled-bg: #e6e7ea;
+  --c-disabled-fg: #5c5c5c;
+  --c-overlay: rgb(22 22 22 / 0.55);
+  --c-selected: #3d3d3d;
+  --c-on-selected: #ffffff;
+
+  /* Fonts that cover Latin and Arabic well, with no download */
+  --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Sans",
+    "Geeza Pro", Tahoma, sans-serif;
+
+  /* Layout sizes */
+  --sidebar-width: 280px;
+  --topbar-height: 4.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-brand: #d3d3d3;
+    --c-brand-hover: #e6e6e6;
+    --c-on-brand: #101828;
+    --c-fg: #ffffff;
+    --c-fg-muted: #b8b8b8;
+    --c-bg: #131313;
+    --c-surface: #1e1e1e;
+    --c-surface-muted: #2c2c2c;
+    --c-outline: #3a3a3a;
+    --c-outline-strong: #8a8a8a;
+    --c-danger: #ff5c7a;
+    --c-danger-hover: #ff7a92;
+    --c-on-danger: #101828;
+    --c-danger-fg: #ff5c7a;
+    --c-success: #2fd39b;
+    --c-pending: #f7bd45;
+    --c-progress: #ff8a3d;
+    --c-info: #5cc0ee;
+    --c-focus: #ffffff;
+    --c-disabled-bg: #2c2c2c;
+    --c-disabled-fg: #b8b8b8;
+    --c-overlay: rgb(0 0 0 / 0.7);
+    --c-selected: #d3d3d3;
+    --c-on-selected: #101828;
+  }
+}
+
+@theme inline {
+  /* Only our colours exist, so screens cannot pick a stray one. */
+  --color-*: initial;
+  --color-brand: var(--c-brand);
+  --color-brand-hover: var(--c-brand-hover);
+  --color-on-brand: var(--c-on-brand);
+  --color-fg: var(--c-fg);
+  --color-fg-muted: var(--c-fg-muted);
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-muted: var(--c-surface-muted);
+  --color-outline: var(--c-outline);
+  --color-outline-strong: var(--c-outline-strong);
+  --color-danger: var(--c-danger);
+  --color-danger-hover: var(--c-danger-hover);
+  --color-on-danger: var(--c-on-danger);
+  --color-danger-fg: var(--c-danger-fg);
+  --color-success: var(--c-success);
+  --color-pending: var(--c-pending);
+  --color-progress: var(--c-progress);
+  --color-info: var(--c-info);
+  --color-focus: var(--c-focus);
+  --color-disabled-bg: var(--c-disabled-bg);
+  --color-disabled-fg: var(--c-disabled-fg);
+  --color-overlay: var(--c-overlay);
+  --color-selected: var(--c-selected);
+  --color-on-selected: var(--c-on-selected);
+
+  --font-sans: var(--font-stack);
+
+  /* Type scale. Nothing is smaller than 15px. */
+  --text-*: initial;
+  --text-caption: 0.9375rem; /* 15px: help text, captions, badges */
+  --text-caption--line-height: 1.45;
+  --text-label: 1.0625rem; /* 17px: field labels, compact button labels, table text */
+  --text-label--line-height: 1.4;
+  --text-body: 1.125rem; /* 18px: body text, main button labels */
+  --text-body--line-height: 1.5;
+  --text-bar: 1.25rem; /* 20px: top bar title */
+  --text-bar--line-height: 1.3;
+  --text-heading: 1.375rem; /* 22px: section headings */
+  --text-heading--line-height: 1.35;
+  --text-title: 1.875rem; /* 30px: page titles */
+  --text-title--line-height: 1.25;
+
+  /* Control sizes */
+  --spacing-control-lg: 3.5rem; /* 56px: main action, form fields */
+  --spacing-control-md: 3rem; /* 48px: actions in rows, cards, toolbars; minimum hit area */
+  --spacing-row: 4rem; /* 64px: minimum table row height */
+  --spacing-icon: 1rem; /* 16px: icons in buttons (about 85% of the label) */
+  --spacing-icon-lg: 1.375rem; /* 22px: menu and toolbar icons */
+  --spacing-sidebar: var(--sidebar-width);
+  --spacing-topbar: var(--topbar-height);
+
+  --container-content: 75rem; /* 1200px: page content */
+  --container-form: 40rem; /* 640px: one-column forms */
+  --container-prose: 42rem;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-pill: 999px;
+
+  --breakpoint-md: 48rem; /* 768px: tables instead of cards */
+  --breakpoint-lg: 64rem; /* 1024px: static sidebar */
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* One clear focus ring for every interactive element. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Programmatic focus targets (main, headings) show no ring. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  dialog {
+    color: var(--color-fg);
+  }
+
+  dialog::backdrop {
+    background-color: var(--color-overlay);
+  }
+
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  /* Native date pickers: make the calendar icon follow the theme. */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.8;
+  }
+}
+
+@layer components {
+  /*
+   * Button labels: never cut, never broken inside a word. They wrap only between words.
+   */
+  .btn-label {
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    text-wrap: balance;
+  }
+
+  /* Icon slot as tall as one line of the label, so the icon centres on the first line. */
+  .btn-icon-slot {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 1lh;
+  }
+
+  /*
+   * ButtonRow: side by side while every button fits on one line at full size, otherwise all
+   * stacked full width. JavaScript measures and sets data-layout; before it runs, buttons wrap.
+   */
+  .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .button-row > * {
+    flex: 0 0 auto;
+    min-width: min(100%, max-content);
+  }
+  .button-row[data-align="end"] {
+    justify-content: flex-end;
+  }
+  .button-row[data-layout="stacked"] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+  .button-row[data-layout="stacked"] > * {
+    width: 100%;
+    min-width: 0;
+  }
+  .button-row[data-measuring] {
+    flex-direction: row;
+    flex-wrap: nowrap;
+  }
+  .button-row[data-measuring] > * {
+    flex: none;
+    width: max-content;
+    min-width: max-content;
+  }
+
+  /* Skeleton shimmer for loading placeholders */
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface-muted) 0%,
+      var(--color-outline) 50%,
+      var(--color-surface-muted) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton 1.4s ease-in-out infinite;
+  }
+
+  /* Drawer (the menu on narrow screens) uses a native modal <dialog>. */
+  .drawer {
+    margin: 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    inset-block: 0;
+    width: min(20rem, 88vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background-color: var(--color-surface);
+  }
+
+  .confirm-dialog {
+    width: min(30rem, calc(100vw - 2rem));
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+  }
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
