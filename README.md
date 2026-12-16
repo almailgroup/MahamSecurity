@@ -36,8 +36,10 @@ as an update. Start with `docs/native-apps/README.md`.
 
 `admin/` is the Admin panel rebuilt as a new, simpler web app (Next.js 16, React 19, Tailwind,
 English and Arabic) that matches the native apps and talks to the same backend. It will replace
-the Admin part of `portal/` and is hosted on Vercel with **Root Directory** set to `admin`. It is a
-skeleton for now: layout, menu, design system and sign-in page. See `admin/README.md`.
+the Admin part of `portal/` and is hosted on Vercel with **Root Directory** set to `admin`
+(step by step: `admin/DEPLOY.md`). Built so far: sign-in, My account, dashboard, companies,
+packages, sub admins, roles and permissions, account delete requests and settings. The
+messages, content and safety pages are being built. See `admin/README.md`.
 
 ## Left out of Git on purpose
 
