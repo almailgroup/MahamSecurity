@@ -1,0 +1,115 @@
+import { randomBytes } from "node:crypto";
+
+import { HttpError } from "./server.mjs";
+import { signToken } from "./jwt.mjs";
+
+export const UserType = { ADMIN: 1, SUB_ADMIN: 2, COMPANY: 3, COMPANY_ROLE: 4, GUARD: 5, SITE_MANAGEMENT: 6, SITE_SUPERVISOR: 8 };
+export const ALL_TYPES = Object.values(UserType);
+
+/** The practice server's one-time code for email and SMS codes (the backend uses 1111 outside production). */
+export const MOCK_CONTACT_CODE = "1111";
+
+export const fail = (status, error) => {
+  throw new HttpError(status, error);
+};
+
+export const sameText = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+
+/** type 2 = email, type 1 = mobile (as the backend's login and forgot-password bodies). */
+export function findByContact(db, body) {
+  const type = Number(body.type);
+  return db.users.find(
+    (user) =>
+      user.isDeleted === 0 &&
+      (type === 2 ? sameText(user.email, body.email) : type === 1 ? user.mobile === String(body.mobile ?? "").trim() : false),
+  );
+}
+
+/** checkLoginUserType in the backend: the admin sign-in accepts ADMIN and SUB_ADMIN only. */
+export function checkLoginUserType(ctx, user, loginUserType) {
+  if (!loginUserType) return;
+  const allowed = { 1: [1, 2], 3: [3, 4], 6: [6], 8: [8] }[Number(loginUserType)];
+  if (!allowed || !allowed.includes(user.userType)) fail(404, ctx.t("user.user_not_found"));
+}
+
+/** The checks the backend makes before a password or authenticator code is looked at. */
+export function checkCanSignIn(ctx, user) {
+  const agent = String(ctx.headers["user-agent"] ?? "");
+  if ([1, 2].includes(user.userType) && /okhttp|ReactNative|Dart/.test(agent)) fail(403, ctx.t("user.user_not_login_app"));
+  if (user.isActive !== 1) fail(403, ctx.t("user.inactive_account"));
+  if (user.userType === UserType.SUB_ADMIN) {
+    const role = ctx.db.roles.find((entry) => entry._id === user.roleId);
+    if (role?.status === 2) fail(404, ctx.t("role.role_inactive"));
+  }
+}
+
+export function issueTokens(ctx, user, deviceId) {
+  const { env, state } = ctx;
+  const claims = { id: user._id, userType: user.userType, deviceId: deviceId ?? null };
+  const accessToken = signToken(claims, env.MOCK_JWT_ACCESS_SECRET, Number(env.MOCK_ACCESS_TTL || 900));
+  const refreshToken = signToken(claims, env.MOCK_JWT_REFRESH_SECRET, Number(env.MOCK_REFRESH_TTL || 604800));
+  const list = state.sessions.get(user._id) ?? [];
+  list.unshift({ accessToken, refreshToken, deviceId: deviceId ?? null });
+  state.sessions.set(user._id, list);
+  state.stats.logins += 1;
+  return { accessToken, refreshToken };
+}
+
+export function signInAnswer(ctx, user, deviceId) {
+  return {
+    message: "auth.login",
+    data: {
+      ...issueTokens(ctx, user, deviceId),
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        mobile: user.mobile,
+        profileImage: user.profileImage,
+        userType: user.userType,
+        roleId: user.roleId,
+        google2faStatus: user.google2faStatus,
+      },
+    },
+  };
+}
+
+/** Like the backend's validators: 8–20 characters with a lower, an upper, a digit and a special. */
+export function passwordProblems(ctx, password, confirm, field, confirmField) {
+  const problems = {};
+  if (typeof password !== "string" || password.length < 8 || password.length > 20 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,20}$/.test(password)) {
+    problems[field] = ctx.t("validation.password_complexity");
+  } else if (password !== confirm) {
+    problems[confirmField] = ctx.t("validation.confirm_password_mismatch");
+  }
+  if (Object.keys(problems).length > 0) fail(422, problems);
+}
+
+const OTP_TTL_MS = () => Number(process.env.MOCK_OTP_TTL || 60) * 1000;
+
+/** A one-time code token, like the backend's Redis entry (verifyType 1 reset, 2 old contact, 3 new contact). */
+export function newCodeToken(state, fields) {
+  const token = randomBytes(24).toString("hex");
+  state.otpTokens.set(token, { code: MOCK_CONTACT_CODE, createdAt: Date.now(), verified: false, ...fields });
+  return token;
+}
+
+export function checkCodeToken(ctx, { otp, token, type, verifyType }) {
+  const entry = ctx.state.otpTokens.get(String(token ?? ""));
+  if (!entry) fail(422, ctx.t("auth.fail_otp_verification"));
+  if (entry.type !== Number(type)) fail(422, ctx.t("validation.type_invalid"));
+  if (entry.verifyType !== Number(verifyType)) fail(422, ctx.t("auth.invalid_verify_type"));
+  if (Date.now() - entry.createdAt > OTP_TTL_MS()) fail(422, ctx.t("auth.otp_expired"));
+  if (String(otp) !== entry.code) fail(422, ctx.t("validation.invalid_otp"));
+  ctx.state.otpTokens.delete(String(token));
+  return newCodeToken(ctx.state, { ...entry, verified: true, code: null });
+}
+
+export function publicUser(user) {
+  const { password: _password, google2faSecret, isDeleted: _deleted, ...rest } = user;
+  return {
+    ...rest,
+    has2faSecret: Boolean(google2faSecret),
+    is2faInconsistent: user.google2faStatus === 1 && !google2faSecret,
+  };
+}
