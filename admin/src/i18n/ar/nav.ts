@@ -1,0 +1,33 @@
+import type { Dictionary } from "../types";
+
+export const nav: Dictionary["nav"] = {
+  groups: {
+    overview: "نظرة عامة",
+    customers: "العملاء",
+    team: "الفريق",
+    messages: "الرسائل",
+    safety: "السلامة",
+    content: "المحتوى",
+    settings: "الإعدادات",
+  },
+  dashboard: "لوحة التحكم",
+  companies: "الشركات",
+  packages: "الباقات",
+  activationRequests: "طلبات التفعيل",
+  deleteRequests: "طلبات الحذف",
+  subAdmins: "المديرون الفرعيون",
+  roles: "الأدوار",
+  sendNotification: "إشعارات المستخدمين",
+  sendEmail: "البريد الإلكتروني",
+  news: "الأخبار",
+  announcements: "الإعلانات",
+  chat: "المحادثات",
+  support: "تذاكر الدعم",
+  feedback: "الآراء",
+  notes: "الملاحظات",
+  sos: "تنبيهات الطوارئ",
+  incidentTypes: "أنواع الحوادث",
+  policies: "السياسات",
+  pages: "صفحات الموقع",
+  settings: "الإعدادات",
+};

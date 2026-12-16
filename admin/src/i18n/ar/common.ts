@@ -1,0 +1,28 @@
+import type { Dictionary } from "../types";
+
+export const common: Dictionary["common"] = {
+  loading: "جارٍ التحميل…",
+  tryAgain: "حاول مرة أخرى",
+  goToDashboard: "الذهاب إلى لوحة التحكم",
+  cancel: "إلغاء",
+  close: "إغلاق",
+  clear: "مسح",
+  clearFilters: "مسح عوامل التصفية",
+  previous: "السابق",
+  next: "التالي",
+  pageOf: "الصفحة {page} من {total}",
+  open: "فتح",
+  edit: "تعديل",
+  delete: "حذف",
+  save: "حفظ",
+  show: "إظهار",
+  hide: "إخفاء",
+  on: "مفعّل",
+  off: "متوقف",
+  search: "بحث",
+  optional: "(اختياري)",
+  all: "الكل",
+  backToSignIn: "العودة إلى تسجيل الدخول",
+  comingSoon: "ستتوفر هذه الصفحة في التحديث القادم.",
+  comingSoonDetail: "القائمة والتصميم جاهزان، ويجري الآن إعداد محتوى هذه الصفحة.",
+};

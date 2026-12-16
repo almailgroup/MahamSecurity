@@ -10,10 +10,15 @@ next-env.d.ts
 # Screenshots made by `npm run screenshots`
 screenshots/
 
-# Settings with real values never go into Git. Only the example is kept.
+# Settings with real values never go into Git. Only the example and the practice server's FAKE
+# test values (.env.mock) are kept.
 .env
 .env.*
 !.env.example
+!.env.mock
+
+# Playwright output of `npm run e2e`
+test-results/
 
 # Hosting and OS files
 .vercel/
