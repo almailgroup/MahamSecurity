@@ -31,7 +31,7 @@ export type RowAction<T> = {
 } & ({ href: (row: T) => string; onClick?: never } | { onClick: (row: T) => void; href?: never });
 
 /**
- * A table on wide screens (row height 64px or more, sticky header, visible row buttons) and
+ * A table on wide screens (row height 64px or more, sideways scroll when needed, visible row buttons) and
  * stacked cards below 768px. At most two row actions, always visible: no hidden menus.
  */
 export function DataList<T>({
@@ -77,8 +77,9 @@ export function DataList<T>({
 
   return (
     <div className={className}>
-      {/* Wide screens: a real table. */}
-      <div className="hidden overflow-clip rounded-card border border-outline bg-surface md:block">
+      {/* Wide screens: a real table. When the columns don't fit (a narrow window, large text or wide
+          fonts) the table scrolls sideways, so the last column and its "Open" button stay reachable. */}
+      <div className="hidden overflow-x-auto rounded-card border border-outline bg-surface md:block">
         <table className="w-full border-separate border-spacing-0 text-start">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -89,7 +90,7 @@ export function DataList<T>({
                     key={column.key}
                     scope="col"
                     className={cn(
-                      "sticky top-topbar z-10 border-b-2 border-outline bg-surface-muted px-4 py-3 text-label font-semibold text-fg",
+                      "border-b-2 border-outline bg-surface-muted px-4 py-3 text-label font-semibold text-fg",
                       column.align === "end" ? "text-end" : "text-start",
                     )}
                   >
@@ -100,7 +101,7 @@ export function DataList<T>({
               {actions.length > 0 ? (
                 <th
                   scope="col"
-                  className="sticky top-topbar z-10 border-b-2 border-outline bg-surface-muted px-4 py-3 text-end text-label font-semibold text-fg"
+                  className="border-b-2 border-outline bg-surface-muted px-4 py-3 text-end text-label font-semibold text-fg"
                 >
                   {t("a11y.rowActions")}
                 </th>

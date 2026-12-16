@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Viewer } from "@/config/access";
 import type { MenuCounts } from "@/config/menu";
 
+import { ChatUnreadSync } from "../comms/chat-unread-sync";
 import { RealtimeProvider } from "../realtime/realtime-provider";
 import { BrandMark } from "./brand-mark";
 import { NavMenu } from "./nav-menu";
@@ -38,6 +39,7 @@ export function AppShell({
     <RealtimeProvider socketUrl={socketUrl}>
       <ShellStateProvider viewer={viewer} counts={counts}>
         <ShellEvents />
+        <ChatUnreadSync />
         <SkipLink label={labels.skipToContent} />
         <div className="min-h-dvh lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
           {/* The outer column keeps the white sidebar background down the whole page; the menu itself stays in view. */}

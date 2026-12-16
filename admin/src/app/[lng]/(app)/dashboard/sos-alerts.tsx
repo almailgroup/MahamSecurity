@@ -3,7 +3,7 @@
 import { Siren, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { useRealtimeEvent } from "@/components/realtime/realtime-provider";
+import { useRealtimeConnect, useRealtimeEmit, useRealtimeEvent } from "@/components/realtime/realtime-provider";
 import { ButtonLink, IconButton } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { formatTime } from "@/lib/companies/format";
@@ -16,6 +16,12 @@ import { TEN_MINUTES, toAlert, type Alert } from "@/lib/companies/sos";
 export function SosAlerts({ sosHref }: { sosHref: string | null }) {
   const { t, intlLocale } = useI18n();
   const [alerts, setAlerts] = useState<Alert[]>([]);
+  const emit = useRealtimeEmit();
+
+  // Alerts already active (last 10 minutes) when the page opens or the socket reconnects.
+  useRealtimeConnect(() => {
+    emit("getActiveSosAlerts");
+  });
 
   useRealtimeEvent("sosAlert", (payload) => {
     const alert = toAlert(payload);

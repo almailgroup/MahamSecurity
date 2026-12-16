@@ -6,8 +6,10 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { ALL_TYPES, fail } from "../lib/helpers.mjs";
 
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const MAX_BYTES = 10 * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
+// Support, chat and notes also send video, voice and Word files (the backend takes any file).
+const FILE_TYPES = [...IMAGE_TYPES, "video/mp4", "video/quicktime", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/webm", "audio/ogg", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const MAX_BYTES = 30 * 1024 * 1024;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -24,7 +26,7 @@ const routes = [
       const files = Array.isArray(ctx.body.files) ? ctx.body.files : [];
       if (files.length === 0) fail(422, { files: "Files are required." });
       const data = files.map((file) => {
-        if (!IMAGE_TYPES.includes(file.fileType)) fail(422, { fileType: "File type is not allowed." });
+        if (!FILE_TYPES.includes(file.fileType)) fail(422, { fileType: "File type is not allowed." });
         if (!(Number(file.fileSize) > 0 && Number(file.fileSize) <= MAX_BYTES)) fail(422, { fileSize: "File is too large." });
         const ext = String(file.fileName ?? "").split(".").pop()?.toLowerCase() || "jpg";
         const hash = createHash("md5").update(`${file.fileName}${randomBytes(8).toString("hex")}`).digest("hex");

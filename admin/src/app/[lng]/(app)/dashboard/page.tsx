@@ -204,7 +204,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 count={ticketCount}
                 title={t("dashboard.attention.tickets", { count: ticketCount })}
                 help={t("dashboard.attention.ticketsHelp")}
-                href={can.support ? localizePath(locale, "/support") : null}
+                href={can.support ? localizePath(locale, "/support?status=open") : null}
                 linkLabel={t("dashboard.attention.viewTickets")}
               />
             ) : null}

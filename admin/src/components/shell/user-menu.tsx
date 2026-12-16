@@ -12,6 +12,7 @@ import { signOut } from "@/server/actions/auth";
 import { rememberLanguage } from "@/server/actions/profile";
 
 import { Avatar } from "../account/avatar";
+import { GiveFeedbackItem } from "../comms/give-feedback";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { rememberLocale, useOtherLocales } from "./language-switch";
 
@@ -128,6 +129,7 @@ export function UserMenu({ user }: { user: ShellUser }) {
               {t("shell.twoStep")}
             </Link>
           </li>
+          <GiveFeedbackItem className={itemClass} onPick={() => setOpen(false)} />
           {others.map((target) => (
             <li key={target}>
               <Link

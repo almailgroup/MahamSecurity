@@ -80,7 +80,7 @@ async function main() {
         const expected = shot.expectStatus ?? 200;
         if (status !== expected) failures.push(`${shot.name}: HTTP ${status}, expected ${expected}`);
         await page.evaluate(() => document.fonts.ready);
-        if (shot.before) await shot.before(page, { baseUrl: app.baseUrl, accounts });
+        if (shot.before) await shot.before(page, { baseUrl: app.baseUrl, accounts, mockUrl: mock?.url });
         // Let transitions and the success/focus states settle.
         await page.waitForTimeout(150);
         const file = path.join(outDir, `${shot.name}.png`);

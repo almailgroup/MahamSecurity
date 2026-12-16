@@ -25,6 +25,17 @@ import { password } from "./password";
 import { shell } from "./shell";
 import { status } from "./status";
 import { userPassword } from "./userPassword";
+import { comms } from "./comms";
+import { support } from "./support";
+import { sos } from "./sos";
+import { notes } from "./notes";
+import { feedback } from "./feedback";
+import { notifications } from "./notifications";
+import { chat } from "./chat";
+import { content } from "./content";
+import { sends } from "./sends";
+import { cms } from "./cms";
+import { incidentTypes } from "./incidentTypes";
 
 export const ar: Dictionary = {
   app,
@@ -49,4 +60,15 @@ export const ar: Dictionary = {
   subAdmins,
   roles,
   settings,
+  comms,
+  support,
+  sos,
+  notes,
+  feedback,
+  notifications,
+  chat,
+  content,
+  sends,
+  cms,
+  incidentTypes,
 };

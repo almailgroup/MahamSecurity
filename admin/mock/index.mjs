@@ -57,6 +57,8 @@ export async function startMock({ port, quiet = false } = {}) {
     messages: seed.messages ?? { en: {}, ar: {} },
     log: quiet ? undefined : (line) => console.log(`[mock] ${line}`),
   });
+  // Live events (Socket.IO) on the same port: mock/sockets/*.mjs.
+  for (const { value } of await loadFolder("sockets")) await value({ server, state, env });
   const listenPort = port ?? Number(env.MOCK_PORT || 4010);
   await new Promise((resolve, reject) => {
     server.once("error", reject);

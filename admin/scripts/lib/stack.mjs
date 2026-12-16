@@ -39,7 +39,7 @@ export async function waitForUrl(url, timeoutMs = 90_000) {
   throw new Error(`${url} did not answer in time: ${lastError?.message ?? "no answer"}`);
 }
 
-/** The app's settings for a practice server on `mockPort` (no socket: live updates stay off). */
+/** The app's settings for a practice server on `mockPort` (its Socket.IO answers on the same port). */
 export function appEnvFor(mockPort) {
   const mockEnv = loadMockEnv();
   const settings = Object.fromEntries(Object.entries(mockEnv).filter(([key]) => key.startsWith("MAHAM_")));
@@ -47,7 +47,7 @@ export function appEnvFor(mockPort) {
     ...settings,
     MAHAM_API_BASE_URL: `http://127.0.0.1:${mockPort}`,
     MAHAM_IMAGE_BASE_URL: `http://127.0.0.1:${mockPort}/__s3`,
-    MAHAM_SOCKET_URL: "",
+    MAHAM_SOCKET_URL: `http://127.0.0.1:${mockPort}`,
   };
 }
 
