@@ -6,6 +6,7 @@ import { companyAccess, packageAccess } from "@/config/company-access";
 import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { firstParam, safeReturnPath, type SearchParams } from "@/lib/companies/list";
+import { timezoneOptions } from "@/lib/companies/timezones";
 import { requireAccess } from "@/server/auth";
 import { loadPackageChoices } from "@/server/companies";
 
@@ -20,7 +21,7 @@ export async function generateMetadata() {
 export default async function NewCompanyPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const access = await requireAccess(companyAccess.add);
   if (!access.allowed) return <NoAccess />;
-  const { t, locale } = await getI18n();
+  const { t, locale, intlLocale } = await getI18n();
   const base = localizePath(locale, "/companies");
   const backHref = safeReturnPath(firstParam((await searchParams).from), base);
   const packages = await loadPackageChoices(access.viewer);
@@ -32,7 +33,12 @@ export default async function NewCompanyPage({ searchParams }: { searchParams: P
         {t("companies.allCompanies")}
       </AreaLink>
       <PageHeader title={t("companies.form.addTitle")} description={t("companies.form.addIntro")} />
-      <CompanyForm packages={packages.ok ? packages.value : null} backHref={backHref} addPackageHref={addPackageHref} />
+      <CompanyForm
+        packages={packages.ok ? packages.value : null}
+        backHref={backHref}
+        addPackageHref={addPackageHref}
+        zoneOptions={timezoneOptions(intlLocale)}
+      />
     </>
   );
 }

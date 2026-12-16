@@ -13,6 +13,7 @@ import { errorText } from "@/lib/action-result";
 import { canRenew, packageState, safeZone } from "@/lib/companies/dates";
 import { formatDay } from "@/lib/companies/format";
 import { firstParam, isObjectId, safeReturnPath, type SearchParams } from "@/lib/companies/list";
+import { zoneLabel } from "@/lib/companies/timezones";
 import { requireAccess } from "@/server/auth";
 import { imageAddresses, loadCompany, loadPackageChoices } from "@/server/companies";
 
@@ -98,6 +99,7 @@ export default async function EditCompanyPage({
           packageEditable,
         }}
         packages={packageEditable ? (packages?.ok ? packages.value : null) : []}
+        zoneOptions={[{ value: zone, label: zoneLabel(zone, intlLocale) }]}
         backHref={backHref}
         addPackageHref={addPackageHref}
       />

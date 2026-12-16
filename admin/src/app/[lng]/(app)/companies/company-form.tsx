@@ -21,7 +21,6 @@ import type { ActionResult } from "@/lib/action-result";
 import { DEFAULT_ZONE, nextDay, ymdInZone } from "@/lib/companies/dates";
 import type { PackageSummary } from "@/lib/companies/model";
 import { companyAddSchema, companyEditSchema, companyRenewingEditSchema } from "@/lib/companies/schemas";
-import { timezoneOptions, zoneLabel } from "@/lib/companies/timezones";
 import { splitMobile } from "@/lib/phone";
 import { useServerForm } from "@/lib/use-server-form";
 import { addCompany, editCompany, getCompanyPhotoUploadUrl } from "@/server/actions/companies";
@@ -80,9 +79,15 @@ export function CompanyForm({
   packages,
   backHref,
   addPackageHref,
+  zoneOptions,
 }: {
   /** Absent when adding. */
   company?: FormCompany;
+  /**
+   * Time zone choices with their "GMT+3" labels, worked out once on the server: the browser's own
+   * list and labels can differ from the server's, which would break the page as it loads.
+   */
+  zoneOptions: { value: string; label: string }[];
   /** null: the packages could not be loaded. */
   packages: PackageSummary[] | null;
   backHref: string;
@@ -90,7 +95,7 @@ export function CompanyForm({
   addPackageHref: string | null;
 }) {
   const i18n = useI18n();
-  const { t, intlLocale } = i18n;
+  const { t } = i18n;
   const router = useRouter();
   const toast = useToast();
   const adding = !company;
@@ -256,7 +261,7 @@ export function CompanyForm({
                 name="attendanceTimezone"
                 label={t("companies.form.timezone")}
                 help={t("companies.form.timezoneHelp")}
-                options={timezoneOptions(intlLocale)}
+                options={zoneOptions}
                 defaultValue={DEFAULT_ZONE}
                 onChange={(event) => setZone(event.target.value)}
                 error={checked.fieldError("attendanceTimezone")}
@@ -284,7 +289,7 @@ export function CompanyForm({
                     { label: t("companies.page.packageName"), value: company.packageTitle },
                     { label: t("companies.page.endsOn"), value: company.endsOn },
                   ]),
-              { label: t("companies.form.timezone"), value: zoneLabel(company.zone, intlLocale), ltr: true },
+              { label: t("companies.form.timezone"), value: zoneOptions.find((option) => option.value === company.zone)?.label ?? company.zone, ltr: true },
             ]}
           />
         ) : null}
