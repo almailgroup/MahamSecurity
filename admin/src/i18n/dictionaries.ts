@@ -1,6 +1,6 @@
-import { ar } from "./ar";
+import { ar } from "./ar/index";
 import type { Locale } from "./config";
-import { en } from "./en";
+import { en } from "./en/index";
 import type { Dictionary } from "./types";
 
 const dictionaries: Record<Locale, Dictionary> = { en, ar };

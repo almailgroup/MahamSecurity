@@ -22,7 +22,11 @@ export {
 } from "./fields";
 export type { RadioOption, SelectOption } from "./fields";
 export { Chip, FilterBar } from "./filter-bar";
+export { Notice } from "./notice";
+export type { NoticeKind } from "./notice";
 export { PageHeader } from "./page-header";
+export { SegmentedChoice } from "./segmented-choice";
+export type { SegmentOption } from "./segmented-choice";
 export { Pagination } from "./pagination";
 export { Section } from "./section";
 export { EmptyState } from "./empty-state";

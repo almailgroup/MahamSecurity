@@ -1,11 +1,11 @@
 import "server-only";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getLocale } from "@/i18n/server";
 import { fail, mapApiError, type ActionError } from "@/lib/action-result";
 
+import { requestPath } from "../request";
 import { refreshTokens, withTokens } from "../session/refresh";
 import { deleteSession, readSession, readSessionUncached, writeSession } from "../session/store";
 import type { SessionData } from "../session/types";
@@ -16,9 +16,6 @@ export type ApiFail = { ok: false; status: number | null; error: ActionError };
 export type ApiResult<T> = ApiOk<T> | ApiFail;
 
 type CallOptions = Omit<BackendRequest, "token" | "lang">;
-
-/** Header set by the proxy with the page being shown, so a page can come back to it. */
-export const PATH_HEADER = "x-maham-path";
 
 export function toResult<T>(response: BackendResponse): ApiResult<T> {
   const { status, body } = response;
@@ -55,7 +52,7 @@ export async function pageApi<T>(path: string, options: CallOptions = {}): Promi
   if (!session) redirect(`/${lang}/login`);
   const result = toResult<T>(await backendRequest(path, { ...options, lang, token: session.accessToken }));
   if (!result.ok && result.error.kind === "signedOut") {
-    const here = (await headers()).get(PATH_HEADER) ?? `/${lang}/dashboard`;
+    const here = (await requestPath()) ?? `/${lang}/dashboard`;
     redirect(`/api/session/refresh?next=${encodeURIComponent(here)}`);
   }
   return result;

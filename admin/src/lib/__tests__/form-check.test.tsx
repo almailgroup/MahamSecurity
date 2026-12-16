@@ -1,8 +1,15 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+const signIn = vi.fn(async (_values: unknown) => ({ ok: false as const, error: { kind: "network" as const } }));
+vi.mock("@/server/actions/auth", () => ({
+  signIn: (values: unknown) => signIn(values),
+  signInWithCode: vi.fn(),
+  cancelCodeStep: vi.fn(async () => undefined),
+}));
+
 import { LoginForm } from "@/app/[lng]/(auth)/login/login-form";
-import { loginSchema } from "@/app/[lng]/(auth)/login/login-schema";
+import { emailLoginSchema as loginSchema, mobileLoginSchema } from "@/app/[lng]/(auth)/login/login-schema";
 import { renderWithProviders } from "@/test/render";
 
 import { checkValues } from "../form-check";
@@ -34,7 +41,7 @@ describe("FormCheck on the sign-in form", () => {
   it("on submit shows every problem and focuses the first invalid field", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
-    renderWithProviders(<LoginForm />);
+    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
 
     const submit = screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(false); // never silently greyed out
@@ -53,7 +60,7 @@ describe("FormCheck on the sign-in form", () => {
 
   it("focuses the password when only the password is missing, and updates errors while typing", async () => {
     Element.prototype.scrollIntoView = vi.fn();
-    renderWithProviders(<LoginForm />);
+    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
     const email = screen.getByLabelText("Email address");
     fireEvent.change(email, { target: { value: "owner" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -67,17 +74,38 @@ describe("FormCheck on the sign-in form", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Password"));
   });
 
-  it("shows a message once the fields are right", async () => {
+  it("sends good values and shows a connection problem with Try again", async () => {
     Element.prototype.scrollIntoView = vi.fn();
-    renderWithProviders(<LoginForm />);
-    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "owner@example.com" } });
+    signIn.mockClear();
+    renderWithProviders(<LoginForm next="/en/companies" startWithCode={false} />);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: " owner@example.com " } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText(/Signing in will work after the next update/)).toBeTruthy();
+    expect(await screen.findByText(/Can't reach the Maham server right now/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(signIn).toHaveBeenCalledWith({
+      email: "owner@example.com",
+      password: "secret",
+      method: "email",
+      next: "/en/companies",
+    });
+  });
+
+  it("offers mobile sign-in with Kuwait +965 chosen first", () => {
+    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
+    fireEvent.click(screen.getByLabelText("Mobile number", { selector: "input[type=radio]" }));
+    const country = screen.getByLabelText("Country code") as HTMLSelectElement;
+    expect(country.value).toBe("965");
+    expect(country.options[0]?.textContent).toContain("+965");
+    expect(screen.queryByLabelText("Email address")).toBeNull();
+    expect(checkValues(mobileLoginSchema, { dial: "965", mobile: "5000 1234", password: "x" }).ok).toBe(true);
+    expect(checkValues(mobileLoginSchema, { dial: "965", mobile: "12", password: "x" }).errors).toEqual({
+      mobile: "auth.errors.mobileInvalid",
+    });
   });
 
   it("the Show button reveals the password and says so in words", () => {
-    renderWithProviders(<LoginForm />);
+    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     expect(password.type).toBe("password");
     fireEvent.click(screen.getByRole("button", { name: "Show password" }));

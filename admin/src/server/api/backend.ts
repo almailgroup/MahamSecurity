@@ -44,6 +44,11 @@ function logFailure(method: Method, path: string, outcome: string) {
   console.warn(`[maham-api] ${method} ${path} → ${outcome}`);
 }
 
+function isEmptyBody(body: unknown): boolean {
+  if (Array.isArray(body)) return body.length === 0;
+  return typeof body === "object" && body !== null && Object.keys(body).length === 0;
+}
+
 export async function backendRequest(path: string, request: BackendRequest): Promise<BackendResponse> {
   const method = request.method ?? "GET";
   let settings: ServerSettings;
@@ -65,8 +70,11 @@ export async function backendRequest(path: string, request: BackendRequest): Pro
 
   let payload: string | undefined;
   if (request.body !== undefined && method !== "GET") {
+    // The backend lets an empty body through without decrypting it, so it is sent as it is.
     payload = JSON.stringify(
-      settings.encryption ? seal(request.body, settings.requestKey, settings.requestIv) : request.body,
+      settings.encryption && !isEmptyBody(request.body)
+        ? seal(request.body, settings.requestKey, settings.requestIv)
+        : request.body,
     );
   }
 

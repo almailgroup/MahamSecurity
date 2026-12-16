@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { ar } from "../ar";
+import { ar } from "../ar/index";
 import { locales } from "../config";
 import { getDictionary } from "../dictionaries";
-import { en } from "../en";
+import { en } from "../en/index";
 
 type Node = string | { [key: string]: Node };
 

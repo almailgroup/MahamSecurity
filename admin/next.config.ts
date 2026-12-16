@@ -36,12 +36,17 @@ const nextConfig: NextConfig = {
     const oldPaths = [
       { from: "admin/auth/login", to: "login" },
       { from: "admin/dashboard", to: "dashboard" },
+      { from: "admin/employee-activation-requests", to: "delete-requests" },
       { from: "admin", to: "dashboard" },
     ];
-    return oldPaths.flatMap(({ from, to }) => [
-      { source: `/:lng(${LANGUAGES})/${from}`, destination: `/:lng/${to}`, permanent: false },
-      { source: `/:lng(${OLD_ONLY_LANGUAGES})/${from}`, destination: `/en/${to}`, permanent: false },
-    ]);
+    return [
+      ...oldPaths.flatMap(({ from, to }) => [
+        { source: `/:lng(${LANGUAGES})/${from}`, destination: `/:lng/${to}`, permanent: false },
+        { source: `/:lng(${OLD_ONLY_LANGUAGES})/${from}`, destination: `/en/${to}`, permanent: false },
+      ]),
+      // "Activation requests" and "Account delete requests" were the same screen; it is one page now.
+      { source: `/:lng(${LANGUAGES})/activation-requests`, destination: "/:lng/delete-requests", permanent: false },
+    ];
   },
 };
 

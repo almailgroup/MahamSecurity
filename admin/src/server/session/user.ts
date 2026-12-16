@@ -34,3 +34,17 @@ export function imageUrl(baseUrl: string, keyOrUrl: string): string | null {
   if (/^https?:\/\//i.test(keyOrUrl)) return keyOrUrl;
   return `${baseUrl}/${keyOrUrl.replace(/^\/+/, "")}`;
 }
+
+/**
+ * Where the backend puts a photo's thumbnail: `profile/1700_ab.png` → `profile/thumbnail/1700_ab.webp`
+ * (buildS3ThumbnailKey in the backend). Null for full addresses and empty values.
+ */
+export function thumbnailKey(key: string): string | null {
+  if (!key || /^https?:\/\//i.test(key)) return null;
+  const slash = key.lastIndexOf("/");
+  const folder = slash >= 0 ? key.slice(0, slash) : "";
+  const file = key.slice(slash + 1);
+  const base = file.includes(".") ? file.slice(0, file.lastIndexOf(".")) : file;
+  if (!base) return null;
+  return `${folder ? `${folder}/` : ""}thumbnail/${base}.webp`;
+}

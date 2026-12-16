@@ -22,6 +22,8 @@ export const COOKIES = {
   twoStep: name("maham-2fa"),
   /** Sealed progress of changing your own email address or mobile number. */
   credential: name("maham-credential"),
+  /** Sealed note that the authenticator code was checked, before changing someone else's password. */
+  verified: name("maham-verified"),
 } as const;
 
 export type CookieOptions = {

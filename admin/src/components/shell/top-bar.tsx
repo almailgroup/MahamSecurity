@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { findAppPage, appPages } from "@/config/pages";
-import type { MenuCounts, Permission } from "@/config/menu";
 import { useI18n } from "@/i18n/client";
 import { localizePath, stripLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
@@ -15,27 +14,21 @@ import { CountBadge } from "../ui/status-badge";
 import { BrandMark } from "./brand-mark";
 import { Drawer } from "./drawer";
 import { NavMenu } from "./nav-menu";
-import { UserMenu } from "./user-menu";
+import { useShellState } from "./shell-state";
+import { UserMenu, type ShellUser } from "./user-menu";
 
 /**
  * Top bar on every screen size: the page title, Notifications with a count, and the
  * person's name with a menu. Below 1024px it also has the big Menu button and the drawer.
  */
-export function TopBar({
-  permissions,
-  counts,
-  user,
-}: {
-  permissions: readonly Permission[] | null;
-  counts: MenuCounts;
-  user: { name: string; email: string };
-}) {
+export function TopBar({ user }: { user: ShellUser }) {
   const { t, locale } = useI18n();
   const pathname = usePathname() ?? "/";
   const pageId = findAppPage(stripLocale(pathname));
   const title = pageId ? t(appPages[pageId].titleKey) : t("app.shortName");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const { counts } = useShellState();
   const notifications = counts.notifications ?? 0;
   const onNotifications = pageId === "notifications";
 
@@ -73,7 +66,7 @@ export function TopBar({
           <CountBadge count={notifications} className="absolute -top-0.5 -end-0.5 lg:static" />
         </Link>
 
-        <UserMenu name={user.name} email={user.email} />
+        <UserMenu user={user} />
       </div>
 
       <Drawer
@@ -84,12 +77,7 @@ export function TopBar({
         closeLabel={t("a11y.closeMenu")}
         header={<BrandMark title={t("app.brand")} subtitle={t("app.panel")} />}
       >
-        <NavMenu
-          permissions={permissions}
-          counts={counts}
-          idPrefix="drawer-menu"
-          onNavigate={() => setDrawerOpen(false)}
-        />
+        <NavMenu idPrefix="drawer-menu" onNavigate={() => setDrawerOpen(false)} />
       </Drawer>
     </header>
   );

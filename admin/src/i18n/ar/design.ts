@@ -12,6 +12,7 @@ export const design: Dictionary["design"] = {
     states: "الحالات الفارغة والأخطاء والتحميل",
     data: "القوائم والجداول",
     filters: "عوامل التصفية",
+    account: "أدوات الحساب",
     badges: "شارات الحالة",
   },
   type: {
@@ -146,5 +147,11 @@ export const design: Dictionary["design"] = {
       many: "توجد {count} شركة مطابقة.",
       other: "توجد {count} شركة مطابقة.",
     },
+  },
+  account: {
+    passwordCheck: "قائمة شروط كلمة المرور أثناء الكتابة",
+    userPassword: "تغيير كلمة مرور شخص آخر (شرط التحقق بخطوتين، الرمز، كلمة المرور الجديدة)",
+    userPasswordButton: "تغيير كلمة المرور لفاطمة الكندري",
+    sampleName: "فاطمة الكندري",
   },
 };

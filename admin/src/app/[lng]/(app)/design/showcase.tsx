@@ -1,6 +1,19 @@
 "use client";
 
-import { ArrowLeft, Building2, Check, FolderOpen, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  AtSign,
+  Building2,
+  Check,
+  FolderOpen,
+  KeyRound,
+  Pencil,
+  Plus,
+  Save,
+  Smartphone,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { z } from "zod";
 
@@ -31,6 +44,10 @@ import {
   type DataColumn,
   type StatusTone,
 } from "@/components/ui";
+import { ChangeUserPasswordDialog } from "@/components/account/ChangeUserPasswordDialog";
+import { CodeInput } from "@/components/account/code-input";
+import { PasswordChecklist } from "@/components/account/password-checklist";
+import { SegmentedChoice } from "@/components/ui/segmented-choice";
 import { useI18n } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/types";
 import { useFormCheck } from "@/lib/form-check";
@@ -542,6 +559,11 @@ export function DesignShowcase() {
         <Pagination page={page} totalPages={10} onPageChange={setPage} />
       </Section>
 
+      {/* Account tools ------------------------------------------------------------------- */}
+      <Section id="account" title={t("design.sections.account")}>
+        <AccountTools />
+      </Section>
+
       {/* Badges -------------------------------------------------------------------------- */}
       <Section id="badges" title={t("design.sections.badges")}>
         <div className="flex flex-wrap gap-3">
@@ -553,6 +575,59 @@ export function DesignShowcase() {
           <StatusBadge tone="neutral">{t("status.closed")}</StatusBadge>
         </div>
       </Section>
+    </div>
+  );
+}
+
+/** The shared account pieces later screens reuse: the password checklist, the code box and the
+ * "change this person's password" dialog (it calls the real Server Actions). */
+function AccountTools() {
+  const { t } = useI18n();
+  const [password, setPassword] = useState("Maham2024");
+  const [method, setMethod] = useState("email");
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col gap-8">
+      <Group title={t("auth.signInWith")}>
+        <SegmentedChoice
+          name="design-method"
+          legend={t("auth.signInWith")}
+          value={method}
+          onValueChange={setMethod}
+          options={[
+            { value: "email", label: t("auth.useEmail"), icon: AtSign },
+            { value: "mobile", label: t("auth.useMobile"), icon: Smartphone },
+          ]}
+          className="max-w-form"
+        />
+      </Group>
+      <Group title={t("design.account.passwordCheck")}>
+        <div className="flex max-w-form flex-col gap-3">
+          <TextField
+            label={t("password.new")}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            dir="ltr"
+          />
+          <PasswordChecklist value={password} />
+        </div>
+      </Group>
+      <Group title={t("auth.code.label")}>
+        <CodeInput length={6} label={t("auth.code.label")} help={t("auth.code.help")} />
+      </Group>
+      <Group title={t("design.account.userPassword")}>
+        <div className="flex [&>*]:w-full sm:[&>*]:w-auto">
+          <Button variant="secondary" size="md" icon={KeyRound} onClick={() => setOpen(true)}>
+            {t("design.account.userPasswordButton")}
+          </Button>
+        </div>
+        <ChangeUserPasswordDialog
+          userId="64b7f0c2a1d3e4f5a6b7c8d9"
+          userName={t("design.account.sampleName")}
+          open={open}
+          onClose={() => setOpen(false)}
+        />
+      </Group>
     </div>
   );
 }

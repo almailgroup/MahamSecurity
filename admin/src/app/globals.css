@@ -46,8 +46,12 @@
   --topbar-height: 4.5rem;
 }
 
+/*
+ * Dark colours: when the device asks for dark and the person did not choose Light in Profile,
+ * or when they chose Dark. (The theme cookie sets data-theme on <html>.)
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --c-brand: #d3d3d3;
     --c-brand-hover: #e6e6e6;
     --c-on-brand: #101828;
@@ -73,6 +77,41 @@
     --c-selected: #d3d3d3;
     --c-on-selected: #101828;
   }
+}
+
+:root[data-theme="dark"] {
+  --c-brand: #d3d3d3;
+  --c-brand-hover: #e6e6e6;
+  --c-on-brand: #101828;
+  --c-fg: #ffffff;
+  --c-fg-muted: #b8b8b8;
+  --c-bg: #131313;
+  --c-surface: #1e1e1e;
+  --c-surface-muted: #2c2c2c;
+  --c-outline: #3a3a3a;
+  --c-outline-strong: #8a8a8a;
+  --c-danger: #ff5c7a;
+  --c-danger-hover: #ff7a92;
+  --c-on-danger: #101828;
+  --c-danger-fg: #ff5c7a;
+  --c-success: #2fd39b;
+  --c-pending: #f7bd45;
+  --c-progress: #ff8a3d;
+  --c-info: #5cc0ee;
+  --c-focus: #ffffff;
+  --c-disabled-bg: #2c2c2c;
+  --c-disabled-fg: #b8b8b8;
+  --c-overlay: rgb(0 0 0 / 0.7);
+  --c-selected: #d3d3d3;
+  --c-on-selected: #101828;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {

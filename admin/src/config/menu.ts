@@ -17,51 +17,23 @@ import {
   ShieldCheck,
   Siren,
   TriangleAlert,
-  UserRoundCheck,
   UserX,
   Users,
 } from "lucide-react";
 
 import type { MessageKey } from "@/i18n/types";
 
+import { canAccess, pageAccess, type AccessRule, type Viewer } from "./access";
 import { appPages, type AppPageId } from "./pages";
 
-/** Counts that menu items can show in a pill. Filled from the backend in a later batch. */
-export type CountKey =
-  | "activationRequests"
-  | "deleteRequests"
-  | "support"
-  | "chat"
-  | "sos"
-  | "feedback"
-  | "notifications";
+/**
+ * Counts that menu items show in a pill. `deleteRequests` and `support` come from
+ * GET /dashboard/today-attendance-summary; `chat` from the chat socket (a later batch);
+ * `notifications` is the bell in the top bar.
+ */
+export type CountKey = "deleteRequests" | "support" | "chat" | "notifications";
 
 export type MenuCounts = Partial<Record<CountKey, number>>;
-
-/**
- * Sub-admin permission keys. Later batches map them to the backend's permissions and hide
- * menu items the signed-in sub admin may not use. The platform owner sees everything.
- */
-export type Permission =
-  | "companies"
-  | "packages"
-  | "activationRequests"
-  | "deleteRequests"
-  | "subAdmins"
-  | "roles"
-  | "notifications"
-  | "emails"
-  | "news"
-  | "announcements"
-  | "chat"
-  | "support"
-  | "feedback"
-  | "notes"
-  | "sos"
-  | "incidentTypes"
-  | "policies"
-  | "pages"
-  | "settings";
 
 export type MenuItem = {
   id: AppPageId;
@@ -69,8 +41,8 @@ export type MenuItem = {
   href: `/${string}`;
   labelKey: MessageKey;
   icon: LucideIcon;
-  /** The item shows when the person has any of these permissions. No list: everyone sees it. */
-  permission?: Permission[];
+  /** Who sees the item: the same rule that guards the page (`pageAccess`). */
+  rule: AccessRule;
   countKey?: CountKey;
 };
 
@@ -80,13 +52,9 @@ export type MenuGroup = {
   items: MenuItem[];
 };
 
-function item(
-  id: AppPageId,
-  labelKey: MessageKey,
-  icon: LucideIcon,
-  extra: Pick<MenuItem, "permission" | "countKey"> = {},
-): MenuItem {
-  return { id, href: appPages[id].path, labelKey, icon, ...extra };
+function item(id: AppPageId, labelKey: MessageKey, icon: LucideIcon, countKey?: CountKey): MenuItem {
+  const entry: MenuItem = { id, href: appPages[id].path, labelKey, icon, rule: pageAccess[id] };
+  return countKey ? { ...entry, countKey } : entry;
 }
 
 /** The main menu: the static sidebar on wide screens and the drawer on narrow ones. */
@@ -100,74 +68,51 @@ export const menu: MenuGroup[] = [
     id: "customers",
     labelKey: "nav.groups.customers",
     items: [
-      item("companies", "nav.companies", Building2, { permission: ["companies"] }),
-      item("packages", "nav.packages", Package, { permission: ["packages"] }),
-      item("activationRequests", "nav.activationRequests", UserRoundCheck, {
-        permission: ["activationRequests"],
-        countKey: "activationRequests",
-      }),
-      item("deleteRequests", "nav.deleteRequests", UserX, {
-        permission: ["deleteRequests"],
-        countKey: "deleteRequests",
-      }),
+      item("companies", "nav.companies", Building2),
+      item("packages", "nav.packages", Package),
+      item("deleteRequests", "nav.deleteRequests", UserX, "deleteRequests"),
     ],
   },
   {
     id: "team",
     labelKey: "nav.groups.team",
-    items: [
-      item("subAdmins", "nav.subAdmins", Users, { permission: ["subAdmins"] }),
-      item("roles", "nav.roles", ShieldCheck, { permission: ["roles"] }),
-    ],
+    items: [item("subAdmins", "nav.subAdmins", Users), item("roles", "nav.roles", ShieldCheck)],
   },
   {
     id: "messages",
     labelKey: "nav.groups.messages",
     items: [
-      item("sendNotification", "nav.sendNotification", Send, { permission: ["notifications"] }),
-      item("sendEmail", "nav.sendEmail", Mail, { permission: ["emails"] }),
-      item("news", "nav.news", Newspaper, { permission: ["news"] }),
-      item("announcements", "nav.announcements", Megaphone, { permission: ["announcements"] }),
-      item("chat", "nav.chat", MessageCircle, { permission: ["chat"], countKey: "chat" }),
-      item("support", "nav.support", LifeBuoy, { permission: ["support"], countKey: "support" }),
-      item("feedback", "nav.feedback", MessageSquareHeart, { permission: ["feedback"], countKey: "feedback" }),
-      item("notes", "nav.notes", NotebookPen, { permission: ["notes"] }),
+      item("sendNotification", "nav.sendNotification", Send),
+      item("sendEmail", "nav.sendEmail", Mail),
+      item("news", "nav.news", Newspaper),
+      item("announcements", "nav.announcements", Megaphone),
+      item("chat", "nav.chat", MessageCircle, "chat"),
+      item("support", "nav.support", LifeBuoy, "support"),
+      item("feedback", "nav.feedback", MessageSquareHeart),
+      item("notes", "nav.notes", NotebookPen),
     ],
   },
   {
     id: "safety",
     labelKey: "nav.groups.safety",
-    items: [
-      item("sos", "nav.sos", Siren, { permission: ["sos"], countKey: "sos" }),
-      item("incidentTypes", "nav.incidentTypes", TriangleAlert, { permission: ["incidentTypes"] }),
-    ],
+    items: [item("sos", "nav.sos", Siren), item("incidentTypes", "nav.incidentTypes", TriangleAlert)],
   },
   {
     id: "content",
     labelKey: "nav.groups.content",
-    items: [
-      item("policies", "nav.policies", FileText, { permission: ["policies"] }),
-      item("pages", "nav.pages", Globe, { permission: ["pages"] }),
-    ],
+    items: [item("policies", "nav.policies", FileText), item("pages", "nav.pages", Globe)],
   },
   {
     id: "settings",
     labelKey: "nav.groups.settings",
-    items: [item("settings", "nav.settings", Settings, { permission: ["settings"] })],
+    items: [item("settings", "nav.settings", Settings)],
   },
 ];
 
-/**
- * Items this person may see. `null` permissions means the platform owner: everything.
- * Groups left empty are dropped.
- */
-export function visibleMenu(groups: MenuGroup[], permissions: readonly Permission[] | null): MenuGroup[] {
-  if (permissions === null) return groups;
+/** Items this person may see, by the same rules as the page guards. Empty groups are dropped. */
+export function visibleMenu(groups: MenuGroup[], viewer: Viewer): MenuGroup[] {
   return groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((entry) => !entry.permission || entry.permission.some((p) => permissions.includes(p))),
-    }))
+    .map((group) => ({ ...group, items: group.items.filter((entry) => canAccess(viewer, entry.rule)) }))
     .filter((group) => group.items.length > 0);
 }
 

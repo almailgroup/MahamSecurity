@@ -11,13 +11,9 @@ export const pages = {
     title: "Packages",
     description: "The plans companies can buy, with their prices and limits.",
   },
-  activationRequests: {
-    title: "Activation requests",
-    description: "Companies waiting for you to turn on their account.",
-  },
   deleteRequests: {
-    title: "Delete requests",
-    description: "People who asked for their account to be deleted.",
+    title: "Account delete requests",
+    description: "Companies and sub admins who asked for their account to be deleted.",
   },
   subAdmins: {
     title: "Sub admins",
@@ -85,7 +81,27 @@ export const pages = {
   },
   profile: {
     title: "Profile",
-    description: "Your name, email address and password.",
+    description: "Your details, your password, two-step sign-in and how the panel looks.",
+  },
+  password: {
+    title: "Change password",
+    description: "Choose a new password for your own account.",
+  },
+  twoStep: {
+    title: "Two-step sign-in",
+    description: "Ask for a code from Google Authenticator each time you sign in.",
+  },
+  changeEmail: {
+    title: "Change email address",
+    description: "We check your current and your new email address with a code.",
+  },
+  changeMobile: {
+    title: "Change mobile number",
+    description: "We check your current and your new mobile number with a code.",
+  },
+  noAccess: {
+    title: "No access",
+    description: "You don't have access to this page.",
   },
   design: {
     title: "Design system",

@@ -1,17 +1,42 @@
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/shell/app-shell";
+import { isOwner, pageAccess, canAccess } from "@/config/access";
 import { getI18n } from "@/i18n/server";
-import { getStubMenuCounts, stubUser } from "@/lib/stubs";
+import { photoUrl, requireSession, thumbnailUrl, viewerOf } from "@/server/auth";
+import { getServerSettings } from "@/server/settings";
+import { loadMenuCounts, loadNotificationCount } from "@/server/shell";
 
-/** Every signed-in page sits in the AppShell. Counts and user are stubs until the API client exists. */
+function socketUrl(): string | null {
+  try {
+    return getServerSettings().socketUrl || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Every signed-in page sits in the AppShell: the person from the session, the menu filtered by
+ * their role, the badge counts and the bell from the backend, and the live socket.
+ */
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
+  const session = await requireSession();
   const { t } = await getI18n();
+  const viewer = viewerOf(session);
+  const [counts, notifications] = await Promise.all([loadMenuCounts(), loadNotificationCount(session)]);
   return (
     <AppShell
-      permissions={null}
-      counts={getStubMenuCounts()}
-      user={stubUser}
+      viewer={viewer}
+      counts={{ ...counts, notifications }}
+      user={{
+        name: session.user.name,
+        email: session.user.email,
+        photo: photoUrl(session),
+        thumb: thumbnailUrl(session),
+        roleLabel: isOwner(viewer) ? t("shell.role") : t("shell.roleSubAdmin"),
+        canChangePassword: canAccess(viewer, pageAccess.password),
+      }}
+      socketUrl={socketUrl()}
       labels={{ skipToContent: t("a11y.skipToContent"), brand: t("app.brand"), panel: t("app.panel") }}
     >
       {children}

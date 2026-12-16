@@ -1,36 +1,43 @@
 "use client";
 
-import { ChevronDown, KeyRound, Languages, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, KeyRound, Languages, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { useI18n } from "@/i18n/client";
 import { localeSettings, localizePath, switchLocalePath } from "@/i18n/config";
 import { cn } from "@/lib/cn";
+import { signOut } from "@/server/actions/auth";
+import { rememberLanguage } from "@/server/actions/profile";
 
+import { Avatar } from "../account/avatar";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { rememberLocale, useOtherLocales } from "./language-switch";
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toLocaleUpperCase())
-    .join("");
-}
+/** The signed-in person as the top bar shows them. Plain data from the server. */
+export type ShellUser = {
+  name: string;
+  email: string;
+  photo: string | null;
+  thumb: string | null;
+  /** "Platform owner" or "Sub admin", already translated. */
+  roleLabel: string;
+  /** The role allows changing your own password. */
+  canChangePassword: boolean;
+};
 
 const itemClass =
   "flex min-h-control-md w-full items-center gap-3 rounded-control px-3 py-2 text-start text-label font-medium text-fg hover:bg-surface-muted cursor-pointer";
 
 /**
- * The signed-in person's name with a menu: Profile, Change password, Language and,
- * apart and in red, Sign out (which asks first).
+ * The signed-in person's name with a menu: Profile, Change password, Two-step sign-in, Language
+ * and, apart and in red, Sign out (which asks first).
  */
-export function UserMenu({ name, email }: { name: string; email: string }) {
+export function UserMenu({ user }: { user: ShellUser }) {
+  const { name, email } = user;
   const { t, locale } = useI18n();
-  const router = useRouter();
+  const [signingOut, startSignOut] = useTransition();
   const pathname = usePathname() ?? "/";
   const others = useOtherLocales();
   const [open, setOpen] = useState(false);
@@ -69,12 +76,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
         onClick={() => setOpen((value) => !value)}
         className="flex min-h-control-md items-center gap-2 rounded-control px-2 text-label font-semibold text-fg hover:bg-surface-muted cursor-pointer"
       >
-        <span
-          aria-hidden="true"
-          className="flex size-9 flex-none items-center justify-center rounded-pill bg-brand text-caption font-bold text-on-brand"
-        >
-          {initials(name)}
-        </span>
+        <Avatar key={user.photo ?? "none"} name={name} photo={user.photo} thumb={user.thumb} />
         <bdi className="hidden max-w-48 text-start sm:inline">{name}</bdi>
         <ChevronDown
           aria-hidden="true"
@@ -94,7 +96,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
             <bdi>{name}</bdi>
           </p>
           <p className="text-caption text-fg-muted">
-            <bdi>{email}</bdi> · {t("shell.role")}
+            <bdi>{email}</bdi> · {user.roleLabel}
           </p>
         </div>
         <ul className="flex flex-col gap-1 py-2">
@@ -104,14 +106,26 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
               {t("shell.profile")}
             </Link>
           </li>
+          {user.canChangePassword ? (
+            <li>
+              <Link
+                href={localizePath(locale, "/profile/password")}
+                className={itemClass}
+                onClick={() => setOpen(false)}
+              >
+                <KeyRound aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={2} />
+                {t("shell.changePassword")}
+              </Link>
+            </li>
+          ) : null}
           <li>
             <Link
-              href={`${localizePath(locale, "/profile")}#password`}
+              href={localizePath(locale, "/profile/two-step")}
               className={itemClass}
               onClick={() => setOpen(false)}
             >
-              <KeyRound aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={2} />
-              {t("shell.changePassword")}
+              <ShieldCheck aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={2} />
+              {t("shell.twoStep")}
             </Link>
           </li>
           {others.map((target) => (
@@ -122,6 +136,7 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
                 className={itemClass}
                 onClick={() => {
                   rememberLocale(target);
+                  void rememberLanguage(target).catch(() => undefined);
                   setOpen(false);
                 }}
               >
@@ -155,11 +170,13 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
         confirmLabel={t("shell.signOut")}
         cancelLabel={t("shell.stay")}
         returnFocusTo={buttonRef}
+        busy={signingOut}
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
-          setConfirming(false);
-          // Sessions arrive in a later batch; for now signing out just opens the sign-in page.
-          router.push(localizePath(locale, "/login"));
+          // The server ends this device's session, clears the cookies and opens sign-in.
+          startSignOut(async () => {
+            await signOut();
+          });
         }}
       />
     </div>

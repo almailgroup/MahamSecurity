@@ -3,26 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { isActiveItem, menu, visibleMenu, type MenuCounts, type Permission } from "@/config/menu";
+import { isActiveItem, menu, visibleMenu } from "@/config/menu";
 import { useI18n } from "@/i18n/client";
 import { localizePath, stripLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
 
 import { CountBadge } from "../ui/status-badge";
+import { useShellState } from "./shell-state";
 
 /**
  * The menu, used by the static sidebar and the drawer. Words always show next to icons.
- * The current page has a filled background and bold text.
+ * The current page has a filled background and bold text. Only items the person may open are
+ * listed (the same rules as the page guards).
  */
 export function NavMenu({
-  permissions,
-  counts,
   onNavigate,
   idPrefix,
 }: {
-  /** The signed-in person's permissions; null for the platform owner (sees everything). */
-  permissions: readonly Permission[] | null;
-  counts: MenuCounts;
   /** Called when an item is chosen (the drawer closes itself). */
   onNavigate?: () => void;
   /** Keeps heading ids unique when the menu is in the page twice. */
@@ -30,7 +27,8 @@ export function NavMenu({
 }) {
   const { t, locale } = useI18n();
   const path = stripLocale(usePathname() ?? "/");
-  const groups = visibleMenu(menu, permissions);
+  const { viewer, counts } = useShellState();
+  const groups = visibleMenu(menu, viewer);
 
   return (
     <nav aria-label={t("a11y.mainMenu")} className="flex flex-col gap-5 px-3 py-4">

@@ -8,7 +8,7 @@ import { getLocale } from "@/i18n/server";
 import { getServerSettings } from "./settings";
 import { readSession } from "./session/store";
 import type { SessionData } from "./session/types";
-import { imageUrl } from "./session/user";
+import { imageUrl, thumbnailKey } from "./session/user";
 
 export function viewerOf(session: SessionData): Viewer {
   return { userType: session.user.userType, permissions: session.permissions };
@@ -37,6 +37,17 @@ export async function requireAccess(rule: AccessRule): Promise<Access> {
 export function photoUrl(session: SessionData): string | null {
   try {
     return imageUrl(getServerSettings().imageBaseUrl, session.user.photo);
+  } catch {
+    return null;
+  }
+}
+
+/** Full address of the photo's small thumbnail (made by the backend after upload), or null. */
+export function thumbnailUrl(session: SessionData): string | null {
+  const key = thumbnailKey(session.user.photo);
+  if (!key) return null;
+  try {
+    return imageUrl(getServerSettings().imageBaseUrl, key);
   } catch {
     return null;
   }

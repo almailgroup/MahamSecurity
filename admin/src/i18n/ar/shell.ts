@@ -8,8 +8,10 @@ export const shell: Dictionary["shell"] = {
   language: "اللغة",
   signOut: "تسجيل الخروج",
   signOutTitle: "هل تريد تسجيل الخروج من إدارة مهام؟",
-  signOutMessage: "ستحتاج إلى بريدك الإلكتروني وكلمة المرور لتسجيل الدخول مرة أخرى.",
+  signOutMessage: "ستحتاج إلى كلمة المرور لتسجيل الدخول مرة أخرى.",
   stay: "البقاء مسجلًا",
   role: "مالك المنصة",
+  roleSubAdmin: "مدير فرعي",
+  twoStep: "التحقق بخطوتين",
   signedInAs: "تم تسجيل الدخول باسم",
 };

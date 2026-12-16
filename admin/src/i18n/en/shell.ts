@@ -6,8 +6,10 @@ export const shell = {
   language: "Language",
   signOut: "Sign out",
   signOutTitle: "Sign out of Maham Admin?",
-  signOutMessage: "You will need your email and password to sign in again.",
+  signOutMessage: "You will need your password to sign in again.",
   stay: "Stay signed in",
   role: "Platform owner",
+  roleSubAdmin: "Sub admin",
+  twoStep: "Two-step sign-in",
   signedInAs: "Signed in as",
 } as const;

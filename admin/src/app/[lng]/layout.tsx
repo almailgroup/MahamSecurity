@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -9,6 +10,7 @@ import { I18nProvider } from "@/i18n/client";
 import { isLocale, locales, localeSettings } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getTranslator } from "@/i18n/server";
+import { isTheme, THEME_COOKIE } from "@/lib/theme";
 
 export function generateStaticParams() {
   return locales.map((lng) => ({ lng }));
@@ -46,8 +48,11 @@ export default async function RootLayout({
 }) {
   const { lng } = await params;
   if (!isLocale(lng)) notFound();
+  // Light or Dark chosen in Profile; without a choice the device decides (CSS media query).
+  const theme = (await cookies()).get(THEME_COOKIE)?.value;
+  const dataTheme = isTheme(theme) && theme !== "system" ? theme : undefined;
   return (
-    <html lang={lng} dir={localeSettings[lng].dir}>
+    <html lang={lng} dir={localeSettings[lng].dir} data-theme={dataTheme}>
       <body>
         <I18nProvider locale={lng} messages={getDictionary(lng)}>
           <ToastProvider>{children}</ToastProvider>

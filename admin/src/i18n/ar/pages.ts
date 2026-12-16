@@ -13,13 +13,9 @@ export const pages: Dictionary["pages"] = {
     title: "الباقات",
     description: "الباقات التي يمكن للشركات شراؤها، مع أسعارها وحدودها.",
   },
-  activationRequests: {
-    title: "طلبات التفعيل",
-    description: "شركات تنتظر منك تفعيل حساباتها.",
-  },
   deleteRequests: {
-    title: "طلبات الحذف",
-    description: "أشخاص طلبوا حذف حساباتهم.",
+    title: "طلبات حذف الحسابات",
+    description: "شركات ومديرون فرعيون طلبوا حذف حساباتهم.",
   },
   subAdmins: {
     title: "المديرون الفرعيون",
@@ -87,7 +83,27 @@ export const pages: Dictionary["pages"] = {
   },
   profile: {
     title: "الملف الشخصي",
-    description: "اسمك وبريدك الإلكتروني وكلمة المرور.",
+    description: "بياناتك وكلمة المرور والتحقق بخطوتين وشكل اللوحة.",
+  },
+  password: {
+    title: "تغيير كلمة المرور",
+    description: "اختر كلمة مرور جديدة لحسابك.",
+  },
+  twoStep: {
+    title: "التحقق بخطوتين",
+    description: "اطلب رمزًا من تطبيق Google Authenticator في كل مرة تسجّل فيها الدخول.",
+  },
+  changeEmail: {
+    title: "تغيير البريد الإلكتروني",
+    description: "نتحقق من بريدك الحالي والجديد برمز.",
+  },
+  changeMobile: {
+    title: "تغيير رقم الجوال",
+    description: "نتحقق من رقمك الحالي والجديد برمز.",
+  },
+  noAccess: {
+    title: "لا توجد صلاحية",
+    description: "ليست لديك صلاحية لفتح هذه الصفحة.",
   },
   design: {
     title: "نظام التصميم",

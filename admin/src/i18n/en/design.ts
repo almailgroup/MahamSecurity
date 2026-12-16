@@ -11,6 +11,7 @@ export const design = {
     data: "Lists and tables",
     filters: "Filters",
     badges: "Status badges",
+    account: "Account tools",
   },
   type: {
     title: "Page title, 30px bold",
@@ -141,5 +142,11 @@ export const design = {
       one: "{count} company matches.",
       other: "{count} companies match.",
     },
+  },
+  account: {
+    passwordCheck: "Password rules checklist, as the person types",
+    userPassword: "Changing another person's password (2FA gate, code, new password)",
+    userPasswordButton: "Change password for Fatima Al-Kandari",
+    sampleName: "Fatima Al-Kandari",
   },
 } as const;

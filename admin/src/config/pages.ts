@@ -8,11 +8,6 @@ export const appPages = {
   dashboard: { path: "/dashboard", titleKey: "pages.dashboard.title", descriptionKey: "pages.dashboard.description" },
   companies: { path: "/companies", titleKey: "pages.companies.title", descriptionKey: "pages.companies.description" },
   packages: { path: "/packages", titleKey: "pages.packages.title", descriptionKey: "pages.packages.description" },
-  activationRequests: {
-    path: "/activation-requests",
-    titleKey: "pages.activationRequests.title",
-    descriptionKey: "pages.activationRequests.description",
-  },
   deleteRequests: {
     path: "/delete-requests",
     titleKey: "pages.deleteRequests.title",
@@ -51,6 +46,18 @@ export const appPages = {
   },
   settings: { path: "/settings", titleKey: "pages.settings.title", descriptionKey: "pages.settings.description" },
   profile: { path: "/profile", titleKey: "pages.profile.title", descriptionKey: "pages.profile.description" },
+  password: { path: "/profile/password", titleKey: "pages.password.title", descriptionKey: "pages.password.description" },
+  twoStep: { path: "/profile/two-step", titleKey: "pages.twoStep.title", descriptionKey: "pages.twoStep.description" },
+  changeEmail: {
+    path: "/profile/email",
+    titleKey: "pages.changeEmail.title",
+    descriptionKey: "pages.changeEmail.description",
+  },
+  changeMobile: {
+    path: "/profile/mobile",
+    titleKey: "pages.changeMobile.title",
+    descriptionKey: "pages.changeMobile.description",
+  },
   design: { path: "/design", titleKey: "pages.design.title", descriptionKey: "pages.design.description" },
 } as const satisfies Record<string, { path: `/${string}`; titleKey: MessageKey; descriptionKey: MessageKey }>;
 

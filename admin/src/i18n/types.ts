@@ -1,4 +1,4 @@
-import type { en } from "./en";
+import type { en } from "./en/index";
 
 export type PluralCategory = Intl.LDMLPluralRule;
 

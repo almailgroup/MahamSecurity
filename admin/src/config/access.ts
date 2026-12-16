@@ -8,6 +8,8 @@
  * their role, loaded from GET /role/permission-list at sign-in.
  */
 
+import type { AppPageId } from "./pages";
+
 /** Account types that can sign in to the Admin panel. */
 export const UserType = {
   ADMIN: 1,
@@ -92,8 +94,10 @@ export const pageAccess = {
   profile: everyone,
   password: allOf("admin_changes_password"),
   twoStep: everyone,
+  changeEmail: allOf("admin_profile_view", "admin_profile_update"),
+  changeMobile: allOf("admin_profile_view", "admin_profile_update"),
   design: everyone,
-} as const satisfies Record<string, AccessRule>;
+} as const satisfies Record<AppPageId, AccessRule>;
 
 /** Rules for parts of pages and for actions. */
 export const featureAccess = {
