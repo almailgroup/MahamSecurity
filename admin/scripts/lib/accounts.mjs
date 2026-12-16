@@ -15,6 +15,7 @@ export const accounts = {
   inactive: { email: "khalid.inactive@example.com", name: "Khalid Al-Azmi" },
   roleOff: { email: "dana.roleoff@example.com", name: "Dana Al-Fadhli" },
   company: { email: "gulfshield.company@example.com", name: "Gulf Shield Security Co." },
+  viewer: { email: "salem.viewer@example.com", mobile: "97001122", name: "Salem Al Ajmi" },
 };
 
 /** Signs in through the real sign-in page and waits for the page after it. */

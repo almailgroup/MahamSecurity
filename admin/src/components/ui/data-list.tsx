@@ -26,6 +26,8 @@ export type RowAction<T> = {
   accessibleLabel?: (row: T) => string;
   icon?: LucideIcon;
   variant?: ButtonVariant;
+  /** Leave the button out for rows where it cannot be used (for example your own account). */
+  hidden?: (row: T) => boolean;
 } & ({ href: (row: T) => string; onClick?: never } | { onClick: (row: T) => void; href?: never });
 
 /**
@@ -126,7 +128,7 @@ export function DataList<T>({
                 {actions.length > 0 ? (
                   <td className="border-b border-outline px-4 py-2 align-middle">
                     <div className="flex flex-wrap justify-end gap-3">
-                      {actions.map((action, index) => renderAction(action, row, index))}
+                      {actions.map((action, index) => (action.hidden?.(row) ? null : renderAction(action, row, index)))}
                     </div>
                   </td>
                 ) : null}
@@ -151,8 +153,10 @@ export function DataList<T>({
                 ))}
               </dl>
             ) : null}
-            {actions.length > 0 ? (
-              <ButtonRow>{actions.map((action, index) => renderAction(action, row, index))}</ButtonRow>
+            {actions.some((action) => !action.hidden?.(row)) ? (
+              <ButtonRow>
+                {actions.map((action, index) => (action.hidden?.(row) ? null : renderAction(action, row, index)))}
+              </ButtonRow>
             ) : null}
           </li>
         ))}

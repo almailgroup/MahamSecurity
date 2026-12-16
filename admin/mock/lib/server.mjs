@@ -146,6 +146,8 @@ export function createMockServer({ env, routes, state, messages, log = () => und
       const payload = {};
       if (result?.message) payload.message = ctx.t(result.message, result.values);
       if (result?.data !== undefined && result?.data !== null && result?.data !== "") payload.data = result.data;
+      // Paged lists answer `{ data, meta: { total, page, limit } }` like preparePaginationResponse.
+      if (result?.meta !== undefined) payload.meta = result.meta;
       sendJson(res, status, plain ? payload : seal(payload, env.MAHAM_RESPONSE_KEY, env.MAHAM_RESPONSE_IV));
       log(`${method} ${url.pathname} ${status} ${Date.now() - started}ms`);
     } catch (error) {

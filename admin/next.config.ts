@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
     const oldPaths = [
       { from: "admin/auth/login", to: "login" },
       { from: "admin/dashboard", to: "dashboard" },
+      { from: "admin/company", to: "companies" },
+      { from: "admin/package", to: "packages" },
       { from: "admin/employee-activation-requests", to: "delete-requests" },
       { from: "admin", to: "dashboard" },
     ];

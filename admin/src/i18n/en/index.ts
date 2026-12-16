@@ -13,7 +13,13 @@ import { account } from "./account";
 import { app } from "./app";
 import { auth } from "./auth";
 import { common } from "./common";
+import { companies } from "./companies";
+import { dashboard } from "./dashboard";
+import { packages } from "./packages";
 import { deleteRequests } from "./deleteRequests";
+import { roles } from "./roles";
+import { settings } from "./settings";
+import { subAdmins } from "./subAdmins";
 import { design } from "./design";
 import { errors } from "./errors";
 import { home } from "./home";
@@ -40,5 +46,11 @@ export const en = {
   account,
   userPassword,
   home,
+  dashboard,
+  companies,
+  packages,
   deleteRequests,
+  subAdmins,
+  roles,
+  settings,
 } as const;

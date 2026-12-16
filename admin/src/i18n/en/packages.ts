@@ -1,0 +1,67 @@
+export const packages = {
+  add: "Add package",
+  filters: {
+    label: "Find packages",
+    search: "Search",
+    searchHelp: "Package name",
+    pageSize: "Rows per page",
+  },
+  results: { one: "{count} package", other: "{count} packages" },
+  list: "Packages",
+  employees: { one: "Up to {count} employee", other: "Up to {count} employees" },
+  sites: { one: "{count} site", other: "{count} sites" },
+  interval: {
+    "1": "per month",
+    "2": "every 3 months",
+    "3": "per year",
+  },
+  inUse: { zero: "No company uses it", one: "{count} company uses it", other: "{count} companies use it" },
+  editLabel: "Edit {name}",
+  deleteLabel: "Delete {name}",
+  empty: {
+    none: "No packages yet. Add one so you can give it to companies.",
+    filtered: "No packages match “{search}”.",
+  },
+  remove: {
+    title: "Delete {name}?",
+    unused: "No company uses this package. It leaves the list and cannot be given to companies any more.",
+    used: {
+      one: "{count} company uses {name}. It keeps this package and its limits until you change them, but no other company can be given it.",
+      other:
+        "{count} companies use {name}. They keep this package and its limits until you change them, but no other company can be given it.",
+    },
+    unknown:
+      "Companies on this package keep it and its limits until you change them. No other company can be given it.",
+    typeLabel: "To confirm, type the package name: {name}",
+    mismatch: "Type the package name exactly as shown.",
+    confirm: "Delete package",
+    cancel: "Keep package",
+  },
+  form: {
+    addTitle: "Add package",
+    editTitle: "Edit {name}",
+    intro: "A name, a price and how many employees and sites a company may have.",
+    editNote:
+      "Companies already on this package keep the limits they got. New limits apply when the package is given to a company.",
+    title: "Package name",
+    titleHelp: "2 to 50 characters. Each package needs its own name.",
+    amount: "Price (KWD)",
+    amountHelp: "More than 0, with up to 3 decimals, like 25 or 25.500.",
+    guardLimit: "Employees allowed",
+    siteLimit: "Sites allowed",
+    limitHelp: "A whole number from 1 to 99999.",
+    saveAdd: "Add package",
+    saveEdit: "Save changes",
+    cancel: "Cancel",
+    notFound: "This package could not be found. It may have been deleted.",
+    errors: {
+      titleRequired: "Enter the package name.",
+      titleLength: "Use 2 to 50 characters.",
+      amountRequired: "Enter the price.",
+      amountInvalid: "Enter a price above 0 with up to 3 decimals, like 25 or 25.500.",
+      amountMax: "Enter a price of 99999.999 or less.",
+      limitRequired: "Enter a number.",
+      limitInvalid: "Enter a whole number from 1 to 99999.",
+    },
+  },
+} as const;

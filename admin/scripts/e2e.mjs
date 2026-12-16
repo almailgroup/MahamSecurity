@@ -10,7 +10,8 @@
  * this happens without the person noticing.
  */
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 import { chromium } from "playwright";
@@ -214,8 +215,18 @@ const tests = [
   },
 ];
 
+/** More tests per area in scripts/e2e/<area>.mjs (default export: a list like `tests`), loaded automatically. */
+async function loadAreaTests() {
+  const folder = path.join(root, "scripts", "e2e");
+  const files = (await readdir(folder).catch(() => [])).filter((name) => name.endsWith(".mjs")).sort();
+  const loaded = [];
+  for (const file of files) loaded.push(...(await import(pathToFileURL(path.join(folder, file)).href)).default);
+  return loaded;
+}
+
 async function main() {
   const only = process.argv[2];
+  const allTests = [...tests, ...(await loadAreaTests())];
   const mock = await startPracticeServer({ accessTtl: 125 });
   const app = await startApp({ mode: "start", mockPort: mock.port, quiet: true });
   let browser;
@@ -223,7 +234,7 @@ async function main() {
   try {
     await app.ready();
     browser = await chromium.launch();
-    for (const test of tests) {
+    for (const test of allTests) {
       if (only && !test.name.includes(only)) continue;
       await mock.reset();
       const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-GB" });

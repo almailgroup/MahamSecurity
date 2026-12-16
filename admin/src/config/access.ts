@@ -119,6 +119,16 @@ export const featureAccess = {
   companyPassword: allOf("company_changes_password"),
   /** Changing a sub admin's password (Fact 13). */
   subAdminPassword: allOf("subadmin_changes_password"),
+  /* Sub admins, roles and settings (§6, §8): the server's route rules (routes/role/roleRoutes.ts, adminSettingRouter.ts). */
+  subAdminAdd: allOf("sub_admin_list", "sub_admin_add"),
+  /** Edit and turn on/off (PUT /role/update-sub-admin, PATCH /role/update-sub-admin-status). */
+  subAdminEdit: allOf("sub_admin_list", "sub_admin_update"),
+  subAdminDelete: allOf("sub_admin_list", "sub_admin_delete"),
+  roleAdd: allOf("admin_role_list", "admin_role_add"),
+  /** Edit and turn on/off (PUT /role/edit, PUT /role/update-status). */
+  roleEdit: allOf("admin_role_list", "admin_role_update"),
+  roleDelete: allOf("admin_role_list", "admin_role_delete"),
+  settingsEdit: allOf("common_setting_view", "common_setting_update"),
 } as const satisfies Record<string, AccessRule>;
 
 export type PageAccessId = keyof typeof pageAccess;
