@@ -588,7 +588,7 @@ function AccountTools() {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-8">
-      <Group title={t("auth.signInWith")}>
+      <Group title={t("design.account.choice")}>
         <SegmentedChoice
           name="design-method"
           legend={t("auth.signInWith")}
@@ -612,7 +612,7 @@ function AccountTools() {
           <PasswordChecklist value={password} />
         </div>
       </Group>
-      <Group title={t("auth.code.label")}>
+      <Group title={t("design.account.code")}>
         <CodeInput length={6} label={t("auth.code.label")} help={t("auth.code.help")} />
       </Group>
       <Group title={t("design.account.userPassword")}>

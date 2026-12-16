@@ -4,29 +4,14 @@ import { cache } from "react";
 
 import { canAccess, featureAccess } from "@/config/access";
 import type { MenuCounts } from "@/config/menu";
+import { positiveCount as count, toMenuCounts, type AttendanceSummary } from "@/lib/menu-counts";
 
 import { pageApi, type ApiResult } from "./api/client";
 import { viewerOf } from "./auth";
 import type { SessionData } from "./session/types";
 import type { BackendUser } from "./session/user";
 
-/** The admin part of GET /dashboard/today-attendance-summary (docs: inventory §2 badges). */
-export type AttendanceSummary = {
-  pendingAdminSupportTickets?: unknown;
-  pendingAccountDeleteRequests?: unknown;
-  pendingAccountDeleteRequestsCompany?: unknown;
-  pendingAccountDeleteRequestsSubAdmin?: unknown;
-};
-
-const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
-
-/** Menu badges. `pendingAccountDeleteRequests` is company + sub admin for the owner, company only for a sub admin. */
-export function toMenuCounts(summary: AttendanceSummary | null | undefined): MenuCounts {
-  return {
-    deleteRequests: count(summary?.pendingAccountDeleteRequests),
-    support: count(summary?.pendingAdminSupportTickets),
-  };
-}
+export { toMenuCounts, type AttendanceSummary };
 
 /** Sidebar counts. A failure only hides the badges; the page still opens. */
 export async function loadMenuCounts(): Promise<MenuCounts> {

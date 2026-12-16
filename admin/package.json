@@ -8,12 +8,14 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:mock": "node scripts/dev-mock.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "node scripts/e2e.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

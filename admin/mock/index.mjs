@@ -38,8 +38,8 @@ async function loadFolder(folder) {
     .sort();
   const modules = [];
   for (const name of files) {
-    const module = await import(pathToFileURL(join(directory, name)).href);
-    modules.push({ name, value: module.default });
+    const loaded = await import(pathToFileURL(join(directory, name)).href);
+    modules.push({ name, value: loaded.default });
   }
   return modules;
 }

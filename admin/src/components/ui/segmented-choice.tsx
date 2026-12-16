@@ -11,7 +11,8 @@ export type SegmentOption = { value: string; label: string; icon?: LucideIcon };
 
 /**
  * Two or three choices side by side, one always chosen (radio buttons that look like a
- * segmented control). 48px tall, 17px semibold. On a narrow screen with long words they stack.
+ * segmented control). 48px tall, 17px semibold. On a narrow screen they stack: two choices below
+ * 360px, three below 480px (three in a phone-wide row squeeze their words into many lines).
  */
 export function SegmentedChoice({
   name,
@@ -33,7 +34,12 @@ export function SegmentedChoice({
   return (
     <fieldset className={cn("flex flex-col gap-2", className)}>
       <legend className="mb-2 text-label font-medium text-fg">{legend}</legend>
-      <div className="grid auto-cols-fr grid-flow-row gap-2 rounded-control border-2 border-outline-strong bg-surface p-1 min-[360px]:grid-flow-col">
+      <div
+        className={cn(
+          "grid auto-cols-fr grid-flow-row gap-2 rounded-control border-2 border-outline-strong bg-surface p-1",
+          options.length > 2 ? "min-[480px]:grid-flow-col" : "min-[360px]:grid-flow-col",
+        )}
+      >
         {options.map((option) => {
           const id = `${base}-${option.value}`;
           const checked = option.value === value;

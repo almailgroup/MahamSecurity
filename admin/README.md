@@ -5,11 +5,14 @@ sub admins and content here. It replaces the Admin part of `portal/` with a simp
 matches the native mobile apps: large clear controls, few steps per task, plain words, English
 and Arabic (right to left). It talks to the existing backend in `backend/`, which does not change.
 
-**Status:** skeleton. The layout, menu, design system, languages and sign-in page are done. The
-sign-in form only checks what was typed; signing in, the API client and the real pages come next.
+**Status:** sign-in and own account are done: sign in with email or mobile, two-step code, forgot
+password, session with silent renewal, sign out, sub admin permissions (menu and page guards),
+profile (name, photo, email, mobile), own password, two-step sign-in, theme and language, and the
+shared "Change this person's password" dialog. The other pages are placeholders (next batches).
 
-Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, lucide-react icons and
-zod. Tests use Vitest and Testing Library; screenshots use Playwright.
+Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, lucide-react icons, zod,
+jose (sealed session cookie) and socket.io-client (live updates). Tests use Vitest and Testing
+Library; end-to-end tests and screenshots use Playwright against the practice server in `mock/`.
 
 ## Run it locally
 
@@ -19,17 +22,20 @@ Needs Node.js 22 (the app itself runs on Node 20.9 or later, but the test and li
 ```sh
 cd admin
 npm ci
-npm run dev          # http://localhost:3000 (opens /en or /ar by your browser's language)
+npm run dev:mock     # practice server + app on http://localhost:3000, no real backend needed
+npm run dev          # the app against the backend in .env.local (see Settings)
 ```
 
 | Command               | What it does                                                                |
 | --------------------- | --------------------------------------------------------------------------- |
-| `npm run dev`         | Runs the app with live reload.                                              |
+| `npm run dev`         | Runs the app with live reload, against the settings in `.env.local`.        |
+| `npm run dev:mock`    | Starts the practice server (`mock/`, port 4010) and the app against it, with the FAKE settings in `.env.mock`. |
 | `npm run lint`        | ESLint with the Next.js rules.                                              |
 | `npm run typecheck`   | Generates Next's route types, then checks all TypeScript.                   |
-| `npm test`            | Unit tests (dictionaries, i18n, buttons, form checks, menu, server settings). |
+| `npm test`            | Unit tests (envelope vectors, session cookie and size, refresh decision, error mapping, page access table, menu filtering, forms, dictionaries). |
 | `npm run build`       | Production build. `npm start` serves it.                                    |
-| `npm run screenshots` | Serves the last build (run `npm run build` first) and saves PNGs of the main screens to `screenshots/` (git-ignored). Needs Playwright's Chromium (`npx playwright install chromium`). Set `BASE_URL` to photograph a running server instead. |
+| `npm run e2e`         | End-to-end smoke test of the last build against the practice server: sign in (email, mobile, two-step), wrong password, forgot password, silent renewal, return to the page, sign out, sub admin menu and no-access page, two-step setup, another person's password. Needs Playwright's Chromium (`npx playwright install chromium`). |
+| `npm run screenshots` | Serves the last build with the practice server, signs in through the real sign-in page and saves PNGs to `screenshots/` (git-ignored). The shot lists are in `scripts/screens/<area>.mjs`. `npm run screenshots -- profile` takes only matching shots; `BASE_URL` photographs a running `npm run dev:mock`. |
 
 `/en/design` shows every component in every state. It is not in the menu.
 
@@ -37,12 +43,45 @@ npm run dev          # http://localhost:3000 (opens /en or /ar by your browser's
 
 Copy `.env.example` to `.env.local` and fill in the values. They are read on the server only by
 `getServerSettings()` in `src/server/settings.ts`, which names any missing one. Never prefix them
-with `NEXT_PUBLIC_` and never commit real values (`.env*` files are git-ignored).
+with `NEXT_PUBLIC_` and never commit real values (`.env*` files are git-ignored, except the example
+and `.env.mock`, whose values are FAKE test values for the practice server).
 
-`MAHAM_API_BASE_URL`, `MAHAM_SOCKET_URL`, `MAHAM_IMAGE_BASE_URL`, `MAHAM_API_KEY_ENC`,
-`MAHAM_API_KEY_DEC`, `MAHAM_API_ENC_IV`, `MAHAM_API_DEC_IV`, `MAHAM_SESSION_SECRET`
+| Setting                 | Value                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| `MAHAM_API_BASE_URL`    | The backend API address (the old portal's `NEXT_PUBLIC_API_BASE_URL`).                   |
+| `MAHAM_IMAGE_BASE_URL`  | Where uploaded images are served (the old portal's `NEXT_PUBLIC_IMAGE_API_BASE_URL`).    |
+| `MAHAM_SOCKET_URL`      | The backend's Socket.IO address. Optional: empty turns live updates off.                 |
+| `MAHAM_REQUEST_KEY`     | Equals the backend's `API_KEY_DEC` (the app encrypts requests with it).                  |
+| `MAHAM_REQUEST_IV`      | Equals the backend's `API_DECRYPT_VI_KEY`.                                               |
+| `MAHAM_RESPONSE_KEY`    | Equals the backend's `API_KEY_ENC` (the app decrypts answers with it).                   |
+| `MAHAM_RESPONSE_IV`     | Equals the backend's `API_ENCRYPT_VI_KEY`.                                               |
+| `MAHAM_API_ENCRYPTION`  | `on` (default). `off` sends plain bodies with `env: test`, for testing only.             |
+| `MAHAM_SESSION_SECRET`  | New: a long random secret (32+ characters) that seals the session cookie.                |
 
-The skeleton does not call the backend yet, so it builds and runs without them.
+The app builds without them; pages that need the backend show "Can't reach the Maham server" until
+they are set.
+
+## Practice server (`mock/`)
+
+A small `node:http` server that answers like the backend for everything the app uses so far: same
+paths, same encryption (with the FAKE keys in `.env.mock`), same answers and error shapes, on
+fictional Kuwait data. Every password is `Secret@123`; email and SMS codes are `1111`; the
+two-step account accepts the code `123456` (practice server only).
+
+| Account                         | What it shows                                                 |
+| ------------------------------- | ------------------------------------------------------------- |
+| `fahad.admin@example.com`       | Platform owner, two-step sign-in off                          |
+| `yousef.2fa@example.com`        | Platform owner with two-step sign-in on                       |
+| `noura.subadmin@example.com`    | Sub admin with a limited role (companies, SOS, support, own profile and password) |
+| `mariam.noaccess@example.com`   | Sub admin whose role has no permissions                       |
+| `khalid.inactive@example.com`   | Inactive account (cannot sign in)                             |
+| `dana.roleoff@example.com`      | Sub admin whose role is switched off (cannot sign in)         |
+| `gulfshield.company@example.com`| A company account (not allowed in the Admin panel)            |
+
+Later features add `mock/routes/<area>.mjs` (a list of routes) and `mock/data/<area>.mjs` (data
+merged into the store); both folders are loaded automatically. `GET /__mock/stats` and
+`POST /__mock/reset` exist for tests. Tokens last `MOCK_ACCESS_TTL` seconds (`npm run e2e` uses 125,
+so the app renews them a few seconds after signing in).
 
 ## Deploy on Vercel
 
@@ -52,9 +91,9 @@ The skeleton does not call the backend yet, so it builds and runs without them.
    Preview as needed).
 4. Set **Node.js Version** to 22.x in Project Settings → Build and Deployment.
 
-The `Admin` GitHub workflow (`.github/workflows/admin.yml`) runs lint, type check, tests, build and
-screenshots on every change to `admin/`; the screenshots are kept as the `admin-screenshots`
-artifact for 14 days.
+The `Admin` GitHub workflow (`.github/workflows/admin.yml`) runs lint, type check, unit tests,
+build, the end-to-end tests and screenshots on every change to `admin/`; the screenshots are kept as
+the `admin-screenshots` artifact for 14 days.
 
 ## Design rules in short
 
@@ -79,8 +118,9 @@ artifact for 14 days.
 ## Languages
 
 Pages live under `/en/...` and `/ar/...`; `/` picks one from the browser's language (or the
-language chosen last). `src/i18n/en.ts` is the source of truth and `ar.ts` must have exactly the
-same keys (a test checks this). Use `t("group.key", { name })` from `getI18n()` in server
+language chosen last). The dictionaries are split by area: `src/i18n/en/<area>.ts` is the source
+of truth, `src/i18n/ar/<area>.ts` must have exactly the same keys (a test checks this), and each
+`index.ts` lists the areas. Use `t("group.key", { name })` from `getI18n()` in server
 components and `useI18n()` in client components. Plurals use `Intl.PluralRules` (Arabic has all six
 forms); numbers and dates use Latin digits in Arabic too. Use logical CSS only (`ms-`, `pe-`,
 `start-`, `border-e` ...) so both directions work.
@@ -92,10 +132,14 @@ src/app/[lng]/(auth)   sign-in and forgot password
 src/app/[lng]/(app)    every page inside the shell (menu, top bar)
 src/components/ui      buttons, fields, dialogs, lists, states
 src/components/shell   sidebar, drawer, top bar, user menu
-src/config             the menu and the page list
-src/i18n               dictionaries and t()
-src/server             server-only code (settings now, the API client later); see its README
-src/proxy.ts           sends / and unprefixed paths to /en or /ar
+src/components/account sign-in and account pieces (code box, password checklist, "Change this person's password" dialog)
+src/components/realtime the one Socket.IO connection (`useRealtimeEvent`)
+src/config             the menu, the page list and the access rules (one source for menu and guards)
+src/i18n               dictionaries (per area) and t()
+src/server             server-only code: API client, session, Server Actions; see its README
+src/proxy.ts           language prefix, session check and silent token renewal
+mock/                  the practice server (routes and data per area)
+scripts/               dev:mock, e2e and screenshots (shot lists in scripts/screens/)
 ```
 
 Old admin bookmarks (`/en/admin/auth/login`, `/en/admin/dashboard`) are redirected in
@@ -103,10 +147,7 @@ Old admin bookmarks (`/en/admin/auth/login`, `/en/admin/dashboard`) are redirect
 
 ## Next steps
 
-- Server-only API client in `src/server` (encrypts requests, keeps the session in an httpOnly
-  cookie) and real sign-in.
-- Hide menu items by sub admin permission and show live counts (the menu config already has
-  `permission` and `countKey`).
+- The real pages (dashboard, companies, sub admins, roles, account delete requests, ...).
 - A strict Content Security Policy with nonces (the current one blocks framing, plugins and
   foreign form targets only).
 - Next 16.4.6 serves the 404 page as a minimal error document that the browser then fills in with

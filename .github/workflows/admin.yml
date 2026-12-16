@@ -1,6 +1,7 @@
 name: Admin
 
-# Checks and builds the new Admin web app (admin/) and keeps screenshots of its main screens.
+# Checks and builds the new Admin web app (admin/), runs its end-to-end tests against the practice
+# server and keeps screenshots of its main screens.
 
 on:
   push:
@@ -19,7 +20,7 @@ permissions:
 
 jobs:
   build:
-    name: Lint, test, build and screenshots
+    name: Lint, test, build, end-to-end and screenshots
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -42,10 +43,22 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Install the browser for screenshots
+      - name: Install the browser for end-to-end tests and screenshots
         run: npx playwright install --with-deps chromium
+      # Sign-in, two-step code, forgot password, silent refresh, sign out and sub admin access,
+      # against the practice server in admin/mock (fake data, FAKE keys; no internet needed).
+      - name: End-to-end tests
+        run: npm run e2e
       - name: Screenshots
         run: npm run screenshots
+      - name: Keep the end-to-end failure pictures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-e2e-failures
+          path: admin/test-results
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

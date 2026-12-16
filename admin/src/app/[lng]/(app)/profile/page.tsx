@@ -1,7 +1,5 @@
-import { KeyRound, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
@@ -17,6 +15,7 @@ import { AppearanceChoice } from "./appearance-choice";
 import { DeleteAccountRequest } from "./delete-account-request";
 import { NameForm } from "./name-form";
 import { PhotoUpload } from "./photo-upload";
+import { ProfileLink } from "./profile-link";
 
 export const generateMetadata = pageMetadata("profile");
 
@@ -79,9 +78,9 @@ export default async function ProfilePage() {
             value={user.email || t("account.details.notSet")}
             action={
               canEdit ? (
-                <ButtonLink href={localizePath(locale, "/profile/email")} variant="secondary" size="md" icon={<Mail />}>
+                <ProfileLink href={localizePath(locale, "/profile/email")} icon="email">
                   {t("account.details.changeEmail")}
-                </ButtonLink>
+                </ProfileLink>
               ) : null
             }
           />
@@ -90,14 +89,9 @@ export default async function ProfilePage() {
             value={user.mobile || t("account.details.notSet")}
             action={
               canEdit ? (
-                <ButtonLink
-                  href={localizePath(locale, "/profile/mobile")}
-                  variant="secondary"
-                  size="md"
-                  icon={<Smartphone />}
-                >
+                <ProfileLink href={localizePath(locale, "/profile/mobile")} icon="mobile">
                   {t("account.details.changeMobile")}
-                </ButtonLink>
+                </ProfileLink>
               ) : null
             }
           />
@@ -109,30 +103,26 @@ export default async function ProfilePage() {
               {canChangePassword ? t("account.security.passwordHelp") : t("account.security.passwordNoAccess")}
             </p>
             {canChangePassword ? (
-              <ButtonLink
+              <ProfileLink
                 href={localizePath(locale, "/profile/password")}
-                variant="secondary"
-                size="md"
-                icon={<KeyRound />}
+                icon="password"
                 className="w-full flex-none sm:w-auto"
               >
                 {t("account.security.password")}
-              </ButtonLink>
+              </ProfileLink>
             ) : null}
           </div>
           <div className="flex flex-col gap-3 border-t border-outline pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-body text-fg">
               {twoFactorOn ? t("account.security.twoStepOn") : t("account.security.twoStepOff")}
             </p>
-            <ButtonLink
+            <ProfileLink
               href={localizePath(locale, "/profile/two-step")}
-              variant="secondary"
-              size="md"
-              icon={<ShieldCheck />}
+              icon="twoStep"
               className="w-full flex-none sm:w-auto"
             >
               {t("account.security.twoStep")}
-            </ButtonLink>
+            </ProfileLink>
           </div>
         </Section>
 

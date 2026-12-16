@@ -43,19 +43,19 @@ export function checkCanSignIn(ctx, user) {
   }
 }
 
-export function issueTokens(ctx, user, deviceId) {
+/** A new token pair stored in the user's session list (the backend's Redis list per user id). */
+export function issueTokens(ctx, user, deviceId, claims = { id: user._id, userType: user.userType, deviceId: deviceId ?? null }) {
   const { env, state } = ctx;
-  const claims = { id: user._id, userType: user.userType, deviceId: deviceId ?? null };
   const accessToken = signToken(claims, env.MOCK_JWT_ACCESS_SECRET, Number(env.MOCK_ACCESS_TTL || 900));
   const refreshToken = signToken(claims, env.MOCK_JWT_REFRESH_SECRET, Number(env.MOCK_REFRESH_TTL || 604800));
   const list = state.sessions.get(user._id) ?? [];
   list.unshift({ accessToken, refreshToken, deviceId: deviceId ?? null });
   state.sessions.set(user._id, list);
-  state.stats.logins += 1;
   return { accessToken, refreshToken };
 }
 
 export function signInAnswer(ctx, user, deviceId) {
+  ctx.state.stats.logins += 1;
   return {
     message: "auth.login",
     data: {
@@ -90,7 +90,7 @@ const OTP_TTL_MS = () => Number(process.env.MOCK_OTP_TTL || 60) * 1000;
 /** A one-time code token, like the backend's Redis entry (verifyType 1 reset, 2 old contact, 3 new contact). */
 export function newCodeToken(state, fields) {
   const token = randomBytes(24).toString("hex");
-  state.otpTokens.set(token, { code: MOCK_CONTACT_CODE, createdAt: Date.now(), verified: false, ...fields });
+  state.otpTokens.set(token, { ...fields, code: fields.verified ? null : MOCK_CONTACT_CODE, createdAt: Date.now() });
   return token;
 }
 
@@ -102,14 +102,15 @@ export function checkCodeToken(ctx, { otp, token, type, verifyType }) {
   if (Date.now() - entry.createdAt > OTP_TTL_MS()) fail(422, ctx.t("auth.otp_expired"));
   if (String(otp) !== entry.code) fail(422, ctx.t("validation.invalid_otp"));
   ctx.state.otpTokens.delete(String(token));
-  return newCodeToken(ctx.state, { ...entry, verified: true, code: null });
+  return newCodeToken(ctx.state, { ...entry, verified: true });
 }
 
 export function publicUser(user) {
-  const { password: _password, google2faSecret, isDeleted: _deleted, ...rest } = user;
+  const rest = { ...user };
+  for (const hidden of ["password", "google2faSecret", "isDeleted"]) delete rest[hidden];
   return {
     ...rest,
-    has2faSecret: Boolean(google2faSecret),
-    is2faInconsistent: user.google2faStatus === 1 && !google2faSecret,
+    has2faSecret: Boolean(user.google2faSecret),
+    is2faInconsistent: user.google2faStatus === 1 && !user.google2faSecret,
   };
 }

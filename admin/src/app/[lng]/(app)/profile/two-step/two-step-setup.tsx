@@ -86,73 +86,76 @@ function TurnOn({ setup, onDone }: { setup: Setup; onDone: (message?: string) =>
   const formRef = useRef<HTMLFormElement>(null);
   return (
     <Section title={t("account.twoStep.start")}>
-      <ol className="flex list-none flex-col gap-6">
-        <li className="flex gap-3">
-          <StepNumber n={1} />
-          <p className="text-body text-fg">{t("account.twoStep.stepInstall")}</p>
-        </li>
-        <li className="flex gap-3">
-          <StepNumber n={2} />
-          <div className="flex min-w-0 flex-col gap-4">
-            <p className="text-body text-fg">{t("account.twoStep.stepScan")}</p>
-            {/* The backend sends the QR code as a data URL; it is drawn on white so phones can read it in dark mode. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={setup.qr}
-              alt={t("account.twoStep.qrAlt")}
-              width={200}
-              height={200}
-              className="size-[200px] rounded-control border border-outline bg-logo-bg p-2"
-            />
-            <p className="text-label text-fg-muted">{t("account.twoStep.keyLabel")}</p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <code dir="ltr" className="break-all rounded-control bg-surface-muted px-4 py-3 font-mono text-body text-fg">
-                {setup.secret}
-              </code>
-              <Button
-                variant="secondary"
-                size="md"
-                icon={Copy}
-                className="w-full flex-none sm:w-auto"
-                onClick={() =>
-                  void navigator.clipboard
-                    ?.writeText(setup.secret)
-                    .then(() => toast.success(t("account.twoStep.copied")))
-                    .catch(() => undefined)
-                }
-              >
-                {t("account.twoStep.copy")}
-              </Button>
+      {/* One form around the steps, so the main button can use the card's full width on phones. */}
+      <form
+        ref={formRef}
+        noValidate
+        className="flex flex-col gap-6"
+        onChange={form.handleChange}
+        onSubmit={form.submit(
+          (values) => setTwoStep({ code: values.code, turnOn: true }),
+          (result) => onDone(result.message),
+        )}
+      >
+        <ol className="flex list-none flex-col gap-6">
+          <li className="flex gap-3">
+            <StepNumber n={1} />
+            <p className="text-body text-fg">{t("account.twoStep.stepInstall")}</p>
+          </li>
+          <li className="flex gap-3">
+            <StepNumber n={2} />
+            <div className="flex min-w-0 flex-col gap-4">
+              <p className="text-body text-fg">{t("account.twoStep.stepScan")}</p>
+              {/* The backend sends the QR code as a data URL; it is drawn on white so phones can read it in dark mode. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={setup.qr}
+                alt={t("account.twoStep.qrAlt")}
+                width={200}
+                height={200}
+                className="size-[200px] rounded-control border border-outline bg-logo-bg p-2"
+              />
+              <p className="text-label text-fg-muted">{t("account.twoStep.keyLabel")}</p>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <code dir="ltr" className="break-all rounded-control bg-surface-muted px-4 py-3 font-mono text-body text-fg">
+                  {setup.secret}
+                </code>
+                <Button
+                  variant="secondary"
+                  size="md"
+                  icon={Copy}
+                  className="w-full flex-none sm:w-auto"
+                  onClick={() =>
+                    void navigator.clipboard
+                      ?.writeText(setup.secret)
+                      .then(() => toast.success(t("account.twoStep.copied")))
+                      .catch(() => undefined)
+                  }
+                >
+                  {t("account.twoStep.copy")}
+                </Button>
+              </div>
             </div>
-          </div>
-        </li>
-        <li className="flex gap-3">
-          <StepNumber n={3} />
-          <form
-            ref={formRef}
-            noValidate
-            className="flex min-w-0 flex-1 flex-col gap-4"
-            onChange={form.handleChange}
-            onSubmit={form.submit(
-              (values) => setTwoStep({ code: values.code, turnOn: true }),
-              (result) => onDone(result.message),
-            )}
-          >
-            <p className="text-body text-fg">{t("account.twoStep.stepCode")}</p>
-            <CodeInput
-              length={6}
-              label={t("account.twoStep.codeLabel")}
-              error={form.fieldError("code")}
-              disabled={form.pending}
-              onComplete={() => requestAnimationFrame(() => formRef.current?.requestSubmit())}
-            />
-            <FormProblem problem={form.problem} onRetry={form.retry} retrying={form.pending} />
-            <Button type="submit" size="lg" icon={ShieldCheck} fullWidth busy={form.pending}>
-              {t("account.twoStep.turnOn")}
-            </Button>
-          </form>
-        </li>
-      </ol>
+          </li>
+          <li className="flex gap-3">
+            <StepNumber n={3} />
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
+              <p className="text-body text-fg">{t("account.twoStep.stepCode")}</p>
+              <CodeInput
+                length={6}
+                label={t("account.twoStep.codeLabel")}
+                error={form.fieldError("code")}
+                disabled={form.pending}
+                onComplete={() => requestAnimationFrame(() => formRef.current?.requestSubmit())}
+              />
+            </div>
+          </li>
+        </ol>
+        <FormProblem problem={form.problem} onRetry={form.retry} retrying={form.pending} />
+        <Button type="submit" size="lg" icon={ShieldCheck} fullWidth busy={form.pending}>
+          {t("account.twoStep.turnOn")}
+        </Button>
+      </form>
     </Section>
   );
 }

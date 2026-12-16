@@ -20,7 +20,7 @@ const person = (fields) => ({
   ...fields,
 });
 
-export default {
+const data = {
   roles: [
     {
       _id: "66a1b2c3d4e5f60718293a01",
@@ -90,6 +90,15 @@ export default {
       userType: 2,
       roleId: "66a1b2c3d4e5f60718293a03",
     }),
+    // The sample person of the "Change this person's password" dialog on /design.
+    person({
+      _id: "64b7f0c2a1d3e4f5a6b7c8d9",
+      name: "Fatima Al-Kandari",
+      email: "fatima.subadmin@example.com",
+      mobile: "+965 94005566",
+      userType: 2,
+      roleId: "66a1b2c3d4e5f60718293a01",
+    }),
     person({
       _id: "65f0a1b2c3d4e5f607182907",
       name: "Gulf Shield Security Co.",
@@ -101,3 +110,5 @@ export default {
   /** Account delete requests waiting for a decision (userId list). */
   pendingDeleteRequests: [],
 };
+
+export default data;

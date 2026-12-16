@@ -28,6 +28,8 @@ const LANGUAGES = "en|ar";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // `next dev` would print every Server Action call with its arguments: passwords and codes too.
+  logging: { serverFunctions: false },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

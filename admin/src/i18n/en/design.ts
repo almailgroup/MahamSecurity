@@ -144,6 +144,8 @@ export const design = {
     },
   },
   account: {
+    choice: "Two-option choice (segmented control)",
+    code: "Code box: sends itself at the last digit",
     passwordCheck: "Password rules checklist, as the person types",
     userPassword: "Changing another person's password (2FA gate, code, new password)",
     userPasswordButton: "Change password for Fatima Al-Kandari",

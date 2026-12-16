@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useEffect, useRef, type ReactNode } from "react";
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Socket } from "socket.io-client";
 
 import { useI18n } from "@/i18n/client";
@@ -22,11 +22,13 @@ const RealtimeContext = createContext<Subscribe | null>(null);
 export function RealtimeProvider({ socketUrl, children }: { socketUrl: string | null; children: ReactNode }) {
   const { locale } = useI18n();
   const handlers = useRef(new Map<string, Set<Handler>>());
-  const subscribe = useRef<Subscribe>((event, handler) => {
+  const [subscribe] = useState<Subscribe>(() => (event: string, handler: Handler) => {
     const set = handlers.current.get(event) ?? new Set<Handler>();
     set.add(handler);
     handlers.current.set(event, set);
-    return () => set.delete(handler);
+    return () => {
+      set.delete(handler);
+    };
   });
 
   useEffect(() => {
@@ -65,7 +67,7 @@ export function RealtimeProvider({ socketUrl, children }: { socketUrl: string | 
     };
   }, [socketUrl, locale]);
 
-  return <RealtimeContext value={subscribe.current}>{children}</RealtimeContext>;
+  return <RealtimeContext value={subscribe}>{children}</RealtimeContext>;
 }
 
 /** Runs `handler` for every `event` from the server while the component is on screen. */

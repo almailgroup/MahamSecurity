@@ -8,6 +8,7 @@ import {
   checkLoginUserType,
   fail,
   findByContact,
+  issueTokens,
   newCodeToken,
   passwordProblems,
   signInAnswer,
@@ -16,7 +17,7 @@ import {
 
 const base = "/user/auth";
 
-export default [
+const routes = [
   {
     method: "POST",
     path: `${base}/login`,
@@ -66,10 +67,8 @@ export default [
       // Single use, like the backend: the old pair is removed and a new pair is stored.
       const [old] = list.splice(index, 1);
       state.sessions.set(payload.id, list);
-      const tokens = { accessToken: "", refreshToken: "" };
-      const fresh = signInTokens(ctx, user, old.deviceId);
-      tokens.accessToken = fresh.accessToken;
-      tokens.refreshToken = fresh.refreshToken;
+      // Like the backend, refreshed tokens carry only the user id.
+      const tokens = issueTokens(ctx, user, old.deviceId, { id: user._id });
       state.stats.refreshes += 1;
       return { message: "auth.generate_refresh_token", data: tokens };
     },
@@ -122,8 +121,7 @@ export default [
       const entry = ctx.state.otpTokens.get(String(ctx.body.preToken ?? ""));
       if (!entry) fail(404, ctx.t("auth.token_not_found"));
       ctx.state.otpTokens.delete(String(ctx.body.preToken));
-      const token = newCodeToken(ctx.state, { ...entry, createdAt: Date.now(), verified: false, code: undefined });
-      ctx.state.otpTokens.get(token).code = "1111";
+      const token = newCodeToken(ctx.state, { ...entry, verified: false });
       return {
         message: Number(ctx.body.type) === 1 ? "auth.mobile_otp_send" : "auth.email_otp_send",
         data: { token, verifyType: entry.verifyType },
@@ -234,6 +232,4 @@ export default [
   },
 ];
 
-function signInTokens(ctx, user, deviceId) {
-  return signInAnswer(ctx, user, deviceId).data;
-}
+export default routes;

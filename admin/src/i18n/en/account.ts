@@ -57,7 +57,7 @@ export const account = {
     theme: "Colours",
     light: "Light",
     dark: "Dark",
-    system: "Same as this device",
+    system: "Same as device",
     systemHelp: "Follows the light or dark setting of your computer or phone.",
     language: "Language",
   },

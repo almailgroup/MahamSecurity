@@ -1,5 +1,5 @@
 /** Server messages, copied from the backend's translation files (en and ar), by key. */
-export default {
+const data = {
   messages: {
     en: {
       "2fa_enable": "2fa_enable",
@@ -113,3 +113,5 @@ export default {
     },
   },
 };
+
+export default data;

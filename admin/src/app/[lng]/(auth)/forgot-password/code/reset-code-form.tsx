@@ -59,10 +59,11 @@ export function ResetCodeForm({ sentAt: firstSentAt }: { sentAt: number }) {
         }
       />
       <Button
-        variant="ghost"
-        size="md"
+        variant="secondary"
+        size="lg"
         icon={ArrowLeft}
         flipIconInRtl
+        fullWidth
         busy={leaving}
         onClick={() => startLeaving(async () => restartPasswordReset())}
       >

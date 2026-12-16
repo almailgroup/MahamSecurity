@@ -59,7 +59,7 @@ export const account: Dictionary["account"] = {
     theme: "الألوان",
     light: "فاتح",
     dark: "داكن",
-    system: "مثل إعداد هذا الجهاز",
+    system: "مثل الجهاز",
     systemHelp: "يتبع الوضع الفاتح أو الداكن في حاسوبك أو هاتفك.",
     language: "اللغة",
   },

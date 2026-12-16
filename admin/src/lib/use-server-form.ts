@@ -13,6 +13,8 @@ export type AnyResult = { ok: true } | { ok: false; error: ActionError };
 /** Opens sign-in with "Your session has ended" and a way back to this page. */
 export function goToSignIn(locale: string) {
   const here = `${window.location.pathname}${window.location.search}`;
+  // A full page load on purpose: the proxy then sees the cleared session and nothing stale stays.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign(`/${locale}/login?reason=ended&next=${encodeURIComponent(here)}`);
 }
 

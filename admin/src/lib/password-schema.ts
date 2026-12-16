@@ -9,7 +9,8 @@ const message = (key: MessageKey) => ({ error: key });
 const newPassword = z
   .string()
   .min(1, message("password.errors.newRequired"))
-  .refine(meetsPasswordRules, message("password.errors.rules"));
+  // An empty field gets only "Enter a new password", not the rules message as well.
+  .refine((value) => value === "" || meetsPasswordRules(value), message("password.errors.rules"));
 const confirmPassword = z.string().min(1, message("password.errors.confirmRequired"));
 
 const matches = (values: { newPassword: string; confirmPassword: string }) =>

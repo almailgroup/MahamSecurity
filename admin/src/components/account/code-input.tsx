@@ -8,7 +8,7 @@ import { cleanCode } from "@/lib/codes";
 /**
  * One large box for a 4- or 6-digit code: number keyboard on phones, the code from an SMS or
  * email offered by the phone, pasting allowed (spaces and other characters are dropped), and
- * `onComplete` as soon as the last digit is typed (the form sends itself).
+ * `onComplete` as soon as the last digit is typed or a whole new code is pasted (the form sends itself).
  */
 export function CodeInput({
   name = "code",
@@ -50,7 +50,8 @@ export function CodeInput({
       autoFocus={autoFocus}
       onChange={(event) => {
         const next = cleanCode(event.target.value, length);
-        const completed = next.length === length && value.length !== length;
+        // A new complete code sends itself: typed digit by digit, pasted, or pasted over an old one.
+        const completed = next.length === length && next !== value;
         setOwn(next);
         onValueChange?.(next);
         if (completed) onComplete?.(next);

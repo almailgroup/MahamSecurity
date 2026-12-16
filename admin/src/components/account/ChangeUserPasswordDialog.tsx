@@ -150,12 +150,13 @@ function DialogBody({
       <div className="flex flex-col gap-5">
         <Notice kind="info">{t("userPassword.needs2fa")}</Notice>
         <div className="flex flex-col gap-3">
-          <ButtonLink href={localizePath(locale, "/profile/two-step")} size="lg" icon={<ShieldCheck />} fullWidth>
-            {t("userPassword.setUp2fa")}
-          </ButtonLink>
+          {/* Cancel first, like the other steps of this dialog. */}
           <Button variant="secondary" size="lg" fullWidth onClick={onClose}>
             {t("common.cancel")}
           </Button>
+          <ButtonLink href={localizePath(locale, "/profile/two-step")} size="lg" icon={ShieldCheck} fullWidth>
+            {t("userPassword.setUp2fa")}
+          </ButtonLink>
         </div>
       </div>
     );

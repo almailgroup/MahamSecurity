@@ -4,7 +4,7 @@ import { Select, TextField } from "@/components/ui/fields";
 import { useI18n } from "@/i18n/client";
 import { countryOptions, defaultCountry } from "@/lib/phone";
 
-/** Country code (Kuwait +965 first) and the number, side by side on wide screens. */
+/** Country code (Kuwait +965 first), then the number: one column, like every form. */
 export function MobileFields({
   label,
   dialError,
@@ -22,7 +22,7 @@ export function MobileFields({
 }) {
   const { t, locale } = useI18n();
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start">
+    <div className="flex flex-col gap-4">
       <Select
         name="dial"
         label={t("auth.countryCode")}

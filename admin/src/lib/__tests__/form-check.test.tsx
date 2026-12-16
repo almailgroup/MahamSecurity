@@ -1,7 +1,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const signIn = vi.fn(async (_values: unknown) => ({ ok: false as const, error: { kind: "network" as const } }));
+const signIn = vi.fn(async (values: unknown) => {
+  void values;
+  return { ok: false as const, error: { kind: "network" as const } };
+});
 vi.mock("@/server/actions/auth", () => ({
   signIn: (values: unknown) => signIn(values),
   signInWithCode: vi.fn(),

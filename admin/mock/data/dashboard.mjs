@@ -1,8 +1,10 @@
 /** Today's pending counts (GET /dashboard/today-attendance-summary), admin part only. */
-export default {
+const data = {
   summary: {
     pendingAdminSupportTickets: 3,
     pendingAccountDeleteRequestsCompany: 4,
     pendingAccountDeleteRequestsSubAdmin: 2,
   },
 };
+
+export default data;
