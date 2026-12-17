@@ -53,6 +53,10 @@ import { checkCompanyPackageWithoutAuth } from "../../middlewares/checkCompanyPa
 import { checkLoginUserType } from "../../utils/helper/authHelper";
 import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { isPermission } from "../../middlewares/userPermission";
+import { createTwoFactorGuard } from "../../utils/helper/twoFactorGuard";
+
+// Password first, then the authenticator code: see utils/helper/twoFactorGuard.ts
+const twoFactorGuard = createTwoFactorGuard(redisClient);
 
 const detector = new DeviceDetector({
   clientIndexes: true,
@@ -73,7 +77,6 @@ async function ping(req: Request, res: Response) {
 // Login User
 async function loginUser(req: Request, res: Response) {
   try {
-    console.log(req.body);
     const { type, email, mobile, password, pushToken, deviceId, loginUserType } = <
       SignInBodyPayload
       >req.body;
@@ -126,6 +129,7 @@ async function loginUser(req: Request, res: Response) {
 
     // If Google 2FA is enabled, return response with 2FA status
     if (user.google2faStatus === 1) {
+      await twoFactorGuard.open(String(user._id));
       return await prepareSuccessResponse(200, req, res, "2fa_enable");
     }
 
@@ -332,6 +336,8 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
     const filter: any = { isDeleted: 0 };
     if (type === 1 && mobile) filter.mobile = mobile;
     else if (type === 2 && email) filter.email = email;
+    // Without an email or mobile number the filter would match any account.
+    else return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
 
     const user = await User.findOne(filter).select(
       "_id password name email mobile profileImage userType google2faStatus google2faSecret companyId roleId isActive"
@@ -370,9 +376,14 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
     // check compnay package
     await checkCompanyPackageWithoutAuth(user);
 
+    // Only right after a correct password, and not while the account is locked.
+    await twoFactorGuard.require(String(user._id));
+
     // Verify OTP with time window tolerance
     const isCodeValid = twofactor.verifyToken(user.google2faSecret, otp, 2); // Allow 2 time windows (±60 seconds)
     if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
+      // One code, one sign-in: the window closes, so the same code can't be used again.
+      await twoFactorGuard.close(String(user._id), true);
       const accessToken = generateJwtAccessToken({ id: user._id, userType: user.userType }, true);
 
       const refreshToken = generateJwtRefreshToken({ id: user._id, userType: user.userType }, true);
@@ -420,6 +431,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         { name: user.name }
       );
     } else {
+      await twoFactorGuard.recordFailure(String(user._id));
       return throwError("auth.invalid_g2a_otp", StatusCodes.BAD_REQUEST);
     }
   } catch (error: any) {

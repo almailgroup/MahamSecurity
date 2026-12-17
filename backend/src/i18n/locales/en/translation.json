@@ -24,6 +24,8 @@
     "email_otp_send": "OTP sent to your email successfully.",
     "mobile_otp_send": "OTP sent to your mobile successfully.",
     "invalid_g2a_otp": "Google 2fa otp is invalid.",
+    "g2a_sign_in_again": "Your sign-in has expired. Please sign in with your password again.",
+    "g2a_too_many_attempts": "Too many wrong codes. Please wait 15 minutes, then sign in with your password again.",
     "fail_otp_verification": "Something went wrong during otp verification.",
     "otp_verified": "OTP verified successfully.",
     "mobile_not_verified": "Mobile is not verified.",

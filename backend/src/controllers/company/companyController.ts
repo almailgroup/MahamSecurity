@@ -269,7 +269,8 @@ export const updateCompany = async (req: Request, res: Response) => {
                 StatusCodes.BAD_REQUEST
             );
 
-        const company = await User.findById(userId);
+        // Only company accounts: this route must never edit (or set the password of) another kind of account.
+        const company = await User.findOne({ _id: userId, userType: UserType.COMPANY });
         if (!company) return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
 
         // Store original email/mobile for comparison
@@ -417,8 +418,12 @@ export const updateCompany = async (req: Request, res: Response) => {
 export const deleteCompany = async (req: Request, res: Response) => {
     try {
         const userId = req.query.userId as string;
+        if (!userId || !Types.ObjectId.isValid(userId))
+            return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
 
-        const company = await User.findById(userId);
+        // Only company accounts: deleting another kind of account (an admin, a sub admin) through
+        // this route would also delete every user whose companyId matches it.
+        const company = await User.findOne({ _id: userId, userType: UserType.COMPANY });
 
         if (!company) {
             return throwError("company.Company_not_found", StatusCodes.NOT_FOUND);
@@ -510,11 +515,12 @@ export const updateCompanyStatus = async (req: Request, res: Response) => {
 
         // Validate userId
         if (!userId || !Types.ObjectId.isValid(userId))
-            return throwError("company.Invalid_userId", StatusCodes.BAD_REQUEST);
+            return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
 
         // Find company
         const company = await User.findOne({
             _id: userId,
+            userType: UserType.COMPANY,
             isDeleted: 0,
         });
 
