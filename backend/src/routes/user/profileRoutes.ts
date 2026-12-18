@@ -110,6 +110,10 @@ const profileRoutesArray: RouteProps[] = [
                 UserType.COMPANY_ROLE,
                 UserType.SITE_SUPERVISOR,
             ]),
+            // Company staff need both names, the same as every app's approve and reject buttons.
+            checkUserPermissionMiddleware({
+                [UserType.COMPANY_ROLE]: ["account_delete_req_list", "account_delete_req_approve_reject"],
+            }),
         ],
     },
     {

@@ -1,7 +1,15 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "../utils/logger";
 
-const MASK_FIELDS = ["password", "token", "accessToken", "refreshToken", "authorization"];
+// A field is masked when its lower-case name contains one of these words, so "accessToken",
+// "refreshToken", "pushToken", "newPassword", "google2faSecret" and "x-api-key" are all covered.
+// (The old list was compared in lower case against camel-case names, so tokens were logged.)
+const MASK_FIELD_PARTS = ["password", "token", "secret", "authorization", "cookie", "api-key", "apikey"];
+const MASK_FIELD_NAMES = ["otp", "pin", "mac"];
+const isSensitiveKey = (key: string): boolean => {
+  const name = key.toLowerCase();
+  return MASK_FIELD_NAMES.includes(name) || MASK_FIELD_PARTS.some((part) => name.includes(part));
+};
 const MAX_LOG_STRING_LENGTH = 2000;
 
 const isBinaryBody = (body: any): boolean => {
@@ -46,7 +54,7 @@ const maskSensitiveData = (data: any): any => {
 
   const maskedData = Array.isArray(data) ? [...data] : { ...data };
   for (const key in maskedData) {
-    if (MASK_FIELDS.includes(key.toLowerCase())) {
+    if (isSensitiveKey(key)) {
       maskedData[key] = "***MASKED***";
     } else if (typeof maskedData[key] === "object") {
       maskedData[key] = maskSensitiveData(maskedData[key]);
@@ -82,17 +90,25 @@ const sanitizeResponseBody = (body: any, contentType?: string) => {
   return maskSensitiveData(body);
 };
 
+// Sign-in addresses hand out tokens and the authenticator secret. Their bodies are encrypted with
+// keys that ship inside the apps, so masking field names is not enough: never log those bodies.
+const NOT_LOGGED = "***NOT LOGGED (sign-in data)***";
+const isSignInRoute = (url: string): boolean =>
+  /\/user\/auth\//.test(url) || /\/user\/change-credential\b/.test(url);
+
 export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
+  const skipBodies = isSignInRoute(req.originalUrl || req.url);
 
   // Extract Request Info
   const requestInfo = {
     method: req.method,
-    url: req.originalUrl || req.url,
+    // Path only: the query is logged separately, masked.
+    url: (req.originalUrl || req.url).split("?")[0],
     ip: req.ip || req.socket.remoteAddress,
-    headers: req.headers,
-    body: maskSensitiveData(req.body),
-    query: req.query,
+    headers: maskSensitiveData(req.headers),
+    body: skipBodies ? NOT_LOGGED : maskSensitiveData(req.body),
+    query: maskSensitiveData(req.query),
     params: req.params,
   };
 
@@ -123,7 +139,7 @@ export const apiLoggerMiddleware = (req: Request, res: Response, next: NextFunct
   res.on("finish", () => {
     const duration = Date.now() - start;
     const contentType = res.getHeader("content-type")?.toString();
-    const parsedResponseBody = sanitizeResponseBody(responseBody, contentType);
+    const parsedResponseBody = skipBodies ? NOT_LOGGED : sanitizeResponseBody(responseBody, contentType);
 
     const responseInfo = {
       statusCode: res.statusCode,

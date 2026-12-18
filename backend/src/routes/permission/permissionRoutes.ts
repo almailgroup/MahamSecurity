@@ -14,7 +14,7 @@ const permissionRoutesArray: RouteProps[] = [
         path: "/add",
         handler: permissionController.addPermission,
         validation: validation("addPermissionValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+        middleware: [JwtAuth([UserType.ADMIN])],
     },
     {
         method: "get",
@@ -30,13 +30,13 @@ const permissionRoutesArray: RouteProps[] = [
         path: "/edit",
         handler: permissionController.editPermission,
         validation: validation("updatePermissionValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+        middleware: [JwtAuth([UserType.ADMIN])],
     },
     {
         method: "delete",
         path: "/delete",
         handler: permissionController.deletePermission,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+        middleware: [JwtAuth([UserType.ADMIN])],
     },
 ];
 

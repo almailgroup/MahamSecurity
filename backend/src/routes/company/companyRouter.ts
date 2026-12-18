@@ -63,7 +63,7 @@ const companyRoutesArray: RouteProps[] = [
     path: "/create-general-settings",
     handler: companyController.createGeneralSetting,
     validation: validation("generalSettingValidator"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
+    middleware: [JwtAuth([UserType.COMPANY])],
   },
   {
     method: "post",

@@ -690,7 +690,7 @@ const exportDailyAttendanceList = async (req: Request, res: Response) => {
 
 const updateDailyAttendanceStatus = async (req: Request, res: Response) => {
   try {
-    const { attendanceId } = req.params;
+    const attendanceId = String(req.params.attendanceId);
     const { status, notes } = req.body;
 
     const updateData: any = {
@@ -700,8 +700,13 @@ const updateDailyAttendanceStatus = async (req: Request, res: Response) => {
 
     if (notes) updateData.notes = notes;
 
-    const attendance = await DailyAttendance.findByIdAndUpdate(
-      attendanceId,
+    if (!Types.ObjectId.isValid(attendanceId))
+      return prepareErrorResponse(req, res, "attendance.Record_not_found", StatusCodes.NOT_FOUND);
+
+    // Only the caller's own company's records (before, any company's record could be changed).
+    const companyId: any = await getCompanyId(req);
+    const attendance = await DailyAttendance.findOneAndUpdate(
+      { _id: attendanceId, companyId },
       { $set: updateData },
       { new: true }
     );

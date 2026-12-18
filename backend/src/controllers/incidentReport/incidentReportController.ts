@@ -1421,8 +1421,6 @@ export const getIncidentReportDetails = async (req: Request, res: Response) => {
             { assignedTo: loggedInUserId },
         ];
 
-        console.log("<<<<<<<<<<<<<UserPayload>>>>>>>>>>");
-        console.log(req.user);
 
         if (userType === UserType.COMPANY ) {
             const companyId = await getCompanyId(req);

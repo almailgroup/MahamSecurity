@@ -98,7 +98,10 @@ export const checkUserPermissionMiddleware = (
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { _id, userType }: UserPayload = req.user;
-      const skipCheck = req.query.isPermission === "true";
+      // The old web portal sends isPermission=true to fill drop-down lists (sites, employees,
+      // roles) for staff who may not have the list permission itself. Honour it for reads only:
+      // it must never let anyone add, change or delete without the permission.
+      const skipCheck = req.method === "GET" && req.query.isPermission === "true";
 
       if (![UserType.COMPANY_ROLE, UserType.SUB_ADMIN].includes(userType) || skipCheck) {
         return next(); // No permission check needed

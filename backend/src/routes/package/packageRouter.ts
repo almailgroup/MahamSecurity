@@ -51,7 +51,7 @@ const packageRoutesArray: RouteProps[] = [
         handler: packageController.getPackageRevenueGraph,
         middleware: [
             JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-            // checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"] })
+            checkUserPermissionMiddleware({ [UserType.SUB_ADMIN]: ["admin_dashboard"] }),
         ],
     },
 ];

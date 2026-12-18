@@ -143,6 +143,10 @@ export const chatHandler = (userId: string, io: Server, client: Socket) => {
                 emitError(client, "joinChat", parsed.error);
                 return;
             }
+            // Only members may join a conversation's live room. Without this check anyone could
+            // join any room by name, including another person's private "user:<id>" room.
+            // A refused join is ignored quietly: the apps only join conversations they already have.
+            if (!(await chatService.isConversationMember(userId, parsed.data.commonId))) return;
             client.join(parsed.data.commonId);
         } catch {
             emitError(client, "joinChat", "chat.error");

@@ -5,6 +5,7 @@ import { UserType } from "../../utils/enum";
 import JwtAuth from "../../middlewares/jwtAuth";
 import dailyAttendanceController from "../../controllers/attendance/dailyAttendanceController";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
+import { SUPERVISOR_ATTENDANCE_PERMISSIONS } from "../../utils/helper/attendancePermissionHelper";
 
 const dailyAttendanceRoutesArray: RouteProps[] = [
   {
@@ -30,7 +31,11 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
     path: "/:attendanceId/status",
     handler: dailyAttendanceController.updateDailyAttendanceStatus,
     // validation: validation("updateDailyAttendanceStatus"),
-    middleware: [JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE])],
+    middleware: [
+      JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
+      // Same rule as the other attendance changes (/attendance/manual/update, /delete_attendance).
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: [...SUPERVISOR_ATTENDANCE_PERMISSIONS] }, true),
+    ],
   },
   {
     method: "get",

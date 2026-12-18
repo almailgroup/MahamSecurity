@@ -232,7 +232,6 @@ export async function resendOTP(preToken: string, type: number, loginUserType?: 
     if (!isValidToken) return throwError("auth.fail_otp_verification", StatusCodes.UNPROCESSABLE_ENTITY);
 
     const { userId, data, type: tokenType, verifyType } = JSON.parse(isValidToken);
-    console.log(JSON.parse(isValidToken));
     if (verifyType !== tokenVerificationType.VERIFY_NEW_CREDS) {
         const filter: any = { isDeleted: 0 };
         if (tokenType === 1) filter.mobile = data;

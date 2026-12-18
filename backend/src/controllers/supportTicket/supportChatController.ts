@@ -646,13 +646,58 @@ async function validateAndGetTicket(
     }
 
     const searchQuery = await buildTicketSearchQuery(req, userType, userId.toString());
-    searchQuery._id = new mongoose.Types.ObjectId(ticketId);
-    const findTicket = await SupportTicket.findOne(searchQuery);
+    // $and, not searchQuery._id = ...: some access rules are themselves an _id rule (a staff
+    // account without a role gets a "match nothing" _id), and overwriting it would open every ticket.
+    const findTicket = await SupportTicket.findOne({
+        $and: [searchQuery, { _id: new mongoose.Types.ObjectId(ticketId) }],
+    });
     if (!findTicket) {
         throwError("support.Ticket_not_found", StatusCodes.NOT_FOUND);
     }
 
     return findTicket;
+}
+
+const MANAGED_TICKET_CREATOR_TYPES = [UserType.GUARD, UserType.SITE_SUPERVISOR];
+
+/**
+ * Live updates: may this person join a ticket's room (socket event joinSupportChat)?
+ * Same rules as reading the ticket's chat (GET /support-ticket/chat-list): the person must be
+ * able to see the ticket, sub admins need admin_support_ticket_list + admin_support_ticket_view_chat,
+ * and company staff need the supervisor ticket permissions for employee and site supervisor tickets.
+ */
+export async function canJoinSupportTicketRoom(
+    user: { _id: string; userType: UserType },
+    ticketId: unknown
+): Promise<boolean> {
+    if (typeof ticketId !== "string" || !mongoose.Types.ObjectId.isValid(ticketId)) return false;
+    if (!mongoose.Types.ObjectId.isValid(user._id) || !user.userType) return false;
+    const userId = String(user._id);
+
+    if (
+        user.userType === UserType.SUB_ADMIN &&
+        !(await isPermission(userId, UserType.SUB_ADMIN, {
+            [UserType.SUB_ADMIN]: ["admin_support_ticket_list", "admin_support_ticket_view_chat"],
+        }))
+    )
+        return false;
+
+    // buildTicketSearchQuery reads only req.user and req.query (list filters, not needed here).
+    const accessReq = { user: { _id: userId, userType: user.userType }, query: {} } as unknown as Request;
+    const searchQuery = await buildTicketSearchQuery(accessReq, user.userType, userId);
+    const ticket = await SupportTicket.findOne({
+        $and: [searchQuery, { _id: new mongoose.Types.ObjectId(ticketId) }],
+    })
+        .select("userType")
+        .lean();
+    if (!ticket) return false;
+
+    if (user.userType === UserType.COMPANY_ROLE && MANAGED_TICKET_CREATOR_TYPES.includes(ticket.userType)) {
+        return isPermission(userId, UserType.COMPANY_ROLE, {
+            [UserType.COMPANY_ROLE]: ["supervisor_support_ticket_list", "supervisor_support_ticket_view_chat"],
+        });
+    }
+    return true;
 }
 
 async function sendMessage(req: Request, res: Response) {

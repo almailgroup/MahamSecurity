@@ -129,26 +129,26 @@ const roleRoutesArray: RouteProps[] = [
         path: "/role-template/add",
         handler: roleController.addRoleTemplate,
         validation: validation("createRoleTemplateValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+        middleware: [JwtAuth([UserType.ADMIN])],
     },
     {
         method: "put",
         path: "/role-template/edit",
         handler: roleController.editRoleTemplate,
         validation: validation("updateRoleTemplateValidator"),
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+        middleware: [JwtAuth([UserType.ADMIN])],
     },
     {
         method: "put",
         path: "/role-template/update-status",
         handler: roleController.updateRoleTemplateStatus,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+        middleware: [JwtAuth([UserType.ADMIN])],
     },
     {
         method: "delete",
         path: "/role-template/delete",
         handler: roleController.deleteRoleTemplate,
-        middleware: [JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN])],
+        middleware: [JwtAuth([UserType.ADMIN])],
     },
 ];
 

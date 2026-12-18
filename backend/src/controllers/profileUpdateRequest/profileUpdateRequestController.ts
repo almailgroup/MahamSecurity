@@ -199,7 +199,6 @@ const fieldsAreEqual = (key: string, val1: any, val2: any): boolean => {
 
 export const createProfileUpdateRequest = async (req: Request, res: Response) => {
     const { _id: userId, userType } = req.user as UserPayload;
-    console.log("req.body", req.body);
     if (userType !== UserType.GUARD) {
         return throwError("error.unauthorized_access", StatusCodes.FORBIDDEN);
     }

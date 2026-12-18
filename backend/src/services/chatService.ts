@@ -379,6 +379,17 @@ export const openConversation = async (actor: ChatActor, peerId: string) => {
     };
 };
 
+/** True when the person is a current member of the conversation (same rule as reading its messages). */
+export const isConversationMember = async (userId: string, commonId: string) => {
+    if (!Types.ObjectId.isValid(userId)) return false;
+    const inbox = await Inbox.exists({
+        commonId,
+        from: new Types.ObjectId(userId),
+        deletedAt: null,
+    });
+    return Boolean(inbox);
+};
+
 export const getMessages = async (
     actor: ChatActor,
     opts: { commonId: string; page?: number; limit?: number }

@@ -106,7 +106,6 @@ async function createGuard(req: Request, res: Response) {
 
   try {
 
-    console.log("req.body :", req.body);
     const {
       name,
       email,
@@ -1082,7 +1081,6 @@ async function getGuardById(req: Request, res: Response) {
 
 // // Update Gaurd
 async function updateGuard(req: Request, res: Response) {
-  console.log("update.req.body :", req.body);
   const companyIdFromUser = await getCompanyId(req);
   const emailForLock = String(req.body?.email ?? "").trim().toLowerCase();
   const mobileForLock = String(req.body?.mobile ?? "").trim();

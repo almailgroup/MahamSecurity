@@ -196,10 +196,15 @@ export async function getUploadSignedUrlHelper(params: {
 }
 
 
+const HLS_BUNDLE_KEY = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+\/index\.m3u8$/;
+
 export async function deleteImageS3BucketHelper(params: { fileKey: string; privateBucket?: boolean }) {
   try {
     const { fileKey, privateBucket } = params;
-    const isM3U8 = fileKey.endsWith(".m3u8");
+    // A video bundle is "<folder>/<bundle>/index.m3u8"; deleting it removes the bundle's folder.
+    // Anything else ending in .m3u8 (such as "profile/index.m3u8", which would empty the whole
+    // profile folder) is treated as a single file.
+    const isM3U8 = HLS_BUNDLE_KEY.test(fileKey);
     const bucket = ENV.AWS_S3_BUCKET;
 
     if (isM3U8) {

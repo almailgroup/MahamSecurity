@@ -101,6 +101,12 @@ Run locally with `npm install` then `npm run dev` in `portal/`.
 
 ## Default admin account
 
-On an empty database the backend creates the first admin, `saas@admin.com`, with the
-password set in `backend/src/server.ts`. Change that password right after the first
-sign-in, and on the live site if it was never changed.
+On an empty database the backend creates the first admin from these settings, then
+ignores them once an admin exists:
+
+- `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` (at least 12 characters), required
+- `INITIAL_ADMIN_NAME` and `INITIAL_ADMIN_MOBILE`, optional
+
+Remove them after the first start. Without them, no admin is created and the server logs a
+reminder. Older versions created `saas@admin.com` with a password written in the code, which
+is still in the Git history: if the live admin still uses that password, change it now.

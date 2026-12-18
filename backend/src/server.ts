@@ -20,18 +20,31 @@ config()
 const server = createServer(app);
 const io = new Server(server);
 
+/*
+ * First start only: create the platform admin when the database has none. The details come from
+ * the server's settings, never from the code (a password written here was readable by anyone with
+ * the code). Set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD (optionally INITIAL_ADMIN_NAME and
+ * INITIAL_ADMIN_MOBILE) for the first start, then remove them. Has no effect once an admin exists.
+ */
 async function initializeSuperAdmin() {
     const admin = await User.findOne({ userType: UserType.ADMIN });
-    if (!admin) {
-        const hasPwd = bcryptPassword("Admin@123");
-        await User.create({
-            name: "Super Admin",
-            email: "saas@admin.com",
-            mobile: "+91 8141362869",
-            password: hasPwd,
-            userType: UserType.ADMIN,
-        });
+    if (admin) return;
+
+    const email = process.env.INITIAL_ADMIN_EMAIL?.trim();
+    const password = process.env.INITIAL_ADMIN_PASSWORD;
+    if (!email || !password || password.length < 12) {
+        console.warn(
+            "No admin account exists. Set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD (12+ characters) and restart to create one."
+        );
+        return;
     }
+    await User.create({
+        name: process.env.INITIAL_ADMIN_NAME?.trim() || "Admin",
+        email,
+        ...(process.env.INITIAL_ADMIN_MOBILE?.trim() ? { mobile: process.env.INITIAL_ADMIN_MOBILE.trim() } : {}),
+        password: bcryptPassword(password),
+        userType: UserType.ADMIN,
+    });
 }
 
 server.listen(ENV.PORT, () => {

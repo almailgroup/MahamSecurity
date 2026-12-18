@@ -13,9 +13,7 @@ const policyTemplateRoutesArray: RouteProps[] = [
     path: "/add-update-policy",
     handler: policyTemplateController.addOrUpdatePolicyTemplate,
     validation: validation("policyTemplateValidator"),
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-    ],
+    middleware: [JwtAuth([UserType.ADMIN])],
   },
   //policyTemplet get
   {
@@ -38,9 +36,7 @@ const policyTemplateRoutesArray: RouteProps[] = [
     method: "delete",
     path: "/delete-policy",
     handler: policyTemplateController.deletePolicyTemplate,
-    middleware: [
-      JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN]),
-    ],
+    middleware: [JwtAuth([UserType.ADMIN])],
   },
 ];
 

@@ -17,6 +17,7 @@ function socketConnectionHandler(io: Server) {
                         return throwError(t("auth.token_miss_match"))
                     } else {
                         socket.data.userId = decodedToken._id.toString(); // Attach userId to the socket instance
+                        socket.data.userType = decodedToken.userType; // Used to check who may join which room
                         return next();
                     }
                 } else {
