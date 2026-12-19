@@ -55,6 +55,16 @@ import { emitForceLogout } from "../../utils/helper/socketHelper";
 import { isPermission } from "../../middlewares/userPermission";
 import { createTwoFactorGuard } from "../../utils/helper/twoFactorGuard";
 
+// Records the time of a finished sign-in (password, or password plus authenticator code).
+// The Admin portal's All accounts page shows it. A failure here never blocks the sign-in.
+async function recordLastLogin(userId: unknown): Promise<void> {
+  try {
+    await User.updateOne({ _id: userId }, { $set: { lastLogin: new Date() } });
+  } catch (error) {
+    console.error("Could not record the last sign-in time:", (error as Error)?.message);
+  }
+}
+
 // Password first, then the authenticator code: see utils/helper/twoFactorGuard.ts
 const twoFactorGuard = createTwoFactorGuard(redisClient);
 
@@ -149,6 +159,7 @@ async function loginUser(req: Request, res: Response) {
       String(user._id),
       JSON.stringify({ accessToken, refreshToken, systemData, ip: ipAdd })
     );
+    await recordLastLogin(user._id);
 
     // Add User Activity
     await createUserActivity(
@@ -392,6 +403,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         String(user._id),
         JSON.stringify({ accessToken, refreshToken, systemData, ip: ipAdd })
       );
+      await recordLastLogin(user._id);
       await createUserActivity(
         user._id,
         "Sign in success",

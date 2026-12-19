@@ -3,6 +3,10 @@ export const pages = {
     title: "Dashboard",
     description: "A quick look at what needs your attention today.",
   },
+  accounts: {
+    title: "All accounts",
+    description: "Every account on Maham, in every company, with its type and role.",
+  },
   companies: {
     title: "Companies",
     description: "The security companies that use Maham.",

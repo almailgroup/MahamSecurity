@@ -40,6 +40,7 @@ import { content } from "./content";
 import { sends } from "./sends";
 import { cms } from "./cms";
 import { incidentTypes } from "./incidentTypes";
+import { accounts } from "./accounts";
 
 export const en = {
   app,
@@ -75,4 +76,5 @@ export const en = {
   sends,
   cms,
   incidentTypes,
+  accounts,
 } as const;

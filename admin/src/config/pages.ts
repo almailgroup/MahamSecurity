@@ -6,6 +6,7 @@ import type { MessageKey } from "@/i18n/types";
  */
 export const appPages = {
   dashboard: { path: "/dashboard", titleKey: "pages.dashboard.title", descriptionKey: "pages.dashboard.description" },
+  accounts: { path: "/accounts", titleKey: "pages.accounts.title", descriptionKey: "pages.accounts.description" },
   companies: { path: "/companies", titleKey: "pages.companies.title", descriptionKey: "pages.companies.description" },
   packages: { path: "/packages", titleKey: "pages.packages.title", descriptionKey: "pages.packages.description" },
   deleteRequests: {

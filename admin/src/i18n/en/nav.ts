@@ -9,6 +9,7 @@ export const nav = {
     settings: "Settings",
   },
   dashboard: "Dashboard",
+  accounts: "All accounts",
   companies: "Companies",
   packages: "Packages",
   deleteRequests: "Account delete requests",

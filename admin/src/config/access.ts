@@ -72,6 +72,8 @@ export function canAccess(viewer: Viewer, rule: AccessRule): boolean {
  */
 export const pageAccess = {
   dashboard: everyone,
+  /** All accounts (GET /user/all-accounts): the server allows the platform owner only. */
+  accounts: ownerOnly,
   companies: allOf("company_list"),
   packages: allOf("package_list"),
   sos: allOf("admin_sos_list"),

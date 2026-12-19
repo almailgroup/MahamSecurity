@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Siren,
   TriangleAlert,
+  UserSearch,
   UserX,
   Users,
 } from "lucide-react";
@@ -62,7 +63,7 @@ export const menu: MenuGroup[] = [
   {
     id: "overview",
     labelKey: "nav.groups.overview",
-    items: [item("dashboard", "nav.dashboard", LayoutDashboard)],
+    items: [item("dashboard", "nav.dashboard", LayoutDashboard), item("accounts", "nav.accounts", UserSearch)],
   },
   {
     id: "customers",

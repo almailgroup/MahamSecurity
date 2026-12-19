@@ -36,6 +36,7 @@ import { content } from "./content";
 import { sends } from "./sends";
 import { cms } from "./cms";
 import { incidentTypes } from "./incidentTypes";
+import { accounts } from "./accounts";
 
 export const ar: Dictionary = {
   app,
@@ -71,4 +72,5 @@ export const ar: Dictionary = {
   sends,
   cms,
   incidentTypes,
+  accounts,
 };

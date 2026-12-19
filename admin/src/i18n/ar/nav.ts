@@ -11,6 +11,7 @@ export const nav: Dictionary["nav"] = {
     settings: "الإعدادات",
   },
   dashboard: "لوحة التحكم",
+  accounts: "جميع الحسابات",
   companies: "الشركات",
   packages: "الباقات",
   deleteRequests: "طلبات حذف الحسابات",

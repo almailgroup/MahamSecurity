@@ -5,6 +5,10 @@ export const pages: Dictionary["pages"] = {
     title: "لوحة التحكم",
     description: "نظرة سريعة على ما يحتاج إلى انتباهك اليوم.",
   },
+  accounts: {
+    title: "جميع الحسابات",
+    description: "كل حساب على مهام، في كل الشركات، مع نوعه ودوره.",
+  },
   companies: {
     title: "الشركات",
     description: "شركات الحراسة الأمنية التي تستخدم مهام.",
