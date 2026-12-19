@@ -4,12 +4,21 @@ import { RouteProps } from "../../utils/interface/common";
 import JwtAuth from "../../middlewares/jwtAuth";
 import { UserType } from "../../utils/enum";
 import profileController from "../../controllers/user/profileController";
+import allAccountsController from "../../controllers/user/allAccountsController";
 import { validation } from "../../utils/validations/validateRequest";
 import uploadHelper from "../../utils/helper/uploadHelper";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 import { createRateLimiter } from "../../utils/helper/rateLimiter";
 
 const profileRoutesArray: RouteProps[] = [
+    {
+        // Every account on the platform with its type, role and company (Admin portal → All accounts).
+        // Platform admin only: it lists people from every company.
+        method: "get",
+        path: "/all-accounts",
+        handler: allAccountsController.listAllAccounts,
+        middleware: [JwtAuth([UserType.ADMIN])],
+    },
     {
         method: "get",
         path: "/get-profile",
