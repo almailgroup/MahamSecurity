@@ -4,7 +4,8 @@ import notification from "firebase-admin";
 
 // The Firebase admin key is a secret, so it is not stored in Git. Provide it either as
 // FIREBASE_SERVICE_ACCOUNT (the key file as one line of JSON, or base64 of the file), or
-// as firebaseToken.json saved next to this file on the server.
+// as firebaseToken.json saved next to this file on the server, or uploaded to the host as a
+// secret file at /etc/secrets/firebaseToken.json.
 function loadServiceAccount(): notification.ServiceAccount {
     const fromEnv = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
     if (fromEnv) {
@@ -16,6 +17,8 @@ function loadServiceAccount(): notification.ServiceAccount {
         path.join(__dirname, "firebaseToken.json"),
         // The compiled server runs from build/, so also look in the source folder.
         path.resolve(process.cwd(), "src/utils/firebase/firebaseToken.json"),
+        // Render's "Secret Files" (backend/DEPLOY.md): uploaded files appear here.
+        "/etc/secrets/firebaseToken.json",
     ];
     const keyFile = keyFiles.find((file) => fs.existsSync(file));
     if (keyFile) {

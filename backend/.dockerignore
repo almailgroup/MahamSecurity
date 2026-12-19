@@ -1,0 +1,19 @@
+# Keep secrets, local files and anything generated out of the image.
+node_modules
+build
+logs
+uploads
+test
+.env
+.env.*
+*.log
+src/utils/firebase/firebaseToken.json
+# Render copies uploaded secret files into the root of the build folder; keep them out too.
+firebaseToken.json
+*.pem
+*.p8
+*.p12
+scratch_*
+.cursor
+Dockerfile
+.dockerignore

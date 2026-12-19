@@ -1,15 +1,15 @@
 import Redis from "ioredis";
-import { ENV } from "../config/envConfig";
 import { config } from "dotenv";
 import { deleteAndUnsubscribeNotifcationOnDeleteAcc } from "./notificationHelper";
+import { buildRedisConnection } from "./redisConnection";
 config();
 
-const redisHost = !ENV.REDIS_HOST || ENV.REDIS_HOST === "localhost" ? "127.0.0.1" : ENV.REDIS_HOST;
-const redisClient = new Redis({
-    port: Number(ENV.REDIS_PORT) || 6379,
-    host: redisHost,
-    family: 4,
-});
+// REDIS_URL (redis:// or rediss://, as managed Redis services give it) wins; otherwise
+// REDIS_HOST + REDIS_PORT, with optional REDIS_USERNAME, REDIS_PASSWORD and REDIS_TLS.
+const redisConnection = buildRedisConnection(process.env);
+const redisClient = redisConnection.url
+    ? new Redis(redisConnection.url, redisConnection.options)
+    : new Redis(redisConnection.options);
 
 let lastRedisErrorLogAt = 0;
 redisClient.on("error", (error: Error) => {

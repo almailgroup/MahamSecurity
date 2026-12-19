@@ -76,8 +76,12 @@ the host's settings screen). It refuses to start when a required one is missing.
   - the key file saved as `backend/src/utils/firebase/firebaseToken.json` on the server.
     Git ignores it.
 
+- Hosting settings, all optional: `REDIS_URL` (or `REDIS_USERNAME`, `REDIS_PASSWORD`,
+  `REDIS_TLS` with `REDIS_HOST` and `REDIS_PORT`), `REDIS_FAMILY`, `RUN_SCHEDULED_JOBS`,
+  `LOG_FILES`, `TRUST_PROXY`. See [`backend/DEPLOY.md`](backend/DEPLOY.md#hosting-settings).
+
 Run locally with `npm install` then `npm start` in `backend/`. Build with `npm run build`
-and serve with `npm run serve`.
+and serve with `npm run serve`. Run the tests with `npm test`.
 
 ## Portal settings
 
@@ -97,7 +101,9 @@ Run locally with `npm install` then `npm run dev` in `portal/`.
   **Root Directory** set to `portal`, and add the portal settings above.
 - `backend/` needs an always-on Node.js server, not Vercel. It keeps Socket.IO
   connections open, runs scheduled jobs inside the process, needs Redis, and uses
-  ffmpeg and a headless browser. Render, Railway, Fly.io or the current server all work.
+  ffmpeg and a headless browser. It's ready for Render: [`render.yaml`](render.yaml) creates
+  the server and its Redis, and [`backend/DEPLOY.md`](backend/DEPLOY.md) has the steps.
+  [`backend/Dockerfile`](backend/Dockerfile) also works on Railway, Fly.io, AWS and others.
 
 ## Default admin account
 

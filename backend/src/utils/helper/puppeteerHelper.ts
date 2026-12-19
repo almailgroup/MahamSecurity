@@ -3,7 +3,8 @@ import os from "os";
 import path from "path";
 import puppeteer, { type Browser, type LaunchOptions } from "puppeteer";
 
-const DEFAULT_ARGS = ["--no-sandbox", "--disable-setuid-sandbox"];
+// --disable-dev-shm-usage: containers often have a tiny /dev/shm, which makes large PDFs crash Chromium.
+const DEFAULT_ARGS = ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"];
 
 function candidateChromePaths(): string[] {
   const platform = os.platform();

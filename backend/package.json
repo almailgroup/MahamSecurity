@@ -7,7 +7,8 @@
     "start": "cross-env tsx watch src/server.ts",
     "start:prod": "cross-env tsx src/server.ts",
     "build": "cross-env tsc",
-    "serve": "node -r dotenv/config build/src/server.js"
+    "serve": "node -r dotenv/config build/src/server.js",
+    "test": "node --import tsx --test test/*.test.ts"
   },
   "keywords": [],
   "author": "",

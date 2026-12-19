@@ -12,11 +12,31 @@ import { initI18n } from "./i18n/i18n";
 import { createDirectoryIfNotExists } from "./utils/common";
 import { applySecurityHeaders } from "./utils/helmetConfig";
 import { apiLoggerMiddleware } from "./middlewares/apiLoggerMiddleware";
+import mongoose from "mongoose";
+import redisClient from "./utils/helper/redisHelper";
+import { trustProxySetting } from "./utils/config/hostingOptions";
 
 initI18n().catch((e) => console.log(e));
 
 export const app: Express = express();
 applySecurityHeaders(app);
+
+// Behind a hosting service's load balancer, so req.ip is the visitor's address (TRUST_PROXY).
+const trustProxy = trustProxySetting(process.env);
+if (trustProxy !== undefined) app.set("trust proxy", trustProxy);
+
+// Health check for the hosting service. It answers before logging, translation and encryption,
+// so frequent checks don't fill the logs, and it reveals nothing beyond the connection states.
+// 200 once the database and Redis are both connected, 503 until then.
+app.get(["/health", "/api/health"], (_req: Request, res: Response) => {
+  const database = mongoose.connection.readyState === 1;
+  const redis = redisClient.status === "ready";
+  res
+    .status(database && redis ? 200 : 503)
+    .type("text/plain")
+    .set("Cache-Control", "no-store")
+    .send(`database: ${database ? "connected" : "not connected"}\nredis: ${redis ? "connected" : "not connected"}\n`);
+});
 
 app.use(i18nextMiddleware.handle(i18next));
 
@@ -43,7 +63,10 @@ app.set("view engine", "ejs");
 createDirectoryIfNotExists(join(__dirname, "../uploads/"));
 app.use("/uploads", express.static(join(__dirname, "../uploads/")));
 
-// handle routes
+// handle routes. The live site's web server removes "/api" before passing requests on
+// (https://maham.solutions/api/user/... arrives as /user/...). A host that passes the full path,
+// or a direct test link, keeps it, so both forms work.
+app.use("/api", routes);
 app.use("/", routes);
 
 // handle errors

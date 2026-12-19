@@ -1,0 +1,188 @@
+name: Backend
+
+# Checks the backend (backend/): type check and tests, then builds the container that Render
+# (or any other host) runs, and checks it inside: PDF reports, video tools, start-up, the
+# health check and a clean stop. Also checks render.yaml against Render's published schema.
+# Render deploys a backend change only after these checks pass (render.yaml, autoDeployTrigger).
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "render.yaml", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "render.yaml", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type check and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Tests
+        run: npm test
+
+  render-blueprint:
+    name: render.yaml matches Render's schema
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate
+        run: |
+          python3 -m pip install --quiet --user jsonschema pyyaml
+          curl -fsSL https://render.com/schema/render.yaml.json -o "$RUNNER_TEMP/render.schema.json"
+          python3 - "$RUNNER_TEMP/render.schema.json" render.yaml <<'EOF'
+          import json, sys, yaml, jsonschema
+          schema = json.load(open(sys.argv[1]))
+          doc = yaml.safe_load(open(sys.argv[2]))
+          errors = list(jsonschema.validators.validator_for(schema)(schema).iter_errors(doc))
+          for e in errors:
+              print("::error file=render.yaml::" + "/".join(map(str, e.path)) + ": " + e.message)
+          sys.exit(1 if errors else 0)
+          EOF
+
+  image:
+    name: Container builds and runs
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      redis:
+        image: mirror.gcr.io/library/redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the container
+        run: docker build -t maham-backend:ci backend
+
+      - name: Tools are inside, secrets are not
+        run: |
+          docker run --rm --entrypoint sh maham-backend:ci -c '
+            set -e
+            node --version
+            chromium --version
+            ffmpeg -version | head -1
+            ffprobe -version | head -1
+            test ! -e src/utils/firebase/firebaseToken.json
+            test ! -e .env
+            test "$(id -un)" = node
+          '
+
+      - name: PDF report and video tools work
+        run: |
+          docker run --rm --entrypoint sh maham-backend:ci -c '
+            set -e
+            node --import tsx -e "
+              const { launchPuppeteerBrowser } = require(\"./src/utils/helper/puppeteerHelper\");
+              (async () => {
+                const browser = await launchPuppeteerBrowser({});
+                const page = await browser.newPage();
+                await page.setContent(\"<html dir=rtl><body><h1>تقرير الحضور</h1><p>Attendance report</p></body></html>\");
+                const pdf = await page.pdf({ format: \"A4\" });
+                await browser.close();
+                if (pdf.length < 1000) throw new Error(\"PDF too small: \" + pdf.length);
+                console.log(\"PDF OK, bytes:\", pdf.length);
+              })().catch((e) => { console.error(e); process.exit(1); });
+            "
+            ffmpeg -loglevel error -f lavfi -i testsrc=duration=1:size=320x240:rate=10 -pix_fmt yuv420p /tmp/test.mp4
+            ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/test.mp4
+          '
+
+      - name: Start the server with throwaway settings
+        run: |
+          # A throwaway key in the right format, so the server starts. It can't reach any real service.
+          openssl genrsa -out "$RUNNER_TEMP/fake.pem" 2048
+          python3 - "$RUNNER_TEMP/fake.pem" > "$RUNNER_TEMP/fake-sa.json" <<'EOF'
+          import json, sys
+          print(json.dumps({"type": "service_account", "project_id": "ci-test", "private_key_id": "ci",
+                            "private_key": open(sys.argv[1]).read(),
+                            "client_email": "ci@ci-test.iam.gserviceaccount.com", "client_id": "1",
+                            "token_uri": "https://oauth2.googleapis.com/token"}))
+          EOF
+          # No database on purpose: the health check must say so, and everything else must still start.
+          cat > "$RUNNER_TEMP/ci.env" <<'EOF'
+          PORT=8000
+          DATABASE_URL=mongodb://127.0.0.1:1/ci-test
+          JWT_ACCESS_SECRET=ci-access-secret-value
+          JWT_ACCESS_TIME=1h
+          JWT_REFRESH_SECRET=ci-refresh-secret-value
+          JWT_REFRESH_TIME=7d
+          REDIS_URL=redis://127.0.0.1:6379
+          API_KEY_ENC=0123456789abcdef0123456789abcdef
+          API_KEY_DEC=0123456789abcdef0123456789abcdef
+          API_ENCRYPT_VI_KEY=0123456789abcdef
+          API_DECRYPT_VI_KEY=0123456789abcdef
+          MAIL_URL=https://mail.invalid
+          MAIL_TOKEN=ci
+          WEB_NAME=Maham
+          WEB_URL=https://maham.invalid
+          APPSTORE_URL=https://apps.invalid
+          PLAYSTORE_URL=https://play.invalid
+          AWS_REGION=eu-west-2
+          AWS_ACCESS_KEY_ID=ci
+          AWS_SECRET_ACCESS_KEY=ci
+          AWS_S3_BUCKET=ci
+          AWS_BASE_URL=https://s3.invalid
+          QR_HMAC_SECRET=ci-qr-secret-0123456789
+          RUN_SCHEDULED_JOBS=false
+          LOG_FILES=false
+          TRUST_PROXY=1
+          EOF
+          docker run -d --name api --network host --env-file "$RUNNER_TEMP/ci.env" \
+            -e FIREBASE_SERVICE_ACCOUNT="$(tr -d '\n' < "$RUNNER_TEMP/fake-sa.json")" \
+            maham-backend:ci
+
+      - name: Health check and both address forms answer
+        run: |
+          for i in $(seq 1 60); do
+            curl -s http://127.0.0.1:8000/health | grep -q "redis: connected" && break
+            sleep 1
+          done
+          echo "--- /health"
+          curl -s -w "status %{http_code}\n" http://127.0.0.1:8000/health
+          curl -s http://127.0.0.1:8000/health | grep -q "redis: connected"
+          curl -s http://127.0.0.1:8000/health | grep -q "database: not connected"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/health)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/health)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/user/auth/ping)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/user/auth/ping)" = 200
+          docker logs api 2>&1 | grep -q "Scheduled jobs are off on this server"
+
+      - name: Stops cleanly when asked
+        run: |
+          start=$(date +%s)
+          docker stop -t 20 api
+          took=$(( $(date +%s) - start ))
+          code=$(docker inspect -f '{{.State.ExitCode}}' api)
+          echo "Stopped in ${took}s with exit code ${code}"
+          docker logs api 2>&1 | grep -q "SIGTERM received"
+          test "$code" = 0
+          test "$took" -le 12
+
+      - name: Server log
+        if: always()
+        run: docker logs api 2>&1 | tail -80 || true

@@ -11,8 +11,10 @@ export async function verifyEnv() {
         JWT_REFRESH_SECRET: z.string().min(10),
         JWT_REFRESH_TIME: z.string(),
 
-        REDIS_PORT: z.string().transform(Number),
-        REDIS_HOST: z.string(),
+        // Either REDIS_URL, or REDIS_HOST and REDIS_PORT (checked below).
+        REDIS_URL: z.string().optional(),
+        REDIS_PORT: z.string().optional(),
+        REDIS_HOST: z.string().optional(),
 
         API_KEY_ENC: z.string(),
         API_KEY_DEC: z.string(),
@@ -38,8 +40,18 @@ export async function verifyEnv() {
 
     const parsedEnv = envSchema.safeParse(process.env);
 
+    // Names only, never values: this line ends up in the host's logs.
+    const problems = new Set<string>();
     if (!parsedEnv.success) {
-        console.error("❌ Invalid environment variables");
+        for (const issue of parsedEnv.error.issues) problems.add(String(issue.path[0] ?? "unknown"));
+    }
+    if (!process.env.REDIS_URL?.trim()) {
+        if (!process.env.REDIS_HOST?.trim()) problems.add("REDIS_HOST (or REDIS_URL)");
+        if (!process.env.REDIS_PORT?.trim()) problems.add("REDIS_PORT (or REDIS_URL)");
+    }
+
+    if (problems.size > 0) {
+        console.error(`❌ Invalid environment variables. Missing or invalid: ${[...problems].join(", ")}`);
         process.exit(1);
     }
 }

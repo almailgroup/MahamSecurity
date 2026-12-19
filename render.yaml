@@ -1,0 +1,56 @@
+# Render Blueprint for the Maham Security backend. Render reads this file when you choose
+# New → Blueprint and pick this repository. The steps are in backend/DEPLOY.md.
+#
+# It creates two things in Frankfurt (the closest Render region to the database in Paris):
+#   maham-api       the backend server, built from backend/Dockerfile
+#   maham-sessions  the Redis that keeps sign-in sessions and rate limits
+#
+# Passwords and keys are NOT in this file. You add them in Render's dashboard
+# (maham-api → Environment → Add from .env), where they stay private.
+
+services:
+  - type: web
+    name: maham-api
+    runtime: docker
+    region: frankfurt
+    # Standard: 1 CPU and 2 GB of memory, enough for PDF reports and video processing.
+    plan: standard
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # Exactly one copy: the scheduled jobs and live connections assume a single server.
+    numInstances: 1
+    healthCheckPath: /health
+    # Deploy a new version only after GitHub's checks for it have passed.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Keep this "false" while the old server is still live: only one server may run the
+      # scheduled jobs. Change it to "true" at the switch-over (backend/DEPLOY.md, step 6).
+      - key: RUN_SCHEDULED_JOBS
+        value: "false"
+      # Render keeps the console output, so the server doesn't need its own log files.
+      - key: LOG_FILES
+        value: "false"
+      # One load balancer in front, so the server sees visitors' real addresses.
+      - key: TRUST_PROXY
+        value: "1"
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: maham-sessions
+          property: connectionString
+
+  - type: keyvalue
+    name: maham-sessions
+    region: frankfurt
+    # Starter keeps its data on disk, so a restart doesn't sign everyone out.
+    plan: starter
+    # Never throw away sign-in sessions to make room.
+    maxmemoryPolicy: noeviction
+    # Empty: reachable only from this account's Render services, not from the internet.
+    ipAllowList: []

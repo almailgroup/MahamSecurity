@@ -2,7 +2,7 @@ import winston from "winston";
 import DailyRotateFile from "winston-daily-rotate-file";
 import path from "path";
 import { createDirectoryIfNotExists } from "./common";
-import { ENV } from "./config/envConfig";
+import { fileLogsEnabled } from "./config/hostingOptions";
 
 const logFormat = winston.format.combine(
   winston.format.errors({ stack: true }),
@@ -19,7 +19,8 @@ const logFormat = winston.format.combine(
   })
 );
 
-const isProductionOrStaging = ENV.NODE_ENV === "production" || ENV.NODE_ENV === "staging";
+// LOG_FILES turns the log files off on hosts that keep the console output (see hostingOptions).
+const writeLogFiles = fileLogsEnabled(process.env);
 
 const transports: winston.transport[] = [
   new winston.transports.Console({
@@ -27,7 +28,7 @@ const transports: winston.transport[] = [
   }),
 ];
 
-if (isProductionOrStaging) {
+if (writeLogFiles) {
   const logDirectory = path.join(process.cwd(), "logs");
   createDirectoryIfNotExists(logDirectory);
 

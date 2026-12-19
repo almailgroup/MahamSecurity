@@ -10,6 +10,16 @@ interface EnvConfig {
 
     REDIS_PORT: string;
     REDIS_HOST: string;
+    REDIS_URL: string;
+    REDIS_USERNAME: string;
+    REDIS_PASSWORD: string;
+    REDIS_TLS: string;
+    REDIS_FAMILY: string;
+
+    // Hosting: see backend/DEPLOY.md
+    RUN_SCHEDULED_JOBS: string;
+    TRUST_PROXY: string;
+    LOG_FILES: string;
 
     API_KEY_ENC: string;
     API_KEY_DEC: string;

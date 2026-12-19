@@ -13,6 +13,8 @@ import { UserType } from "./utils/enum";
 import { initializeCronJobs } from "./cronjobs";
 import { ensureSystemPermissions } from "./utils/helper/permissionSeeder";
 import { t } from "i18next"
+import mongoose from "mongoose";
+import { shouldRunScheduledJobs } from "./utils/config/hostingOptions";
 
 config()
 
@@ -54,11 +56,34 @@ server.listen(ENV.PORT, () => {
     console.log(t("server.connection_established"));
     initializeSuperAdmin()
     ensureSystemPermissions().catch((error) => console.error("Permission seeding failed:", error?.message))
-    let env = ENV.NODE_ENV ?? '';
-    // Summon Env variables
-    if (env == "production" || env == "staging") {
+    // Only one server may run the scheduled jobs (RUN_SCHEDULED_JOBS, see backend/DEPLOY.md).
+    if (shouldRunScheduledJobs(process.env)) {
         initializeCronJobs();
+    } else {
+        console.log("Scheduled jobs are off on this server (RUN_SCHEDULED_JOBS).");
     }
 });
+
+/*
+ * Stop cleanly when the host asks (SIGTERM on a new deploy or restart): stop taking new
+ * connections, let open requests finish for up to 10 seconds, then close the database and Redis.
+ */
+let shuttingDown = false;
+function shutDown(signal: string) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`${signal} received: stopping the server.`);
+    setTimeout(() => process.exit(0), 10_000).unref();
+    // Closes every socket connection, then the HTTP server once its open requests finish.
+    io.close(() => {
+        console.log("Connections closed: closing the database and Redis.");
+        // A database that never connected can't be closed, only waited on, so skip it.
+        const closing: Promise<unknown>[] = [redisClient.quit()];
+        if (mongoose.connection.readyState === 1) closing.push(mongoose.disconnect());
+        Promise.allSettled(closing).finally(() => process.exit(0));
+    });
+}
+process.on("SIGTERM", () => shutDown("SIGTERM"));
+process.on("SIGINT", () => shutDown("SIGINT"));
 
 export { server, io };
