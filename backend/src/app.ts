@@ -31,6 +31,9 @@ if (trustProxy !== undefined) app.set("trust proxy", trustProxy);
 app.get(["/health", "/api/health"], (_req: Request, res: Response) => {
   const database = mongoose.connection.readyState === 1;
   const redis = redisClient.status === "ready";
+  // The release the deploy script started (backend/deploy/remote-deploy.sh), so it can tell
+  // that the new release answers and not an older process still holding the port.
+  if (process.env.MAHAM_RELEASE_ID) res.set("X-Maham-Release", process.env.MAHAM_RELEASE_ID);
   res
     .status(database && redis ? 200 : 503)
     .type("text/plain")

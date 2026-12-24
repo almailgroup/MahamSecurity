@@ -49,6 +49,7 @@ import { preparePayslipPdfI18n } from "../../utils/helper/payslipPdfHelper";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
 import { sendPayslip } from "../../email";
+import { allowOrSkipEmail } from "../../email/recipientGuard";
 import nodemailer from "nodemailer";
 import { ENV } from "../../utils/config/envConfig";
 
@@ -1868,6 +1869,12 @@ const sendEmailFunction = async (req: Request, res: Response) => {
         "email.template_render_error",
         StatusCodes.INTERNAL_SERVER_ERROR
       );
+    }
+    if (!allowOrSkipEmail(email, "payslip test")) {
+      await fs.promises.unlink(uploadFilePath).catch((): void => {});
+      return await prepareSuccessResponse(StatusCodes.OK, req, res, "auth.logout", null, {
+        roleName: "User",
+      });
     }
     let info = await transporter.sendMail({
       from: `"Your Company Name" <gaurav.s@elaunchinfotech.in>`,

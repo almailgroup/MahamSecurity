@@ -46,16 +46,22 @@ const sendViaTwilio = async (to: string, text: string) => {
   return message.sid;
 };
 
+/** "•••• 1234", for log lines: the last 4 digits only. */
+const maskPhone = (value: string) => {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits.length > 4 ? `•••• ${digits.slice(-4)}` : "••••";
+};
+
 const sendSMS = async (to: string, text: string) => {
   try {
     switch (smsClient) {
       case "concept":
-        console.log(`Sending SMS via Concept to ${to}: ${text}`);
+        console.log(`Sending SMS via Concept to ${maskPhone(to)}`); // never the text: it holds sign-in codes
         return await conceptSmsController.sendSMS(to, text);
 
       case "twilio":
       default:
-        console.log(`Sending SMS via Twilio to ${to}: ${text}`);
+        console.log(`Sending SMS via Twilio to ${maskPhone(to)}`); // never the text: it holds sign-in codes
         return await sendViaTwilio(to, text);
     }
   } catch (error: any) {

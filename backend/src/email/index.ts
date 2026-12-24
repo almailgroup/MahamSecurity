@@ -2,6 +2,7 @@ import { tokenVerificationType } from "../utils/enum";
 import eventEmitter from "../utils/event";
 import { ENV } from "../utils/config/envConfig";
 import { SendCustomEmail, SendPayslip } from "./mailController";
+import { allowOrSkipEmail } from "./recipientGuard";
 
 const shouldSendEmail = (): boolean => ["production", "staging"].includes(ENV.NODE_ENV ?? "");
 
@@ -14,7 +15,7 @@ export const sendEmailOtp = async (
   cmpEmail?: string,
   cmpName?: string
 ) => {
-  if (!shouldSendEmail()) return;
+  if (!shouldSendEmail() || !allowOrSkipEmail(email, "sign-in code")) return;
 
   try {
     eventEmitter.emit("send_email_otp", {
@@ -32,7 +33,7 @@ export const sendEmailOtp = async (
 };
 
 export const sendPayslip = async (data: SendPayslip) => {
-  if (!shouldSendEmail()) return;
+  if (!shouldSendEmail() || !allowOrSkipEmail(data.to ?? data.email, "payslip")) return;
 
   try {
     eventEmitter.emit("send_payslip", data);
@@ -49,7 +50,7 @@ export const sendEmailAndPwdUser = async (
   cmpEmail: string,
   userType: number
 ) => {
-  if (!shouldSendEmail()) return;
+  if (!shouldSendEmail() || !allowOrSkipEmail(email, "new account")) return;
 
   try {
     eventEmitter.emit("send_email_pwd_user", {
@@ -66,7 +67,7 @@ export const sendEmailAndPwdUser = async (
 };
 
 export const sendCustomEmail = async (data: SendCustomEmail) => {
-  if (!shouldSendEmail()) return;
+  if (!shouldSendEmail() || !allowOrSkipEmail(data.to, "email")) return;
 
   try {
     eventEmitter.emit("send_custom_email", data);

@@ -51,7 +51,7 @@ const sendSMS = async (to: string, text: string) => {
                 timeout: 15000,
             }
         );
-        console.log("Concept SMS sent:", response.data);
+        console.log("Concept SMS sent.");
         return response.data;
     } catch (error: any) {
         console.error("Failed to Send SMS via Concept:", error.response?.data || error.message);

@@ -8,9 +8,9 @@ name: Backend
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "render.yaml", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "render.yaml", ".github/workflows/backend.yml", ".github/workflows/backend-deploy.yml"]
   pull_request:
-    paths: ["backend/**", "render.yaml", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "render.yaml", ".github/workflows/backend.yml", ".github/workflows/backend-deploy.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -43,6 +43,11 @@ jobs:
         run: npx tsc --noEmit -p .
       - name: Tests
         run: npm test
+      - name: Hostinger deploy script
+        run: |
+          bash -n deploy/remote-deploy.sh
+          shellcheck --severity=warning deploy/remote-deploy.sh
+          node --check deploy/ecosystem.config.cjs
 
   render-blueprint:
     name: render.yaml matches Render's schema

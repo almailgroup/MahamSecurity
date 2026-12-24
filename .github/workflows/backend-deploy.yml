@@ -1,0 +1,162 @@
+name: Deploy backend
+
+# Deploys the backend (backend/) from main to the Hostinger server, or goes back to the
+# previous release. Started by hand: Actions → Deploy backend → Run workflow.
+#
+# - "staging" is the test copy (staging.maham.solutions); "production" is the live server.
+#   Each is a GitHub environment with its own settings, and production asks the owner to approve.
+# - Deploy: type check and tests first, then backend/deploy/remote-deploy.sh on the server
+#   unpacks a new release, installs it, switches to it and checks /health. If the check fails,
+#   the server goes back to the previous release by itself.
+# - Rollback: back to the release before the current one.
+#
+# backend/HOSTINGER.md has the one-time setup: the server folders, the deploy key and the
+# environments' settings.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to: staging (test copy) or production (live)"
+        type: choice
+        options: [staging, production]
+        default: staging
+      action:
+        description: "deploy = this commit of main; rollback = back to the previous release"
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-deploy-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Type check and tests
+    if: inputs.action == 'deploy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Deploys run from main only. Pick main in the branch list."
+          exit 1
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Tests
+        run: npm test
+
+  deploy:
+    name: ${{ inputs.action == 'rollback' && 'Roll back' || 'Deploy' }} (${{ inputs.target }})
+    needs: check
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.check.result == 'success' || (inputs.action == 'rollback' && needs.check.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: ${{ inputs.target }}
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+      APP_DIR: ${{ vars.APP_DIR }}
+      PM2_NAME: ${{ vars.PM2_NAME }}
+      APP_PORT: ${{ vars.APP_PORT }}
+      REPLACE_PM2: ${{ vars.REPLACE_PM2 }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the environment's settings
+        env:
+          HAS_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+          HAS_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS != '' }}
+        run: |
+          missing=()
+          for name in DEPLOY_HOST DEPLOY_USER APP_DIR PM2_NAME APP_PORT; do
+            [ -n "${!name}" ] || missing+=("$name (variable)")
+          done
+          [ "$HAS_KEY" = "true" ] || missing+=("DEPLOY_SSH_KEY (secret)")
+          [ "$HAS_KNOWN_HOSTS" = "true" ] || missing+=("DEPLOY_KNOWN_HOSTS (secret)")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::The ${{ inputs.target }} environment is missing: ${missing[*]}. See backend/HOSTINGER.md."
+            exit 1
+          fi
+          case "$APP_DIR" in /*) ;; *) echo "::error::APP_DIR must be a full path, like /srv/maham/api."; exit 1 ;; esac
+          [[ "$APP_PORT" =~ ^[0-9]+$ ]] || { echo "::error::APP_PORT must be a number."; exit 1; }
+
+      - name: Package the backend
+        if: inputs.action == 'deploy'
+        run: |
+          release_id="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::8}"
+          echo "RELEASE_ID=$release_id" >> "$GITHUB_ENV"
+          # Only files tracked in Git: no node_modules, no settings files, no keys.
+          git archive --format=tar.gz -o "$RUNNER_TEMP/backend.tgz" HEAD:backend
+          ls -lh "$RUNNER_TEMP/backend.tgz"
+
+      - name: Connect to the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # The server's own host keys, saved once: the connection fails if they ever change.
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host maham
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_SSH_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+          ssh maham true
+          echo "Connected."
+
+      - name: ${{ inputs.action == 'rollback' && 'Roll back on the server' || 'Deploy on the server' }}
+        run: |
+          remote_dir="/tmp/maham-deploy-${GITHUB_RUN_ID}"
+          ssh maham "mkdir -p '$remote_dir' && chmod 700 '$remote_dir'"
+          scp -q backend/deploy/remote-deploy.sh "maham:$remote_dir/remote-deploy.sh"
+          if [ "$ACTION" = "deploy" ]; then
+            scp -q "$RUNNER_TEMP/backend.tgz" "maham:$remote_dir/backend.tgz"
+          fi
+          # Every value goes through printf %q, so nothing in it can change the command.
+          command="cd /tmp && env"
+          for name in ACTION APP_DIR PM2_NAME APP_PORT REPLACE_PM2; do
+            command+=" $name=$(printf '%q' "${!name}")"
+          done
+          if [ "$ACTION" = "deploy" ]; then
+            command+=" RELEASE_ID=$(printf '%q' "$RELEASE_ID") RELEASE_TGZ=$(printf '%q' "$remote_dir/backend.tgz")"
+          fi
+          # A login shell, so the server's PATH finds node, npm and pm2 as it does for a person.
+          command+=" bash -l $(printf '%q' "$remote_dir/remote-deploy.sh")"
+          status=0
+          ssh maham "$command" || status=$?
+          ssh maham "rm -rf '$remote_dir'" || true
+          exit "$status"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
