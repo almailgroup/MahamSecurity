@@ -25,6 +25,13 @@ ls -d /home/*/.nvm/versions/node/* /root/.nvm/versions/node/* 2>/dev/null | sed 
 section "pm2 daemons (user and home)"
 ps -eo user:20,args | grep -E "PM2 v[0-9.]+: God Daemon" | grep -v grep || echo "none found"
 
+section "Starts by itself after a server restart?"
+systemctl list-unit-files 'pm2*' 'redis*' 'nginx*' --no-legend 2>/dev/null | awk '{print $1": "$2}' || echo "systemctl not available"
+for home in /root /home/*; do
+    [ -f "$home/.pm2/dump.pm2" ] && echo "pm2 saved process list: $home/.pm2/dump.pm2 ($(date -r "$home/.pm2/dump.pm2" '+%Y-%m-%d'))"
+done
+echo "server up since: $(uptime -s 2>/dev/null)"
+
 section "Node processes (name, port, folder)"
 for pid in $(pgrep -f node | sort -un); do
     [ -r "/proc/$pid/environ" ] || continue
