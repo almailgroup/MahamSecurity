@@ -49,6 +49,7 @@ const dailyAttendanceRoutesArray: RouteProps[] = [
         UserType.SITE_SUPERVISOR,
         UserType.GUARD,
       ]),
+      checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["attendance_list"] }),
     ],
   },
   {

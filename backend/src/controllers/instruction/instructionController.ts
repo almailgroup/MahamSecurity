@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { Instruction } from "../../models/instructionModel";
+import { User } from "../../models/userModel";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -13,12 +14,17 @@ import { findUserByType, getCompanyId } from "../../utils/helper/userHelper";
 import { UserType } from "../../utils/enum";
 import { getSiteSupervisorAssignedSiteIds } from "../../utils/helper/siteSupervisorHelper";
 
-const getInstructionScopeFilter = (req: Request) => {
+/**
+ * Which instructions the caller may change: a site management account only its own site's;
+ * a company owner or company staff their company's (staff work for their companyId, not their
+ * own id, which matched nothing before).
+ */
+const getInstructionScopeFilter = async (req: Request) => {
   const user = req.user as UserPayload;
   if (user.userType === UserType.SITE_MANAGEMENT) {
     return { site: user._id };
   }
-  return { company: user._id };
+  return { company: await getCompanyId(req) };
 };
 
 export const createInstruction = async (req: Request, res: Response) => {
@@ -29,8 +35,14 @@ export const createInstruction = async (req: Request, res: Response) => {
     if (user.userType === UserType.SITE_MANAGEMENT) {
       site = String(user._id);
     }
+    if (!site || !Types.ObjectId.isValid(String(site))) {
+      return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+    }
     const findSite = await findUserByType(site, UserType.SITE_MANAGEMENT);
     if (!findSite) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
+    // The site must belong to the caller's company.
+    const siteOwner = await User.findOne({ _id: findSite._id, companyId }).select("_id").lean();
+    if (!siteOwner) return throwError("site.Site_not_found", StatusCodes.NOT_FOUND);
 
     const instruction = await Instruction.create({ site, title, description, company: companyId });
     return await prepareSuccessResponse(
@@ -153,7 +165,7 @@ export const updateInstruction = async (req: Request, res: Response) => {
   try {
     const { _id, title, description } = req.body;
 
-    const instruction = await Instruction.findOne({ _id, ...getInstructionScopeFilter(req), isDeleted: 0 });
+    const instruction = await Instruction.findOne({ _id, ...(await getInstructionScopeFilter(req)), isDeleted: 0 });
 
     if (!instruction) {
       return throwError("instruction.Instruction_not_found", StatusCodes.NOT_FOUND);
@@ -201,7 +213,7 @@ export const deleteInstruction = async (req: Request, res: Response) => {
 
     const instruction = await Instruction.findOne({
       _id: instructionId,
-      ...getInstructionScopeFilter(req),
+      ...(await getInstructionScopeFilter(req)),
       isDeleted: 0,
     });
 
@@ -249,7 +261,7 @@ export const updateInstructionStatus = async (req: Request, res: Response) => {
 
     const instruction = await Instruction.findOne({
       _id: instructionId,
-      ...getInstructionScopeFilter(req),
+      ...(await getInstructionScopeFilter(req)),
       isDeleted: 0,
     });
 

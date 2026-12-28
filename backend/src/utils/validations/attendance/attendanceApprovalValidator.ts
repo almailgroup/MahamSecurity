@@ -89,7 +89,7 @@ const revokeAttendanceApprovalPenaltyValidator = (req: Request) =>
       .string({ required_error: req.t("penalty.revoke_reason_required") })
       .trim()
       .min(1, req.t("penalty.revoke_reason_required"))
-      .regex(/[A-Za-z]/, {
+      .regex(/\p{L}/u, {
         message: req.t("penalty.revoke_reason_invalid"),
       }),
     attendanceAction: z

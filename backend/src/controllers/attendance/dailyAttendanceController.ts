@@ -8,6 +8,7 @@ import path from "path";
 import { DailyAttendance } from "../../models/dailyAttendanceModel";
 import { DailyAttendanceType, ExportFormat, UserType } from "../../utils/enum";
 import { StatusCodes } from "http-status-codes";
+import { throwError } from "../../utils/handler/errorHandler";
 import {
   prepareErrorResponse,
   preparePaginationResponse,
@@ -741,13 +742,39 @@ const updateDailyAttendanceStatus = async (req: Request, res: Response) => {
 const getDailyAttendanceDetails = async (req: Request, res: Response) => {
   try {
     const { attendanceId } = req.query;
+    if (!attendanceId || !Types.ObjectId.isValid(String(attendanceId))) {
+      return throwError("attendance.attendance_not_found", StatusCodes.NOT_FOUND);
+    }
     const companyId: any = await getCompanyId(req);
     const tz = await getCompanyAttendanceTimezone(String(companyId));
+    const { _id: callerId, userType: callerType } = req.user as UserPayload;
+    const callerObjectId = new Types.ObjectId(String(callerId));
+
+    // Who may open which day: a guard only their own; site management only days at their site;
+    // a site supervisor their own days and days at the sites they are assigned to. Company owners
+    // and staff (with attendance_list, checked by the route) any day in the company.
+    let siteScopeStage: PipelineStage[] = [];
+    if (callerType === UserType.SITE_MANAGEMENT) {
+      siteScopeStage = [{ $match: { "schedule.siteManagementId": callerObjectId } }];
+    } else if (callerType === UserType.SITE_SUPERVISOR) {
+      const siteIds = await getSiteSupervisorAssignedSiteIds(callerId, companyId);
+      siteScopeStage = [
+        {
+          $match: {
+            $or: [
+              { assigneeId: callerObjectId },
+              { "schedule.siteManagementId": { $in: siteIds } },
+            ],
+          },
+        },
+      ];
+    }
 
     const pipeline: PipelineStage[] = [
       {
         $match: {
           _id: new Types.ObjectId(attendanceId as string),
+          ...(callerType === UserType.GUARD ? { assigneeId: callerObjectId } : {}),
         },
       },
       {
@@ -844,6 +871,7 @@ const getDailyAttendanceDetails = async (req: Request, res: Response) => {
           as: "schedule",
         },
       },
+      ...siteScopeStage,
       buildShiftingLookupStage(),
       {
         $lookup: {
