@@ -45,6 +45,8 @@ import { welcome } from "./welcome";
 import { panel } from "./panel";
 import { time } from "./time";
 import { companyPeople } from "./companyPeople";
+import { pay } from "./pay";
+import { ops } from "./ops";
 
 export const en = {
   app,
@@ -85,4 +87,6 @@ export const en = {
   panel,
   time,
   companyPeople,
+  pay,
+  ops,
 } as const;

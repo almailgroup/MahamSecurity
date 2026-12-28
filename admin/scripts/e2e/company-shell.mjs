@@ -165,8 +165,9 @@ const tests = [
       const action = page.getByRole("region", { name: "Needs your action" });
       await action.waitFor();
       const leave = action.getByRole("link", { name: /^Leave requests: employees: 2 waiting/ });
-      assert.equal(await leave.getAttribute("href"), "https://maham.solutions/en/company/leave?companyStatus=1&workforce=employee");
-      assert.equal(await leave.getAttribute("target"), "_blank");
+      // Leave is in this panel now (batch C4), so the tile opens it here.
+      assert.equal(await leave.getAttribute("href"), "/en/company/leave?companyStatus=pending");
+      assert.equal(await leave.getAttribute("target"), null);
       // A tile with nothing waiting is not a link.
       await action.getByText("Penalties to review").waitFor();
       assert.equal(await action.getByRole("link", { name: /^Penalties to review/ }).count(), 0);

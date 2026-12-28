@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { findPanelPage, panelPages, visiblePanelMenu } from "../company-panel";
-import { canTime, timeAccess, timePages, type TimeKey } from "../company-time";
+import { canTime, timeAccess, timeMenus, timePages, type TimeKey } from "../company-time";
 import { pendingTiles, todayNewPath } from "../../lib/panel/dashboard";
 
 const owner = { userType: 3, permissions: [] };
@@ -55,8 +55,10 @@ describe("pages and menus", () => {
     expect(findPanelPage("/site/approvals/67c360000000000000000001")).toBe("siteApprovals");
   });
 
+  // Other batches add their own items to these groups (their tests check those).
+  const timeIds = new Set(Object.values(timeMenus).flatMap((group) => group.map((entry) => entry.id)));
   const items = (panel: "company" | "site", viewer: { userType: number; permissions: string[] }, group: string) =>
-    visiblePanelMenu(panel, viewer).find((entry) => entry.id === group)?.items.map((entry) => entry.id) ?? [];
+    (visiblePanelMenu(panel, viewer).find((entry) => entry.id === group)?.items.map((entry) => entry.id) ?? []).filter((id) => timeIds.has(id));
 
   it("shows Daily work and Requests to the owner, and only allowed items to staff", () => {
     expect(items("company", owner, "daily-work")).toEqual(["shifts", "instructions", "scheduling", "availability", "attendance", "approvals", "manual-entries"]);
@@ -81,7 +83,8 @@ describe("the dashboard tiles", () => {
       manualEntries: "/company/manual-entries?status=pending",
       missedSelfies: "/company/selfie-requests",
     });
-    expect(tiles.find((tile) => tile.id === "leave")?.newPath).toBeUndefined();
+    // Leave and penalties open their C4 pages (company-pay.test.ts checks those).
+    expect(tiles.find((tile) => tile.id === "employeeTickets")?.newPath).toBeUndefined();
   });
 
   it("open today's attendance with the number's status", () => {

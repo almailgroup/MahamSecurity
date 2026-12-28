@@ -1,0 +1,9 @@
+import { IncidentsPage } from "@/components/ops/incident-pages";
+import { panelMetadata } from "@/components/panel/panel-metadata";
+import type { SearchParams } from "@/lib/companies/list";
+
+export const generateMetadata = panelMetadata("companyIncidents");
+
+export default function Page({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return <IncidentsPage id="companyIncidents" searchParams={searchParams} />;
+}

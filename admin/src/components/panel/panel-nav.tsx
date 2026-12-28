@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useShellState } from "@/components/shell/shell-state";
+import { opsIcons } from "@/components/ops/menu-icons";
+import { payIcons } from "@/components/pay/menu-icons";
 import { peopleIcons } from "@/components/people/menu-icons";
 import { timeIcons } from "@/components/time/menu-icons";
 import { panelItemHref, visiblePanelMenu, type PanelIcon, type PanelName } from "@/config/company-panel";
@@ -12,7 +14,7 @@ import { useI18n } from "@/i18n/client";
 import { localizePath, stripLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
 
-const icons = { dashboard: LayoutDashboard, account: UserRound, oldPortal: ExternalLink, ...timeIcons, ...peopleIcons } as const satisfies Record<PanelIcon, unknown>;
+const icons = { dashboard: LayoutDashboard, account: UserRound, oldPortal: ExternalLink, ...timeIcons, ...peopleIcons, ...payIcons, ...opsIcons } as const satisfies Record<PanelIcon, unknown>;
 
 const isActive = (href: string, path: string) => path === href || path.startsWith(`${href}/`);
 

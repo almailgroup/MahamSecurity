@@ -41,6 +41,8 @@ import { welcome } from "./welcome";
 import { panel } from "./panel";
 import { time } from "./time";
 import { companyPeople } from "./companyPeople";
+import { pay } from "./pay";
+import { ops } from "./ops";
 
 export const ar: Dictionary = {
   app,
@@ -81,4 +83,6 @@ export const ar: Dictionary = {
   panel,
   time,
   companyPeople,
+  pay,
+  ops,
 };

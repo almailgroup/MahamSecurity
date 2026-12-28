@@ -1,0 +1,36 @@
+import type { Dictionary } from "../types";
+
+/** الملاحظات في لوحتي الشركة والموقع. */
+export const opsNotes: Dictionary["ops"]["notes"] = {
+  intro: "سجلات قصيرة بعنوان ونص وملفات. اقرأ أيضًا ما كُتب في مواقعك.",
+  siteIntro: "ملاحظات \u2068{site}\u2069: ملاحظاتك وملاحظات مشرفيه وموظفيه.",
+  writtenBy: "الكاتب",
+  writer: { company: "الشركة", site: "إدارة الموقع", supervisor: "مشرفو المواقع", employee: "الموظفون", me: "أنت" },
+  search: "ابحث في العنوان أو النص",
+  filtered: "لا توجد ملاحظات مطابقة لهذا البحث.",
+  empty: "لا توجد ملاحظات بعد.",
+  add: "إضافة ملاحظة",
+  openLabel: "فتح \u2068{name}\u2069",
+  title: "العنوان",
+  text: "النص",
+  written: "تاريخ الكتابة",
+  byWhen: "بواسطة \u2068{name}\u2069 في \u2068{when}\u2069",
+  edit: "تعديل",
+  editTitle: "تعديل \u2068{name}\u2069",
+  delete: "حذف",
+  deleteTitle: "حذف \u2068{name}\u2069؟",
+  deleteMessage: "تُحذف الملاحظة وملفاتها. لا يمكن التراجع عن ذلك.",
+  deleteConfirm: "حذف الملاحظة",
+  deleted: "حُذفت \u2068{name}\u2069.",
+  notFound: "تعذّر العثور على هذه الملاحظة. ربما حُذفت.",
+  titleHelp: "من 2 إلى {max} حرف.",
+  textHelp: "من 5 إلى {max} حرف.",
+  added: "أُضيفت \u2068{name}\u2069.",
+  saved: "حُفظت \u2068{name}\u2069.",
+  errors: {
+    title: "أدخل العنوان.",
+    titleLength: "استخدم من 2 إلى 200 حرف.",
+    description: "اكتب الملاحظة.",
+    descriptionLength: "استخدم من 5 إلى 2,000 حرف.",
+  },
+};
