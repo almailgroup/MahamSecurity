@@ -1386,7 +1386,7 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
     const { guards, month, year } = req.body;
     const results = [];
 
-    for (const { id: guardId, bonus = 0, penaltyDeductions = 0, bonusNote = "" } of guards) {
+    for (const { id: guardId, bonus = 0, penaltyDeductions, bonusNote = "" } of guards) {
       try {
         const guardDetails = await findPayrollSubjectUser(guardId, companyId);
         const guardName = guardDetails?.name || "Unknown";
@@ -1400,7 +1400,6 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
         }
 
         const roundedBonus = Number(Number(bonus).toFixed(2));
-        const roundedPenalty = Number(Number(penaltyDeductions).toFixed(2));
         const note = roundedBonus > 0 ? String(bonusNote).trim() : "";
 
         // Fetch existing salary or initialize
@@ -1411,6 +1410,13 @@ const updateOvertimeAndBonus = async (req: Request, res: Response) => {
           year,
           isDeleted: 0,
         });
+
+        // penaltyDeductions is optional: when it is not sent, keep the month's current
+        // penalties instead of clearing them.
+        const roundedPenalty =
+          typeof penaltyDeductions === "number"
+            ? Number(penaltyDeductions.toFixed(2))
+            : Number(existingSalary?.penaltyDeductions ?? 0);
 
         if (existingSalary) {
           const { status, isSalaryGiven } = existingSalary;
