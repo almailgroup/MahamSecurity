@@ -12,8 +12,8 @@ import { isAfterToday, isoDay } from "./dates";
 
 const message = (key: MessageKey) => ({ error: key });
 
-/** PERSON_NAME_PATTERN in the backend: letters (any language) and spaces, with at least one letter. */
-export const PERSON_NAME = /^(?=.*\p{L})[\p{L}\p{M}\s]+$/u;
+/** PERSON_NAME_PATTERN in the backend: letters (any language), spaces and hyphens, with at least one letter, not starting with a hyphen. */
+export const PERSON_NAME = /^(?!\s*-)(?=.*\p{L})[\p{L}\p{M}\s-]+$/u;
 /** The backend's company name rule: letters, marks, digits, spaces and . & ' - ( ), with a letter. */
 export const COMPANY_NAME = /^(?=.*\p{L})[\p{L}\p{M}0-9\s.&'\-()]+$/u;
 /** zod's email rule is close to the server's validator; the server has the last word. */

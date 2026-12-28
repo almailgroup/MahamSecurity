@@ -162,7 +162,7 @@ export const companies = {
       cmpNameChars: "Use letters, numbers, spaces and . & ' - ( ) only, with at least one letter.",
       nameRequired: "Enter the owner's name.",
       nameLength: "Use 2 to 100 characters.",
-      nameChars: "Use letters and spaces only.",
+      nameChars: "Use letters, spaces and hyphens only.",
       emailRequired: "Enter an email address.",
       emailInvalid: "Enter a valid email address, like name@example.com.",
       emailLength: "Use 100 characters or fewer.",

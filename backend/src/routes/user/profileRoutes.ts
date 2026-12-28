@@ -144,6 +144,10 @@ const profileRoutesArray: RouteProps[] = [
         method: "delete",
         path: "/remove-file",
         handler: uploadHelper.removeFile,
+        // Signed-in accounts only; uploadHelper keeps the name inside the uploads folder.
+        middleware: [
+            JwtAuth([UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY_ROLE, UserType.COMPANY, UserType.GUARD, UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR]),
+        ],
     },
 ];
 

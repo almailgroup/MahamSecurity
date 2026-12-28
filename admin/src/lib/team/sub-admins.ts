@@ -62,8 +62,8 @@ export function readStatusFilter(value: string): SubAdminStatusFilter | "" {
 /* The form: the server's limits (subAdminRoleValidator, updatedsubAdminRoleValidator)            */
 /* ---------------------------------------------------------------------------------------------- */
 
-/** Letters of any language and spaces, with at least one letter (PERSON_NAME_PATTERN). */
-export const PERSON_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M}\s]+$/u;
+/** Letters of any language, spaces and hyphens, with at least one letter, not starting with a hyphen (PERSON_NAME_PATTERN). */
+export const PERSON_NAME_PATTERN = /^(?!\s*-)(?=.*\p{L})[\p{L}\p{M}\s-]+$/u;
 export const NAME_MIN = 2;
 export const NAME_MAX = 50;
 /** The server counts the whole stored text, `+965 50001234`. */

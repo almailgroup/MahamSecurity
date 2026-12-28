@@ -19,6 +19,10 @@ import { buildStoredImagePath, isS3StorageEnabled, uploadLocalFileToS3, getUploa
 import sharp from "sharp";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { logger } from "../../utils/logger";
+import redisClient from "./redisHelper";
+import { createUploadOwnership, pathInsideFolder } from "./uploadOwnership";
+
+const uploadOwnership = createUploadOwnership(redisClient);
 
 const ffmpeg = require("fluent-ffmpeg");
 
@@ -264,7 +268,12 @@ async function handleOldImage(oldImage: string, destination: string): Promise<st
         return "invalid";
     }
 
-    const filePath = path.join(__dirname, `../../../${destination}/${oldImage}`);
+    // Only files inside the uploads folder: a name such as "../.env" must never reach other files.
+    const filePath = pathInsideFolder(path.join(__dirname, "../../..", destination), oldImage, path.resolve, path.sep);
+    if (!filePath) {
+        throwError("upload.invalid_file_path", StatusCodes.BAD_REQUEST);
+        return "invalid";
+    }
     const isRemoved = isRemoveImageFromStorage(oldImage, filePath);
 
     if (isRemoved) {
@@ -460,6 +469,12 @@ export const getUploadSignedUrl = async (req: Request, res: Response) => {
                 folderName: fFolder,
                 privateBucket: fPrivate,
             });
+            try {
+                await uploadOwnership.record(data.fileKey, String((req as any).user?._id ?? ""));
+            } catch (error) {
+                // The upload still works; only a later delete of this file through delete-s3-file is refused.
+                console.error("Could not record the upload's owner:", (error as Error)?.message);
+            }
             results.push(data);
         }
         return await prepareSuccessResponse(StatusCodes.OK, req, res, undefined, results);
@@ -481,9 +496,20 @@ export const deleteS3File = async (req: Request, res: Response) => {
             return await prepareErrorResponse(req, res, "error.Missing_required_parameters", StatusCodes.BAD_REQUEST);
         }
 
+        // Only files this account uploaded in the last 30 days (see uploadOwnership.ts). Others stay
+        // in storage, and the reply is the same, so the apps carry on as before.
+        const userId = String((req as any).user?._id ?? "");
+        let kept = 0;
+        const deleteIfOwn = async (key: string) => {
+            if (await uploadOwnership.mayDelete(key, userId)) {
+                await deleteImageS3BucketHelper({ fileKey: key, privateBucket });
+            } else {
+                kept += 1;
+            }
+        };
         const helper = async (item: any) => {
             if (typeof item === "string" && item) {
-                await deleteImageS3BucketHelper({ fileKey: item, privateBucket });
+                await deleteIfOwn(item);
             } else if (typeof item === "object" && item !== null) {
                 const keysToDelete = [
                     item.thumbnail,
@@ -494,7 +520,7 @@ export const deleteS3File = async (req: Request, res: Response) => {
                 ];
                 for (const key of keysToDelete) {
                     if (key && typeof key === "string") {
-                        await deleteImageS3BucketHelper({ fileKey: key, privateBucket });
+                        await deleteIfOwn(key);
                     }
                 }
             }
@@ -504,6 +530,9 @@ export const deleteS3File = async (req: Request, res: Response) => {
             await Promise.all(fileKey.map((item) => helper(item)));
         } else {
             await helper(fileKey);
+        }
+        if (kept > 0) {
+            console.log(`delete-s3-file kept ${kept} stored file(s) this account did not upload in the last 30 days.`);
         }
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "upload.File_removed_successfully");

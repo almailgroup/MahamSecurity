@@ -182,7 +182,7 @@ export const companies: Dictionary["companies"] = {
       cmpNameChars: "استخدم الحروف والأرقام والمسافات و . & ' - ( ) فقط، مع حرف واحد على الأقل.",
       nameRequired: "أدخل اسم المالك.",
       nameLength: "استخدم من 2 إلى 100 حرف.",
-      nameChars: "استخدم الحروف والمسافات فقط.",
+      nameChars: "استخدم الحروف والمسافات والشرطة فقط.",
       emailRequired: "أدخل بريدًا إلكترونيًا.",
       emailInvalid: "أدخل بريدًا إلكترونيًا صحيحًا، مثل name@example.com.",
       emailLength: "استخدم 100 حرف أو أقل.",

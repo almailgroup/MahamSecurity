@@ -33,11 +33,12 @@ export const uploadRelativePathValidator = (req: Request, requiredMessageKey: st
     });
 
 /**
- * Person names: letters from any script (English, Gujarati, Hindi, Arabic, and others)
- * and spaces. Combining marks cover vowel signs such as the one in રમેશ.
- * Digits and special characters are rejected.
+ * Person names: letters from any script (English, Gujarati, Hindi, Arabic, and others),
+ * spaces and hyphens ("Al-Sabah"), with at least one letter. Combining marks cover vowel
+ * signs such as the one in રમેશ. Digits and other special characters are rejected, and a
+ * name never starts with a hyphen, so it can't be read as a formula when exported to Excel.
  */
-export const PERSON_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M}\s]+$/u;
+export const PERSON_NAME_PATTERN = /^(?!\s*-)(?=.*\p{L})[\p{L}\p{M}\s-]+$/u;
 
 export const MINIMUM_AGE = 18;
 

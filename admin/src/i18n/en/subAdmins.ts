@@ -84,7 +84,7 @@ export const subAdmins = {
   errors: {
     nameRequired: "Enter the full name.",
     nameLength: "The name must be 2 to 50 characters.",
-    nameLetters: "Use letters and spaces only, with no digits or symbols.",
+    nameLetters: "Use letters, spaces and hyphens only, with no digits or other symbols.",
     emailRequired: "Enter the email address.",
     emailInvalid: "Enter a full email address, like name@example.com.",
     countryRequired: "Choose the country code.",

@@ -93,7 +93,7 @@ export const subAdmins: Dictionary["subAdmins"] = {
   errors: {
     nameRequired: "أدخل الاسم الكامل.",
     nameLength: "يجب أن يكون الاسم من حرفين إلى 50 حرفًا.",
-    nameLetters: "استخدم الحروف والمسافات فقط، بلا أرقام أو رموز.",
+    nameLetters: "استخدم الحروف والمسافات والشرطة فقط، بلا أرقام أو رموز أخرى.",
     emailRequired: "أدخل البريد الإلكتروني.",
     emailInvalid: "أدخل بريدًا إلكترونيًا كاملًا، مثل name@example.com.",
     countryRequired: "اختر رمز الدولة.",

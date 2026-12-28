@@ -446,26 +446,12 @@ export const visitorUpdateValidator = (req: Request) =>
         }
       }
 
-      // At least one of civilId or passportNumber must always be provided in update
+      // An update may leave the stored civil ID and passport as they are (a one-tap check-out
+      // sends only visitorId and checkOut). updateVisitor checks that one of them remains.
       const civilIdBeingCleared = data.civilId !== undefined && (!data.civilId || data.civilId.trim() === "");
       const passportBeingCleared = data.passportNumber !== undefined && (!data.passportNumber || data.passportNumber.trim() === "");
       const civilIdBeingSet = data.civilId !== undefined && data.civilId && data.civilId.trim() !== "";
       const passportBeingSet = data.passportNumber !== undefined && data.passportNumber && data.passportNumber.trim() !== "";
-
-      // Neither provided in request at all
-      if ((data.civilId == null || data.civilId === "") && (data.passportNumber == null || data.passportNumber === "")) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["civilId"],
-          message: req.t("validation.civil_id_or_passport_required"),
-        });
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["passportNumber"],
-          message: req.t("validation.civil_id_or_passport_required"),
-        });
-        return;
-      }
 
       // Both provided but both cleared — at least one must remain
       if (civilIdBeingCleared && passportBeingCleared) {

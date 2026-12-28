@@ -551,8 +551,12 @@ export const updateVisitor = async (req: Request, res: Response) => {
             // New upload: create document record (within transaction)
             const docId = await createVisitorDocument(userId, img, session);
             newCivilIdDocs.push(docId);
-          } else if (typeof img === "string" && isObjectIdString(img)) {
-            // Existing ObjectId reference: reuse without re-uploading
+          } else if (
+            typeof img === "string" &&
+            isObjectIdString(img) &&
+            (visitor.civilIdImages || []).some((doc) => String(doc.fileId) === img)
+          ) {
+            // One of this visitor's own stored files, sent back by its id: keep it as it is.
             newCivilIdDocs.push(new Types.ObjectId(img));
           } else {
             return throwError("visitor.invalid_civil_id_image", StatusCodes.BAD_REQUEST);
@@ -562,7 +566,12 @@ export const updateVisitor = async (req: Request, res: Response) => {
         // STEP 2: Only after new docs are confirmed, remove old ones from S3/Mongo
         // Safety check in removeVisitorDocuments ensures we don't delete S3 objects
         // still referenced by the newly created docs (same fileUrl reuse case)
-        const existingCivilIdDocIds = (visitor.civilIdImages || []).map((doc) => String(doc.fileId));
+        // Kept files (sent back by id) must not be removed with the old ones: that deleted the
+        // file the visitor still uses.
+        const keptCivilIdIds = new Set(newCivilIdDocs.map(String));
+        const existingCivilIdDocIds = (visitor.civilIdImages || [])
+          .map((doc) => String(doc.fileId))
+          .filter((id) => !keptCivilIdIds.has(id));
         await removeVisitorDocuments(userId, existingCivilIdDocIds, session);
 
         visitor.civilIdImages = newCivilIdDocs.map((fileId) => ({ fileId }));
@@ -600,8 +609,12 @@ export const updateVisitor = async (req: Request, res: Response) => {
             // New upload: create document record (within transaction)
             const docId = await createVisitorDocument(userId, img, session);
             newPassportDocs.push(docId);
-          } else if (typeof img === "string" && isObjectIdString(img)) {
-            // Existing ObjectId reference: reuse without re-uploading
+          } else if (
+            typeof img === "string" &&
+            isObjectIdString(img) &&
+            (visitor.passportImages || []).some((doc) => String(doc.fileId) === img)
+          ) {
+            // One of this visitor's own stored files, sent back by its id: keep it as it is.
             newPassportDocs.push(new Types.ObjectId(img));
           } else {
             return throwError("visitor.invalid_passport_image", StatusCodes.BAD_REQUEST);
@@ -611,7 +624,12 @@ export const updateVisitor = async (req: Request, res: Response) => {
         // STEP 2: Only after new docs are confirmed, remove old ones from S3/Mongo
         // Safety check in removeVisitorDocuments ensures we don't delete S3 objects
         // still referenced by the newly created docs (same fileUrl reuse case)
-        const existingPassportDocIds = (visitor.passportImages || []).map((doc) => String(doc.fileId));
+        // Kept files (sent back by id) must not be removed with the old ones: that deleted the
+        // file the visitor still uses.
+        const keptPassportIds = new Set(newPassportDocs.map(String));
+        const existingPassportDocIds = (visitor.passportImages || [])
+          .map((doc) => String(doc.fileId))
+          .filter((id) => !keptPassportIds.has(id));
         await removeVisitorDocuments(userId, existingPassportDocIds, session);
 
         visitor.passportImages = newPassportDocs.map((fileId) => ({ fileId }));
@@ -665,6 +683,11 @@ export const updateVisitor = async (req: Request, res: Response) => {
           visitor.vehicles = [];
         }
       }
+    }
+
+    // A visitor always keeps a civil ID or a passport number.
+    if (!visitor.civilId && !visitor.passportNumber) {
+      return throwError("validation.civil_id_or_passport_required", StatusCodes.BAD_REQUEST);
     }
 
     // Save visitor within transaction
