@@ -105,6 +105,10 @@ async function getProfile(req: Request, res: Response) {
                 userData.startDate = supervisor.createdAt;
                 if (companyId) {
                     userData.attendanceTimezone = await getCompanyAttendanceTimezone(companyId);
+                    const roleCompany = await Company.findOne({ company: companyId })
+                        .select("companyName _id company")
+                        .lean();
+                    if (roleCompany) userData.companyDetails = roleCompany;
                 }
                 break;
 
@@ -142,6 +146,12 @@ async function getProfile(req: Request, res: Response) {
             case UserType.SITE_SUPERVISOR:
                 const siteCompanyId = await getCompanyId(req);
                 userData.attendanceTimezone = await getCompanyAttendanceTimezone(siteCompanyId);
+                if (siteCompanyId) {
+                    const siteCompany = await Company.findOne({ company: siteCompanyId })
+                        .select("companyName _id company")
+                        .lean();
+                    if (siteCompany) userData.companyDetails = siteCompany;
+                }
                 break;
         }
 

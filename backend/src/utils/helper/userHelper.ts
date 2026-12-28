@@ -134,6 +134,31 @@ export async function getCompanyIdFromUserType(req: Request) {
  * IANA timezone from Company profile (`Company.company` = company user id).
  * Invalid or missing values fall back to UTC.
  */
+/**
+ * The company an account works for, for the sign-in reply: the company owner's user id and the
+ * company's name. Company owners (their own id), company staff, site management and site
+ * supervisors (their companyId); undefined for other accounts or when it can't be found.
+ */
+export async function getAccountCompany(user: {
+  _id: unknown;
+  userType: number;
+  companyId?: unknown;
+}): Promise<{ companyId: string; companyName: string } | undefined> {
+  const types: number[] = [
+    UserType.COMPANY,
+    UserType.COMPANY_ROLE,
+    UserType.SITE_MANAGEMENT,
+    UserType.SITE_SUPERVISOR,
+  ];
+  if (!types.includes(user.userType)) return undefined;
+  const companyUserId = String(user.userType === UserType.COMPANY ? user._id : user.companyId ?? "");
+  if (!Types.ObjectId.isValid(companyUserId)) return undefined;
+  const companyDoc = await Company.findOne({ company: new Types.ObjectId(companyUserId), isDeleted: 0 })
+    .select("companyName")
+    .lean();
+  return { companyId: companyUserId, companyName: String(companyDoc?.companyName ?? "") };
+}
+
 export async function getCompanyAttendanceTimezone(
   companyUserId: string | Types.ObjectId | mongoose.Schema.Types.ObjectId
 ): Promise<string> {

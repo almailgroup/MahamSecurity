@@ -40,6 +40,7 @@ import {
   createUserActivity,
   findUser,
   getCompanyAttendanceTimezone,
+  getAccountCompany,
   getUserTypeInfo,
   validatePasswordResetAuthorization,
   getPasswordResetPermissionMap,
@@ -178,6 +179,7 @@ async function loginUser(req: Request, res: Response) {
           )
         : undefined;
 
+    const accountCompany = await getAccountCompany(user);
     const responseUserData = {
       _id: user._id,
       name: user.name,
@@ -188,6 +190,7 @@ async function loginUser(req: Request, res: Response) {
       roleId: user.roleId,
       google2faStatus: user.google2faStatus,
       ...(attendanceTimezone ? { attendanceTimezone } : {}),
+      ...(accountCompany ?? {}),
     };
 
     // Handle push token (if applicable)
@@ -402,9 +405,10 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
     if (isCodeValid && Math.abs(isCodeValid.delta) <= 2) {
       // One code, one sign-in: the window closes, so the same code can't be used again.
       await twoFactorGuard.close(String(user._id), true);
-      const accessToken = generateJwtAccessToken({ id: user._id, userType: user.userType }, true);
+      // The device id goes in the tokens as with a password sign-in, so signing out by device works.
+      const accessToken = generateJwtAccessToken({ id: user._id, userType: user.userType, deviceId }, true);
 
-      const refreshToken = generateJwtRefreshToken({ id: user._id, userType: user.userType }, true);
+      const refreshToken = generateJwtRefreshToken({ id: user._id, userType: user.userType, deviceId }, true);
       const systemData = Os.type();
       await redisClient.lpush(
         String(user._id),
@@ -432,6 +436,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
             )
           : undefined;
 
+      const accountCompany = await getAccountCompany(user);
       const responseUserData = {
         _id: user._id,
         name: user.name,
@@ -442,6 +447,7 @@ async function google2faCheckLoginTime(req: Request, res: Response) {
         roleId: user.roleId,
         google2faStatus: user.google2faStatus,
         ...(attendanceTimezone ? { attendanceTimezone } : {}),
+        ...(accountCompany ?? {}),
       };
 
       return await prepareSuccessResponse(
