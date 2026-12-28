@@ -34,6 +34,8 @@ export type ShownNotification = AppNotification & {
   href: string | null;
   /** It has a page, but this person may not open it. */
   blocked: boolean;
+  /** The Company and Site panels' own headline for the kind (C6); Admin uses its kind words. */
+  label?: string;
 };
 
 export function NotificationList({ rows, meta, page, limit }: { rows: ShownNotification[]; meta: PageMeta; page: number; limit: number }) {
@@ -66,6 +68,7 @@ export function NotificationList({ rows, meta, page, limit }: { rows: ShownNotif
   };
 
   const headline = (row: ShownNotification) => {
+    if (row.label) return row.label;
     const word = kindWords[row.type];
     if (row.type === 48 && row.title) return row.title;
     return word ? t(`notifications.kinds.${word}` as MessageKey) : t("notifications.kinds.generic");

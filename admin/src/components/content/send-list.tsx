@@ -14,12 +14,13 @@ import { DateField, Select } from "@/components/ui/fields";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { Pagination } from "@/components/ui/pagination";
 import { useI18n } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/types";
 import { pageCount, type PageMeta } from "@/lib/companies/list";
-import { AUDIENCES, type Audience } from "@/lib/content/audience";
+import { AUDIENCES, type Audience, type AudienceScope } from "@/lib/content/audience";
 import type { SendFilters } from "@/lib/content/sends";
 import { resendNotification } from "@/server/actions/sends";
 
-import { audienceSummary } from "./audience-text";
+import { audienceSummary, listWords } from "./audience-text";
 
 export type SendKind = "notification" | "email";
 
@@ -34,12 +35,18 @@ export type SendRow = {
   people: number;
   /** Emails only. */
   result?: { sent: number; skipped: number; failed: number };
+  /** A company's send: the sites, site supervisors or employees it went to (C6). */
+  names?: string[];
 };
 
 /** Who it went to, in short words. */
-export function useSentTo() {
+export function useSentTo(scope: AudienceScope = "admin") {
   const { t, intlLocale } = useI18n();
-  return (row: Pick<SendRow, "audience" | "owner" | "roles">) => audienceSummary(t, intlLocale, row.audience, row.owner, row.roles);
+  return (row: Pick<SendRow, "audience" | "owner" | "roles" | "names">) => {
+    const summary = audienceSummary(t, intlLocale, row.audience, row.owner, row.roles, scope);
+    if (scope === "company" && row.audience !== "company" && row.names?.length) return { ...summary, detail: listWords(row.names, intlLocale) };
+    return summary;
+  };
 }
 
 /** The history of notifications or emails the signed-in person sent, newest first. */
@@ -52,6 +59,7 @@ export function SendList({
   base,
   here,
   canSend,
+  scope = "admin",
 }: {
   kind: SendKind;
   rows: SendRow[];
@@ -62,9 +70,11 @@ export function SendList({
   base: string;
   here: string;
   canSend: boolean;
+  /** "company": the audience in a company's own words (C6). */
+  scope?: AudienceScope;
 }) {
   const { t } = useI18n();
-  const sentTo = useSentTo();
+  const sentTo = useSentTo(scope);
   const list = useListUrl({
     search: filters.search,
     audience: filters.audience,
@@ -116,7 +126,7 @@ export function SendList({
           onChange={(event) => list.go({ audience: event.target.value as Audience | "" })}
           options={[
             { value: "", label: t("content.filters.any") },
-            ...AUDIENCES.map((audience) => ({ value: audience, label: t(`content.audience.${audience}`) })),
+            ...AUDIENCES.map((audience) => ({ value: audience, label: scope === "company" ? t(`companyComms.audience.${audience}` as MessageKey) : t(`content.audience.${audience}`) })),
           ]}
         />
         <DateField

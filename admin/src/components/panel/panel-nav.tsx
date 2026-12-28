@@ -5,16 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useShellState } from "@/components/shell/shell-state";
+import { CountBadge } from "@/components/ui/status-badge";
+import { commsIcons } from "@/components/company-comms/menu-icons";
 import { opsIcons } from "@/components/ops/menu-icons";
 import { payIcons } from "@/components/pay/menu-icons";
 import { peopleIcons } from "@/components/people/menu-icons";
+import { setupIcons } from "@/components/setup/menu-icons";
 import { timeIcons } from "@/components/time/menu-icons";
 import { panelItemHref, visiblePanelMenu, type PanelIcon, type PanelName } from "@/config/company-panel";
 import { useI18n } from "@/i18n/client";
 import { localizePath, stripLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
 
-const icons = { dashboard: LayoutDashboard, account: UserRound, oldPortal: ExternalLink, ...timeIcons, ...peopleIcons, ...payIcons, ...opsIcons } as const satisfies Record<PanelIcon, unknown>;
+const icons = { dashboard: LayoutDashboard, account: UserRound, oldPortal: ExternalLink, ...timeIcons, ...peopleIcons, ...payIcons, ...opsIcons, ...setupIcons, ...commsIcons } as const satisfies Record<PanelIcon, unknown>;
 
 const isActive = (href: string, path: string) => path === href || path.startsWith(`${href}/`);
 
@@ -33,7 +36,7 @@ export function PanelNav({
 }) {
   const { t, locale } = useI18n();
   const path = stripLocale(usePathname() ?? "/");
-  const { viewer } = useShellState();
+  const { viewer, counts } = useShellState();
   const groups = visiblePanelMenu(panel, viewer);
   const itemClass = "flex min-h-control-md items-center gap-3 rounded-control px-3 py-2 text-label transition-colors";
 
@@ -75,6 +78,7 @@ export function PanelNav({
                 }
                 const href = panelItemHref(entry, locale);
                 const active = isActive(href, path);
+                const count = entry.countKey ? (counts[entry.countKey] ?? 0) : 0;
                 return (
                   <li key={entry.id}>
                     <Link
@@ -88,6 +92,12 @@ export function PanelNav({
                     >
                       <Icon aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={active ? 2.5 : 2} />
                       <span className="min-w-0 flex-1">{t(entry.labelKey)}</span>
+                      {count > 0 ? (
+                        <>
+                          <CountBadge count={count} className={active ? "bg-on-selected text-selected" : undefined} />
+                          <span className="sr-only">, {t("a11y.newItems", { count })}</span>
+                        </>
+                      ) : null}
                     </Link>
                   </li>
                 );

@@ -21,12 +21,16 @@ import { isObjectId, readMeta, searchPattern, type PageMeta } from "@/lib/team/l
 import { actionContext, failFields, failWith, record, text } from "../action-helpers";
 import { actionApi } from "../api/client";
 import { downloadFromBackend, type DownloadedFile } from "../api/download";
+import { commsSession } from "../comms-access";
 import { fieldMessages, isRefused, sessionAllowedTo } from "../team-access";
 import { isolate } from "@/lib/comms/bidi";
 
 /*
  * Support tickets (inventory-admin-comms §6, routes/supportTicket/supportTicketRoutes.ts). Each
  * action checks the same rule as the screen before calling the backend, which checks it again.
+ * Reading, replying to and closing a ticket are shared with the Company and Site panels (C6): a
+ * company account passes on the panel's support page, and the backend checks the keys of tickets
+ * raised by employees, sites and site supervisors (checkSupervisorManagedSupportTicketPermission).
  */
 
 const MESSAGES_PER_PAGE = 30;
@@ -34,7 +38,7 @@ const MESSAGES_PER_PAGE = 30;
 /** GET /support/chat-list: one page of a ticket's messages (newest first from the server). */
 export async function loadTicketMessages(input: unknown): Promise<ActionResult<{ messages: TicketMessage[]; meta: PageMeta }>> {
   const { lang } = await actionContext();
-  const session = await sessionAllowedTo(supportAccess.chat);
+  const session = await commsSession(supportAccess.chat, "support");
   if (isRefused(session)) return session;
   const values = record(input);
   const ticketId = text(values.ticketId, 64);
@@ -54,7 +58,7 @@ export async function loadTicketMessages(input: unknown): Promise<ActionResult<{
 /** POST /support/send-message with text and/or files already uploaded (their keys). */
 export async function sendTicketMessage(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
-  const session = await sessionAllowedTo(supportAccess.send);
+  const session = await commsSession(supportAccess.send, "support");
   if (isRefused(session)) return session;
   const values = record(input);
   const ticketId = text(values.ticketId, 64);
@@ -80,7 +84,7 @@ export async function sendTicketMessage(input: unknown): Promise<ActionResult> {
 /** DELETE /support/close-ticket?ticketId=. */
 export async function closeTicket(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
-  const session = await sessionAllowedTo(supportAccess.close);
+  const session = await commsSession(supportAccess.close, "support");
   if (isRefused(session)) return session;
   const values = record(input);
   const ticketId = text(values.ticketId, 64);
@@ -94,7 +98,7 @@ export async function closeTicket(input: unknown): Promise<ActionResult> {
 /** GET /support/escalation-history?ticketId=. */
 export async function loadTicketHistory(input: unknown): Promise<ActionResult<HistoryEntry[]>> {
   const { lang } = await actionContext();
-  const session = await sessionAllowedTo(supportAccess.list);
+  const session = await commsSession(supportAccess.list, "support");
   if (isRefused(session)) return session;
   const ticketId = text(record(input).ticketId, 64);
   if (!isObjectId(ticketId)) return fail({ kind: "network" });

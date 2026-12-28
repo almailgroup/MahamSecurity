@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 
 import { canAccess, type AccessRule } from "@/config/access";
+import type { CommsKey } from "@/config/company-comms";
 import { announcementAccess, newsAccess, policyAccess, sendEmailAccess } from "@/config/content-access";
 import type { MessageKey } from "@/i18n/types";
 import { fail, ok, type ActionError, type ActionResult } from "@/lib/action-result";
@@ -25,6 +26,7 @@ import { buildPostBody, checkPost, DESCRIPTION_HTML_MAX, isPostKind, postKinds, 
 import { actionContext, failFields, failWith, record, text } from "../action-helpers";
 import { actionApi } from "../api/client";
 import { viewerOf } from "../auth";
+import { commsAllowed, isAdminType } from "../comms-access";
 import { cleanHtml } from "../sanitize";
 import { readSessionUncached } from "../session/store";
 import type { SessionData } from "../session/types";
@@ -37,12 +39,24 @@ import type { SessionData } from "../session/types";
 
 type Refusal = { ok: false; error: { kind: "signedOut" } | { kind: "permission" } };
 
-async function sessionWith(rule: AccessRule): Promise<SessionData | Refusal> {
+/** Admin accounts by the Admin rule; company owner and staff (C6) by the Company panel keys. */
+async function sessionWith(rule: AccessRule, companyKeys: CommsKey[] | null = null): Promise<SessionData | Refusal> {
   const session = await readSessionUncached();
   if (!session) return { ok: false, error: { kind: "signedOut" } };
-  if (!canAccess(viewerOf(session), rule)) return { ok: false, error: { kind: "permission" } };
+  const viewer = viewerOf(session);
+  const allowed = isAdminType(viewer.userType)
+    ? canAccess(viewer, rule)
+    : viewer.userType !== 6 && Boolean(companyKeys?.some((key) => commsAllowed(viewer, null, key)));
+  if (!allowed) return { ok: false, error: { kind: "permission" } };
   return session;
 }
+
+/** The Company panel keys of each action (policies are not part of C6). */
+const companyKeys: Record<PostKind, Record<"add" | "edit" | "remove" | "status", CommsKey[] | null>> = {
+  news: { add: ["newsAdd"], edit: ["newsEdit"], remove: ["newsDelete"], status: ["newsStatus"] },
+  announcements: { add: ["announcementAdd"], edit: ["announcementEdit"], remove: ["announcementDelete"], status: ["announcementStatus"] },
+  policies: { add: null, edit: null, remove: null, status: null },
+};
 
 const refused = (value: SessionData | Refusal): value is Refusal => "ok" in value;
 
@@ -104,9 +118,11 @@ export async function savePost(input: unknown): Promise<ActionResult> {
   const body = record(input);
   const id = text(body.id, 64);
   const editing = Boolean(id);
-  const session = await sessionWith(editing ? access[kind].edit : access[kind].add);
+  const session = await sessionWith(editing ? access[kind].edit : access[kind].add, companyKeys[kind][editing ? "edit" : "add"]);
   if (refused(session)) return session;
   if (editing && !isObjectId(id)) return failWith(t(`content.kinds.${kind}.notFound`));
+  // A company sends to its own staff roles; the owners box is for Admin only.
+  const scope = isAdminType(session.user.userType) ? "admin" : "company";
 
   const values = record(body.values);
   const audience = isAudience(values.audience) ? values.audience : "";
@@ -115,12 +131,12 @@ export async function savePost(input: unknown): Promise<ActionResult> {
     : [];
   const form = {
     audience,
-    owner: values.owner === true,
+    owner: scope === "admin" && values.owner === true,
     roles: roles.includes(ALL_ROLES) ? [ALL_ROLES] : roles,
     title: cleanLangText(values.title, TITLE_MAX + 50),
     description: cleanLangText(values.description, DESCRIPTION_HTML_MAX + 1),
   } as const;
-  const problems = checkPost(kind, { ...form, audience });
+  const problems = checkPost(kind, { ...form, audience }, scope);
   if (Object.keys(problems).length > 0) {
     return failFields(Object.fromEntries(Object.entries(problems).map(([field, key]) => [field, t(key as MessageKey)])));
   }
@@ -145,7 +161,7 @@ export async function deletePost(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
   const kind = kindOf(input);
   if (!kind) return fail({ kind: "network" });
-  const session = await sessionWith(access[kind].remove);
+  const session = await sessionWith(access[kind].remove, companyKeys[kind].remove);
   if (refused(session)) return session;
   const id = text(record(input).id, 64);
   if (!isObjectId(id)) return failWith(t(`content.kinds.${kind}.notFound`));
@@ -161,7 +177,7 @@ export async function togglePost(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
   const kind = kindOf(input);
   if (!kind) return fail({ kind: "network" });
-  const session = await sessionWith(access[kind].status);
+  const session = await sessionWith(access[kind].status, companyKeys[kind].status);
   if (refused(session)) return session;
   const id = text(record(input).id, 64);
   if (!isObjectId(id)) return failWith(t(`content.kinds.${kind}.notFound`));
@@ -202,9 +218,10 @@ export async function attachmentAddress(input: unknown): Promise<ActionResult<{ 
   if (!area) return fail({ kind: "network" });
   const rule = uploadRule(area);
   if (!rule) return fail({ kind: "permission" });
-  const session = await sessionWith(rule);
+  const uploadKeys: CommsKey[] | null = area === "email" ? ["sendEmailSend"] : [...(companyKeys[area].add ?? []), ...(companyKeys[area].edit ?? [])];
+  const session = await sessionWith(rule, uploadKeys);
   if (refused(session)) return session;
-  if (area !== "email" && !canAccess(viewerOf(session), access[area].list)) return fail({ kind: "permission" });
+  if (area !== "email" && isAdminType(session.user.userType) && !canAccess(viewerOf(session), access[area].list)) return fail({ kind: "permission" });
 
   const fileName = cleanFileName(text(body.name, 300));
   const type = fileType(fileName, text(body.type, 100));

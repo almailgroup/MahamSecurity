@@ -13,7 +13,7 @@ import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n/client";
-import { roleNames, type AudienceValue, type RoleChoice } from "@/lib/content/audience";
+import { roleNames, type AudienceScope, type AudienceValue, type RoleChoice } from "@/lib/content/audience";
 import { isHtmlEmpty } from "@/lib/content/html";
 import { CONTENT_LANGS, emptyLangText, type ContentLang, type LangText } from "@/lib/content/languages";
 import {
@@ -27,7 +27,7 @@ import {
 import { sendEmail, sendNotification } from "@/server/actions/sends";
 
 import { AttachmentsField, type FormFile } from "./attachments-field";
-import { AudienceFields } from "./audience-fields";
+import { AudienceFields, type PeopleChoices } from "./audience-fields";
 import { audienceWho, listWords } from "./audience-text";
 import { ContentPreview } from "./content-preview";
 import { langDir, LanguageTabs, type LangState } from "./language-tabs";
@@ -46,6 +46,8 @@ export function SendForm({
   roles,
   backHref,
   base,
+  scope = "admin",
+  people,
 }: {
   kind: SendKind;
   /** null: the role list could not be loaded. */
@@ -53,6 +55,10 @@ export function SendForm({
   backHref: string;
   /** The history page (for the sent email's page). */
   base: string;
+  /** "company": a company sends to its own staff roles, sites, site supervisors or employees (C6). */
+  scope?: AudienceScope;
+  /** Company sends: who can be picked for each kind of account. */
+  people?: PeopleChoices;
 }) {
   const { t, intlLocale } = useI18n();
   const router = useRouter();
@@ -62,7 +68,7 @@ export function SendForm({
   const headField = email ? "subject" : "title";
   const bodyField = email ? "body" : "text";
   const order = useMemo(
-    () => ["audience", "owner", ...CONTENT_LANGS.flatMap((lang) => [`${headField}.${lang}`, `${bodyField}.${lang}`])],
+    () => ["audience", "owner", "people", ...CONTENT_LANGS.flatMap((lang) => [`${headField}.${lang}`, `${bodyField}.${lang}`])],
     [headField, bodyField],
   );
 
@@ -94,8 +100,8 @@ export function SendForm({
 
   const problems = () =>
     email
-      ? checkEmail({ ...audience, subject: head, body })
-      : checkNotification({ ...audience, title: head, text: body });
+      ? checkEmail({ ...audience, subject: head, body }, scope)
+      : checkNotification({ ...audience, title: head, text: body }, scope);
 
   const submit = () => {
     if (uploading) {
@@ -134,8 +140,12 @@ export function SendForm({
   };
 
   const changed = () => setDirty(true);
+  const pickedNames =
+    scope === "company" && audience.audience && audience.audience !== "company"
+      ? (people?.[audience.audience] ?? []).filter((entry) => (audience.people ?? []).includes(entry.value)).map((entry) => entry.label)
+      : [];
   const who = audience.audience
-    ? audienceWho(t, intlLocale, audience.audience, audience.owner, roleNames(audience.roles, roles ?? []))
+    ? audienceWho(t, intlLocale, audience.audience, audience.owner, roleNames(audience.roles, roles ?? []), scope, pickedNames)
     : "";
   const langs = listWords(
     CONTENT_LANGS.map((code) => t(`content.langs.${code}`)),
@@ -160,10 +170,13 @@ export function SendForm({
             changed();
             form.clear("audience");
             form.clear("owner");
+            form.clear("people");
           }}
           roles={roles}
           mode="send"
-          errors={{ audience: form.errors.audience, owner: form.errors.owner }}
+          errors={{ audience: form.errors.audience, owner: form.errors.owner, people: form.errors.people }}
+          scope={scope}
+          people={people}
         />
       </Section>
 
@@ -290,7 +303,7 @@ export function SendForm({
         onConfirm={send}
       >
         <p>{who ? t("sends.review.sentence", { who, langs }) : null}</p>
-        {audience.audience && audience.audience !== "company" ? <p className="font-semibold">{t("sends.review.everyone")}</p> : null}
+        {audience.audience && audience.audience !== "company" && scope === "admin" ? <p className="font-semibold">{t("sends.review.everyone")}</p> : null}
         <p className="text-fg-muted">{t(`sends.${kind}.sideEffect`)}</p>
         {email ? <p className="font-semibold">{t("sends.email.slow")}</p> : null}
       </ReviewDialog>

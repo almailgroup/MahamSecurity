@@ -12,6 +12,7 @@ import {
   audienceUserType,
   companyAudienceMissing,
   type Audience,
+  type AudienceScope,
   type AudienceValue,
 } from "./audience";
 import { readStoredFiles, type StoredFile } from "./files";
@@ -192,11 +193,11 @@ export type PostValues = AudienceValue & {
 export type PostErrors = Partial<Record<string, MessageKey>>;
 
 /** Field names: `audience`, `owner`, `title.<lang>`, `description.<lang>`. */
-export function checkPost(kind: PostKind, values: PostValues): PostErrors {
+export function checkPost(kind: PostKind, values: PostValues, scope: AudienceScope = "admin"): PostErrors {
   const errors: PostErrors = {};
   const required = postKinds[kind].required;
   if (!values.audience) errors.audience = "content.errors.audienceRequired";
-  else if (companyAudienceMissing(values)) errors.owner = "content.errors.companyAudience";
+  else if (companyAudienceMissing(values)) errors.owner = scope === "company" ? "companyComms.audience.rolesRequired" : "content.errors.companyAudience";
 
   for (const lang of CONTENT_LANGS) {
     const title = values.title[lang].trim();

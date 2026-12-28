@@ -8,7 +8,7 @@ import { ALL_TYPES, fail } from "../lib/helpers.mjs";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
 // Support, chat and notes also send video, voice and Word files (the backend takes any file).
-const FILE_TYPES = [...IMAGE_TYPES, "video/mp4", "video/quicktime", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/webm", "audio/ogg", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const FILE_TYPES = [...IMAGE_TYPES, "video/mp4", "video/quicktime", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/webm", "audio/ogg", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/svg+xml"];
 const MAX_BYTES = 30 * 1024 * 1024;
 
 const cors = {

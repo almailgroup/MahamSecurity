@@ -5,7 +5,7 @@
  */
 import type { MessageKey } from "@/i18n/types";
 
-import { audienceFromWord, companyAudienceMissing, type Audience, type AudienceValue } from "./audience";
+import { audienceFromWord, companyAudienceMissing, companyPeopleMissing, type Audience, type AudienceScope, type AudienceValue } from "./audience";
 import { readStoredFiles, type StoredFile } from "./files";
 import { plainLength } from "./html";
 import { CONTENT_LANGS, emptyLangText, type LangText } from "./languages";
@@ -143,15 +143,19 @@ export type NotificationValues = AudienceValue & { title: LangText; text: LangTe
 
 export type EmailValues = AudienceValue & { subject: LangText; body: LangText };
 
-function checkAudience(values: AudienceValue, errors: SendErrors) {
+function checkAudience(values: AudienceValue, errors: SendErrors, scope: AudienceScope) {
   if (!values.audience) errors.audience = "content.errors.audienceRequired";
-  else if (companyAudienceMissing(values)) errors.owner = "content.errors.companyAudience";
+  else if (scope === "company") {
+    // A company names its staff roles, or the sites, site supervisors or employees (sendNotificationValidator).
+    if (companyAudienceMissing(values)) errors.owner = "companyComms.audience.rolesRequired";
+    else if (companyPeopleMissing(values)) errors.people = `companyComms.audience.peopleRequired.${values.audience}` as MessageKey;
+  } else if (companyAudienceMissing(values)) errors.owner = "content.errors.companyAudience";
 }
 
 /** Fields: `audience`, `owner`, `title.<lang>`, `text.<lang>`. Every language is required. */
-export function checkNotification(values: NotificationValues): SendErrors {
+export function checkNotification(values: NotificationValues, scope: AudienceScope = "admin"): SendErrors {
   const errors: SendErrors = {};
-  checkAudience(values, errors);
+  checkAudience(values, errors, scope);
   for (const lang of CONTENT_LANGS) {
     const title = values.title[lang].trim();
     if (!title) errors[`title.${lang}`] = "content.errors.titleRequired";
@@ -166,9 +170,9 @@ export function checkNotification(values: NotificationValues): SendErrors {
 }
 
 /** Fields: `audience`, `owner`, `subject.<lang>`, `body.<lang>`. Every language is required. */
-export function checkEmail(values: EmailValues): SendErrors {
+export function checkEmail(values: EmailValues, scope: AudienceScope = "admin"): SendErrors {
   const errors: SendErrors = {};
-  checkAudience(values, errors);
+  checkAudience(values, errors, scope);
   for (const lang of CONTENT_LANGS) {
     const subject = values.subject[lang].trim();
     if (!subject) errors[`subject.${lang}`] = "sends.errors.subjectRequired";
@@ -184,35 +188,39 @@ export function checkEmail(values: EmailValues): SendErrors {
   return errors;
 }
 
-/** The audience part of both bodies. Admins never pick sites or employees (Fact 12). */
-function audienceBody(values: AudienceValue) {
+/**
+ * The audience part of both bodies. Admins never pick sites or employees (Fact 12); a company
+ * names the sites (site management), site supervisors or employees it sends to (C6).
+ */
+function audienceBody(values: AudienceValue, scope: AudienceScope) {
   const audience = values.audience || "company";
   const company = audience === "company";
+  const people = scope === "company" ? (values.people ?? []) : [];
   return {
     targetType: audience,
-    targetOwner: company ? values.owner : false,
+    targetOwner: company && scope === "admin" ? values.owner : false,
     roleIds: company ? values.roles : [],
-    siteIds: [] as string[],
-    guardIds: [] as string[],
+    siteIds: audience === "site_management" || audience === "site_supervisor" ? people : ([] as string[]),
+    guardIds: audience === "guard" ? people : ([] as string[]),
   };
 }
 
 /** POST /send-notification/send. */
-export function buildNotificationBody(values: NotificationValues) {
+export function buildNotificationBody(values: NotificationValues, scope: AudienceScope = "admin") {
   const contents = Object.fromEntries(
     CONTENT_LANGS.map((lang) => [lang, { title: values.title[lang].trim(), description: values.text[lang].trim() }]),
   );
-  return { contents, ...audienceBody(values) };
+  return { contents, ...audienceBody(values, scope) };
 }
 
 /** POST /send-email/send. `attachments` each need `path` and `fileName` (at most 255 characters). */
-export function buildEmailBody(values: EmailValues, files: StoredFile[]) {
+export function buildEmailBody(values: EmailValues, files: StoredFile[], scope: AudienceScope = "admin") {
   const contents = Object.fromEntries(
     CONTENT_LANGS.map((lang) => [lang, { subject: values.subject[lang].trim(), description: values.body[lang].trim() }]),
   );
   return {
     contents,
-    ...audienceBody(values),
+    ...audienceBody(values, scope),
     attachments: files.map((file) => ({
       path: file.key,
       fileName: file.name.slice(0, 255),

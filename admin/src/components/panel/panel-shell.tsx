@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 
 import { SosAlerts } from "@/app/[lng]/(app)/dashboard/sos-alerts";
+import { ChatUnreadSync } from "@/components/comms/chat-unread-sync";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { BrandMark } from "@/components/shell/brand-mark";
 import { ShellEvents } from "@/components/shell/shell-events";
 import { ShellStateProvider } from "@/components/shell/shell-state";
 import { SkipLink } from "@/components/shell/skip-link";
 import type { ShellUser } from "@/components/shell/user-menu";
+import { FixedTimeZone } from "@/components/team/local-date-time";
 import type { Viewer } from "@/config/access";
 import type { PanelName } from "@/config/company-panel";
 
@@ -26,6 +28,8 @@ export function PanelShell({
   socketUrl,
   labels,
   showSos,
+  sosHref = null,
+  zone,
   children,
 }: {
   panel: PanelName;
@@ -35,12 +39,17 @@ export function PanelShell({
   socketUrl: string | null;
   labels: { skipToContent: string; brand: string; subtitle: string };
   showSos: boolean;
+  /** The panel's SOS page, for the banner's "See SOS" button. */
+  sosHref?: string | null;
+  /** The company's time zone, for the banner's times. */
+  zone?: string;
   children: ReactNode;
 }) {
   return (
     <RealtimeProvider socketUrl={socketUrl}>
       <ShellStateProvider viewer={viewer} counts={{ notifications }}>
         <ShellEvents />
+        <ChatUnreadSync />
         <SkipLink label={labels.skipToContent} />
         <div className="min-h-dvh lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
           <div className="hidden border-e border-outline bg-surface lg:block">
@@ -58,7 +67,13 @@ export function PanelShell({
               tabIndex={-1}
               className="mx-auto flex w-full max-w-content flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
             >
-              {showSos ? <SosAlerts sosHref={null} /> : null}
+              {showSos && zone ? (
+                <FixedTimeZone zone={zone}>
+                  <SosAlerts sosHref={sosHref} />
+                </FixedTimeZone>
+              ) : showSos ? (
+                <SosAlerts sosHref={sosHref} />
+              ) : null}
               <div>{children}</div>
             </main>
           </div>

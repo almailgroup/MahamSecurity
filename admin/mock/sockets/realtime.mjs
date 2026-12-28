@@ -8,8 +8,10 @@ import { randomBytes } from "node:crypto";
 
 import { Server } from "socket.io";
 
+import { activeCompanySos, companyContacts, isCompanyType, visibleCompanyTickets } from "../lib/company-chat.mjs";
 import { findPerson } from "../lib/helpers.mjs";
 import { verifyToken } from "../lib/jwt.mjs";
+import { visibleTickets } from "../routes/comms.mjs";
 
 const ADMINS = [1, 2];
 /**
@@ -124,7 +126,10 @@ export default function attachRealtime({ server, state, env }) {
 
   function contactsFor(me, search) {
     const types = CONTACT_TYPES[me.userType] ?? [];
-    let rows = db().users.filter((entry) => entry._id !== me._id && entry.isActive === 1 && entry.isDeleted === 0 && types.includes(entry.userType));
+    // Company owners, staff and site management: lib/company-chat.mjs (batch C6).
+    let rows = isCompanyType(me)
+      ? companyContacts(db(), me)
+      : db().users.filter((entry) => entry._id !== me._id && entry.isActive === 1 && entry.isDeleted === 0 && types.includes(entry.userType));
     const term = String(search ?? "").trim();
     if (term) {
       const pattern = new RegExp(escape(term), "i");
@@ -159,6 +164,7 @@ export default function attachRealtime({ server, state, env }) {
   }
 
   function canChat(me, peer) {
+    if (isCompanyType(me)) return Boolean(peer && companyContacts(db(), me).some((entry) => entry._id === peer._id));
     return Boolean(peer && peer.isActive === 1 && (CONTACT_TYPES[me.userType] ?? []).includes(peer.userType));
   }
 
@@ -298,9 +304,21 @@ export default function attachRealtime({ server, state, env }) {
       });
 
     // Support tickets and SOS.
-    client.on("joinSupportChat", (data) => data?.ticketId && client.join(String(data.ticketId)));
+    // Only people who may read the ticket get its live messages (canJoinSupportTicketRoom).
+    client.on("joinSupportChat", (data) => {
+      const actor = me();
+      const ticketId = String(data?.ticketId ?? "");
+      if (!actor || !ticketId) return;
+      const tickets = isCompanyType(actor) ? visibleCompanyTickets(db(), actor) : ADMINS.includes(actor.userType) ? visibleTickets(db(), actor) : [];
+      if (tickets.some((ticket) => ticket._id === ticketId)) client.join(ticketId);
+      else client.emit("error", { message: "Ticket not found." });
+    });
     client.on("leaveSupportChat", (data) => data?.ticketId && client.leave(String(data.ticketId)));
     client.on("getActiveSosAlerts", () => {
+      if (isCompanyType(me())) {
+        for (const sos of activeCompanySos(db(), me())) client.emit("sosAlert", { type: "new", data: sos });
+        return;
+      }
       if (!ADMINS.includes(me()?.userType)) return;
       for (const sos of db().sosAlerts) {
         if (sos.isDeleted === 0 && Date.now() - Date.parse(sos.createdAt) <= ACTIVE_SOS_MS) client.emit("sosAlert", { type: "new", data: sos });
@@ -308,9 +326,13 @@ export default function attachRealtime({ server, state, env }) {
     });
 
     // Inbox.
-    on("joinChat", (_actor, data) => {
+    on("joinChat", (actor, data) => {
       if (!data.commonId) refuse("common_id_required");
-      client.join(String(data.commonId));
+      // Only members join a conversation's room; a refused join is ignored quietly (chatHandler.ts).
+      const commonId = String(data.commonId);
+      const member = isGroup(commonId) ? Boolean(groupOf(commonId)?.memberIds.includes(actor._id)) : Boolean(inboxOf(actor._id, commonId) && !inboxOf(actor._id, commonId).deletedAt);
+      if (!member) return;
+      client.join(commonId);
     });
     on("leaveChat", (_actor, data) => {
       if (data.commonId && !isGroup(data.commonId)) client.leave(String(data.commonId));

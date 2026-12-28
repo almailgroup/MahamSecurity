@@ -75,8 +75,19 @@ export function roleNames(codes: string[], choices: RoleChoice[]): string[] {
   return codes.map((code) => choices.find((choice) => choice.code === code)?.name ?? code);
 }
 
-/** What the person picked. `roles` holds codes; `[ALL_ROLES]` means every role. */
-export type AudienceValue = { audience: Audience | ""; owner: boolean; roles: string[] };
+/**
+ * What the person picked. `roles` holds codes; `[ALL_ROLES]` means every role. `people`: a
+ * company's notification or email to chosen sites, site supervisors or employees (their ids).
+ */
+export type AudienceValue = { audience: Audience | ""; owner: boolean; roles: string[]; people?: string[] };
+
+/** Who is sending: Admin (one kind of account in every company) or a company (its own people, C6). */
+export type AudienceScope = "admin" | "company";
+
+/** A company's notification or email names the sites, site supervisors or employees it goes to. */
+export function companyPeopleMissing(value: AudienceValue): boolean {
+  return value.audience !== "" && value.audience !== "company" && (value.people ?? []).length === 0;
+}
 
 /** A company audience needs the owners, a role, or both (the server's rule for admins). */
 export function companyAudienceMissing(value: AudienceValue): boolean {

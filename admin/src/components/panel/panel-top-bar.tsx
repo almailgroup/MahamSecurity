@@ -1,6 +1,7 @@
 "use client";
 
 import { Bell, Menu } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -9,16 +10,16 @@ import { Drawer } from "@/components/shell/drawer";
 import { useShellState } from "@/components/shell/shell-state";
 import type { ShellUser } from "@/components/shell/user-menu";
 import { CountBadge } from "@/components/ui/status-badge";
-import { findPanelPage, oldPortalPage, panelPages, type PanelName } from "@/config/company-panel";
+import { findPanelPage, panelPages, type PanelName } from "@/config/company-panel";
 import { useI18n } from "@/i18n/client";
-import { stripLocale } from "@/i18n/config";
+import { localizePath, stripLocale } from "@/i18n/config";
 
 import { PanelNav } from "./panel-nav";
 import { PanelUserMenu } from "./panel-user-menu";
 
 /**
- * The panel's top bar: page title, the bell (its count; the list is still in the old portal, so it
- * opens there in a new tab) and the person's menu. Below 1024px also the Menu button and drawer.
+ * The panel's top bar: page title, the bell (its count; it opens the panel's notifications page)
+ * and the person's menu. Below 1024px also the Menu button and drawer.
  */
 export function PanelTopBar({
   panel,
@@ -59,17 +60,15 @@ export function PanelTopBar({
           <span className="max-[399px]:hidden">{title}</span>
         </p>
 
-        <a
-          href={oldPortalPage(panel, locale, "/notification")}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href={localizePath(locale, panel === "site" ? "/site/notifications" : "/company/notifications")}
           aria-label={t("panel.bell", { count: notifications })}
           className="relative inline-flex min-h-control-md min-w-control-md flex-none items-center justify-center gap-2 rounded-control px-2 text-label font-semibold text-fg hover:bg-surface-muted lg:px-3"
         >
           <Bell aria-hidden="true" className="size-icon-lg" strokeWidth={2} />
           <span className="hidden lg:inline">{t("shell.notifications")}</span>
           <CountBadge count={notifications} className="absolute -top-0.5 -end-0.5 lg:static" />
-        </a>
+        </Link>
 
         <PanelUserMenu panel={panel} user={user} />
       </div>

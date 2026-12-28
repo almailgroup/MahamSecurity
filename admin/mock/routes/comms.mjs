@@ -56,7 +56,7 @@ function live(state) {
 
 // ---------------------------------------------------------------- support
 
-function visibleTickets(db, user) {
+export function visibleTickets(db, user) {
   let rows = db.supportTickets.filter((ticket) => ticket.isDeleted === 0 && COMPANY_TICKET_TYPES.includes(ticket.userType));
   if (user.userType === UserType.SUB_ADMIN) {
     rows = rows.filter(
@@ -254,7 +254,7 @@ function sendExport(res, name, format, lines) {
   res.end(body);
 }
 
-function pdfBytes(text) {
+export function pdfBytes(text) {
   const safe = text.replace(/[^\x20-\x7e]/g, "?").replace(/[()\\]/g, "").slice(0, 400);
   const stream = `BT /F1 10 Tf 40 800 Td (${safe}) Tj ET`;
   const objects = [

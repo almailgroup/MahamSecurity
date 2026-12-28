@@ -10,12 +10,13 @@ import { isObjectId } from "@/lib/team/list-params";
 import { actionContext, failFields, record, text } from "../action-helpers";
 import { actionApi } from "../api/client";
 import { downloadFromBackend, type DownloadedFile } from "../api/download";
-import { fieldMessages, isRefused, sessionAllowedTo } from "../team-access";
+import { commsSession } from "../comms-access";
+import { fieldMessages, isRefused } from "../team-access";
 
 /** POST /sos/response: a reply that the guard and everyone watching the alert see. */
 export async function replyToSos(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
-  const session = await sessionAllowedTo(sosAccess.reply);
+  const session = await commsSession(sosAccess.reply, "sosReply");
   if (isRefused(session)) return session;
   const values = record(input);
   const sosId = text(values.sosId, 64);
@@ -31,7 +32,7 @@ export async function replyToSos(input: unknown): Promise<ActionResult> {
 /** GET /sos/export?startDate&endDate&exportType: Excel (1) or PDF (2). */
 export async function exportSos(input: unknown): Promise<ActionResult<DownloadedFile>> {
   const { lang } = await actionContext();
-  const session = await sessionAllowedTo(sosAccess.export);
+  const session = await commsSession(sosAccess.export, "sosExport");
   if (isRefused(session)) return session;
   const values = record(input);
   const format = values.format === "pdf" ? 2 : 1;

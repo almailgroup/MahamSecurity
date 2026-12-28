@@ -8,6 +8,7 @@ import { attachmentRules, checkFiles, kindOf, uploadName, type AttachmentPlace }
 import { actionContext, failWith, record, text } from "../action-helpers";
 import { actionApi } from "../api/client";
 import { viewerOf } from "../auth";
+import { commsAllowed, isAdminType } from "../comms-access";
 import { readSessionUncached } from "../session/store";
 
 const rules: Record<AttachmentPlace, AccessRule> = {
@@ -34,7 +35,12 @@ export async function getUploadTargets(input: unknown): Promise<ActionResult<Upl
   const values = record(input);
   const place = values.place;
   if (place !== "support" && place !== "chat" && place !== "notes" && place !== "chatGroup") return fail({ kind: "network" });
-  if (!canAccess(viewerOf(session), rules[place])) return fail({ kind: "permission" });
+  const viewer = viewerOf(session);
+  // Company and Site panels (C6): support replies and chat files, never notes.
+  const allowed = isAdminType(viewer.userType)
+    ? canAccess(viewer, rules[place])
+    : place !== "notes" && commsAllowed(viewer, null, place === "support" ? "support" : "chat");
+  if (!allowed) return fail({ kind: "permission" });
   const files = (Array.isArray(values.files) ? values.files : []).slice(0, 10).map((entry) => {
     const file = record(entry);
     return { name: text(file.name, 200), type: text(file.type, 100), size: Number(file.size) };

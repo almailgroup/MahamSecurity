@@ -24,7 +24,18 @@ import { useContentForm, useLeaveWarning } from "./use-content-form";
 const ORDER = CONTENT_LANGS.map((lang) => `text.${lang}`);
 
 /** One website page in four languages, with a preview and one Save for all four. */
-export function CmsEditor({ slug, initial, backHref }: { slug: CmsSlug; initial: LangText; backHref: string }) {
+export function CmsEditor({
+  slug,
+  initial,
+  backHref,
+  intro,
+}: {
+  slug: CmsSlug;
+  initial: LangText;
+  backHref: string;
+  /** The note above the languages (a company's pages show in its apps, C6). Default: the website's. */
+  intro?: string;
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const toast = useToast();
@@ -66,7 +77,7 @@ export function CmsEditor({ slug, initial, backHref }: { slug: CmsSlug; initial:
       }}
       className="flex max-w-4xl flex-col gap-6 rounded-card border border-outline bg-surface p-5 sm:p-6"
     >
-      <LanguageTabs active={lang} onChange={setLang} states={states} required={CONTENT_LANGS} note={t("cms.editor.intro")}>
+      <LanguageTabs active={lang} onChange={setLang} states={states} required={CONTENT_LANGS} note={intro ?? t("cms.editor.intro")}>
         {(code) =>
           previewing ? (
             <ContentPreview html={text[code]} lang={code} />

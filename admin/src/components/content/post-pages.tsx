@@ -70,7 +70,7 @@ function can(viewer: Viewer, kind: PostKind) {
   };
 }
 
-function toRow(post: Post, locale: string): PostRow {
+export function toRow(post: Post, locale: string): PostRow {
   return {
     id: post.id,
     title: pickLang(post.title, locale).trim(),

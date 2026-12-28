@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import type { PanelName } from "@/config/company-panel";
 import { canPanelAccess, companyAccess } from "@/config/company-panel";
 import { canUseOwnAccount } from "@/config/own-account";
+import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { positiveCount } from "@/lib/menu-counts";
 import { photoUrl, thumbnailUrl } from "@/server/auth";
 import { headerCompanyName, loadPanelProfile, requirePanelSession } from "@/server/panel";
 import { getServerSettings } from "@/server/settings";
+import { companyClock } from "@/server/time/load";
 
 import { PanelShell } from "./panel-shell";
 
@@ -25,7 +27,7 @@ function socketUrl(): string | null {
  */
 export async function PanelLayout({ panel, children }: { panel: PanelName; children: ReactNode }) {
   const { session, viewer } = await requirePanelSession(panel);
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const profile = canUseOwnAccount(viewer, "view") ? await loadPanelProfile() : null;
   const company = await headerCompanyName(session, profile);
   const role =
@@ -50,6 +52,8 @@ export async function PanelLayout({ panel, children }: { panel: PanelName; child
         subtitle: company ?? t(panel === "site" ? "panel.site" : "panel.company"),
       }}
       showSos={panel === "site" || canPanelAccess(viewer, companyAccess.sos, panel)}
+      sosHref={localizePath(locale, panel === "site" ? "/site/sos" : "/company/sos")}
+      zone={companyClock(session).zone}
     >
       {children}
     </PanelShell>

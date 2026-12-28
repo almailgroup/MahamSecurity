@@ -16,8 +16,9 @@ import { FilterBar } from "@/components/ui/filter-bar";
 import { Pagination } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useI18n } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/types";
 import { pageCount, type PageMeta } from "@/lib/companies/list";
-import { AUDIENCES, type Audience } from "@/lib/content/audience";
+import { AUDIENCES, type Audience, type AudienceScope } from "@/lib/content/audience";
 import type { PostFilters, PostKind } from "@/lib/content/posts";
 import { deletePost, togglePost } from "@/server/actions/content";
 
@@ -54,6 +55,7 @@ export function PostList({
   canEdit,
   canDelete,
   canStatus,
+  scope = "admin",
 }: {
   kind: PostKind;
   rows: PostRow[];
@@ -64,6 +66,8 @@ export function PostList({
   canEdit: boolean;
   canDelete: boolean;
   canStatus: boolean;
+  /** "company": the audience in a company's own words (C6). */
+  scope?: AudienceScope;
 }) {
   const { t, intlLocale } = useI18n();
   const list = useListUrl({
@@ -129,7 +133,7 @@ export function PostList({
           onChange={(event) => list.go({ audience: event.target.value as Audience | "" })}
           options={[
             { value: "", label: t("content.filters.any") },
-            ...AUDIENCES.map((audience) => ({ value: audience, label: t(`content.audience.${audience}`) })),
+            ...AUDIENCES.map((audience) => ({ value: audience, label: scope === "company" ? t(`companyComms.audience.${audience}` as MessageKey) : t(`content.audience.${audience}`) })),
           ]}
         />
         <Select
@@ -180,7 +184,7 @@ export function PostList({
                 key: "audience",
                 header: t("content.list.audience"),
                 cell: (row) => {
-                  const text = audienceSummary(t, intlLocale, row.audience, row.owner, row.roles);
+                  const text = audienceSummary(t, intlLocale, row.audience, row.owner, row.roles, scope);
                   return (
                     <span className="flex flex-col">
                       <span>{text.kind}</span>

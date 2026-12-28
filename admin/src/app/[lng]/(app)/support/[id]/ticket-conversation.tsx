@@ -42,6 +42,7 @@ export function TicketConversation({
   initialTotal,
   loadFailed,
   block,
+  blockText,
   imageBase,
 }: {
   ticketId: string;
@@ -50,6 +51,8 @@ export function TicketConversation({
   initialTotal: number;
   loadFailed: boolean;
   block: ReplyBlock;
+  /** The Company and Site panels' own sentence for why there is no reply box (C6). */
+  blockText?: string;
   imageBase: string;
 }) {
   const { t, locale } = useI18n();
@@ -248,8 +251,8 @@ export function TicketConversation({
         })}
       </ol>
 
-      {block ? (
-        <Notice kind="info">{t(blockWords[block])}</Notice>
+      {block || blockText ? (
+        <Notice kind="info">{blockText ?? (block ? t(blockWords[block]) : "")}</Notice>
       ) : (
         <form
           className="flex flex-col gap-3"

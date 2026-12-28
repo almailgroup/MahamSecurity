@@ -67,9 +67,11 @@ export function fileLinks(files: StoredFile[]): FileLink[] {
  * `search` (English title and text, a pattern on the server, so escaped here), `status` (1 shown,
  * 2 hidden) and `visibleTo` (the account type).
  */
-export async function loadPostPage(kind: PostKind, filters: PostFilters): Promise<Paged<Post>> {
+export async function loadPostPage(kind: PostKind, filters: PostFilters, listType?: "created" | "assigned"): Promise<Paged<Post>> {
   const result = await pageApi<unknown>(postKinds[kind].list, {
     query: {
+      // Company and Site panels (C6): what they sent (`created`) or what was sent to them (`assigned`).
+      ...(listType ? { type: listType } : {}),
       page: filters.page,
       limit: filters.limit,
       search: filters.search ? escapeSearch(filters.search) : undefined,
@@ -97,9 +99,9 @@ async function findInPages<T>(
 }
 
 export const findPost = cache(
-  async (kind: PostKind, id: string): Promise<Loaded<Post | null>> =>
+  async (kind: PostKind, id: string, listType?: "created" | "assigned"): Promise<Loaded<Post | null>> =>
     findInPages(
-      (page) => loadPostPage(kind, { search: "", audience: "", status: "", page, limit: FIND_LIMIT }),
+      (page) => loadPostPage(kind, { search: "", audience: "", status: "", page, limit: FIND_LIMIT }, listType),
       (post) => post.id === id,
     ),
 );

@@ -1,9 +1,11 @@
 import type { MessageKey } from "@/i18n/types";
 
 import type { Viewer } from "./access";
+import { commsMenus, commsPages, commsPermissionLabels, type CommsIcon } from "./company-comms";
 import { PEOPLE_PERMISSION_LABEL_KEYS, peopleMenus, peoplePages, type PeopleIcon } from "./company-people";
 import { opsMenus, opsPages, opsPermissionLabels, type OpsIcon } from "./company-ops";
 import { payMenus, payPages, payPermissionLabels, type PayIcon } from "./company-pay";
+import { setupMenus, setupPages, setupPermissionLabels, type SetupIcon } from "./company-setup";
 import { timeMenus, timePages, timePermissionLabels, type TimeIcon } from "./company-time";
 
 /*
@@ -92,6 +94,8 @@ export const panelPages = {
   ...peoplePages,
   ...payPages,
   ...opsPages,
+  ...setupPages,
+  ...commsPages,
 } as const satisfies Record<
   string,
   { panel: PanelName; path: `/${string}`; titleKey: MessageKey; rule: PanelRule }
@@ -120,16 +124,20 @@ export const PERMISSION_LABEL_KEYS: Record<string, MessageKey> = {
   ...PEOPLE_PERMISSION_LABEL_KEYS,
   ...payPermissionLabels,
   ...opsPermissionLabels,
+  ...setupPermissionLabels,
+  ...commsPermissionLabels,
 };
 
 /** Icons are named here and drawn by the menu (a client component). */
-export type PanelIcon = "dashboard" | "account" | "oldPortal" | TimeIcon | PeopleIcon | PayIcon | OpsIcon;
+export type PanelIcon = "dashboard" | "account" | "oldPortal" | TimeIcon | PeopleIcon | PayIcon | OpsIcon | SetupIcon | CommsIcon;
 
 export type PanelMenuItem = {
   id: string;
   labelKey: MessageKey;
   icon: PanelIcon;
   rule: PanelRule;
+  /** A live count next to the words (the chat's unread messages). */
+  countKey?: "chat";
 } & (
   | { kind: "page"; page: PanelPageId }
   /** Opens outside this portal in a new tab, with one line under it. */
@@ -172,12 +180,12 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
     { id: "people", labelKey: "companyPeople.menu.people", items: [...peopleMenus.companyPeople] },
     { id: "sites", labelKey: "companyPeople.menu.sitesGroup", items: [...peopleMenus.companySites] },
     { id: "daily-work", labelKey: "time.menu.dailyWork", items: [...timeMenus.companyDailyWork, ...payMenus.companyLeave, ...opsMenus.companyDailyWork, ...payMenus.companyMoney] },
-    { id: "requests", labelKey: "time.menu.requests", items: [...timeMenus.companyRequests, ...opsMenus.companyRequests] },
-    { id: "messages", labelKey: "ops.menu.messages", items: [...opsMenus.companyMessages] },
+    { id: "requests", labelKey: "time.menu.requests", items: [...setupMenus.companyRequests, ...timeMenus.companyRequests, ...opsMenus.companyRequests] },
+    { id: "messages", labelKey: "ops.menu.messages", items: [...opsMenus.companyMessages, ...commsMenus.companyMessages] },
     {
       id: "settings",
       labelKey: "panel.menu.settings",
-      items: [{ id: "account", kind: "page", page: "companyAccount", labelKey: "panel.menu.account", icon: "account", rule: everyone }, ...payMenus.companySettings],
+      items: [{ id: "account", kind: "page", page: "companyAccount", labelKey: "panel.menu.account", icon: "account", rule: everyone }, ...setupMenus.companySettings, ...payMenus.companySettings, ...commsMenus.companySettings],
     },
     { id: "more", labelKey: "panel.menu.more", items: [oldPortalItem("company")] },
   ],
@@ -193,7 +201,7 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
     { id: "leave-penalties", labelKey: "pay.menu.siteGroup", items: [...payMenus.site] },
     { id: "daily-work", labelKey: "ops.menu.dailyWork", items: [...opsMenus.siteDailyWork] },
     { id: "requests", labelKey: "ops.menu.requests", items: [...opsMenus.siteRequests] },
-    { id: "messages", labelKey: "ops.menu.messages", items: [...opsMenus.siteMessages] },
+    { id: "messages", labelKey: "ops.menu.messages", items: [...opsMenus.siteMessages, ...commsMenus.siteMessages] },
     {
       id: "settings",
       labelKey: "panel.menu.settings",

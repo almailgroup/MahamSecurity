@@ -20,8 +20,8 @@ export const panel = {
     newTab: "opens in a new tab",
   },
   bell: {
-    one: "Notifications: 1 unread. Opens the old portal in a new tab.",
-    other: "Notifications: {count} unread. Opens the old portal in a new tab.",
+    one: "Notifications: 1 unread.",
+    other: "Notifications: {count} unread.",
   },
   pages: {
     dashboard: "Dashboard",

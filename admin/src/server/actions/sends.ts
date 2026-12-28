@@ -2,12 +2,13 @@
 
 import { refresh } from "next/cache";
 
-import { canAccess, type AccessRule } from "@/config/access";
+import type { AccessRule } from "@/config/access";
+import type { CommsKey } from "@/config/company-comms";
 import { sendEmailAccess, sendNotificationAccess } from "@/config/content-access";
 import type { MessageKey } from "@/i18n/types";
 import { fail, ok, type ActionError, type ActionResult } from "@/lib/action-result";
 import { isObjectId } from "@/lib/companies/list";
-import { isAudience, type AudienceValue } from "@/lib/content/audience";
+import { isAudience, type AudienceScope, type AudienceValue } from "@/lib/content/audience";
 import { cleanFileName, fileType, MAX_FILES, STORED_KEY, THUMBNAIL_KEY, type StoredFile } from "@/lib/content/files";
 import { cleanLangText } from "@/lib/content/languages";
 import {
@@ -24,6 +25,7 @@ import {
 import { actionContext, failFields, failWith, record, text } from "../action-helpers";
 import { actionApi } from "../api/client";
 import { viewerOf } from "../auth";
+import { commsAllowed, isAdminType } from "../comms-access";
 import { readSessionUncached } from "../session/store";
 import type { SessionData } from "../session/types";
 
@@ -35,27 +37,36 @@ import type { SessionData } from "../session/types";
 
 type Refusal = { ok: false; error: { kind: "signedOut" } | { kind: "permission" } };
 
-async function sessionWith(rule: AccessRule): Promise<SessionData | Refusal> {
+/** Admin accounts by the Admin rule; company owner and staff (C6) by the Company panel key. */
+async function sessionWith(rule: AccessRule, companyKey: CommsKey): Promise<SessionData | Refusal> {
   const session = await readSessionUncached();
   if (!session) return { ok: false, error: { kind: "signedOut" } };
-  if (!canAccess(viewerOf(session), rule)) return { ok: false, error: { kind: "permission" } };
+  if (!commsAllowed(viewerOf(session), rule, companyKey)) return { ok: false, error: { kind: "permission" } };
   return session;
 }
+
+const scopeOf = (session: SessionData): AudienceScope => (isAdminType(session.user.userType) ? "admin" : "company");
 
 const refused = (value: SessionData | Refusal): value is Refusal => "ok" in value;
 
 /** Just under the 300 seconds the send-email page gives its actions. */
 const EMAIL_TIMEOUT_MS = 295_000;
 
-function readAudience(values: Record<string, unknown>): AudienceValue {
+function readAudience(values: Record<string, unknown>, scope: AudienceScope): AudienceValue {
   const roles = Array.isArray(values.roles)
     ? values.roles.filter((code): code is string => typeof code === "string" && /^[A-Za-z_]{1,60}$/.test(code)).slice(0, 50)
     : [];
+  // A company's chosen sites, site supervisors or employees (their ids); Admin never sends any.
+  const people =
+    scope === "company" && Array.isArray(values.people)
+      ? [...new Set(values.people.filter((id): id is string => isObjectId(id)))].slice(0, 2000)
+      : [];
   return {
     audience: isAudience(values.audience) ? values.audience : "",
-    owner: values.owner === true,
+    owner: scope === "admin" && values.owner === true,
     // "all" is the posts' word for every role; sends need the codes themselves.
     roles: roles.filter((code) => code !== "all"),
+    ...(scope === "company" ? { people } : {}),
   };
 }
 
@@ -75,6 +86,7 @@ function formFields(error: ActionError, head: string, body: string): ActionError
     let field = path;
     if (parts[0] === "contents" && parts.length === 3) field = `${parts[2] === "description" ? body : head}.${parts[1]}`;
     else if (path === "targetOwner" || path === "roleIds") field = "owner";
+    else if (path === "siteIds" || path === "guardIds") field = "people";
     else if (path === "targetType") field = "audience";
     if (!fields[field]) fields[field] = message;
   }
@@ -89,20 +101,21 @@ const count = (value: unknown) => {
 /** POST /send-notification/send. Answers how many people got it. */
 export async function sendNotification(input: unknown): Promise<ActionResult<{ sent: number }>> {
   const { lang, t } = await actionContext();
-  const session = await sessionWith(sendNotificationAccess.send);
+  const session = await sessionWith(sendNotificationAccess.send, "sendNotificationSend");
   if (refused(session)) return session;
+  const scope = scopeOf(session);
   const values = record(record(input).values);
   const form = {
-    ...readAudience(values),
+    ...readAudience(values, scope),
     title: cleanLangText(values.title, NOTIFICATION_TITLE.max + 20),
     text: cleanLangText(values.text, NOTIFICATION_TEXT.max + 20),
   };
-  const problems = checkNotification(form);
+  const problems = checkNotification(form, scope);
   if (Object.keys(problems).length > 0) return fieldFailure(problems, t);
 
   const result = await actionApi<{ sentCount?: unknown }>(
     "/send-notification/send",
-    { method: "POST", lang, body: buildNotificationBody(form) },
+    { method: "POST", lang, body: buildNotificationBody(form, scope) },
     session,
   );
   if (!result.ok) return fail(formFields(result.error, "title", "text"));
@@ -114,7 +127,7 @@ export async function sendNotification(input: unknown): Promise<ActionResult<{ s
 /** POST /send-notification/resend: the same notification again, as a new record. */
 export async function resendNotification(input: unknown): Promise<ActionResult<{ sent: number }>> {
   const { lang, t } = await actionContext();
-  const session = await sessionWith(sendNotificationAccess.send);
+  const session = await sessionWith(sendNotificationAccess.send, "sendNotificationSend");
   if (refused(session)) return session;
   const notificationId = text(record(input).id, 64);
   if (!isObjectId(notificationId)) return failWith(t("sends.notification.notFound"));
@@ -158,23 +171,24 @@ export async function sendEmail(
   input: unknown,
 ): Promise<ActionResult<{ id: string; sent: number; skipped: number; failed: number }>> {
   const { lang, t } = await actionContext();
-  const session = await sessionWith(sendEmailAccess.send);
+  const session = await sessionWith(sendEmailAccess.send, "sendEmailSend");
   if (refused(session)) return session;
+  const scope = scopeOf(session);
   const body = record(input);
   const values = record(body.values);
   const form = {
-    ...readAudience(values),
+    ...readAudience(values, scope),
     subject: cleanLangText(values.subject, EMAIL_SUBJECT.max + 20),
     body: cleanLangText(values.body, EMAIL_TEXT.htmlMax + 1),
   };
-  const problems = checkEmail(form);
+  const problems = checkEmail(form, scope);
   if (Object.keys(problems).length > 0) return fieldFailure(problems, t);
   const files = readFiles(body.files);
   if (files === null) return failWith(t("content.files.tooMany", { max: MAX_FILES }));
 
   const result = await actionApi<{ sentCount?: unknown; skippedCount?: unknown; failedCount?: unknown; sendEmailId?: unknown }>(
     "/send-email/send",
-    { method: "POST", lang, body: buildEmailBody(form, files), timeoutMs: EMAIL_TIMEOUT_MS },
+    { method: "POST", lang, body: buildEmailBody(form, files, scope), timeoutMs: EMAIL_TIMEOUT_MS },
     session,
   );
   if (!result.ok) {

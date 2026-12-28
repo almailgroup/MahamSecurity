@@ -52,7 +52,7 @@ export function readSendFilters(params: SearchParams): SendFilters {
   };
 }
 
-function rowOf(item: SentNotification | SentEmail, locale: string): SendRow {
+export function rowOf(item: SentNotification | SentEmail, locale: string): SendRow {
   const email = "subject" in item;
   return {
     id: item.id,

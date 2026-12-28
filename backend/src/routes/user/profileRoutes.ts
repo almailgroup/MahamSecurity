@@ -102,6 +102,11 @@ const profileRoutesArray: RouteProps[] = [
                 UserType.SITE_MANAGEMENT,
                 UserType.SITE_SUPERVISOR,
             ]),
+            // Company staff only see the company's delete-request inbox with the list right, the
+            // same key the apps and both portals check before showing the page.
+            checkUserPermissionMiddleware({
+                [UserType.COMPANY_ROLE]: ["account_delete_req_list"],
+            }),
         ],
     },
     {

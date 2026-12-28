@@ -270,6 +270,11 @@ export function filterConversations(list: readonly Conversation[], filter: Inbox
 const writableTypes: Record<number, readonly number[]> = {
   1: [2, 3],
   2: [1, 3],
+  // Company and Site panels (C6, chatContactHelper.ts): the company's office, sites, site
+  // supervisors and employees, and Admin; site management its company and its own site's people.
+  3: [1, 2, 4, 5, 6, 8],
+  4: [1, 2, 3, 4, 5, 6, 8],
+  6: [3, 4, 5, 8],
 };
 
 /** Company staff with a company role (userType 4) can write to admins; the server refuses the reply. */

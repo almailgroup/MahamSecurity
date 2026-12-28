@@ -44,7 +44,10 @@ export const feedbackAccess = {
   list: pageAccess.feedback,
 } as const satisfies Record<string, AccessRule>;
 
-/** POST /feedback/add-feedback accepts every account type except the platform owner. */
+/**
+ * POST /feedback/add-feedback accepts every account type except the platform owner: sub admins
+ * here, the company owner, company staff and site management in their panels (C6).
+ */
 export function canGiveFeedback(viewer: Pick<Viewer, "userType">): boolean {
-  return viewer.userType === UserType.SUB_ADMIN;
+  return viewer.userType === UserType.SUB_ADMIN || [3, 4, 6].includes(viewer.userType);
 }

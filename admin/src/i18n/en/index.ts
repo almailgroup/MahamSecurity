@@ -47,6 +47,8 @@ import { time } from "./time";
 import { companyPeople } from "./companyPeople";
 import { pay } from "./pay";
 import { ops } from "./ops";
+import { setup } from "./setup";
+import { companyComms } from "./companyComms";
 
 export const en = {
   app,
@@ -89,4 +91,6 @@ export const en = {
   companyPeople,
   pay,
   ops,
+  setup,
+  companyComms,
 } as const;

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { Avatar } from "@/components/account/avatar";
+import { GiveFeedbackItem } from "@/components/comms/give-feedback";
 import { rememberLocale, useOtherLocales } from "@/components/shell/language-switch";
 import type { ShellUser } from "@/components/shell/user-menu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -20,7 +21,7 @@ import { rememberLanguage } from "@/server/actions/profile";
 const itemClass =
   "flex min-h-control-md w-full items-center gap-3 rounded-control px-3 py-2 text-start text-label font-medium text-fg hover:bg-surface-muted cursor-pointer";
 
-/** The signed-in person in the panel header: My account, password, two-step sign-in, language and Sign out (asks first). */
+/** The signed-in person in the panel header: My account, password, two-step sign-in, Give feedback, language and Sign out (asks first). */
 export function PanelUserMenu({ panel, user }: { panel: PanelName; user: ShellUser }) {
   const { name, email } = user;
   const { t, locale } = useI18n();
@@ -104,6 +105,7 @@ export function PanelUserMenu({ panel, user }: { panel: PanelName; user: ShellUs
           {link(account, UserRound, t("panel.menu.account"))}
           {user.canChangePassword ? link(`${account}/password`, KeyRound, t("shell.changePassword")) : null}
           {link(`${account}/two-step`, ShieldCheck, t("shell.twoStep"))}
+          <GiveFeedbackItem className={itemClass} onPick={() => setOpen(false)} />
           {others.map((target) => (
             <li key={target}>
               <Link

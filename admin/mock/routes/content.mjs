@@ -129,7 +129,7 @@ const firstFilled = (value) =>
       : undefined;
 
 /** newsValidator / announcementValidator / policyValidator. */
-function validatePost(ctx) {
+export function validatePost(ctx) {
   const body = ctx.body;
   const errors = {};
   const title = firstFilled(body.title);
@@ -146,7 +146,7 @@ function validatePost(ctx) {
   if (Object.keys(errors).length > 0) fail(422, errors);
 }
 
-function toDocuments(list) {
+export function toDocuments(list) {
   if (!Array.isArray(list)) return null;
   return list
     .map((doc) => {
@@ -346,7 +346,7 @@ function selectedTargets(db, body) {
 }
 
 /** sendNotificationCreateValidator / sendEmailCreateValidator (paths as the backend joins them). */
-function validateSend(ctx, { head, headMin, headMax, bodyMin, bodyMax, plain }) {
+export function validateSend(ctx, { head, headMin, headMax, bodyMin, bodyMax, plain }) {
   const body = ctx.body;
   const errors = {};
   const contents = typeof body.contents === "object" && body.contents !== null ? body.contents : {};

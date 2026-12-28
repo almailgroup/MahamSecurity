@@ -13,8 +13,9 @@ import { Notice } from "@/components/ui/notice";
 import { Section } from "@/components/ui/section";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/types";
 import { cleanSearch } from "@/lib/companies/list";
-import { roleNames, type AudienceValue, type RoleChoice } from "@/lib/content/audience";
+import { roleNames, type AudienceScope, type AudienceValue, type RoleChoice } from "@/lib/content/audience";
 import { isHtmlEmpty } from "@/lib/content/html";
 import { CONTENT_LANGS, emptyLangText, pickLang, type ContentLang, type LangText } from "@/lib/content/languages";
 import {
@@ -62,6 +63,7 @@ export function PostForm({
   roles,
   templates,
   backHref,
+  scope = "admin",
 }: {
   kind: PostKind;
   entry?: PostEntry;
@@ -70,6 +72,8 @@ export function PostForm({
   /** New policies: the templates (null when they could not be loaded). */
   templates?: PolicyTemplate[] | null;
   backHref: string;
+  /** "company": a company writes for its own people (C6). */
+  scope?: AudienceScope;
 }) {
   const { t, locale, intlLocale } = useI18n();
   const router = useRouter();
@@ -156,7 +160,7 @@ export function PostForm({
       form.setProblem({ kind: "message", message: t("content.files.wait") });
       return;
     }
-    if (!form.check(checkPost(kind, values))) return;
+    if (!form.check(checkPost(kind, values, scope))) return;
     if (adding) setReviewing(true);
     else save();
   };
@@ -188,6 +192,7 @@ export function PostForm({
           mode="post"
           fixed={!adding}
           errors={{ audience: form.errors.audience, owner: form.errors.owner }}
+          scope={scope}
         />
       </Section>
 
@@ -304,7 +309,7 @@ export function PostForm({
         </Section>
       ) : null}
 
-      <Notice>{adding ? t(`content.kinds.${kind}.sideEffect`) : t(`content.kinds.${kind}.sideEffectEdit`)}</Notice>
+      <Notice>{scope === "company" ? t(`companyComms.posts.${kind === "announcements" ? "announcements" : "news"}.sideEffect` as MessageKey) : adding ? t(`content.kinds.${kind}.sideEffect`) : t(`content.kinds.${kind}.sideEffectEdit`)}</Notice>
       {form.count > 0 ? (
         <Notice kind="error">{t("content.form.checkFields", { count: form.count })}</Notice>
       ) : null}
@@ -331,12 +336,12 @@ export function PostForm({
         <p>
           {audience.audience
             ? t("content.review.sentence", {
-                who: audienceWho(t, intlLocale, audience.audience, audience.owner, audience.roles.includes("all") ? ["all"] : chosenRoles),
+                who: audienceWho(t, intlLocale, audience.audience, audience.owner, audience.roles.includes("all") ? ["all"] : chosenRoles, scope),
                 langs: listWords(langsFilled, intlLocale),
               })
             : null}
         </p>
-        <p className="text-fg-muted">{t(`content.kinds.${kind}.sideEffect`)}</p>
+        <p className="text-fg-muted">{scope === "company" ? t(`companyComms.posts.${kind === "announcements" ? "announcements" : "news"}.sideEffect` as MessageKey) : t(`content.kinds.${kind}.sideEffect`)}</p>
       </ReviewDialog>
     </form>
   );

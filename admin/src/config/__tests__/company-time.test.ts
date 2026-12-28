@@ -83,8 +83,8 @@ describe("the dashboard tiles", () => {
       manualEntries: "/company/manual-entries?status=pending",
       missedSelfies: "/company/selfie-requests",
     });
-    // Leave and penalties open their C4 pages (company-pay.test.ts checks those).
-    expect(tiles.find((tile) => tile.id === "employeeTickets")?.newPath).toBeUndefined();
+    // Leave and penalties open their C4 pages (company-pay.test.ts checks those), tickets their C6 page.
+    expect(tiles.find((tile) => tile.id === "employeeTickets")?.newPath).toBe("/company/support?tab=ours&raised=employee&review=pending");
   });
 
   it("open today's attendance with the number's status", () => {
