@@ -56,7 +56,7 @@ public enum EmployeeRules {
 
     // MARK: Field rules
 
-    /// Required; 2 to 50 letters of any alphabet with spaces.
+    /// Required; then `ProfileRules.nameError`.
     public static func nameError(_ raw: String) -> DisplayText? {
         if InputValidator.dartTrimmed(raw).isEmpty { return .key(.errorExtraInputRequired) }
         return ProfileRules.nameError(raw)

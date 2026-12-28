@@ -42,7 +42,7 @@ private let listRows = """
   "siteResponse":[],
   "assignType":4,"assignedTo":["u-1"],"assignedToRoleId":"r-1",
   "assignedToRoleData":{"_id":"r-1","roleName":"Supervisors"},"assignedToUsers":[{"_id":"u-1","name":"Ali"},{"_id":"u-2","name":""}]},
- {"_id":"ir-2","subject":"Theft","incidentTypeId":"t-2","guardId":"g-2","siteId":null,"assignedToRoleData":null},
+ {"_id":"ir-2","subject":"Theft","incidentDate":null,"incidentTypeId":"t-2","guardId":"g-2","siteId":null,"assignedToRoleData":null},
  {"subject":"No id"}
 ],"meta":{"total":3,"page":1,"limit":10}}
 """
@@ -87,7 +87,9 @@ struct IncidentReportRepositoryTests {
         #expect(first.assignedUserNames == ["Ali"])
         #expect(first.assignedUserIDs == ["u-1"])
         #expect(first.assignedRoleID == "r-1")
+        #expect(first.incidentDate == Date(timeIntervalSince1970: 1_699_923_600))
         let second = page.reports[1]
+        #expect(second.incidentDate == nil)
         #expect(second.incidentType == IncidentType(id: "t-2"))
         #expect(second.employee == IncidentParty(id: "g-2"))
         #expect(second.site == nil)
@@ -113,6 +115,19 @@ struct IncidentReportRepositoryTests {
         #expect(try transport.onlyRequest().queryItems == ["incidentReportId": "ir-1"])
         #expect(report.status == "close")
         #expect(report.siteResponses == [IncidentResponseEntry(action: "close", response: "Done")])
+    }
+
+    @Test("the details read the incident's moment, or none for a report written before the server kept it")
+    func detailIncidentDate() async throws {
+        let dated = #"{"data":{"_id":"ir-1","incidentDate":"2023-11-14T01:00:00.000Z","createdAt":"2023-11-14T06:30:00.000Z"}}"#
+        let (repository, _) = try makeRepository(["/api/incident-report/get-incident-report-details": try Fixture.encrypted(dated)])
+        #expect(try await repository.report(id: "ir-1").incidentDate == Date(timeIntervalSince1970: 1_699_923_600))
+
+        let older = #"{"data":{"_id":"ir-2","incidentDate":null,"createdAt":"2023-11-14T06:30:00.000Z"}}"#
+        let (olderRepository, _) = try makeRepository(["/api/incident-report/get-incident-report-details": try Fixture.encrypted(older)])
+        let report = try await olderRepository.report(id: "ir-2")
+        #expect(report.incidentDate == nil)
+        #expect(report.createdAt == Date(timeIntervalSince1970: 1_699_943_400))
     }
 
     @Test("a new report sends the moment in UTC, the place, the files and the empty answers")

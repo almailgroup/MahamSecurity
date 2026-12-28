@@ -335,7 +335,7 @@ public final class IncidentReportListModel {
             siteName: isSiteUser ? IncidentText.filled(report.site?.name) : nil,
             assignedTo: report.assigneeText,
             summary: report.description ?? "-",
-            incidentDateText: report.incidentDate.map { IncidentText.moment($0, clock: clock) },
+            incidentDateText: IncidentText.incidentMoment(of: report, clock: clock),
             createdText: IncidentText.moment(report.createdAt, clock: clock),
             attachmentCount: report.documents.count,
             actionRows: rows

@@ -18,6 +18,7 @@ public enum IncidentLocationState: Sendable, Hashable {
 
 /// The fields of an incident report that can be missing, in the order of the screen.
 public enum IncidentReportFormField: Sendable, Hashable, CaseIterable {
+    case incidentDate
     case site
     case type
     case subject
@@ -207,6 +208,11 @@ public final class IncidentReportFormModel {
         IncidentText.moment(incidentDate, clock: clock)
     }
 
+    /// "Date and time cannot be in the future", once a save found a stored moment after now.
+    public var incidentDateError: DisplayText? {
+        check.shows(failure(of: .incidentDate))
+    }
+
     // MARK: Fields
 
     public func selectType(id: String) {
@@ -272,6 +278,7 @@ public final class IncidentReportFormModel {
 
     func failure(of field: IncidentReportFormField) -> DisplayText? {
         switch field {
+        case .incidentDate: return incidentDate > clock.now() ? .key(.incidentDateTimeFuture) : nil
         case .site: return requiresSite && selectedSite == nil ? .key(.errorExtraInputRequired) : nil
         case .type: return selectedType == nil ? .key(.errorExtraInputRequired) : nil
         case .subject: return subjectFailure.map { (failure: ExtraInputFailure) in Self.subjectRule.message(for: failure) }

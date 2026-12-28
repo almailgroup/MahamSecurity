@@ -97,6 +97,11 @@ enum TextRules {
         return !scalars.isEmpty && scalars.allSatisfy { isASCIIDigit($0) }
     }
 
+    /// A character the server's person-name pattern takes: `[\p{L}\p{M}\s-]`.
+    static func isPersonNameScalar(_ scalar: Unicode.Scalar) -> Bool {
+        isLetter(scalar) || isMark(scalar) || isRegexWhitespace(scalar) || scalar == "-"
+    }
+
     /// Flutter's `hasAtleastOneLetter`.
     static func containsLetter(_ text: String) -> Bool {
         text.unicodeScalars.contains { isLetter($0) }

@@ -55,7 +55,10 @@ public enum HomeShortcuts {
             HomeShortcut("penalties", .penalties, .pay, .penalties, needs: .penaltyList),
             HomeShortcut("leave", .leave, .leave, .leaves, needs: .leaveList),
             HomeShortcut("delivery", .deliveryTitle, .uploadDocument, .deliveries, needs: .deliveryList),
-            HomeShortcut("deliveryTypes", .deliveryTypes, .uploadDocument, .deliveryTypes, needs: .deliveryTypeList),
+            HomeShortcut(
+                "deliveryTypes", .deliveryTypes, .uploadDocument, .deliveryTypes,
+                needing: DeliveryTypeRules.list.requirement
+            ),
             // The month dashboard of the payroll, which needs what releasing payslips needs.
             HomeShortcut("payroll", .payroll, .pay, .managePayslips(.employees), needing: PayrollRules.manage.requirement),
             HomeShortcut("news", .newsTitle, .notification, .manageNews, needs: .newsCreateList),

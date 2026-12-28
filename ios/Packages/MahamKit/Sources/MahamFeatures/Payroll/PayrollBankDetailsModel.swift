@@ -74,29 +74,32 @@ public enum PayrollBankField: String, Sendable, Hashable, CaseIterable, Identifi
         }
     }
 
-    /// The holder's name takes Latin letters and spaces; the others Latin letters, digits
-    /// and spaces.
+    /// The holder's name takes what a person's name may hold (`InputFilter.personName`);
+    /// the others Latin letters, digits and spaces.
     func filter(_ text: String) -> String {
-        let allowsDigits = self != .accountHolderName
+        if self == .accountHolderName {
+            return String(String.UnicodeScalarView(InputFilter.personName(text).unicodeScalars.prefix(maxLength)))
+        }
         var kept = String.UnicodeScalarView()
         for scalar in text.unicodeScalars where kept.count < maxLength {
             let value = scalar.value
             let isLetter = (65...90).contains(value) || (97...122).contains(value)
             let isDigit = (48...57).contains(value)
-            if isLetter || scalar == " " || (allowsDigits && isDigit) {
+            if isLetter || isDigit || scalar == " " {
                 kept.append(scalar)
             }
         }
         return String(kept)
     }
 
-    /// Required, then the shortest, then the longest length, on the trimmed text.
+    /// Required, then the shortest, then the longest length, on the trimmed text; then the
+    /// holder's name as a person's name.
     func error(for text: String) -> DisplayText? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return .key(requiredMessage) }
         if trimmed.count < minLength { return .key(minMessage) }
         if trimmed.count > maxLength { return .key(maxMessage) }
-        return nil
+        return self == .accountHolderName ? PayrollRules.accountHolderNameError(trimmed) : nil
     }
 }
 

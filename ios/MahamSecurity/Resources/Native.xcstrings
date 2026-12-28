@@ -871,6 +871,35 @@
         }
       }
     },
+    "incidentDateTimeFuture" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date and time cannot be in the future"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن أن يكون التاريخ والوقت في المستقبل"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिनांक और समय भविष्य का नहीं हो सकता"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تاریخ اور وقت مستقبل میں نہیں ہو سکتا"
+          }
+        }
+      }
+    },
     "incidentRoleWithoutPermission" : {
       "extractionState" : "manual",
       "localizations" : {

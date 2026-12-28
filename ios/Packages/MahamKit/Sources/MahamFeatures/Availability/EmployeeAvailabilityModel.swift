@@ -321,7 +321,8 @@ public final class EmployeeAvailabilityModel {
 
 /// Who may open "Employee Availability".
 public enum AvailabilityRules {
-    /// The Flutter screen asks a Company Role for `employee_availability_list`; the server
-    /// answers it only with `scheduling_list`. Both are needed for the screen to work.
-    public static let list = AccessRule.company(.all([.employeeAvailabilityList, .schedulingList]))
+    /// A Company role needs `employee_availability_list`, as the server's
+    /// `/scheduling/employee-availability` asks; the lists of sites without staff ask for
+    /// nothing more.
+    public static let list = AccessRule.company(.key(.employeeAvailabilityList))
 }

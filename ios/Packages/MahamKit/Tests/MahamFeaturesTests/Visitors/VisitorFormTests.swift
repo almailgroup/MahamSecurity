@@ -45,17 +45,29 @@ struct VisitorFormTests {
         #expect(model.canSave)
     }
 
-    @Test("the name keeps letters, marks, spaces and dots, and must have a letter")
+    @Test("the name keeps letters, marks, spaces and hyphens, never a hyphen first, and must have a letter")
     func name() async {
         let harness = await VisitorHarness(.guard)
         let model = harness.form(.add(siteID: "s-1"))
 
-        model.setName("Sara2 A.")
-        #expect(model.name == "Sara A.")
+        model.setName("Sara2 Al-Sabah.")
+        #expect(model.name == "Sara Al-Sabah")
         #expect(model.nameError == nil)
 
-        model.setName("..")
-        #expect(model.nameError == .key(LKey("errorInvalidFullName")))
+        for accepted in PersonNameSamples.accepted {
+            model.setName(accepted)
+            #expect(model.nameError == nil, "\(accepted)")
+        }
+        for refused in ["-Ali", " -Ali", "---"] {
+            model.setName(refused)
+            #expect(model.nameError == .key(LKey("errorInvalidFullName")), "\(refused)")
+            #expect(!model.isValid)
+        }
+        // Digits and apostrophes cannot be typed.
+        model.setName("Ali2")
+        #expect(model.name == "Ali")
+        model.setName("O'Brien")
+        #expect(model.name == "OBrien")
         model.setName("")
         #expect(model.nameError == .key(LKey("errorExtraInputRequired")))
     }
@@ -168,7 +180,7 @@ struct VisitorFormTests {
         model.setCivilID("123456789012")
         #expect(model.civilIDError == nil)
         #expect(model.showsImages(of: .civilID))
-        #expect(model.missingImagesText(of: .civilID) == .key(.civilIdDocumentImageRequired))
+        #expect(model.imagesWarningText(of: .civilID) == .key(.civilIdDocumentImageRequired))
         #expect(!model.isValid)
 
         model.addImage([VisitorSample.photo("a.jpg")], to: .civilID)
@@ -179,12 +191,102 @@ struct VisitorFormTests {
         #expect(model.isValid)
 
         model.setPassportNumber("ab-12")
-        #expect(model.passportNumber == "AB-12")
+        #expect(model.passportNumber == "AB12")
         #expect(model.passportError == .key(.minimumMinlengthCharactersRequired, ["7"]))
-        #expect(model.missingImagesText(of: .passport) == .key(.passportDocumentImageRequired))
+        #expect(model.imagesWarningText(of: .passport) == .key(.passportDocumentImageRequired))
         #expect(!model.isValid)
         model.setPassportNumber("")
         #expect(model.isValid)
+    }
+
+    @Test("a passport number takes seven to ten letters and digits, without hyphens or spaces")
+    func passportCharacters() async {
+        let harness = await VisitorHarness(.guard)
+        let model = harness.form(.add(siteID: "s-1"))
+        filled(model)
+
+        model.setPassportNumber("ab 12-3456")
+        #expect(model.passportNumber == "AB123456")
+        #expect(model.passportError == nil)
+        model.addImage([VisitorSample.photo("p.jpg")], to: .passport)
+        #expect(model.isValid)
+
+        model.setPassportNumber("AB1234567890")
+        #expect(model.passportError == .key(.maximumMaxlengthCharactersOnlyAllowed, ["10"]))
+        #expect(!model.isValid)
+        model.setPassportNumber("ÄB12345")
+        #expect(model.passportNumber == "B12345")
+        #expect(!model.isValid)
+    }
+
+    @Test("a stored passport number with a hyphen or a space is refused when it would be sent again")
+    func storedPassport() async {
+        let harness = await VisitorHarness(.guard)
+        for stored in ["AB-12345", "AB 12345"] {
+            let visitor = VisitorSample.visitor(passportNumber: stored, passportImages: [VisitorFile(fileURL: "document/p.jpg")])
+            let model = harness.form(.edit(visitor, fromDetails: false))
+            #expect(!model.isValid)
+
+            await model.save()
+
+            #expect(harness.visitors.updated.get().isEmpty)
+            #expect(model.passportError == .key(.passportNumberFormat))
+            #expect(model.check.firstInvalidField == .passport)
+        }
+    }
+
+    @Test("a civil ID has exactly twelve digits, also a stored one sent again")
+    func storedCivilID() async {
+        let harness = await VisitorHarness(.guard)
+        for stored in ["1234567890123", "12345678901A", "1234-5678-90"] {
+            let model = harness.form(.edit(VisitorSample.visitor(civilID: stored), fromDetails: false))
+            #expect(model.civilIDError == .key(.invalidCivilIdLength), "\(stored)")
+            #expect(!model.isValid)
+            await model.save()
+            #expect(harness.visitors.updated.get().isEmpty)
+            #expect(model.check.firstInvalidField == .civilID)
+        }
+
+        let valid = harness.form(.edit(VisitorSample.visitor(civilID: " 123456789012 "), fromDetails: false))
+        #expect(valid.civilIDError == nil)
+        #expect(valid.isValid)
+    }
+
+    @Test("each number goes with one or two pictures, stored ones counted, never more")
+    func storedPictures() async throws {
+        let harness = await VisitorHarness(.guard)
+        let three = [
+            VisitorFile(fileURL: "document/c1.jpg"), VisitorFile(fileURL: "document/c2.jpg"), VisitorFile(fileURL: "document/c3.jpg"),
+        ]
+        let model = harness.form(.edit(VisitorSample.visitor(civilImages: three), fromDetails: false))
+        #expect(model.imageCount(of: .civilID) == 3)
+        #expect(model.imagesWarningText(of: .civilID) == .key(.maxCivilIdImagesLimit))
+        #expect(model.imageRefusal(of: .civilID) == .key(.maxCivilIdImagesLimit))
+        #expect(!model.isValid)
+
+        await model.save()
+        #expect(harness.visitors.updated.get().isEmpty)
+        #expect(model.check.firstInvalidField == .civilID)
+
+        model.removeStoredImage(at: 2, of: .civilID)
+        #expect(model.imagesWarningText(of: .civilID) == nil)
+        #expect(model.imageRefusal(of: .civilID) == .key(.maxCivilIdImagesLimit))
+        #expect(model.isValid)
+        await model.save()
+        let sent = try #require(harness.visitors.updated.get().first)
+        #expect(sent.civilIDImages?.count == 2)
+
+        // One stored picture leaves room for one new one only.
+        let one = harness.form(.edit(VisitorSample.visitor(), fromDetails: false))
+        one.addImage([VisitorSample.photo("a.jpg")], to: .civilID)
+        one.addImage([VisitorSample.photo("b.jpg")], to: .civilID)
+        #expect(one.imageCount(of: .civilID) == 2)
+
+        let passport = harness.form(.edit(VisitorSample.visitor(
+            civilID: nil, passportNumber: "A1234567", civilImages: [], passportImages: three
+        ), fromDetails: false))
+        #expect(passport.imagesWarningText(of: .passport) == .key(.maxPassportImagesLimit))
+        #expect(!passport.isValid)
     }
 
     @Test("vehicles need a number and a photo each, without repeats; Add Vehicle marks what is missing")
@@ -340,7 +442,7 @@ struct VisitorFormTests {
         #expect(clock.dayText(checkOutDay) == "2023-11-15")
         #expect(model.checkOutTime == harness.time.now)
         #expect(model.checkOutError == nil)
-        #expect(model.missingImagesText(of: .civilID) == .key(.civilIdDocumentImageRequired))
+        #expect(model.imagesWarningText(of: .civilID) == .key(.civilIdDocumentImageRequired))
         #expect(!model.canSave)
 
         model.addImage([VisitorSample.photo()], to: .civilID)

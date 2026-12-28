@@ -59,6 +59,7 @@ private struct IncidentReportForm: View {
         MahamScreen {
             IncidentLocationSection(state: model.location)
             IncidentDateField(model: model)
+                .formField(IncidentReportFormField.incidentDate)
             if model.requiresSite {
                 IncidentSiteField(model: model)
                     .formField(IncidentReportFormField.site)
@@ -177,14 +178,15 @@ private struct IncidentLocationSection: View {
     }
 }
 
-/// "Incident date and time": a day and a time in the company's zone, never after now.
+/// "Incident date and time": a day and a time in the company's zone, never after now. A
+/// stored moment after now is refused under the field.
 private struct IncidentDateField: View {
     let model: IncidentReportFormModel
 
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
-        LabeledField(localizer(.incidentDateTime) + " *") {
+        LabeledField(localizer(.incidentDateTime) + " *", error: localizer.text(model.incidentDateError)) {
             MahamDatePickerField(
                 localizer(.incidentDateTime),
                 date: model.incidentDate,

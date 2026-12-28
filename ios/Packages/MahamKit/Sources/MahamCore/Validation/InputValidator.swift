@@ -63,7 +63,7 @@ public enum InputValidator {
 
     // MARK: Names and free text
 
-    /// Letters and combining marks of any script, spaces and dots, with at least one letter.
+    /// A person's name as the server takes it (`isPersonName`).
     public static func name(_ value: String) -> NameFailure? {
         // Emptiness is checked before trimming, so a value of spaces only is "invalid", not
         // "required", as in the Flutter app.
@@ -145,16 +145,20 @@ public enum InputValidator {
         return emailEndings.contains { lowered.hasSuffix($0) && lowered.count > $0.count }
     }
 
-    /// The Flutter pattern `^(?=.*\p{L})[\p{L}\p{M}\s.]+$`.
-    static func isPersonName(_ text: String) -> Bool {
+    /// The server's `PERSON_NAME_PATTERN`, `^(?!\s*-)(?=.*\p{L})[\p{L}\p{M}\s-]+$` with the
+    /// `u` flag: letters and combining marks of any script, white space and hyphens, at least
+    /// one letter, and no hyphen before the first other character. Every person's name the
+    /// app sends is checked with it: the owner, staff, employees, site supervisors, visitors
+    /// and bank account holders.
+    public static func isPersonName(_ text: String) -> Bool {
         let scalars = text.unicodeScalars
         guard !scalars.isEmpty else { return false }
-        let allowed = scalars.allSatisfy {
-            TextRules.isLetter($0) || TextRules.isMark($0) || TextRules.isRegexWhitespace($0) || $0 == "."
-        }
+        let allowed = scalars.allSatisfy { TextRules.isPersonNameScalar($0) }
+        // `(?!\s*-)`: the first character that is not white space is not a hyphen.
+        let startsWithHyphen = scalars.first { !TextRules.isRegexWhitespace($0) } == "-"
         // The look-ahead does not cross a line break, so the letter must be on the first line.
         let firstLine = scalars.prefix { !TextRules.isLineTerminator($0) }
-        return allowed && firstLine.contains { TextRules.isLetter($0) }
+        return allowed && !startsWithHyphen && firstLine.contains { TextRules.isLetter($0) }
     }
 
     /// The Flutter pattern

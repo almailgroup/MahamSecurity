@@ -17,6 +17,15 @@ public enum PayrollRules {
     /// The month dashboard and everything under it: releasing salaries needs both keys,
     /// as the server's routes do.
     public static let manage = AccessRule.company(.all([.payrollRelease, .payrollSettingList]))
+
+    /// The bank account holder is a person to the server (`PERSON_NAME_PATTERN`): letters of
+    /// any alphabet, spaces and hyphens, never a hyphen first. Nil for an empty name, which
+    /// the required rule of each form reports.
+    public static func accountHolderNameError(_ text: String) -> DisplayText? {
+        let trimmed = InputValidator.dartTrimmed(text)
+        guard !trimmed.isEmpty else { return nil }
+        return InputValidator.isPersonName(trimmed) ? nil : .key(.nameLettersOnly)
+    }
 }
 
 /// Tells the payroll screens that wages, bank details, bonuses or releases were saved on a

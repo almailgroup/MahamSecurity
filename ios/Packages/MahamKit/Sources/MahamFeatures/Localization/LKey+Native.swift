@@ -88,6 +88,9 @@ public extension LKey {
     /// Shown when the one-tap "Check-out" opens the visitor's form instead: the stored civil
     /// ID or passport, or its pictures, cannot go to the server as they are.
     static let visitorCheckOutNeedsIdentity = LKey("visitorCheckOutNeedsIdentity", table: nativeTable)
+    /// Under an incident's date and time that is after now: a stored one, as the picker
+    /// offers none (the company portal's `incident_report.date_time_future`).
+    static let incidentDateTimeFuture = LKey("incidentDateTimeFuture", table: nativeTable)
 
     /// A role in the incident report's assignment sheet that lacks the incident report
     /// permissions. 1 argument: the role's name. The Flutter app writes the note in
@@ -261,5 +264,6 @@ public extension LKey {
         .announcementsTab,
         .rejectRecentReasons,
         .visitorCheckOutNeedsIdentity,
+        .incidentDateTimeFuture,
     ]
 }

@@ -28,20 +28,15 @@ public enum ProfileField: String, Sendable, Hashable, CaseIterable {
 /// The rules of the profile form (Flutter `validateEditProfileFields` and the helpers next
 /// to it). Every field is optional; a value that is entered must be right.
 public enum ProfileRules {
-    /// 2 to 50 letters of any alphabet, with spaces.
+    /// 2 to 50 characters of a person's name as the server takes it: letters of any
+    /// alphabet, spaces and hyphens, never a hyphen first (`InputValidator.isPersonName`).
     public static func nameError(_ raw: String) -> DisplayText? {
         let value = InputValidator.dartTrimmed(raw)
         guard !value.isEmpty else { return nil }
         let length = value.utf16.count
         if length < 2 { return .key(.nameMin) }
         if length > 50 { return .key(.nameMax) }
-        let onlyLetters = value.unicodeScalars.allSatisfy { scalar in
-            scalar.properties.isAlphabetic || scalar.properties.generalCategory == .nonspacingMark
-                || scalar.properties.generalCategory == .spacingMark || scalar.properties.generalCategory == .enclosingMark
-                || scalar.properties.isWhitespace
-        }
-        let hasLetter = value.unicodeScalars.contains { $0.properties.isAlphabetic }
-        return onlyLetters && hasLetter ? nil : .key(.nameLettersOnly)
+        return InputValidator.isPersonName(value) ? nil : .key(.nameLettersOnly)
     }
 
     /// At most 100 characters, in the shape of an email address.

@@ -700,12 +700,12 @@ public struct VisitorCheckOutRequest: Sendable, Hashable {
         public init?(storedIn visitor: Visitor) {
             let images = visitor.storedIdentityImages
             let civilNumber = (visitor.civilID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            if VisitorCheckOutRequest.isValidCivilID(civilNumber), VisitorCheckOutRequest.imageCount.contains(images.civilID.count) {
+            if VisitorIdentityRules.isCivilID(civilNumber), VisitorIdentityRules.imageCount.contains(images.civilID.count) {
                 self = .civilID(civilNumber, images: images.civilID)
                 return
             }
             let passportNumber = (visitor.passportNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            if VisitorCheckOutRequest.isValidPassportNumber(passportNumber), VisitorCheckOutRequest.imageCount.contains(images.passport.count) {
+            if VisitorIdentityRules.isPassportNumber(passportNumber), VisitorIdentityRules.imageCount.contains(images.passport.count) {
                 self = .passport(passportNumber, images: images.passport)
                 return
             }
@@ -741,20 +741,5 @@ public struct VisitorCheckOutRequest: Sendable, Hashable {
             object["passportImages"] = .array(images.map(\.jsonValue))
         }
         return .object(object)
-    }
-
-    /// The server takes one or two pictures with a number.
-    static let imageCount = 1...2
-
-    /// Twelve digits (`/^\d{12}$/`).
-    static func isValidCivilID(_ text: String) -> Bool {
-        text.unicodeScalars.count == 12 && text.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
-    }
-
-    /// Seven to ten letters or digits (`/^[A-Za-z0-9]+$/`).
-    static func isValidPassportNumber(_ text: String) -> Bool {
-        (7...10).contains(text.unicodeScalars.count) && text.unicodeScalars.allSatisfy {
-            ("0"..."9").contains($0) || ("a"..."z").contains($0) || ("A"..."Z").contains($0)
-        }
     }
 }

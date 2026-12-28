@@ -56,6 +56,18 @@ struct PayrollBankDetailsTests {
         #expect(PayrollBankField.bankName.error(for: "NBK") == nil)
     }
 
+    @Test("the account holder is a person's name: letters of any alphabet, spaces and hyphens, never a hyphen first")
+    func holderName() {
+        #expect(PayrollBankField.accountHolderName.filter("عبدالله Al-Sabah") == "عبدالله Al-Sabah")
+        #expect(PayrollBankField.accountHolderName.filter("O'Brien") == "OBrien")
+        for name in PersonNameSamples.accepted {
+            #expect(PayrollBankField.accountHolderName.error(for: name) == nil, "\(name)")
+        }
+        for name in PersonNameSamples.refused {
+            #expect(PayrollBankField.accountHolderName.error(for: name) == .key(.nameLettersOnly), "\(name)")
+        }
+    }
+
     @Test("only people whose payslip is not released are chosen; their fields start from what they have")
     func selection() async {
         let harness = await EditorSample.harness()

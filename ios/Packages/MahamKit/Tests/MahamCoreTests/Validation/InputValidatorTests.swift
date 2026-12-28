@@ -142,23 +142,43 @@ struct NameValidationTests {
         #expect(InputValidator.name("   ") == .invalidFormat)
     }
 
-    @Test("names in any script, with spaces and dots",
+    @Test("names in any script, with spaces and hyphens, as the server's person-name pattern takes them",
           arguments: [
-            "Fahad", "Fahad Al Mutairi", "J. R. R. Tolkien", " Fahad ", "فهد المطيري", "રમેશ",
-            "राजेश कुमार", "محمّد", "李小龙", "Zoë", "A", "Fahad\u{00A0}Ali", "Fahad\nAli",
-            "\u{FEFF}Fahad", "\u{0085}Fahad\u{0085}", "e\u{0301}",
+            "Abdullah Al-Sabah", "Anne-Marie", "Fahad", "Fahad Al Mutairi", "Al-Mutairi", " Fahad ",
+            "فهد المطيري", "રમેશ", "राजेश कुमार", "محمّد", "李小龙", "Zoë", "A", "Fahad\u{00A0}Ali",
+            "Fahad\nAli", "\u{FEFF}Fahad", "\u{0085}Fahad\u{0085}", "e\u{0301}", "Ali-", "Ali--Hassan",
+            "عبد-الله",
           ])
     func accepted(value: String) {
         #expect(InputValidator.name(value) == nil)
     }
 
-    @Test("digits, punctuation other than the dot, and names without a letter",
+    @Test("the server's examples, unchanged: hyphens inside a name, never first")
+    func serverExamples() {
+        for name in ["Abdullah Al-Sabah", "Anne-Marie"] {
+            #expect(InputValidator.isPersonName(name), "\(name)")
+        }
+        for name in ["-Ali", " -Ali", "---", "Ali2", "O'Brien"] {
+            #expect(!InputValidator.isPersonName(name), "\(name)")
+            #expect(InputValidator.name(name) == .invalidFormat, "\(name)")
+        }
+    }
+
+    @Test("a hyphen first, digits, apostrophes, dots and other symbols, and names without a letter",
           arguments: [
-            "Fahad1", "Al-Mutairi", "O'Neil", "Fahad_Ali", "Fahad,Ali", "...", ". .", "123",
-            "Fahad😀", "\u{0301}", "Fahad\u{200B}Ali", "A\u{0085}B", ".\nA", "Fahad (HR)",
+            "-Ali", " -Ali", "---", "Ali2", "O'Brien", "Fahad1", "O'Neil", "J. R. R. Tolkien", "Fahad_Ali",
+            "Fahad,Ali", "...", ". .", "123", "Fahad😀", "\u{0301}", "Fahad\u{200B}Ali", "A\u{0085}B",
+            ".\nA", "Fahad (HR)", "\u{00A0}-Ali", "- Ali", "\n-Ali",
           ])
     func refused(value: String) {
         #expect(InputValidator.name(value) == .invalidFormat)
+    }
+
+    @Test("a name keeps letters, marks, spaces and hyphens as it is typed")
+    func filter() {
+        #expect(InputFilter.personName("Abdullah Al-Sabah") == "Abdullah Al-Sabah")
+        #expect(InputFilter.personName("O'Brien 2.") == "OBrien ")
+        #expect(InputFilter.personName("محمّد-علي") == "محمّد-علي")
     }
 
     @Test("free text needs two characters and a letter",

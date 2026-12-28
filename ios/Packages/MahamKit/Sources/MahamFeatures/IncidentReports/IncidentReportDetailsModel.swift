@@ -100,7 +100,7 @@ public final class IncidentReportDetailsModel {
     }
 
     public var incidentDateText: String? {
-        report?.incidentDate.map { IncidentText.moment($0, clock: clock) }
+        report.flatMap { IncidentText.incidentMoment(of: $0, clock: clock) }
     }
 
     public var description: String { report?.description ?? "-" }

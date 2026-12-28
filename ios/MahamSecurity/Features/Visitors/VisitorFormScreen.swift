@@ -490,7 +490,7 @@ private struct VisitorDocumentFields: View {
 }
 
 /// The stored and the new pictures of a document, the button that adds one while there is
-/// room, and the warning while there is none.
+/// room, and the warning while there is none or more than the server takes.
 private struct VisitorDocumentImages: View {
     let model: VisitorFormModel
     let kind: VisitorDocumentKind
@@ -510,8 +510,8 @@ private struct VisitorDocumentImages: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let missing = localizer.text(model.missingImagesText(of: kind)) {
-                VisitorWarningText(text: missing)
+            if let warning = localizer.text(model.imagesWarningText(of: kind)) {
+                VisitorWarningText(text: warning)
             }
         }
     }

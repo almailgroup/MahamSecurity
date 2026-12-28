@@ -116,6 +116,21 @@ struct PayrollLeaveSummaryTests {
         #expect(outsider.leaves.listQueries.get().isEmpty)
     }
 
+    @Test("payroll staff read the month's leaves without leave_list, as the server takes payroll_release for them")
+    func payrollReleaseReadsLeaves() async {
+        let payroll = await LeaveSummaryHarness(.companyRole, permissions: Self.staffKeys)
+        let model = payroll.model()
+        await model.start()
+        #expect(model.canUse)
+        #expect(payroll.leaves.listQueries.get().count == 1)
+
+        let leaveOnly = await LeaveSummaryHarness(.companyRole, permissions: [.leaveList])
+        let other = leaveOnly.model()
+        await other.start()
+        #expect(!other.canUse)
+        #expect(leaveOnly.leaves.listQueries.get().isEmpty)
+    }
+
     @Test("approving one leave marks it approved and tells the leave and payroll screens")
     func approveOne() async {
         let harness = await LeaveSummaryHarness()

@@ -560,33 +560,49 @@ public final class EditProfileModel {
                 profiles: profiles,
                 messages: messages,
                 timekeeper: timekeeper
-            )
+            ) { [weak self] (change: CredentialChange) in
+                self?.applyVerified(change)
+            }
         } catch {
             TaskErrors.report(error, to: messages)
         }
     }
 
-    /// The change was verified: the new value is shown and sent with the next save.
+    /// The verified change was confirmed: the sheet closes.
     public func finishCredentialChange() {
-        guard let change = credentialChange?.result else { return }
+        guard credentialChange?.result != nil else { return }
         credentialChange?.stop()
         credentialChange = nil
+    }
+
+    /// The sheet was closed. A change verified before it keeps what `applyVerified` did,
+    /// as the server already stored the new value.
+    public func cancelCredentialChange() {
+        credentialChange?.stop()
+        credentialChange = nil
+    }
+
+    /// The server stored the new value when its code was accepted, so the form, the menu
+    /// and every screen that reads the signed-in user show it at once; the next save
+    /// sends it again with its token, which the server takes for the same value.
+    private func applyVerified(_ change: CredentialChange) {
+        var user = session.user
         switch change.kind {
         case .email:
             email = change.value
             emailToken = change.token
+            // What the server stores: the trimmed address in lower case.
+            user?.email = change.value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         case .mobile:
             let mobile = Self.splitMobile(change.value)
             mobileCountry = mobile.country
             storedMobileNumber = mobile.number
             mobileToken = change.token
+            user?.mobile = change.value.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-    }
-
-    /// The change was left before it was verified.
-    public func cancelCredentialChange() {
-        credentialChange?.stop()
-        credentialChange = nil
+        if let user {
+            session.replaceUser(user)
+        }
     }
 
     /// "Add" when there is no email address yet, else "Change".

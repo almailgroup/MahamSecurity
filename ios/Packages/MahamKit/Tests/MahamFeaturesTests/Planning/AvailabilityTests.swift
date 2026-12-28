@@ -6,10 +6,15 @@ import Testing
 @MainActor
 @Suite("Employee availability")
 struct AvailabilityTests {
-    @Test("a staff member needs the availability key and the schedule list key")
+    @Test("a staff member needs employee_availability_list, which the server now asks instead of scheduling_list")
     func access() async {
         let one = await PlanningHarness(.companyRole, permissions: [.employeeAvailabilityList])
-        #expect(!one.availability().canView)
+        #expect(one.availability().canView)
+        let scheduleOnly = await PlanningHarness(.companyRole, permissions: [.schedulingList])
+        let refused = scheduleOnly.availability()
+        #expect(!refused.canView)
+        await refused.start()
+        #expect(scheduleOnly.schedules.availabilityRequests.get().isEmpty)
         let both = await PlanningHarness(.companyRole, permissions: [.employeeAvailabilityList, .schedulingList])
         #expect(both.availability().canView)
         let owner = await PlanningHarness(.company)

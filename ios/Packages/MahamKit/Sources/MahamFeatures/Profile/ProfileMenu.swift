@@ -108,12 +108,12 @@ private struct Rows {
             ),
             builder.group(
                 "deliveryModule", .deliveryMenu, icon: .uploadDocument,
-                needs: .any([.deliveryList, .deliveryTypeList]),
+                needs: .any([.deliveryList, .deliveryTypeList, .deliveryTypeAdd]),
                 children: [
                     builder.row("delivery", .deliveryMenu, needs: .key(.deliveryList), opens: .deliveries),
                     builder.row(
                         "deliveryTypes", .deliveryTypes,
-                        needs: .key(.deliveryTypeList), opens: .deliveryTypes
+                        needs: DeliveryTypeRules.list.requirement, opens: .deliveryTypes
                     ),
                 ]
             ),

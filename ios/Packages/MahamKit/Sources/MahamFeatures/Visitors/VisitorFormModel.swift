@@ -61,11 +61,16 @@ public enum VisitorFormField: Sendable, Hashable {
 @Observable
 public final class VisitorFormModel {
     public nonisolated static let notesLimit = 225
-    public nonisolated static let civilIDLength = 12
-    public nonisolated static let maxDocumentImages = 2
+    public nonisolated static let civilIDLength = VisitorIdentityRules.civilIDLength
+    public nonisolated static let maxDocumentImages = VisitorIdentityRules.imageCount.upperBound
     public nonisolated static let reasonRule = ExtraInputRule(minLength: 2, maxLength: 255, requiresLetter: false, isRequired: true)
-    /// The rule of a passport number once it is typed in; the stored one is checked alike.
-    public nonisolated static let passportRule = ExtraInputRule(minLength: 7, maxLength: 10, requiresLetter: false, isRequired: false)
+    /// The lengths of a passport number once it is typed in; the stored one is checked alike.
+    public nonisolated static let passportRule = ExtraInputRule(
+        minLength: VisitorIdentityRules.passportLengths.lowerBound,
+        maxLength: VisitorIdentityRules.passportLengths.upperBound,
+        requiresLetter: false,
+        isRequired: false
+    )
     /// The check-in date may move up to 60 days on, as the Flutter date pickers allow.
     public nonisolated static let dayRangeLength = 60
 
@@ -435,20 +440,20 @@ public final class VisitorFormModel {
         civilID = InputFilter.digits(text, limit: Self.civilIDLength)
     }
 
-    /// Twelve digits, once anything is typed.
+    /// Twelve digits, once anything is typed; a stored civil ID that is sent again is
+    /// measured alike.
     public var civilIDError: DisplayText? {
-        let trimmed = civilID.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !civilID.isEmpty, trimmed.count < Self.civilIDLength else { return nil }
-        return .key(.invalidCivilIdLength)
+        isCivilIDValid ? nil : .key(.invalidCivilIdLength)
     }
 
     private var isCivilIDValid: Bool {
         let trimmed = civilID.trimmingCharacters(in: .whitespacesAndNewlines)
-        return civilID.isEmpty || trimmed.count == Self.civilIDLength
+        return trimmed.isEmpty || VisitorIdentityRules.isCivilID(trimmed)
     }
 
+    /// Letters and digits only: the server refuses hyphens and spaces.
     public func setPassportNumber(_ text: String) {
-        let filtered = InputFilter.upperCaseCode(text)
+        let filtered = InputFilter.passportNumber(text)
         guard filtered != passportNumber else { return }
         passportNumber = filtered
         isPassportEdited = true
@@ -456,7 +461,16 @@ public final class VisitorFormModel {
 
     public var passportError: DisplayText? {
         guard isPassportEdited || check.showsAllErrors else { return nil }
-        return Self.passportRule.error(for: passportNumber)
+        return Self.passportFailure(passportNumber)
+    }
+
+    /// Seven to ten characters, then letters and digits only, as a stored number with a
+    /// hyphen or a space would be refused when it is sent again.
+    static func passportFailure(_ number: String) -> DisplayText? {
+        if let length = passportRule.error(for: number) { return length }
+        let trimmed = number.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !VisitorIdentityRules.hasPassportCharactersOnly(trimmed) else { return nil }
+        return .key(.passportNumberFormat)
     }
 
     /// "Please enter either a civil ID or a passport number": neither is filled in and
@@ -467,7 +481,7 @@ public final class VisitorFormModel {
         let civil = civilID.trimmingCharacters(in: .whitespacesAndNewlines)
         let passport = passportNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         if civil.isEmpty && passport.isEmpty { return false }
-        return (!civil.isEmpty && isCivilIDValid) || (!passport.isEmpty && Self.passportRule.failure(for: passportNumber) == nil)
+        return (!civil.isEmpty && isCivilIDValid) || (!passport.isEmpty && Self.passportFailure(passportNumber) == nil)
     }
 
     /// The pictures of a document are asked for once its number is filled in.
@@ -493,10 +507,22 @@ public final class VisitorFormModel {
         kind == .civilID ? newCivilIDImages : newPassportImages
     }
 
-    /// Shown under a document's pictures while there is none.
-    public func missingImagesText(of kind: VisitorDocumentKind) -> DisplayText? {
-        guard showsImages(of: kind), imageCount(of: kind) == 0 else { return nil }
-        return .key(kind == .civilID ? .civilIdDocumentImageRequired : .passportDocumentImageRequired)
+    /// Shown under a document's pictures while there is none, or while there are more than
+    /// two, stored ones included (an older record may hold more): the server takes one or
+    /// two with a number.
+    public func imagesWarningText(of kind: VisitorDocumentKind) -> DisplayText? {
+        guard showsImages(of: kind) else { return nil }
+        let count = imageCount(of: kind)
+        if count == 0 {
+            return .key(kind == .civilID ? .civilIdDocumentImageRequired : .passportDocumentImageRequired)
+        }
+        guard count > Self.maxDocumentImages else { return nil }
+        return .key(kind == .civilID ? .maxCivilIdImagesLimit : .maxPassportImagesLimit)
+    }
+
+    /// A number that is filled in goes with one or two pictures.
+    private func hasAcceptedImages(of kind: VisitorDocumentKind) -> Bool {
+        !showsImages(of: kind) || VisitorIdentityRules.imageCount.contains(imageCount(of: kind))
     }
 
     /// Why no further picture can be added, or nil when one can.
@@ -690,10 +716,8 @@ public final class VisitorFormModel {
     /// What stops a save, in screen order.
     private var invalidFields: [VisitorFormField] {
         let isPurposeValid = purpose != nil && (!showsReason || Self.reasonRule.failure(for: reason) == nil)
-        let isCivilIDComplete = isCivilIDValid && isCivilIDOrPassportValid
-            && (!showsImages(of: .civilID) || imageCount(of: .civilID) > 0)
-        let isPassportComplete = Self.passportRule.failure(for: passportNumber) == nil
-            && (!showsImages(of: .passport) || imageCount(of: .passport) > 0)
+        let isCivilIDComplete = isCivilIDValid && isCivilIDOrPassportValid && hasAcceptedImages(of: .civilID)
+        let isPassportComplete = Self.passportFailure(passportNumber) == nil && hasAcceptedImages(of: .passport)
         return FormCheck<VisitorFormField>.failing(
             (.name, InputValidator.name(name) != nil),
             (.contact, !isContactValid),

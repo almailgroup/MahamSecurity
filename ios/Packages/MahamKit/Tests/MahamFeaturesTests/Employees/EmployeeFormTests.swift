@@ -197,6 +197,14 @@ struct EmployeeFormTests {
 
         model.name = "Ali J. Hassan"
         #expect(model.error(for: .name) == .key(.nameLettersOnly))
+        for name in PersonNameSamples.accepted {
+            model.name = name
+            #expect(model.error(for: .name) == nil, "\(name)")
+        }
+        for name in PersonNameSamples.refused {
+            model.name = name
+            #expect(model.error(for: .name) == .key(.nameLettersOnly), "\(name)")
+        }
         model.name = "علي حسن"
         #expect(model.error(for: .name) == nil)
         model.email = "ali@company"

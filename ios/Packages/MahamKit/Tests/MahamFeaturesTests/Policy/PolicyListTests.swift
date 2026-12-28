@@ -99,6 +99,17 @@ struct CompanyPolicyTests {
         #expect(!(await PolicyHarness(.guard).companyPolicies().canView))
     }
 
+    @Test("the status change takes policy_status or status_policy, either alone")
+    func statusKeys() async {
+        for key in [PermissionKey.policyStatus, .policyStatusAlt] {
+            let model = await PolicyHarness(.companyRole, permissions: [.policyList, key]).companyPolicies()
+            #expect(model.canChangeStatus)
+            #expect(!model.canAdd && !model.canEdit && !model.canDelete)
+        }
+        let without = await PolicyHarness(.companyRole, permissions: [.policyList, .editPolicy]).companyPolicies()
+        #expect(!without.canChangeStatus)
+    }
+
     @Test("filters and the search reach the request")
     func filters() async {
         let harness = await PolicyHarness(.company)

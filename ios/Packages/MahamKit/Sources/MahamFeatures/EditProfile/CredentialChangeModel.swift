@@ -2,8 +2,9 @@ import Foundation
 import Observation
 import MahamCore
 
-/// A verified change of the email address or mobile number, handed back to the profile
-/// form, which sends the token with the next save.
+/// A verified change of the email address or mobile number. The server stores the new
+/// value when its code is accepted; the profile form also sends the token with its next
+/// save, which the server takes for the same value.
 public struct CredentialChange: Sendable, Hashable {
     public let kind: CredentialKind
     public let token: String
@@ -52,21 +53,27 @@ public final class CredentialChangeModel {
     @ObservationIgnored private let profiles: any ProfileRepository
     @ObservationIgnored private let messages: MessageCenter
     @ObservationIgnored private let timekeeper: Timekeeper
+    @ObservationIgnored private let onVerified: @MainActor (CredentialChange) -> Void
     @ObservationIgnored private var countdown: Task<Void, Never>?
 
-    /// - Parameter token: The token of the code just sent to the current credential.
+    /// - Parameters:
+    ///   - token: The token of the code just sent to the current credential.
+    ///   - onVerified: Told at once when the new credential's code was accepted, before the
+    ///     user confirms: the account already has the new value then.
     public init(
         kind: CredentialKind,
         token: String,
         profiles: any ProfileRepository,
         messages: MessageCenter,
-        timekeeper: Timekeeper = .system
+        timekeeper: Timekeeper = .system,
+        onVerified: @escaping @MainActor (CredentialChange) -> Void = { (_: CredentialChange) in }
     ) {
         self.kind = kind
         self.token = token
         self.profiles = profiles
         self.messages = messages
         self.timekeeper = timekeeper
+        self.onVerified = onVerified
         self.resendAllowedAt = timekeeper.now().addingTimeInterval(Self.resendInterval)
         startCountdown()
     }
@@ -130,8 +137,10 @@ public final class CredentialChangeModel {
                 step = .enterNew
                 stop()
             } else {
-                result = CredentialChange(kind: kind, token: next, value: newValue)
+                let change = CredentialChange(kind: kind, token: next, value: newValue)
+                result = change
                 stop()
+                onVerified(change)
             }
         } catch {
             TaskErrors.report(error, to: messages)

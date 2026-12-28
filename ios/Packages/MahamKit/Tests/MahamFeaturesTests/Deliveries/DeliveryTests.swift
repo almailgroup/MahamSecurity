@@ -428,6 +428,58 @@ struct DeliveryTypeTests {
         #expect(!guardHarness.types().canView)
     }
 
+    @Test("staff read the types with delivery_type_list or delivery_type_add, as the server lets them")
+    func listRule() async {
+        for permissions in [[PermissionKey.deliveryTypeList], [.deliveryTypeAdd]] {
+            let staff = await DeliveryHarness(.companyRole, permissions: permissions)
+            let model = staff.types()
+            #expect(model.canView)
+            await model.start()
+            #expect(staff.deliveries.typeQueries.get().count == 1)
+            let access = MenuSample.access(.companyRole, permissions)
+            let menu = ProfileMenu.entries(for: access, summary: nil, unreadChats: 0)
+            #expect(menu.entry("deliveryModule")?.children.ids == ["deliveryModule.deliveryTypes"])
+            #expect(HomeShortcuts.company(for: access).map(\.id) == ["deliveryTypes"])
+        }
+
+        for permissions in [[PermissionKey](), [.deliveryTypeUpdate], [.deliveryView]] {
+            let staff = await DeliveryHarness(.companyRole, permissions: permissions)
+            let model = staff.types()
+            #expect(!model.canView)
+            await model.start()
+            #expect(staff.deliveries.typeQueries.get().isEmpty)
+            let access = MenuSample.access(.companyRole, permissions)
+            #expect(ProfileMenu.entries(for: access, summary: nil, unreadChats: 0).entry("deliveryModule") == nil)
+            #expect(!HomeShortcuts.company(for: access).map(\.id).contains("deliveryTypes"))
+        }
+    }
+
+    @Test("adding a type needs delivery_type_add, and only it")
+    func addRule() async {
+        let adder = await DeliveryHarness(.companyRole, permissions: [.deliveryTypeAdd])
+        #expect(adder.types().canAdd)
+
+        let others = await DeliveryHarness(.companyRole, permissions: [.deliveryTypeList, .deliveryTypeUpdate, .deliveryList])
+        #expect(!others.types().canAdd)
+    }
+
+    @Test("renaming a type and its status change need delivery_type_update")
+    func updateRule() async {
+        let updater = await DeliveryHarness(.companyRole, permissions: [.deliveryTypeList, .deliveryTypeUpdate])
+        let model = updater.types()
+        #expect(model.canUpdate)
+        #expect(model.card(for: DeliverySample.types[0], languageCode: "en").showsEdit)
+        await model.toggle(DeliverySample.types[0])
+        #expect(updater.deliveries.calls.get() == [.toggleType(id: DeliverySample.types[0].id)])
+
+        let reader = await DeliveryHarness(.companyRole, permissions: [.deliveryTypeList, .deliveryTypeAdd])
+        let readerModel = reader.types()
+        #expect(!readerModel.canUpdate)
+        #expect(!readerModel.card(for: DeliverySample.types[0], languageCode: "en").showsEdit)
+        await readerModel.toggle(DeliverySample.types[0])
+        #expect(reader.deliveries.calls.get().isEmpty)
+    }
+
     @Test("the search and the status reach the query")
     func filters() async {
         let harness = await DeliveryHarness(.company)

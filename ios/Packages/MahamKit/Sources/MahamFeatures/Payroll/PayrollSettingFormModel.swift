@@ -196,9 +196,16 @@ public final class PayrollSettingFormModel {
     /// The message under a field, once it was typed in or "Update" was tapped.
     public func error(for field: PayrollSettingField) -> DisplayText? {
         if touched.contains(field) {
-            return field.typedRule.error(for: text(field))
+            return problem(of: field, under: field.typedRule)
         }
-        return check.shows(field.untouchedRule.error(for: text(field)))
+        return check.shows(problem(of: field, under: field.untouchedRule))
+    }
+
+    /// The rule's message; the account holder's name must also be a person's name, also
+    /// when it is the stored one sent again.
+    private func problem(of field: PayrollSettingField, under rule: ExtraInputRule) -> DisplayText? {
+        if let message = rule.error(for: text(field)) { return message }
+        return field == .accountHolderName ? PayrollRules.accountHolderNameError(text(field)) : nil
     }
 
     // MARK: Effective month
@@ -268,7 +275,7 @@ public final class PayrollSettingFormModel {
 
     private var invalidParts: [PayrollSettingFormPart] {
         let fields = PayrollSettingField.allCases.filter { (field: PayrollSettingField) in
-            rule(for: field).failure(for: text(field)) != nil
+            problem(of: field, under: rule(for: field)) != nil
         }
         return (effectiveMonth.isEmpty ? [PayrollSettingFormPart.effectiveMonth] : [])
             + fields.map { (field: PayrollSettingField) in PayrollSettingFormPart.field(field) }

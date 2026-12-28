@@ -30,6 +30,20 @@ public struct DeliveryTypeToggleQuestion: Sendable, Hashable {
     public let confirmTitle: LKey
 }
 
+/// Who may do what with the delivery types: the owner everything; a Company role what the
+/// server's `/delivery/types` routes ask of it.
+public enum DeliveryTypeRules {
+    /// The list: `delivery_type_list`, or `delivery_type_add`, which the server lets read the
+    /// list so that a type can be added among the others. The server also lets
+    /// `delivery_list` read it, for the type filter of the delivery list, which works without
+    /// this screen.
+    public static let list = AccessRule.company(.any([.deliveryTypeList, .deliveryTypeAdd]))
+    /// Adding a type: `delivery_type_add`.
+    public static let add = AccessRule.company(.key(.deliveryTypeAdd))
+    /// Renaming a type and switching it on or off: `delivery_type_update`.
+    public static let update = AccessRule.company(.key(.deliveryTypeUpdate))
+}
+
 /// "Types" (Flutter `DeliveryTypeListView`): the company's kinds of parcel, searched and
 /// filtered by status, added, renamed and switched on or off as the role allows.
 @MainActor
@@ -70,14 +84,12 @@ public final class DeliveryTypeListModel {
 
     // MARK: Who sees what
 
-    /// The owner always; a staff member needs `delivery_type_list`.
-    public var canView: Bool { session.access.allows(AccessRule.company(.key(.deliveryTypeList))) }
+    public var canView: Bool { session.access.allows(DeliveryTypeRules.list) }
 
-    /// A staff member needs `delivery_type_add`.
-    public var canAdd: Bool { canView && session.access.allows(.key(.deliveryTypeAdd)) }
+    public var canAdd: Bool { session.access.allows(DeliveryTypeRules.add) }
 
-    /// Renaming and the status change: a staff member needs `delivery_type_update`.
-    public var canUpdate: Bool { canView && session.access.allows(.key(.deliveryTypeUpdate)) }
+    /// Renaming and the status change, on the types the list shows.
+    public var canUpdate: Bool { canView && session.access.allows(DeliveryTypeRules.update) }
 
     public var isFilterApplied: Bool { statusFilter != .all }
 

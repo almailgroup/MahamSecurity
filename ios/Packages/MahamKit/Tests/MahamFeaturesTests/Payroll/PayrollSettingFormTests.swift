@@ -63,6 +63,32 @@ struct PayrollSettingFormTests {
         #expect(PayrollSettingFormModel.filter("Ali 7", for: .accountHolderName) == "Ali 7")
     }
 
+    @Test("the account holder's name follows the server's person-name rule, also when it is the stored one")
+    func holderName() async {
+        let harness = await PayrollHarness()
+        let model = form(harness)
+        for name in PersonNameSamples.accepted {
+            model.setText(name, for: .accountHolderName)
+            #expect(model.error(for: .accountHolderName) == nil, "\(name)")
+            #expect(model.canSave)
+        }
+        for name in PersonNameSamples.refused {
+            model.setText(name, for: .accountHolderName)
+            #expect(model.error(for: .accountHolderName) == .key(.nameLettersOnly), "\(name)")
+            #expect(!model.canSave)
+        }
+
+        var bank = PayrollSample.bank
+        bank.accountHolderName = "O'Brien"
+        let stored = form(harness, setting: PayrollSample.setting(bank: bank))
+        #expect(stored.error(for: .accountHolderName) == nil)
+        stored.setText("201", for: .basicWage)
+        await stored.save()
+        #expect(harness.payroll.settingUpdates.get().isEmpty)
+        #expect(stored.error(for: .accountHolderName) == .key(.nameLettersOnly))
+        #expect(stored.check.firstInvalidField == .field(.accountHolderName))
+    }
+
     @Test("a field typed in is checked with the Flutter limits")
     func errors() async {
         let harness = await PayrollHarness()

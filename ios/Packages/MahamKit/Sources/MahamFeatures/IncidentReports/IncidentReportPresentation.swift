@@ -234,6 +234,12 @@ enum IncidentText {
         clock.text(date ?? clock.now(), pattern: "dd MMM yyyy, hh:mm a")
     }
 
+    /// When the incident happened. Reports written before the server kept that moment
+    /// show when they were written.
+    static func incidentMoment(of report: IncidentReport, clock: CompanyClock) -> String? {
+        (report.incidentDate ?? report.createdAt).map { (date: Date) in moment(date, clock: clock) }
+    }
+
     /// The type's name in a language, or a dash for a report without one.
     static func typeName(_ type: IncidentType?, languageCode: String) -> String {
         guard let type, !type.titles.isEmpty else { return "-" }

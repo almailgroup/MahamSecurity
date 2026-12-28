@@ -27,6 +27,9 @@ struct IncidentReportListTests {
         #expect(card.incidentDateText == "14 Nov 2023, 04:00 AM")
         #expect(card.createdText == "14 Nov 2023, 09:30 AM")
         #expect(card.attachmentCount == 0)
+        var older = IncidentSample.report("ir-2")
+        older.incidentDate = nil
+        #expect(model.card(for: older, languageCode: "en").incidentDateText == "14 Nov 2023, 09:30 AM")
         await model.search("fire")
         #expect(harness.reports.listRequests.get().count == 1)
 

@@ -456,6 +456,20 @@ struct StaffListTests {
 @MainActor
 @Suite("Roles: the staff form")
 struct StaffFormTests {
+    @Test("a staff member's name follows the server's person-name rule: hyphens, never first")
+    func personName() async {
+        let harness = await RoleHarness(.company)
+        let model = harness.staffForm()
+        for name in PersonNameSamples.accepted {
+            model.name = name
+            #expect(model.error(for: .name) == nil, "\(name)")
+        }
+        for name in PersonNameSamples.refused {
+            model.name = name
+            #expect(model.error(for: .name) == .key(.errorInvalidFullName), "\(name)")
+        }
+    }
+
     @Test("a new account reads every active role at once and checks every field")
     func create() async {
         let harness = await RoleHarness(.company)

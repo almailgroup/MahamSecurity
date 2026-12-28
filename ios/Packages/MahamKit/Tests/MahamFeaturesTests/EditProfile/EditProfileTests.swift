@@ -21,11 +21,16 @@ final class StubProfileRepository: ProfileRepository, @unchecked Sendable {
     let sentCodes = Locked<[CredentialKind]>([])
     let verifications = Locked<[Verification]>([])
     let submitted = Locked<[String]>([])
+    /// Every call of the change of an email address or number, in order, with its token.
+    let credentialCalls = Locked<[String]>([])
+    let newCodeOutcome = Locked<Result<String, APIError>>(.success("verified-1"))
+    let submitOutcome = Locked<Result<String, APIError>>(.success("new-1"))
 
     func nationalities() async throws -> [NationalityOption] { countries.get() }
 
     func updateOwnProfile(_ fields: ProfileFields) async throws {
         updates.update { $0.append(fields) }
+        credentialCalls.update { $0.append("update \(fields.email ?? fields.mobile ?? "-") \(fields.emailToken ?? fields.mobileToken ?? "-")") }
         try saveOutcome.get().get()
     }
 
@@ -36,12 +41,14 @@ final class StubProfileRepository: ProfileRepository, @unchecked Sendable {
 
     func sendCodeToCurrentCredential(_ kind: CredentialKind) async throws -> String {
         sentCodes.update { $0.append(kind) }
+        credentialCalls.update { $0.append("send \(kind)") }
         return "old-1"
     }
 
     func verifyCredentialCode(_ code: String, token: String, step: CredentialCodeStep, kind: CredentialKind) async throws -> String {
         verifications.update { $0.append(Verification(code: code, token: token, step: step, kind: kind)) }
-        return step == .current ? "change-1" : "verified-1"
+        credentialCalls.update { $0.append("verify \(step) \(code) \(token)") }
+        return step == .current ? "change-1" : try newCodeOutcome.get().get()
     }
 
     func resendCredentialCode(token: String, kind: CredentialKind) async throws -> String {
@@ -50,7 +57,8 @@ final class StubProfileRepository: ProfileRepository, @unchecked Sendable {
 
     func submitNewCredential(_ value: String, kind: CredentialKind, token: String) async throws -> String {
         submitted.update { $0.append(value) }
-        return "new-1"
+        credentialCalls.update { $0.append("submit \(value) \(token)") }
+        return try submitOutcome.get().get()
     }
 }
 
@@ -233,6 +241,117 @@ struct EditProfileTests {
         #expect(harness.menu.successText == .key(.profileUpdatedSuccessfully))
     }
 
+    @Test("a verified email address is the account's at once: the session and the form show it, also when the sheet is swiped away, and the next save sends it with its token")
+    func verifiedEmailApplies() async throws {
+        let harness = await EditProfileHarness(HomeSample.user(.company))
+        let model = harness.model()
+        let oldEmail = harness.menu.session.user?.email
+
+        await model.startCredentialChange(.email)
+        let change = try #require(model.credentialChange)
+        change.code = "1234"
+        await change.verify()
+        change.email = " Sara.New@Example.com "
+        await change.submitNew()
+        #expect(harness.menu.session.user?.email == oldEmail)
+        change.code = "5678"
+        await change.verify()
+
+        // The server stored the trimmed address in lower case when it took the code.
+        #expect(harness.menu.session.user?.email == "sara.new@example.com")
+        #expect(model.email == "Sara.New@Example.com")
+        model.cancelCredentialChange()
+        #expect(model.credentialChange == nil)
+        #expect(model.email == "Sara.New@Example.com")
+        #expect(harness.menu.session.user?.email == "sara.new@example.com")
+
+        let stored = try #require(harness.menu.session.user)
+        harness.menu.users.profileScript.set(Script([.success(stored)]))
+        await model.save()
+
+        #expect(harness.profiles.credentialCalls.get() == [
+            "send email",
+            "verify current 1234 old-1",
+            "submit Sara.New@Example.com change-1",
+            "verify new 5678 new-1",
+            "update Sara.New@Example.com verified-1",
+        ])
+        #expect(harness.menu.successText == .key(.profileUpdatedSuccessfully))
+        #expect(model.email == "sara.new@example.com")
+        #expect(harness.menu.session.user?.email == "sara.new@example.com")
+    }
+
+    @Test("a verified number is the account's at once and goes with its token on the next save")
+    func verifiedMobileApplies() async throws {
+        let harness = await EditProfileHarness(HomeSample.user(.siteSupervisor))
+        let model = harness.model()
+
+        await model.startCredentialChange(.mobile)
+        let change = try #require(model.credentialChange)
+        change.code = "1234"
+        await change.verify()
+        change.number = "66612345"
+        await change.submitNew()
+        change.code = "5678"
+        await change.verify()
+        model.finishCredentialChange()
+
+        #expect(harness.menu.session.user?.mobile == "+965 66612345")
+        #expect(model.mobileText == "+965 66612345")
+        await model.save()
+        #expect(harness.profiles.updates.get().first?.mobile == "+965 66612345")
+        #expect(harness.profiles.updates.get().first?.mobileToken == "verified-1")
+        #expect(harness.profiles.credentialCalls.get().suffix(3) == [
+            "submit +965 66612345 change-1", "verify new 5678 new-1", "update +965 66612345 verified-1",
+        ])
+    }
+
+    @Test("an address or number another account uses is refused with the server's translated message, and nothing changes", arguments: [
+        ("Email already exist.", CredentialKind.email, true),
+        ("Mobile number already exist.", .mobile, true),
+        ("Mobile number already exist.", .mobile, false),
+        ("Number doesn't match with country code .", .mobile, false),
+        ("Email already exist.", .email, false),
+    ])
+    func refusedCredential(message: String, kind: CredentialKind, refusedWhenSent: Bool) async throws {
+        let harness = await EditProfileHarness(HomeSample.user(.company))
+        let refusal = APIError.http(HTTPFailure(status: 422, message: message))
+        if refusedWhenSent {
+            harness.profiles.submitOutcome.set(.failure(refusal))
+        } else {
+            harness.profiles.newCodeOutcome.set(.failure(refusal))
+        }
+        let before = harness.menu.session.user
+        let model = harness.model()
+        let emailBefore = model.email
+        let mobileBefore = model.mobileText
+
+        await model.startCredentialChange(kind)
+        let change = try #require(model.credentialChange)
+        change.code = "1234"
+        await change.verify()
+        if kind == .email {
+            change.email = "taken@example.com"
+        } else {
+            change.number = "66612345"
+        }
+        await change.submitNew()
+        if !refusedWhenSent {
+            change.code = "5678"
+            await change.verify()
+        }
+
+        #expect(harness.menu.errorText == .verbatim(message))
+        #expect(change.result == nil)
+        #expect(change.step == (refusedWhenSent ? .enterNew : .verifyNew))
+        #expect(harness.menu.session.user == before)
+        model.cancelCredentialChange()
+        #expect(model.email == emailBefore && model.mobileText == mobileBefore)
+        await model.save()
+        #expect(harness.profiles.updates.get().allSatisfy { $0.emailToken == nil && $0.mobileToken == nil })
+        change.stop()
+    }
+
     @Test("a picture without a face is refused; one with a face is stored and saved at once")
     func photo() async throws {
         let harness = await EditProfileHarness(HomeSample.user(.siteSupervisor))
@@ -381,7 +500,7 @@ struct CredentialChangeTests {
 
 @Suite("The user's own profile: rules")
 struct ProfileRulesTests {
-    @Test("a name is 2 to 50 letters of any alphabet, with spaces")
+    @Test("a name is 2 to 50 letters of any alphabet, with spaces and hyphens")
     func names() {
         #expect(ProfileRules.nameError("") == nil)
         #expect(ProfileRules.nameError("A") == .key(.nameMin))
@@ -389,6 +508,23 @@ struct ProfileRulesTests {
         #expect(ProfileRules.nameError("Ali2") == .key(.nameLettersOnly))
         #expect(ProfileRules.nameError("علي حسن") == nil)
         #expect(ProfileRules.nameError("Gülşah") == nil)
+        for accepted in PersonNameSamples.accepted {
+            #expect(ProfileRules.nameError(accepted) == nil, "\(accepted)")
+        }
+        for refused in PersonNameSamples.refused {
+            #expect(ProfileRules.nameError(refused) == .key(.nameLettersOnly), "\(refused)")
+        }
+    }
+
+    @Test("guards and site supervisors need a name, then the same person-name rule")
+    func employeeNames() {
+        #expect(EmployeeRules.nameError(" ") == .key(.errorExtraInputRequired))
+        for name in PersonNameSamples.accepted {
+            #expect(EmployeeRules.nameError(name) == nil, "\(name)")
+        }
+        for name in PersonNameSamples.refused {
+            #expect(EmployeeRules.nameError(name) == .key(.nameLettersOnly), "\(name)")
+        }
     }
 
     @Test("an email address follows the Flutter pattern")

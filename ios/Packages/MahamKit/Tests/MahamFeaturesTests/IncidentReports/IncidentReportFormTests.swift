@@ -45,6 +45,19 @@ struct IncidentReportDetailsTests {
         #expect(model.siteResponses.isEmpty)
     }
 
+    @Test("a report written before the server kept the incident's moment shows when it was written")
+    func olderReportMoment() async {
+        let harness = await IncidentHarness(.guard)
+        var older = IncidentSample.report()
+        older.incidentDate = nil
+        harness.reports.detailOutcome.set(.success(older))
+        let model = harness.details()
+        await model.load()
+
+        #expect(model.incidentDateText == "14 Nov 2023, 09:30 AM")
+        #expect(model.createdText == "14 Nov 2023, 09:30 AM")
+    }
+
     @Test("a site supervisor sees the site; a report without site answers shows no site status")
     func supervisor() async {
         let harness = await IncidentHarness(.siteSupervisor)
@@ -155,6 +168,67 @@ struct IncidentReportFormTests {
         model.setIncidentDate(HomeSample.date("2023-11-01T10:00:00Z"))
         #expect(model.incidentDateText == "01 Nov 2023, 01:00 PM")
         #expect(model.clock.dayText(model.dateRange.lowerBound) == "2018-01-01")
+    }
+
+    @Test("a day and a time picked in the company's zone are sent as that moment in UTC")
+    func wallClockMoment() async throws {
+        let harness = await IncidentHarness(.guard)
+        let model = harness.form()
+        await model.start()
+        #expect(model.clock.timeZone.secondsFromGMT(for: harness.time.now) == 3 * 3600)
+
+        // The picker works in the clock's calendar: 14 November 2023, 04:00 in Kuwait.
+        let parts = DateComponents(year: 2023, month: 11, day: 14, hour: 4, minute: 0)
+        let picked = try #require(model.clock.calendar.date(from: parts))
+        model.setIncidentDate(picked)
+        #expect(model.incidentDateText == "14 Nov 2023, 04:00 AM")
+        model.selectType(id: "t-1")
+        model.setSubject("Fire alarm")
+        model.setDescription("Alarm went off at night")
+
+        await model.save()
+
+        let draft = try #require(harness.reports.added.get().first)
+        #expect(draft.incidentDate == HomeSample.date("2023-11-14T01:00:00Z"))
+    }
+
+    @Test("a new report starts now; a change starts at the stored moment, or when an older report was written")
+    func startingMoment() async {
+        let harness = await IncidentHarness(.guard)
+        #expect(harness.form().incidentDate == harness.time.now)
+
+        let stored = harness.form(IncidentSample.report())
+        #expect(stored.incidentDate == HomeSample.date("2023-11-14T01:00:00Z"))
+        #expect(stored.incidentDateText == "14 Nov 2023, 04:00 AM")
+
+        var older = IncidentSample.report()
+        older.incidentDate = nil
+        let fallback = harness.form(older)
+        #expect(fallback.incidentDate == HomeSample.date("2023-11-14T06:30:00Z"))
+        #expect(fallback.incidentDateText == "14 Nov 2023, 09:30 AM")
+    }
+
+    @Test("a stored moment after now is refused under the field, which is the first to fix, and nothing is sent")
+    func futureMomentRefused() async {
+        let harness = await IncidentHarness(.guard)
+        var report = IncidentSample.report()
+        report.incidentDate = harness.time.now.addingTimeInterval(600)
+        let model = harness.form(report)
+        await model.start()
+        #expect(model.incidentDateError == nil)
+        #expect(!model.canSave)
+
+        await model.save()
+
+        #expect(harness.reports.updated.get().isEmpty)
+        #expect(model.check.firstInvalidField == .incidentDate)
+        #expect(model.incidentDateError == .key(LKey("incidentDateTimeFuture", table: "Native")))
+
+        let earlier = harness.time.now.addingTimeInterval(-60)
+        model.setIncidentDate(earlier)
+        #expect(model.incidentDateError == nil)
+        await model.save()
+        #expect(harness.reports.updated.get().first?.incidentDate == earlier)
     }
 
     @Test("a site supervisor names the site; one site is chosen for them, several are asked for")
