@@ -70,6 +70,12 @@ class HomeDashboardTest {
     }
 
     @Test
+    fun `Delivery Types shows to a role that may list the types or add one`() {
+        assertEquals(listOf(HomeShortcut.DELIVERY_TYPES), HomeDashboard.shortcuts(role(Permission.DELIVERY_TYPE_ADD)))
+        assertEquals(emptyList<HomeShortcut>(), HomeDashboard.shortcuts(role(Permission.DELIVERY_TYPE_UPDATE)))
+    }
+
+    @Test
     fun `Payroll shows to a role that may both list the payroll and release it`() {
         assertEquals(emptyList<HomeShortcut>(), HomeDashboard.shortcuts(role(Permission.PAYROLL_SETTING_LIST)))
         assertEquals(emptyList<HomeShortcut>(), HomeDashboard.shortcuts(role(Permission.PAYROLL_RELEASE)))

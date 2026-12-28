@@ -355,6 +355,9 @@ class AttendanceDaysTest {
         val remover = rights(AccountType.COMPANY_ROLE, Permission.ATTENDANCE_DELETE)
         assertFalse(remover.canEdit(day, punch))
         assertTrue(remover.canDelete(day, punch))
+        // Removing needs attendance_delete itself, as the server asks for it alone.
+        assertFalse(rights(AccountType.COMPANY_ROLE, Permission.ATTENDANCE_LIST, Permission.ATTENDANCE_UPSERT_MANUAL).canDelete(day, punch))
+        assertFalse(rights(AccountType.COMPANY_ROLE, Permission.ATTENDANCE_LIST).canEdit(day, punch))
     }
 
     @Test

@@ -129,4 +129,10 @@
     <string name="recent_reasons">حالیہ وجوہات</string>
     <!-- Visitors: shown as the one-tap Check-out opens the visitor's form instead, because the stored civil ID or passport, or its pictures, cannot go to the server as they are. The words of the iOS app's visitorCheckOutNeedsIdentity. -->
     <string name="visitor_check_out_needs_identity">اس وزیٹر کو چیک آؤٹ کرنے کے لیے سول آئی ڈی یا پاسپورٹ اور اس کی تصاویر مکمل کریں، پھر اپڈیٹ پر ٹیپ کریں۔</string>
+    <!-- The incident report form's second field, next to its "Date" field: the time of day it happened. The words of the web portal's form. -->
+    <string name="incident_time">وقت</string>
+    <!-- Under the incident report form's Time field: the day or the time is missing. The words of the web portal's incident_report.date_time_invalid. -->
+    <string name="incident_date_time_invalid">درست تاریخ اور وقت درج کریں</string>
+    <!-- Under the incident report form's Time field: the picked moment lies after now on the company's clock. The words of the web portal's incident_report.date_time_future. -->
+    <string name="incident_date_time_future">تاریخ اور وقت مستقبل میں نہیں ہو سکتا</string>
 </resources>

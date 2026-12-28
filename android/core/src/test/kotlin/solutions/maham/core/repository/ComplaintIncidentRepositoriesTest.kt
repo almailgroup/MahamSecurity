@@ -1,6 +1,7 @@
 package solutions.maham.core.repository
 
 import java.time.LocalDate
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -9,6 +10,7 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import solutions.maham.core.complaint.ComplaintAssignmentBody
@@ -20,6 +22,7 @@ import solutions.maham.core.incident.IncidentAssignmentBody
 import solutions.maham.core.incident.IncidentListQuery
 import solutions.maham.core.incident.IncidentReportBody
 import solutions.maham.core.incident.IncidentResponseBody
+import solutions.maham.core.incident.occurredAt
 import solutions.maham.core.model.ComplaintAssigneeOption
 import solutions.maham.core.model.ComplaintStatus
 import solutions.maham.core.model.FileBody
@@ -210,6 +213,29 @@ class ComplaintIncidentRepositoriesTest {
             )
         }
         assertArrayEquals(byteArrayOf(9), file)
+    }
+
+    @Test
+    fun `the list and the details read the moment of a report, and fall back to when it was written`() = runBlocking {
+        server.enqueue(
+            ok(
+                """[{"_id":"i-1","subject":"Fire","incidentDate":"2026-12-01T06:30:00.000Z","createdAt":"2026-12-02T09:00:00.000Z"},
+                   {"_id":"i-2","subject":"Smoke","incidentDate":null,"createdAt":"2026-12-02T09:05:00.000Z"}]""",
+                total = 2,
+            ),
+        )
+        server.enqueue(ok("""{"_id":"i-1","subject":"Fire","incidentDate":"2026-12-01T06:30:00.000Z","createdAt":"2026-12-02T09:00:00.000Z"}"""))
+        server.enqueue(ok("""{"_id":"i-2","subject":"Smoke","createdAt":"2026-12-02T09:05:00.000Z"}"""))
+
+        val rows = incidents.reports(1, 10, IncidentListQuery(reportType = 5)).items
+        val details = incidents.report("i-1")
+        val older = incidents.report("i-2")
+
+        assertEquals(listOf(Instant.parse("2026-12-01T06:30:00Z"), null), rows.map { it.incidentDate })
+        assertEquals(listOf(Instant.parse("2026-12-01T06:30:00Z"), Instant.parse("2026-12-02T09:05:00Z")), rows.map { it.occurredAt })
+        assertEquals(Instant.parse("2026-12-01T06:30:00Z"), details.occurredAt)
+        assertNull(older.incidentDate)
+        assertEquals(Instant.parse("2026-12-02T09:05:00Z"), older.occurredAt)
     }
 
     @Test

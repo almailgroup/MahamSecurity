@@ -180,10 +180,7 @@ object UpperCaseLetters : InputTransformation {
     }
 }
 
-/**
- * Keeps the letters of any script with their marks, spaces and dots, as the name fields of the
- * Flutter forms do.
- */
+/** Keeps the characters of a person's name: letters of any script with their marks, spaces and hyphens. */
 object PersonNameCharacters : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val typed = asCharSequence().toString()
@@ -192,11 +189,20 @@ object PersonNameCharacters : InputTransformation {
     }
 }
 
-/** Upper case A to Z, digits and hyphens, for a passport or a number plate. */
+/** Upper case A to Z, digits and hyphens, for a number plate. */
 object CodeCharacters : InputTransformation {
     override fun TextFieldBuffer.transformInput() {
         val typed = asCharSequence().toString()
         val wanted = VisitorInput.codeCharacters(typed)
+        if (wanted != typed) replace(0, length, wanted)
+    }
+}
+
+/** Upper case A to Z and digits, for a passport number. */
+object PassportCharacters : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val typed = asCharSequence().toString()
+        val wanted = VisitorInput.passportCharacters(typed)
         if (wanted != typed) replace(0, length, wanted)
     }
 }

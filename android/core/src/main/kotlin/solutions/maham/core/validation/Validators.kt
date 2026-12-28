@@ -203,14 +203,37 @@ object Validators {
     /** The code as it is sent: trimmed. */
     fun normalizedAuthenticatorCode(value: String): String = value.dartTrim()
 
-    /**
-     * `UserNameInput`: letters of any script with their combining marks, spaces and dots, and
-     * at least one letter. Digits and other symbols are refused.
-     */
+    /** A person's name, required, checked trimmed by [isPersonName]. */
     fun personName(value: String): NameError? = when {
         value.isEmpty() -> NameError.REQUIRED
-        !matchesNamePattern(value.dartTrim()) -> NameError.INVALID_FORMAT
+        !isPersonName(value.dartTrim()) -> NameError.INVALID_FORMAT
         else -> null
+    }
+
+    /**
+     * The server's rule for the name of a person (`PERSON_NAME_PATTERN`,
+     * `^(?!\s*-)(?=.*\p{L})[\p{L}\p{M}\s-]+$` in Unicode mode): letters of any script with
+     * their combining marks, spaces and hyphens; a letter on the first line, as the look-ahead
+     * cannot pass a line break; and no hyphen before the first character that is not a space.
+     * Apostrophes, dots, digits and other symbols are refused. Every form that names a person
+     * checks with it: the company owner, staff, guards, site supervisors, visitors, profile
+     * changes and bank account holders.
+     */
+    fun isPersonName(value: String): Boolean {
+        if (value.isEmpty() || !value.codePoints().allMatch(::isPersonNameCharacter)) return false
+        if (value.firstOrNull { !it.isEcmaWhitespace() } == '-') return false
+        val firstLine = value.takeWhile { !it.isLineTerminator() }
+        return firstLine.codePoints().anyMatch { Character.isLetter(it) }
+    }
+
+    /** A character [isPersonName] lets through anywhere: a letter, a mark, a space or a hyphen. */
+    fun isPersonNameCharacter(codePoint: Int): Boolean =
+        Character.isLetter(codePoint) || isMark(codePoint) || codePoint == '-'.code ||
+            (Character.isBmpCodePoint(codePoint) && codePoint.toChar().isEcmaWhitespace())
+
+    /** What a name field keeps of typed or pasted text: the characters of [isPersonNameCharacter]. */
+    fun personNameCharacters(text: String): String = buildString {
+        text.codePoints().filter(::isPersonNameCharacter).forEach(::appendCodePoint)
     }
 
     /** `ExtraTextInput`: present, at least two characters, at least one letter. Not trimmed. */
@@ -264,21 +287,6 @@ object Validators {
             value.any { it in '0'..'9' } &&
             value.any { it in 'A'..'Z' } &&
             value.any { it in 'a'..'z' }
-
-    /**
-     * Pattern `^(?=.*\p{L})[\p{L}\p{M}\s.]+$` in Unicode mode. The look-ahead cannot pass a
-     * line break, so the letter has to be on the first line.
-     */
-    private fun matchesNamePattern(value: String): Boolean {
-        if (value.isEmpty()) return false
-        val allowed = value.codePoints().allMatch { codePoint ->
-            Character.isLetter(codePoint) || isMark(codePoint) || codePoint == '.'.code ||
-                (Character.isBmpCodePoint(codePoint) && codePoint.toChar().isEcmaWhitespace())
-        }
-        if (!allowed) return false
-        val firstLine = value.takeWhile { !it.isLineTerminator() }
-        return firstLine.codePoints().anyMatch { Character.isLetter(it) }
-    }
 
     private fun isMark(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
         Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.COMBINING_SPACING_MARK -> true

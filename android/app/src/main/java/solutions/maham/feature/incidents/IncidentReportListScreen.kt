@@ -37,6 +37,7 @@ import solutions.maham.core.incident.IncidentAction
 import solutions.maham.core.incident.IncidentAssigneeLabel
 import solutions.maham.core.incident.IncidentReportTab
 import solutions.maham.core.incident.attachmentCount
+import solutions.maham.core.incident.occurredAt
 import solutions.maham.core.incident.resolvedCompanyStatus
 import solutions.maham.core.incident.resolvedSiteStatus
 import solutions.maham.core.incident.showsSiteStatus
@@ -267,8 +268,8 @@ private fun IncidentReportCard(
                 Text("${stringResource(R.string.assigned_to_label)}: ${assignee.text()}", style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Text(report.description ?: "-", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (report.incidentDate != null) {
-                Text("${stringResource(R.string.incident_date_time)}: ${formats.dateTime(report.incidentDate, state.now)}", style = MaterialTheme.typography.bodySmall, color = muted)
+            report.occurredAt?.let { occurred ->
+                Text("${stringResource(R.string.incident_date_time)}: ${formats.dateTime(occurred, state.now)}", style = MaterialTheme.typography.bodySmall, color = muted)
             }
             Text("${stringResource(R.string.created_date)}: ${formats.dateTime(report.createdAt, state.now)}", style = MaterialTheme.typography.bodySmall, color = muted)
             Text(stringResource(R.string.attachment_count, report.attachmentCount), style = MaterialTheme.typography.bodySmall, color = muted)

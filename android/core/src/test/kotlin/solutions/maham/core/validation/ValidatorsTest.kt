@@ -243,10 +243,12 @@ class ValidatorsTest {
     @Test
     fun personName_accepted() {
         for (value in listOf(
-            "A", "Ramesh Kumar", "  Ramesh Kumar  ", "Dr. A. P. J. Abdul Kalam", "\u0645\u062D\u0645\u062F \u0639\u0644\u064A",
+            "A", "Ramesh Kumar", "  Ramesh Kumar  ", "\u0645\u062D\u0645\u062F \u0639\u0644\u064A",
             // Gujarati with a vowel sign, the case the Flutter pattern was written for.
             "\u0AB0\u0AAE\u0AC7\u0AB6", "Jos\u00E9 Mar\u00EDa", "e\u0301", "Anne\u00A0Marie", "Anne\tMarie",
-            "Kumar\nRamesh", ". A", "\uD835\uDC00",
+            "Kumar\nRamesh", "\uD835\uDC00",
+            // The server's rule takes hyphens after the first letter, since commit dd44195a.
+            "Ramesh-Kumar", "Abdullah Al-Sabah", "Anne-Marie", "Ali-", "Ali - Sabah", "\u0639\u0628\u062F-\u0627\u0644\u0644\u0647",
         )) {
             assertNull(value, Validators.personName(value))
         }
@@ -255,13 +257,24 @@ class ValidatorsTest {
     @Test
     fun personName_refused() {
         for (value in listOf(
-            "Ramesh1", "R@mesh", "Ramesh-Kumar", "O'Brien", "Ramesh_Kumar", "Ramesh,Kumar", "123", ".", ". .",
+            "Ramesh1", "R@mesh", "O'Brien", "Ramesh_Kumar", "Ramesh,Kumar", "123", ".", ". .",
             "\u0301", "\uD83D\uDE00", "Ramesh \uD83D\uDE00",
             // The letter has to be on the first line.
-            ".\nRamesh",
+            ".\nRamesh", "-\nRamesh",
+            // The server's rule takes no dots, and no hyphen before the first character that is not a space.
+            "Dr. A. P. J. Abdul Kalam", ". A", "-Ali", " -Ali", "\t-Ali", "---", "Ali2", "O\u2019Brien",
         )) {
             assertEquals(value, NameError.INVALID_FORMAT, Validators.personName(value))
         }
+    }
+
+    @Test
+    fun personNameCharacters_keepsWhatTheRuleTakes() {
+        assertEquals("Abdullah Al-Sabah", Validators.personNameCharacters("Abdullah2 Al-Sabah."))
+        assertEquals("OBrien", Validators.personNameCharacters("O'Brien"))
+        assertFalse(Validators.isPersonName(""))
+        assertTrue(Validators.isPersonName(" Anne-Marie"))
+        assertFalse(Validators.isPersonName("\n-Ali"))
     }
 
     @Test

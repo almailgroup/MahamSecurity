@@ -21,6 +21,7 @@ import solutions.maham.core.task.AttachmentRules
 import solutions.maham.core.task.LocalFile
 import solutions.maham.core.task.TaskTextError
 import solutions.maham.core.task.TaskTextRule
+import solutions.maham.core.time.at
 import solutions.maham.core.time.toJavaInstant
 
 /*
@@ -111,11 +112,21 @@ data class IncidentAddressBody(
     }
 }
 
+/** Why the moment of a report is refused before it is sent, as the web portal refuses it. */
+enum class IncidentMomentError {
+    /** The day or the time is missing ("Enter a valid date and time"). */
+    INVALID,
+
+    /** The moment lies after now ("Date and time cannot be in the future"). */
+    FUTURE,
+}
+
 /**
  * What the report form holds.
  *
  * @property requiresSite a site supervisor names the site of the report.
- * @property incidentDate when it happened; never after now.
+ * @property incidentDay the day it happened and [incidentTime] the time, to the minute, both on
+ *   the company's clock [zone], as the web portal's Date and Time fields hold them.
  * @property existingFiles the stored files; [removedFileIds] those taken out; [newFiles] the
  *   picked ones.
  */
@@ -129,7 +140,9 @@ data class IncidentReportDraft(
     val subjectTouched: Boolean = false,
     val description: String = "",
     val descriptionTouched: Boolean = false,
-    val incidentDate: Instant,
+    val incidentDay: LocalDate?,
+    val incidentTime: LocalTime?,
+    val zone: ZoneId,
     val location: IncidentLocation? = null,
     val existingFiles: List<AttachedFile> = emptyList(),
     val removedFileIds: List<String> = emptyList(),
@@ -168,26 +181,36 @@ data class IncidentReportDraft(
         removedFileIds = removedFileIds + listOfNotNull(file.id),
     )
 
-    /**
-     * The day and time picked on the company's clock in [zone]; a moment after [now] becomes now.
-     */
-    fun withDate(day: LocalDate, time: LocalTime, zone: ZoneId, now: Instant): IncidentReportDraft {
-        val moment = LocalDateTime.of(day, LocalTime.of(time.hour, time.minute)).atZone(zone).toInstant()
-        val picked = Instant.fromEpochSeconds(moment.epochSecond, moment.nano)
-        return copy(incidentDate = if (picked > now) now else picked)
+    fun withDay(day: LocalDate): IncidentReportDraft = copy(incidentDay = day)
+
+    fun withTime(time: LocalTime): IncidentReportDraft = copy(incidentTime = toMinute(time))
+
+    /** The wall-clock moment on the company's clock; null while the day or the time is missing. */
+    val incidentMoment: Instant?
+        get() {
+            val day = incidentDay ?: return null
+            val time = incidentTime ?: return null
+            val moment = LocalDateTime.of(day, time).atZone(zone).toInstant()
+            return Instant.fromEpochSeconds(moment.epochSecond, moment.nano)
+        }
+
+    /** What keeps the moment from being sent as of [now]; null when it may be sent. */
+    fun momentError(now: Instant): IncidentMomentError? {
+        val moment = incidentMoment ?: return IncidentMomentError.INVALID
+        return if (moment > now) IncidentMomentError.FUTURE else null
     }
 
     /**
      * The body of `POST incident-report/add-incident-report`, or of `PUT update-incident-report`
-     * when editing. A change lists the kept files with the new ones: the server keeps exactly
-     * the files listed.
+     * when editing, for a draft whose moment passed [momentError]. A change lists the kept files
+     * with the new ones: the server keeps exactly the files listed.
      */
     fun request(uploads: List<FileBody>): IncidentReportBody = IncidentReportBody(
         incidentReportId = reportId,
         subject = subject.trim(),
         description = description.trim(),
         incidentTypeId = incidentTypeId.trim(),
-        incidentDate = isoText(incidentDate),
+        incidentDate = isoText(checkNotNull(incidentMoment) { "The day or the time of the report is missing" }),
         document = if (isEdit) existingFiles.mapNotNull(FileBody::kept) + uploads else uploads,
         removeDocument = if (isEdit) removedFileIds else null,
         address = location?.address,
@@ -197,19 +220,40 @@ data class IncidentReportDraft(
     )
 
     companion object {
-        fun add(requiresSite: Boolean, now: Instant) = IncidentReportDraft(requiresSite = requiresSite, incidentDate = now)
+        /** A new report starts at now on the company's clock. */
+        fun add(requiresSite: Boolean, now: Instant, zone: ZoneId): IncidentReportDraft {
+            val start = now.at(zone)
+            return IncidentReportDraft(
+                requiresSite = requiresSite,
+                incidentDay = start.toLocalDate(),
+                incidentTime = toMinute(start.toLocalTime()),
+                zone = zone,
+            )
+        }
 
-        fun edit(report: IncidentReport, requiresSite: Boolean, now: Instant) = IncidentReportDraft(
-            reportId = report.id,
-            requiresSite = requiresSite,
-            incidentTypeId = report.incidentType?.id.orEmpty(),
-            siteId = report.siteId?.id.orEmpty(),
-            subject = report.subject.orEmpty(),
-            description = report.description.orEmpty(),
-            incidentDate = report.incidentDate ?: report.createdAt ?: now,
-            location = IncidentLocation.of(report),
-            existingFiles = report.document,
-        )
+        /**
+         * A stored report starts at the moment it happened; an older report without one at the
+         * moment it was written, as the web portal's form starts.
+         */
+        fun edit(report: IncidentReport, requiresSite: Boolean, now: Instant, zone: ZoneId): IncidentReportDraft {
+            val start = (report.occurredAt ?: now).at(zone)
+            return IncidentReportDraft(
+                reportId = report.id,
+                requiresSite = requiresSite,
+                incidentTypeId = report.incidentType?.id.orEmpty(),
+                siteId = report.siteId?.id.orEmpty(),
+                subject = report.subject.orEmpty(),
+                description = report.description.orEmpty(),
+                incidentDay = start.toLocalDate(),
+                incidentTime = toMinute(start.toLocalTime()),
+                zone = zone,
+                location = IncidentLocation.of(report),
+                existingFiles = report.document,
+            )
+        }
+
+        // The portal's Time field holds hours and minutes only.
+        private fun toMinute(time: LocalTime): LocalTime = LocalTime.of(time.hour, time.minute)
 
         private val ISO = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
 

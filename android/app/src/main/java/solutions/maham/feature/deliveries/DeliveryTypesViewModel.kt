@@ -21,9 +21,9 @@ import kotlinx.coroutines.launch
 import solutions.maham.R
 import solutions.maham.core.delivery.DeliveryTypeNameError
 import solutions.maham.core.delivery.DeliveryTypeNames
+import solutions.maham.core.delivery.DeliveryTypeRights
 import solutions.maham.core.delivery.DeliveryTypeStatusFilter
 import solutions.maham.core.model.DeliveryType
-import solutions.maham.core.model.Permission
 import solutions.maham.core.paging.PagedList
 import solutions.maham.core.paging.Pager
 import solutions.maham.core.repository.DeliveryRepository
@@ -52,8 +52,7 @@ data class DeliveryTypeForm(
 }
 
 /**
- * @property canView a company role needs `delivery_type_list`; [canAdd] `delivery_type_add`;
- *   [canUpdate] (rename, switch on or off) `delivery_type_update`.
+ * @property canView [canAdd] and [canUpdate] as [DeliveryTypeRights] gives them.
  * @property statusDraft the status filter sheet while it is open.
  * @property toggling the type whose switch waits for confirmation.
  */
@@ -99,7 +98,7 @@ class DeliveryTypesViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            sessionManager.state.map { Access.of(it).allows(Permission.DELIVERY_TYPE_LIST) }.distinctUntilChanged().collect { allowed ->
+            sessionManager.state.map { Access.of(it).allows(DeliveryTypeRights.VIEW) }.distinctUntilChanged().collect { allowed ->
                 if (allowed) refresh()
             }
         }
@@ -111,12 +110,12 @@ class DeliveryTypesViewModel @Inject constructor(
     private fun currentNames() = names.mapValues { it.value.text.toString() }
 
     private fun describe(list: PagedList<DeliveryType>, session: SessionState, local: Local, texts: Map<AppLanguage, String>): DeliveryTypesUiState {
-        val access = Access.of(session)
+        val rights = DeliveryTypeRights.of(Access.of(session))
         val form = local.form
         return DeliveryTypesUiState(
-            canView = access.allows(Permission.DELIVERY_TYPE_LIST),
-            canAdd = access.allows(Permission.DELIVERY_TYPE_ADD),
-            canUpdate = access.allows(Permission.DELIVERY_TYPE_UPDATE),
+            canView = rights.canView,
+            canAdd = rights.canAdd,
+            canUpdate = rights.canUpdate,
             list = list,
             status = local.status,
             statusDraft = local.statusDraft,

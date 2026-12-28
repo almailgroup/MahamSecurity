@@ -13,4 +13,5 @@ fun TaskTextError.message(rule: TaskTextRule): String = when (this) {
     TaskTextError.TOO_SHORT -> stringResource(R.string.minimum_minlength_characters_required, rule.minLength)
     TaskTextError.TOO_LONG -> stringResource(R.string.maximum_maxlength_characters_only_allowed, rule.maxLength)
     TaskTextError.NO_LETTER -> stringResource(R.string.please_enter_a_valid_input)
+    TaskTextError.NOT_A_NAME -> stringResource(R.string.name_only_letters)
 }

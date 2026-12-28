@@ -24,13 +24,21 @@ enum class PayrollSettingField {
         get() = when (this) {
             BASIC_WAGE, GROSS_WAGE, NET_WAGE -> rule(minLength = 1, maxLength = DEFAULT_MAX)
             ACCOUNT_NUMBER -> rule(minLength = ACCOUNT_NUMBER_MIN, maxLength = DEFAULT_MAX)
-            ACCOUNT_HOLDER_NAME, BANK_NAME -> rule(minLength = 2, maxLength = DEFAULT_MAX)
+            ACCOUNT_HOLDER_NAME -> rule(minLength = 2, maxLength = DEFAULT_MAX).copy(personName = true)
+            BANK_NAME -> rule(minLength = 2, maxLength = DEFAULT_MAX)
             SWIFT_CODE -> rule(minLength = SWIFT_CODE_MIN, maxLength = DEFAULT_MAX)
         }
 
-    /** The rule of the value the form opened with (Flutter `ExtraInput.pure`). */
+    /**
+     * The rule of the value the form opened with (Flutter `ExtraInput.pure`). The holder's
+     * name is sent again as stored, and the server refuses one that is not a person's name.
+     */
     val untouchedRule: TaskTextRule
-        get() = if (isWage) rule(minLength = 1, maxLength = UNTOUCHED_MAX) else TaskTextRule.UNTOUCHED
+        get() = when {
+            isWage -> rule(minLength = 1, maxLength = UNTOUCHED_MAX)
+            this == ACCOUNT_HOLDER_NAME -> TaskTextRule.UNTOUCHED.copy(personName = true)
+            else -> TaskTextRule.UNTOUCHED
+        }
 
     private companion object {
         const val DEFAULT_MAX = 500

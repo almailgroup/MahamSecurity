@@ -47,12 +47,12 @@ sealed interface AvailabilityBadge {
 object AvailabilityRules {
 
     /**
-     * The Flutter screen asks a company role for `employee_availability_list`; the server answers
-     * it only with `scheduling_list`. Both are needed for the screen to work.
+     * A company role needs `employee_availability_list`, as the server asks for it on
+     * `scheduling/employee-availability`; the screen's other lists ask for no key.
      */
     val LIST = AccessRule(
         setOf(AccountType.COMPANY, AccountType.COMPANY_ROLE),
-        listOf(Permission.EMPLOYEE_AVAILABILITY_LIST, Permission.SCHEDULING_LIST),
+        listOf(Permission.EMPLOYEE_AVAILABILITY_LIST),
     )
 
     fun badge(person: EmployeeAvailability): AvailabilityBadge {

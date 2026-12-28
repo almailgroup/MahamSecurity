@@ -84,6 +84,29 @@ class DeliveryRulesTest {
     }
 
     @Test
+    fun aRole_listsDeliveriesWithDeliveryList_andOpensOneWithDeliveryView() {
+        fun role(vararg keys: Permission) = DeliveryRights.of(Access(AccountType.COMPANY_ROLE, keys.map { it.key }.toSet()))
+        assertTrue(role(Permission.DELIVERY_LIST).canView)
+        assertFalse(role(Permission.DELIVERY_VIEW).canView)
+        assertTrue(role(Permission.DELIVERY_VIEW).canOpenDetails)
+        assertFalse(role(Permission.DELIVERY_LIST).canOpenDetails)
+    }
+
+    @Test
+    fun aRole_reachesTheTypesWithTheListOrTheAddKey_andChangesThemWithTheUpdateKey() {
+        fun role(vararg keys: Permission) = DeliveryTypeRights.of(Access(AccountType.COMPANY_ROLE, keys.map { it.key }.toSet()))
+        assertEquals(DeliveryTypeRights(canView = true, canAdd = false, canUpdate = false), role(Permission.DELIVERY_TYPE_LIST))
+        // The server lists the types for a role that may only add them, so it reaches "Add".
+        assertEquals(DeliveryTypeRights(canView = true, canAdd = true, canUpdate = false), role(Permission.DELIVERY_TYPE_ADD))
+        assertEquals(DeliveryTypeRights(canView = true, canAdd = false, canUpdate = true), role(Permission.DELIVERY_TYPE_LIST, Permission.DELIVERY_TYPE_UPDATE))
+        // The update key alone cannot list them; delivery_list reads them only for the list's filter.
+        assertFalse(role(Permission.DELIVERY_TYPE_UPDATE).canView)
+        assertFalse(role(Permission.DELIVERY_LIST).canView)
+        assertEquals(DeliveryTypeRights(canView = false, canAdd = false, canUpdate = false), role())
+        assertEquals(DeliveryTypeRights(canView = true, canAdd = true, canUpdate = true), DeliveryTypeRights.of(Access(AccountType.COMPANY, emptySet())))
+    }
+
+    @Test
     fun anyGuardAcceptsAWaitingParcel_onlyTheAssignedOneReceivesOrPassesItOn() {
         val waiting = DeliverySteps.of(AccountType.GUARD, "g-2", delivery(DeliveryStatus.WAITING_FOR_GUARD))
         assertTrue(waiting.canAccept)

@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -142,7 +144,7 @@ class ProfileContentFlowTest : ScreenTest() {
 
         @Composable
         override fun credential(route: ChangeCredentialRoute) = viewModel {
-            ChangeCredentialViewModel(route, SavedStateHandle(), auth, profiles, messenger)
+            ChangeCredentialViewModel(route, SavedStateHandle(), auth, profiles, sessionManager, messenger)
         }
     }
 
@@ -255,7 +257,8 @@ class ProfileContentFlowTest : ScreenTest() {
         tap(string(R.string.verify))
         tap(string(R.string.continue_label))
 
-        compose.onNodeWithText("new@example.com").assertIsDisplayed()
+        // The server saved the address with the code: the header shows it from the session, and the field.
+        compose.onAllNodesWithText("new@example.com").assertCountEquals(2)
         compose.onNode(hasText(string(R.string.save)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(

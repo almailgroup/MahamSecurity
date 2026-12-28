@@ -19,6 +19,7 @@ import solutions.maham.core.incident.IncidentAction
 import solutions.maham.core.incident.IncidentAssignTarget
 import solutions.maham.core.incident.IncidentAssignmentBody
 import solutions.maham.core.incident.IncidentListQuery
+import solutions.maham.core.incident.IncidentMomentError
 import solutions.maham.core.incident.IncidentReportRecords
 import solutions.maham.core.incident.IncidentReportTab
 import solutions.maham.core.location.DevicePlace
@@ -282,8 +283,12 @@ class IncidentReportFormViewModelTest {
         viewModel.chooseType(fire)
         viewModel.subject.type("Fire")
         viewModel.description.type("Smoke in the lobby")
-        viewModel.pickDate()
+        viewModel.pickDay()
+        assertEquals(IncidentDateStep.DAY, viewModel.state.value.dateStep)
         viewModel.chooseDay(LocalDate.of(2026, 12, 1))
+        assertNull(viewModel.state.value.dateStep)
+        viewModel.pickTime()
+        assertEquals(IncidentDateStep.TIME, viewModel.state.value.dateStep)
         viewModel.chooseTime(LocalTime.of(9, 30))
         assertNull(viewModel.state.value.dateStep)
         viewModel.save()
@@ -296,6 +301,49 @@ class IncidentReportFormViewModelTest {
         assertNull(body.incidentReportId)
         assertEquals(1, records.version.value)
         assertEquals(uiText(R.string.incident_report_added), shown.last().text)
+    }
+
+    @Test
+    fun `a new report's Date and Time start at now on the company's clock`() = runTest {
+        val state = viewModel(AccountType.GUARD, FakeDeviceLocator()).state.value
+        assertEquals(LocalDate.of(2026, 12, 2), state.draft.incidentDay)
+        assertEquals(LocalTime.of(13, 0), state.draft.incidentTime)
+        assertNull(state.momentError)
+    }
+
+    @Test
+    fun `a moment after now is refused under the Time field and nothing is sent`() = runTest {
+        val viewModel = viewModel(AccountType.GUARD, FakeDeviceLocator())
+        viewModel.chooseType(fire)
+        viewModel.subject.type("Fire")
+        viewModel.description.type("Smoke in the lobby")
+        // Now is 13:00 in Kuwait.
+        viewModel.chooseTime(LocalTime.of(13, 1))
+
+        assertEquals(IncidentMomentError.FUTURE, viewModel.state.value.shownMomentError)
+        assertFalse(viewModel.state.value.canSave)
+        viewModel.save()
+        assertTrue(server.saved.isEmpty())
+
+        viewModel.chooseTime(LocalTime.of(12, 59))
+        assertNull(viewModel.state.value.shownMomentError)
+        viewModel.save()
+        assertEquals("2026-12-02T09:59:00.000Z", server.saved.single().incidentDate)
+    }
+
+    @Test
+    fun `a change starts at the stored moment, else at when the report was written`() = runTest {
+        records.remember(open.copy(incidentDate = Instant.parse("2026-11-30T21:15:00Z")))
+        val stored = viewModel(AccountType.GUARD, FakeDeviceLocator(), id = "i-1").state.value.draft
+        assertEquals(LocalDate.of(2026, 12, 1), stored.incidentDay)
+        assertEquals(LocalTime.of(0, 15), stored.incidentTime)
+
+        records.remember(open)
+        val older = viewModel(AccountType.GUARD, FakeDeviceLocator(), id = "i-1")
+        assertEquals(LocalDate.of(2026, 12, 1), older.state.value.draft.incidentDay)
+        assertEquals(LocalTime.of(11, 0), older.state.value.draft.incidentTime)
+        older.save()
+        assertEquals("2026-12-01T08:00:00.000Z", server.saved.single().incidentDate)
     }
 
     @Test

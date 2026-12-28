@@ -15,6 +15,7 @@ import solutions.maham.core.model.DeliveryType
 import solutions.maham.core.model.Permission
 import solutions.maham.core.model.SiteOption
 import solutions.maham.core.session.Access
+import solutions.maham.core.session.AccessRule
 import solutions.maham.core.session.SessionEndListener
 import solutions.maham.core.settings.AppLanguage
 import solutions.maham.core.task.LocalFile
@@ -108,6 +109,28 @@ data class DeliveryRights(
                 showsSiteOnCard = type != AccountType.SITE_MANAGEMENT,
             )
         }
+    }
+}
+
+/**
+ * What the delivery types screen lets a company role do, as the server allows it. The server
+ * lists the types for `delivery_type_list`, `delivery_type_add` or `delivery_list`; the screen
+ * opens for the first two, so a role that may only add types reaches its Add button, while
+ * `delivery_list` reads them for the delivery list's filter alone.
+ *
+ * @property canView the screen opens and lists the types ([VIEW]).
+ * @property canAdd `delivery_type_add`.
+ * @property canUpdate renaming and switching a type on or off: `delivery_type_update`.
+ */
+data class DeliveryTypeRights(val canView: Boolean, val canAdd: Boolean, val canUpdate: Boolean) {
+    companion object {
+        val VIEW = AccessRule(permissions = listOf(Permission.DELIVERY_TYPE_LIST, Permission.DELIVERY_TYPE_ADD), needsAll = false)
+
+        fun of(access: Access) = DeliveryTypeRights(
+            canView = access.allows(VIEW),
+            canAdd = access.allows(Permission.DELIVERY_TYPE_ADD),
+            canUpdate = access.allows(Permission.DELIVERY_TYPE_UPDATE),
+        )
     }
 }
 

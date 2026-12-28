@@ -52,6 +52,7 @@ import solutions.maham.R
 import solutions.maham.core.task.AttachmentRules
 import solutions.maham.core.visitor.VehicleDraft
 import solutions.maham.core.visitor.VisitorDraft
+import solutions.maham.core.visitor.VisitorFilesError
 import solutions.maham.core.visitor.VisitorFormMode
 import solutions.maham.core.visitor.VisitorPurpose
 import solutions.maham.core.visitor.VisitorTextError
@@ -75,6 +76,7 @@ import solutions.maham.designsystem.component.MahamCard
 import solutions.maham.designsystem.component.MahamIconButton
 import solutions.maham.designsystem.component.MahamScreen
 import solutions.maham.designsystem.component.MahamTextField
+import solutions.maham.designsystem.component.PassportCharacters
 import solutions.maham.designsystem.component.PersonNameCharacters
 import solutions.maham.designsystem.component.PickSourceSheet
 import solutions.maham.designsystem.component.PickerField
@@ -255,7 +257,7 @@ private fun VisitorFields(
             label = stringResource(R.string.passport_number),
             placeholder = stringResource(R.string.enter_passport_number_hint),
             error = draft.passportError?.takeIf { draft.passportTouched || showsAll }?.let { textError(it) },
-            inputTransformation = CodeCharacters,
+            inputTransformation = PassportCharacters,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
             textDirection = TextDirection.Ltr,
         )
@@ -319,11 +321,15 @@ private fun TimeFields(draft: VisitorDraft, formats: VisitorFormats, viewModel: 
     }
 }
 
-/** The pages of the civil ID or the passport: required once the number is typed, two at most. */
+/**
+ * The pages of the civil ID or the passport: required once the number is typed, two at most,
+ * the stored ones counted. An older record with more says so until one is taken out.
+ */
 @Composable
 private fun DocumentField(target: VisitorFileTarget, draft: VisitorDraft, viewModel: VisitorFormViewModel, onOpenFile: (AttachmentItem) -> Unit) {
     val isCivil = target == VisitorFileTarget.CivilId
     val stored = if (isCivil) draft.civilIdFiles else draft.passportFiles
+    val filesError = if (isCivil) draft.civilIdFilesError else draft.passportFilesError
     val picked = if (isCivil) draft.newCivilIdFiles else draft.newPassportFiles
     val storedItems = stored.mapNotNull { file -> viewModel.fileUrl(file.fileUrl)?.let { AttachmentItem.of(it, file.name) to file } }
     val pickedItems = picked.map { AttachmentItem(location = it.path, name = it.name) to it }
@@ -338,10 +344,11 @@ private fun DocumentField(target: VisitorFileTarget, draft: VisitorDraft, viewMo
         },
         onAdd = { viewModel.addFile(target) },
         canAdd = stored.size + picked.size < VisitorDraft.MAX_FILES_PER_DOCUMENT,
-        error = if (stored.isEmpty() && picked.isEmpty()) {
-            stringResource(if (isCivil) R.string.civil_id_document_image_required else R.string.passport_document_image_required)
-        } else {
-            null
+        error = when (filesError) {
+            null -> null
+            VisitorFilesError.MISSING ->
+                stringResource(if (isCivil) R.string.civil_id_document_image_required else R.string.passport_document_image_required)
+            VisitorFilesError.TOO_MANY -> stringResource(if (isCivil) R.string.max_civil_id_images_limit else R.string.max_passport_images_limit)
         },
     )
 }
@@ -537,6 +544,7 @@ private fun textError(error: VisitorTextError): String = when (error) {
     VisitorTextError.CIVIL_ID_LENGTH -> stringResource(R.string.invalid_civil_id_length)
     VisitorTextError.PASSPORT_TOO_SHORT -> stringResource(R.string.minimum_minlength_characters_required, VisitorDraft.PASSPORT_MIN)
     VisitorTextError.PASSPORT_TOO_LONG -> stringResource(R.string.maximum_maxlength_characters_only_allowed, VisitorDraft.PASSPORT_MAX)
+    VisitorTextError.PASSPORT_FORMAT -> stringResource(R.string.passport_number_format)
     VisitorTextError.INVALID_MOBILE -> stringResource(R.string.error_mobile_invalid_format)
     VisitorTextError.INVALID_EMAIL -> stringResource(R.string.error_email_address_invalid_format)
     VisitorTextError.NOTES_REQUIRED -> stringResource(R.string.please_enter_notes)

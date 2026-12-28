@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Instant
@@ -25,7 +26,7 @@ enum class VisitorTextError {
     REQUIRED,
     INVALID_NAME,
 
-    /** A civil ID is twelve digits. */
+    /** A civil ID is twelve digits, and nothing else. */
     CIVIL_ID_LENGTH,
 
     /** A passport number is at least [VisitorDraft.PASSPORT_MIN] characters. */
@@ -33,6 +34,9 @@ enum class VisitorTextError {
 
     /** A passport number is at most [VisitorDraft.PASSPORT_MAX] characters. */
     PASSPORT_TOO_LONG,
+
+    /** A passport number is letters A to Z and digits only: no hyphens or spaces. */
+    PASSPORT_FORMAT,
     INVALID_MOBILE,
     INVALID_EMAIL,
 
@@ -69,6 +73,12 @@ data class VehicleDraft(
 /** A vehicle as the add and update requests send it. */
 @Serializable
 data class VisitorVehicleEntry(val vehicleNo: String, val vehicleImage: VisitorFile? = null)
+
+/** What the pages of a typed civil ID or passport lack: they are one or two, stored ones counted. */
+enum class VisitorFilesError {
+    MISSING,
+    TOO_MANY,
+}
 
 /** The body of `POST visitor/add-visitor` and `PUT visitor/update-visitor`; nulls are left out. */
 @Serializable
@@ -153,16 +163,19 @@ data class VisitorDraft(
     val emailError: VisitorTextError?
         get() = if (email.isNotEmpty() && Validators.email(email) != null) VisitorTextError.INVALID_EMAIL else null
 
+    /** Twelve digits once trimmed, as the server checks it; a stored number sent again too. */
     val civilIdError: VisitorTextError?
-        get() = if (civilId.isNotEmpty() && civilId.trim().length != CIVIL_ID_LENGTH) VisitorTextError.CIVIL_ID_LENGTH else null
+        get() = if (civilId.isNotEmpty() && !CIVIL_ID_PATTERN.matches(civilId.trim())) VisitorTextError.CIVIL_ID_LENGTH else null
 
+    /** Seven to ten letters or digits once trimmed, as the server checks it; a stored number sent again too. */
     val passportError: VisitorTextError?
         get() {
             if (passportNumber.isEmpty()) return null
-            val length = passportNumber.trim().length
+            val trimmed = passportNumber.trim()
             return when {
-                length < PASSPORT_MIN -> VisitorTextError.PASSPORT_TOO_SHORT
-                length > PASSPORT_MAX -> VisitorTextError.PASSPORT_TOO_LONG
+                trimmed.length < PASSPORT_MIN -> VisitorTextError.PASSPORT_TOO_SHORT
+                trimmed.length > PASSPORT_MAX -> VisitorTextError.PASSPORT_TOO_LONG
+                !PASSPORT_PATTERN.matches(trimmed) -> VisitorTextError.PASSPORT_FORMAT
                 else -> null
             }
         }
@@ -225,8 +238,22 @@ data class VisitorDraft(
     val passportFileCount: Int
         get() = passportFiles.size + newPassportFiles.size
 
+    /** The server takes one or two pages with a number (`visitorValidator.ts`), the stored ones counted. */
+    val civilIdFilesError: VisitorFilesError?
+        get() = filesError(needsCivilIdFiles, civilIdFileCount)
+
+    val passportFilesError: VisitorFilesError?
+        get() = filesError(needsPassportFiles, passportFileCount)
+
     private val documentsValid: Boolean
-        get() = (!needsCivilIdFiles || civilIdFileCount > 0) && (!needsPassportFiles || passportFileCount > 0)
+        get() = civilIdFilesError == null && passportFilesError == null
+
+    private fun filesError(needed: Boolean, count: Int): VisitorFilesError? = when {
+        !needed -> null
+        count == 0 -> VisitorFilesError.MISSING
+        count > MAX_FILES_PER_DOCUMENT -> VisitorFilesError.TOO_MANY
+        else -> null
+    }
 
     // Vehicles
 
@@ -272,10 +299,14 @@ data class VisitorDraft(
     /** A new check-out day asks for its time again. */
     fun withCheckOutDate(date: LocalDate): VisitorDraft = copy(checkOutDate = date, checkOutTime = null)
 
-    /** The check-out at [now] on the company's clock [zone], to the minute, as the pickers set it. */
+    /**
+     * The check-out at [now] on the company's clock [zone], to the millisecond, as the iOS app
+     * sends it. The server refuses a check-out before the check-in it stores with its seconds,
+     * so a check-out cut to the minute refused a visitor checked in that same minute.
+     */
     fun withCheckOutAt(now: Instant, zone: ZoneId): VisitorDraft {
         val left = now.at(zone)
-        return copy(checkOutDate = left.toLocalDate(), checkOutTime = left.toLocalTime().withSecond(0).withNano(0))
+        return copy(checkOutDate = left.toLocalDate(), checkOutTime = left.toLocalTime().truncatedTo(ChronoUnit.MILLIS))
     }
 
     fun withVehicleNo(key: Int, vehicleNo: String): VisitorDraft = editVehicle(key) { it.copy(vehicleNo = vehicleNo) }
@@ -372,7 +403,7 @@ data class VisitorDraft(
     companion object {
         /**
          * "Check-out" on the log and the details, for [stored] as read again from the server: its
-         * id, the check-out at [now] on the company's clock [zone] to the minute, and the one
+         * id, the check-out at [now] on the company's clock [zone] ([withCheckOutAt]), and the one
          * identity the server asks for on every change. That is the civil ID with its pages when
          * it is twelve digits with one or two pages, else the passport with its pages when it is
          * 7 to 10 letters or digits with one or two pages. The pages are those the edit form loads
@@ -420,8 +451,9 @@ data class VisitorDraft(
         private val CIVIL_ID_PATTERN = Regex("[0-9]{$CIVIL_ID_LENGTH}")
         private val PASSPORT_PATTERN = Regex("[A-Za-z0-9]{$PASSPORT_MIN,$PASSPORT_MAX}")
 
+        // The pickers and the stored times give minutes; only a check-out at now carries seconds.
         private fun wallClock(date: LocalDate?, time: LocalTime?): String? =
-            if (date == null || time == null) null else LocalDateTime.of(date, time.withSecond(0).withNano(0)).format(WALL_CLOCK)
+            if (date == null || time == null) null else LocalDateTime.of(date, time).format(WALL_CLOCK)
 
         /** A new visitor at the site of the guard's running schedule. */
         fun add(siteId: String): VisitorDraft = VisitorDraft(mode = VisitorFormMode.ADD, siteId = siteId)
@@ -517,24 +549,14 @@ data class PhoneNumber(val country: Country, val number: String) {
 /** What the name and code fields let through, as the Flutter input formatters do. */
 object VisitorInput {
 
-    /** Letters of any script with their marks, spaces and dots. */
-    fun nameCharacters(text: String): String = buildString {
-        var index = 0
-        while (index < text.length) {
-            val codePoint = text.codePointAt(index)
-            if (Character.isLetter(codePoint) || isMark(codePoint) || Character.isWhitespace(codePoint) || codePoint == '.'.code) {
-                appendCodePoint(codePoint)
-            }
-            index += Character.charCount(codePoint)
-        }
-    }
+    /** The characters of a person's name: letters of any script with their marks, spaces and hyphens. */
+    fun nameCharacters(text: String): String = Validators.personNameCharacters(text)
 
-    /** A passport or vehicle number: upper case A to Z, digits and hyphens. */
+    /** A vehicle number: upper case A to Z, digits and hyphens. */
     fun codeCharacters(text: String): String =
         text.uppercase(Locale.ROOT).filter { it in 'A'..'Z' || it in '0'..'9' || it == '-' }
 
-    private fun isMark(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
-        Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.COMBINING_SPACING_MARK -> true
-        else -> false
-    }
+    /** A passport number: upper case A to Z and digits, as the server takes it. */
+    fun passportCharacters(text: String): String =
+        text.uppercase(Locale.ROOT).filter { it in 'A'..'Z' || it in '0'..'9' }
 }

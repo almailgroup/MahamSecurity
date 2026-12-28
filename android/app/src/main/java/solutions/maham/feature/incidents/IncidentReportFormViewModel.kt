@@ -28,6 +28,7 @@ import solutions.maham.core.dashboard.PendingCounts
 import solutions.maham.core.incident.INCIDENT_FILE_RULES
 import solutions.maham.core.incident.INCIDENT_YEARS_BACK
 import solutions.maham.core.incident.IncidentLocation
+import solutions.maham.core.incident.IncidentMomentError
 import solutions.maham.core.incident.IncidentReportDraft
 import solutions.maham.core.incident.IncidentReportRecords
 import solutions.maham.core.location.DeviceLocator
@@ -47,7 +48,6 @@ import solutions.maham.core.session.user
 import solutions.maham.core.task.LocalFile
 import solutions.maham.core.time.CompanyTime
 import solutions.maham.core.time.TimeSource
-import solutions.maham.core.time.at
 import solutions.maham.core.time.dayAt
 import solutions.maham.designsystem.message.AppMessenger
 import solutions.maham.designsystem.message.MessageKind
@@ -57,7 +57,7 @@ import solutions.maham.designsystem.text.uiText
 /** Which pick list of the report form is open. */
 enum class IncidentFormPicker { TYPE, SITE }
 
-/** Which part of the moment is being picked: the day first, then the time. */
+/** Which part of the moment is being picked: its Date field or its Time field. */
 enum class IncidentDateStep { DAY, TIME }
 
 /**
@@ -65,7 +65,8 @@ enum class IncidentDateStep { DAY, TIME }
  *   restored; the form then cannot be filled in.
  * @property locating the phone's position is being read for a new report.
  * @property locationDenied the user refused the location; the report goes without it.
- * @property pickedDay the day chosen in the first step of picking the moment.
+ * @property momentError why the day and time cannot be sent, as of when the state was made;
+ *   shown once either was picked or "Create" was tapped.
  * @property showsAllErrors "Create" was tapped before the form was finished: every missing
  *   field says so.
  */
@@ -80,18 +81,23 @@ data class IncidentReportFormUiState(
     val locationDenied: Boolean = false,
     val picker: IncidentFormPicker? = null,
     val dateStep: IncidentDateStep? = null,
-    val pickedDay: LocalDate? = null,
     val choosingFileSource: Boolean = false,
     val isSaving: Boolean = false,
     val zone: ZoneId = ZoneId.systemDefault(),
     val today: LocalDate = LocalDate.MIN,
+    val momentError: IncidentMomentError? = null,
+    val momentTouched: Boolean = false,
     val showsAllErrors: Boolean = false,
 ) {
     val isEdit: Boolean
         get() = draft.isEdit
 
     val canSave: Boolean
-        get() = draft.isValid && !isSaving
+        get() = draft.isValid && momentError == null && !isSaving
+
+    /** The refusal shown under the Time field. */
+    val shownMomentError: IncidentMomentError?
+        get() = momentError?.takeIf { momentTouched || showsAllErrors }
 
     val canAddFiles: Boolean
         get() = INCIDENT_FILE_RULES.hasRoom(draft.fileCount)
@@ -106,12 +112,13 @@ data class IncidentReportFormUiState(
     val earliestDay: LocalDate
         get() = LocalDate.of(today.year - INCIDENT_YEARS_BACK.toInt(), 1, 1)
 
-    /** The time the clock starts on: that of the report's moment, on the company's clock. */
-    val incidentTime: LocalTime
-        get() = draft.incidentDate.at(zone).toLocalTime()
+    /** The day the calendar starts on: the Date field's, never after today. */
+    val calendarDay: LocalDate
+        get() = (draft.incidentDay ?: today).coerceAtMost(today)
 
-    val incidentDay: LocalDate
-        get() = draft.incidentDate.dayAt(zone)
+    /** The time the clock starts on: the Time field's, or noon while it is empty. */
+    val clockTime: LocalTime
+        get() = draft.incidentTime ?: LocalTime.NOON
 }
 
 sealed interface IncidentReportFormEvent {
@@ -150,8 +157,8 @@ class IncidentReportFormViewModel @AssistedInject constructor(
     private val requiresSite = sessionManager.state.value.user?.accountType == AccountType.SITE_SUPERVISOR
     private val original: IncidentReport? = reportId?.let(records::report)
     private val initial: IncidentReportDraft? = when {
-        reportId == null -> IncidentReportDraft.add(requiresSite, time.now())
-        else -> original?.let { IncidentReportDraft.edit(it, requiresSite, time.now()) }
+        reportId == null -> IncidentReportDraft.add(requiresSite, time.now(), zone)
+        else -> original?.let { IncidentReportDraft.edit(it, requiresSite, time.now(), zone) }
     }
 
     /** The subject field; it takes at most 500 characters. */
@@ -160,7 +167,7 @@ class IncidentReportFormViewModel @AssistedInject constructor(
     /** The description field; it takes at most 500 characters. */
     val description = TextFieldState(initial?.description.orEmpty())
 
-    private val form = MutableStateFlow(Local(draft = initial ?: IncidentReportDraft.add(requiresSite, time.now())))
+    private val form = MutableStateFlow(Local(draft = initial ?: IncidentReportDraft.add(requiresSite, time.now(), zone)))
 
     private val texts = snapshotFlow { subject.text.toString() to description.text.toString() }
 
@@ -192,9 +199,10 @@ class IncidentReportFormViewModel @AssistedInject constructor(
         locationDenied = local.locationDenied,
         picker = local.picker,
         dateStep = local.dateStep,
-        pickedDay = local.pickedDay,
         choosingFileSource = local.choosingFileSource,
         isSaving = local.isSaving,
+        momentError = local.draft.momentError(time.now()),
+        momentTouched = local.momentTouched,
         showsAllErrors = local.showsAllErrors,
         zone = zone,
         today = time.now().dayAt(zone),
@@ -292,17 +300,17 @@ class IncidentReportFormViewModel @AssistedInject constructor(
         closePicker()
     }
 
-    fun pickDate() = form.update { it.copy(dateStep = IncidentDateStep.DAY, pickedDay = null) }
+    fun pickDay() = form.update { it.copy(dateStep = IncidentDateStep.DAY) }
 
-    fun chooseDay(day: LocalDate) = form.update { it.copy(dateStep = IncidentDateStep.TIME, pickedDay = day) }
+    fun pickTime() = form.update { it.copy(dateStep = IncidentDateStep.TIME) }
 
-    fun chooseTime(clock: LocalTime) {
-        val day = form.value.pickedDay ?: return
-        touch { it.withDate(day, clock, zone, time.now()) }
-        closeDatePicker()
-    }
+    fun chooseDay(day: LocalDate) =
+        form.update { it.copy(draft = it.draft.withDay(day), dateStep = null, momentTouched = true) }
 
-    fun closeDatePicker() = form.update { it.copy(dateStep = null, pickedDay = null) }
+    fun chooseTime(clock: LocalTime) =
+        form.update { it.copy(draft = it.draft.withTime(clock), dateStep = null, momentTouched = true) }
+
+    fun closeDatePicker() = form.update { it.copy(dateStep = null) }
 
     // Files
 
@@ -330,11 +338,18 @@ class IncidentReportFormViewModel @AssistedInject constructor(
 
     // Save
 
-    /** Checks the description strictly and the site, then sends the report. */
+    /**
+     * Checks the description strictly, the site, and that the day and time are complete and not
+     * after now, as the web portal's form does; then sends the report.
+     */
     fun save() {
         if (initial == null || form.value.isSaving) return
         touch { it.checked() }
         val draft = form.value.draft.copy(subject = subject.text.toString(), description = description.text.toString())
+        if (draft.momentError(time.now()) != null) {
+            form.update { it.copy(momentTouched = true) }
+            return
+        }
         if (!draft.isValid) return
         form.update { it.copy(isSaving = true) }
         viewModelScope.launch {
@@ -367,7 +382,7 @@ class IncidentReportFormViewModel @AssistedInject constructor(
         val locationDenied: Boolean = false,
         val picker: IncidentFormPicker? = null,
         val dateStep: IncidentDateStep? = null,
-        val pickedDay: LocalDate? = null,
+        val momentTouched: Boolean = false,
         val choosingFileSource: Boolean = false,
         val isSaving: Boolean = false,
         val showsAllErrors: Boolean = false,

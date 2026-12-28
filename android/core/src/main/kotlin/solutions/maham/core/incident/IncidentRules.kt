@@ -1,6 +1,7 @@
 package solutions.maham.core.incident
 
 import java.time.LocalDate
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -162,6 +163,10 @@ val IncidentReport.isCompanyResponseEdit: Boolean
 
 val IncidentReport.isSiteResponseEdit: Boolean
     get() = normalized(siteResponse.lastOrNull()?.action).let { it.isNotEmpty() && it != "pending" }
+
+/** When it happened; a report written before the moment was asked for, when it was written. */
+val IncidentReport.occurredAt: Instant?
+    get() = incidentDate ?: createdAt
 
 /** The position of the report as text: from its stored point, else from the members the app sent. */
 val IncidentReport.resolvedLatitude: String?

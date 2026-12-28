@@ -156,7 +156,7 @@ class VisitorDeliveryRepositoriesTest {
             assertCall("PUT", "/api/visitor/update-visitor")
             // The page goes as the file object the edit form sends, not as the record id, which the server would delete.
             assertBody(
-                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:31.000","civilId":"123456789012",
                    "civilIdImages":[{"fileUrl":"document/civil.png","fileType":"image/png","fileSize":1234,"name":"civil.png"}]}""",
             )
         }
@@ -180,7 +180,7 @@ class VisitorDeliveryRepositoriesTest {
         server.takeRequest().run {
             assertCall("PUT", "/api/visitor/update-visitor")
             assertBody(
-                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","passportNumber":"A1234567",
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:31.000","passportNumber":"A1234567",
                    "passportImages":[{"fileUrl":"document/passport.jpg","fileType":"image/jpeg","fileSize":99}]}""",
             )
         }
@@ -195,7 +195,7 @@ class VisitorDeliveryRepositoriesTest {
 
         server.takeRequest()
         server.takeRequest().assertBody(
-            """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+            """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:31.000","civilId":"123456789012",
                "civilIdImages":[{"fileUrl":"document/old.jpg","fileType":"image/jpeg","fileSize":0}]}""",
         )
     }

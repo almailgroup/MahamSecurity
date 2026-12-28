@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import solutions.maham.R
 import solutions.maham.core.incident.INCIDENT_FILE_RULES
 import solutions.maham.core.incident.INCIDENT_TEXT_LIMIT
+import solutions.maham.core.incident.IncidentMomentError
 import solutions.maham.designsystem.component.AttachmentItem
 import solutions.maham.designsystem.component.AttachmentViewer
 import solutions.maham.designsystem.component.ClockPickerDialog
@@ -112,13 +113,13 @@ internal fun IncidentReportFormScreen(viewModel: IncidentReportFormViewModel, me
     state.picker?.let { IncidentFormPickerSheet(it, state, viewModel) }
     when (state.dateStep) {
         IncidentDateStep.DAY -> DayPickerDialog(
-            selected = state.incidentDay.coerceAtMost(state.today),
+            selected = state.calendarDay,
             earliest = state.earliestDay,
             latest = state.today,
             onPick = viewModel::chooseDay,
             onDismiss = viewModel::closeDatePicker,
         )
-        IncidentDateStep.TIME -> ClockPickerDialog(initial = state.incidentTime, onPick = viewModel::chooseTime, onDismiss = viewModel::closeDatePicker)
+        IncidentDateStep.TIME -> ClockPickerDialog(initial = state.clockTime, onPick = viewModel::chooseTime, onDismiss = viewModel::closeDatePicker)
         null -> Unit
     }
     if (state.choosingFileSource) RecordFileSourceSheet(picker, INCIDENT_FILE_RULES, onDismiss = viewModel::closeFileSource)
@@ -133,6 +134,12 @@ internal fun IncidentReportFormScreen(viewModel: IncidentReportFormViewModel, me
 
 /** A required field's label, marked as the Flutter form marks it. */
 internal fun requiredLabel(label: String): String = "$label *"
+
+private val IncidentMomentError.messageRes: Int
+    get() = when (this) {
+        IncidentMomentError.INVALID -> R.string.incident_date_time_invalid
+        IncidentMomentError.FUTURE -> R.string.incident_date_time_future
+    }
 
 @Composable
 private fun IncidentFormFields(
@@ -154,12 +161,21 @@ private fun IncidentFormFields(
         draft.location?.fullAddress?.let { address ->
             FieldNote(label = stringResource(R.string.location_information), note = address, isError = false)
         }
+        // The web portal's Date and Time fields, read on the company's clock.
         PickerField(
-            label = requiredLabel(stringResource(R.string.incident_date_time)),
-            value = formats.dateTime(draft.incidentDate, draft.incidentDate),
-            onClick = viewModel::pickDate,
+            label = requiredLabel(stringResource(R.string.date)),
+            value = draft.incidentDay?.let(formats::day),
+            onClick = viewModel::pickDay,
             onClear = null,
             iconRes = R.drawable.ic_calendar,
+        )
+        PickerField(
+            label = requiredLabel(stringResource(R.string.incident_time)),
+            value = draft.incidentTime?.let(formats::clock),
+            onClick = viewModel::pickTime,
+            onClear = null,
+            error = state.shownMomentError?.let { stringResource(it.messageRes) },
+            iconRes = R.drawable.ic_clock,
         )
         if (draft.requiresSite) {
             val siteLabel = requiredLabel(stringResource(R.string.site))

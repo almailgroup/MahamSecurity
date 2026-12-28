@@ -15,10 +15,13 @@ class AvailabilityRulesTest {
     private fun access(type: AccountType, vararg permissions: Permission) = Access(type, permissions.map { it.key }.toSet())
 
     @Test
-    fun aCompanyRole_needsTheAvailabilityAndScheduleKeys() {
+    fun aCompanyRole_needsTheAvailabilityKeyOnly() {
         assertTrue(access(AccountType.COMPANY).allows(AvailabilityRules.LIST))
-        assertFalse(access(AccountType.COMPANY_ROLE, Permission.EMPLOYEE_AVAILABILITY_LIST).allows(AvailabilityRules.LIST))
+        assertTrue(access(AccountType.COMPANY_ROLE, Permission.EMPLOYEE_AVAILABILITY_LIST).allows(AvailabilityRules.LIST))
         assertTrue(access(AccountType.COMPANY_ROLE, Permission.EMPLOYEE_AVAILABILITY_LIST, Permission.SCHEDULING_LIST).allows(AvailabilityRules.LIST))
+        // The schedule key alone no longer opens it, as the server asks for the availability key.
+        assertFalse(access(AccountType.COMPANY_ROLE, Permission.SCHEDULING_LIST).allows(AvailabilityRules.LIST))
+        assertFalse(access(AccountType.COMPANY_ROLE).allows(AvailabilityRules.LIST))
         assertFalse(access(AccountType.SITE_SUPERVISOR).allows(AvailabilityRules.LIST))
         assertFalse(access(AccountType.GUARD).allows(AvailabilityRules.LIST))
     }

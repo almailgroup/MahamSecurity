@@ -169,9 +169,20 @@ class EditProfileViewModel @Inject constructor(
         user?.let(::populate)
         state = combine(texts, local, sessionManager.state, ::describe)
             .stateIn(viewModelScope, SharingStarted.Eagerly, describe(currentTexts(), local.value, sessionManager.state.value))
-        // The form follows the profile whenever it is fetched again, as the Flutter form does.
+        // The form follows the profile whenever it is fetched again, as the Flutter form does. A
+        // new email address or number, which the server saves as its code is accepted, changes
+        // only its own field, so what the user has typed elsewhere stays.
         viewModelScope.launch {
-            sessionManager.state.map { it.user }.filterNotNull().distinctUntilChanged().drop(1).collect(::populate)
+            var shown = user
+            sessionManager.state.map { it.user }.filterNotNull().distinctUntilChanged().drop(1).collect { changed ->
+                val before = shown
+                shown = changed
+                if (before != null && before.copy(email = changed.email, mobile = changed.mobile) == changed) {
+                    populateCredentials(changed)
+                } else {
+                    populate(changed)
+                }
+            }
         }
         if (kind == ProfileFormKind.EMPLOYEE) loadNationalities()
     }
@@ -206,6 +217,13 @@ class EditProfileViewModel @Inject constructor(
                 revealed = emptyMap(),
             )
         }
+    }
+
+    private fun populateCredentials(user: User) {
+        val fields = ProfileFields.of(user)
+        email.setTextAndPlaceCursorAtEnd(fields.email)
+        mobileNumber.setTextAndPlaceCursorAtEnd(fields.mobile.number)
+        local.update { it.copy(country = fields.mobile.country) }
     }
 
     private fun fieldsOf(texts: Texts, local: Local) = ProfileFields(

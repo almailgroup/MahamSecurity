@@ -117,6 +117,9 @@ class ProfileMenuTest {
         assertEquals(listOf(Item.ASSET_CATEGORIES), children(Item.ASSETS_GROUP, Permission.ASSET_CATEGORY_LIST))
         assertEquals(listOf(Item.DELIVERIES), children(Item.DELIVERIES_GROUP, Permission.DELIVERY_LIST))
         assertEquals(listOf(Item.DELIVERY_TYPES), children(Item.DELIVERIES_GROUP, Permission.DELIVERY_TYPE_LIST))
+        // The server lists the types for a role that may only add them.
+        assertEquals(listOf(Item.DELIVERY_TYPES), children(Item.DELIVERIES_GROUP, Permission.DELIVERY_TYPE_ADD))
+        assertNull(children(Item.DELIVERIES_GROUP, Permission.DELIVERY_TYPE_UPDATE))
         assertEquals(listOf(Item.ATTENDANCE), children(Item.ATTENDANCE_GROUP, Permission.ATTENDANCE_LIST))
         assertEquals(
             listOf(Item.ATTENDANCE_APPROVAL),

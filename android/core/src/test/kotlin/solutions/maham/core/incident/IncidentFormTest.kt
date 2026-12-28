@@ -32,7 +32,7 @@ class IncidentFormTest {
 
     @Test
     fun `a new report needs a type, a subject and a description, and a site for a site supervisor`() {
-        var draft = IncidentReportDraft.add(requiresSite = true, now = now)
+        var draft = IncidentReportDraft.add(requiresSite = true, now = now, zone = kuwait)
         assertFalse(draft.isValid)
         draft = draft.copy(incidentTypeId = "t-1", subject = "Fire", subjectTouched = true, description = "Smoke seen", descriptionTouched = true)
         assertTrue(draft.siteMissing)
@@ -46,17 +46,45 @@ class IncidentFormTest {
     }
 
     @Test
-    fun `a picked moment is read on the company's clock and never lies ahead`() {
-        val draft = IncidentReportDraft.add(requiresSite = false, now = now)
-        assertEquals(Instant.parse("2026-12-01T06:30:00Z"), draft.withDate(LocalDate.of(2026, 12, 1), LocalTime.of(9, 30), kuwait, now).incidentDate)
-        assertEquals(now, draft.withDate(LocalDate.of(2026, 12, 2), LocalTime.of(23, 0), kuwait, now).incidentDate)
+    fun `a new report starts at now, to the minute, on the company's clock`() {
+        val draft = IncidentReportDraft.add(requiresSite = false, now = Instant.parse("2026-12-02T22:15:42Z"), zone = kuwait)
+        assertEquals(LocalDate.of(2026, 12, 3), draft.incidentDay)
+        assertEquals(LocalTime.of(1, 15), draft.incidentTime)
         assertEquals("2026-12-02T10:00:00.000Z", IncidentReportDraft.isoText(now))
+    }
+
+    @Test
+    fun `the picked day and time are sent as the UTC moment of that wall clock in the company's zone`() {
+        val draft = IncidentReportDraft.add(requiresSite = false, now = now, zone = kuwait).copy(
+            incidentTypeId = "t-1",
+            subject = "Fire",
+            description = "Smoke in the lobby",
+        )
+        val picked = draft.withDay(LocalDate.of(2026, 12, 1)).withTime(LocalTime.of(9, 30, 45))
+        assertEquals(LocalTime.of(9, 30), picked.incidentTime)
+        assertNull(picked.momentError(now))
+        assertEquals("2026-12-01T06:30:00.000Z", picked.request(emptyList()).incidentDate)
+        // Half an hour off the hour, and a day before UTC's.
+        val kolkata = picked.copy(zone = ZoneId.of("Asia/Kolkata")).withDay(LocalDate.of(2026, 12, 2)).withTime(LocalTime.of(3, 0))
+        assertEquals("2026-12-01T21:30:00.000Z", kolkata.request(emptyList()).incidentDate)
+    }
+
+    @Test
+    fun `a moment after now or without its day or time is refused before it is sent`() {
+        val draft = IncidentReportDraft.add(requiresSite = false, now = now, zone = kuwait).withDay(LocalDate.of(2026, 12, 2))
+        // Now is 13:00 in Kuwait: that minute may be sent, the next one may not.
+        assertNull(draft.withTime(LocalTime.of(13, 0)).momentError(now))
+        assertEquals(IncidentMomentError.FUTURE, draft.withTime(LocalTime.of(13, 1)).momentError(now))
+        assertEquals(IncidentMomentError.FUTURE, draft.withDay(LocalDate.of(2026, 12, 3)).withTime(LocalTime.of(0, 0)).momentError(now))
+        assertEquals(IncidentMomentError.INVALID, draft.copy(incidentTime = null).momentError(now))
+        assertEquals(IncidentMomentError.INVALID, draft.copy(incidentDay = null).momentError(now))
+        assertNull(draft.copy(incidentTime = null).incidentMoment)
     }
 
     @Test
     fun `a new report sends the place the phone found and both empty answers`() {
         val place = DevicePlace(29.3, 48.0, PlaceAddress("Block 1, Kuwait City", "Block 1", "Kuwait City", "Capital", "Kuwait", ""))
-        val draft = IncidentReportDraft.add(requiresSite = false, now = now).copy(
+        val draft = IncidentReportDraft.add(requiresSite = false, now = now, zone = kuwait).copy(
             incidentTypeId = "t-1",
             subject = " Fire ",
             description = " Smoke in the lobby ",
@@ -93,8 +121,7 @@ class IncidentFormTest {
             address = Address(fullAddress = "Lobby"),
             location = GeoPoint(coordinates = listOf(48.0, 29.3)),
         )
-        val draft = IncidentReportDraft.edit(report, requiresSite = true, now = now)
-        assertEquals(Instant.parse("2026-12-01T08:00:00Z"), draft.incidentDate)
+        val draft = IncidentReportDraft.edit(report, requiresSite = true, now = now, zone = kuwait)
         assertEquals("s-1", draft.siteId)
         val body = draft.withoutExistingFile(dropped).request(listOf(upload))
         assertEquals("i-1", body.incidentReportId)
@@ -103,6 +130,26 @@ class IncidentFormTest {
         assertEquals("29.3", body.latitude)
         assertEquals("Lobby", body.address?.fullAddress)
         assertEquals("s-1", body.siteId)
+    }
+
+    @Test
+    fun `a change starts at the stored moment on the company's clock, else at when the report was written`() {
+        val written = IncidentReport(id = "i-1", createdAt = Instant.parse("2026-12-01T08:00:00Z"))
+        val older = IncidentReportDraft.edit(written, requiresSite = false, now = now, zone = kuwait)
+        assertEquals(LocalDate.of(2026, 12, 1), older.incidentDay)
+        assertEquals(LocalTime.of(11, 0), older.incidentTime)
+        assertEquals("2026-12-01T08:00:00.000Z", older.request(emptyList()).incidentDate)
+
+        // Late on 30 November in UTC is past midnight in Kuwait; the seconds are not shown.
+        val stored = written.copy(incidentDate = Instant.parse("2026-11-30T21:15:40Z"))
+        val draft = IncidentReportDraft.edit(stored, requiresSite = false, now = now, zone = kuwait)
+        assertEquals(LocalDate.of(2026, 12, 1), draft.incidentDay)
+        assertEquals(LocalTime.of(0, 15), draft.incidentTime)
+        assertEquals("2026-11-30T21:15:00.000Z", draft.request(emptyList()).incidentDate)
+
+        // Neither known: now.
+        val unknown = IncidentReportDraft.edit(IncidentReport(id = "i-2"), requiresSite = false, now = now, zone = kuwait)
+        assertEquals(LocalTime.of(13, 0), unknown.incidentTime)
     }
 
     @Test

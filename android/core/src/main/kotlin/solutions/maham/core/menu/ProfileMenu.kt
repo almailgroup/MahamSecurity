@@ -1,5 +1,6 @@
 package solutions.maham.core.menu
 
+import solutions.maham.core.delivery.DeliveryTypeRights
 import solutions.maham.core.model.AccountType
 import solutions.maham.core.model.DashboardSummary
 import solutions.maham.core.model.Permission
@@ -190,7 +191,7 @@ object ProfileMenu {
             group(
                 ProfileMenuItem.DELIVERIES_GROUP,
                 row(ProfileMenuItem.DELIVERIES).onlyIf(access.allows(Permission.DELIVERY_LIST)),
-                row(ProfileMenuItem.DELIVERY_TYPES).onlyIf(access.allows(Permission.DELIVERY_TYPE_LIST)),
+                row(ProfileMenuItem.DELIVERY_TYPES).onlyIf(access.allows(DeliveryTypeRights.VIEW)),
             ),
             row(ProfileMenuItem.VISITOR).onlyIf(access.allows(Permission.VISITOR_LIST)),
             group(

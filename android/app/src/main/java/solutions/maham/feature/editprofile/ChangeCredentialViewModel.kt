@@ -11,6 +11,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
@@ -32,6 +33,7 @@ import solutions.maham.core.profile.ProfilePhone
 import solutions.maham.core.profile.VerifiedCredential
 import solutions.maham.core.repository.AuthRepository
 import solutions.maham.core.repository.ProfileRepository
+import solutions.maham.core.session.SessionManager
 import solutions.maham.core.validation.Validators
 import solutions.maham.designsystem.message.AppMessenger
 
@@ -80,8 +82,10 @@ data class ChangeCredentialUiState(
 
 /**
  * Proves a new email address or mobile number with two one-time codes: one sent to the current
- * value, then one sent to the new value. The token of the second code goes back to the profile,
- * which saves the new value with it.
+ * value, then one sent to the new value. The server saves the new value as it accepts the second
+ * code, so the session shows it at once; the token of that code still goes back to the profile,
+ * which sends it with the next save. The server's refusals (the value belongs to another account,
+ * the number is not valid) are shown in its words, and the step stays open.
  */
 @HiltViewModel(assistedFactory = ChangeCredentialViewModel.Factory::class)
 class ChangeCredentialViewModel @AssistedInject constructor(
@@ -89,6 +93,7 @@ class ChangeCredentialViewModel @AssistedInject constructor(
     private val savedState: SavedStateHandle,
     private val auth: AuthRepository,
     private val profiles: ProfileRepository,
+    private val sessionManager: SessionManager,
     private val messenger: AppMessenger,
 ) : ViewModel() {
 
@@ -160,8 +165,10 @@ class ChangeCredentialViewModel @AssistedInject constructor(
         else -> if (kind == CredentialKind.MOBILE) R.string.error_mobile_invalid_format else R.string.error_email_address_invalid_format
     }
 
+    // The server stores an address in lower case; sending it so keeps the session, the code's
+    // token and the profile's save on the same value.
     private fun valueOf(typed: String, country: Country): String = when (kind) {
-        CredentialKind.EMAIL -> typed.trim()
+        CredentialKind.EMAIL -> typed.trim().lowercase(Locale.ROOT)
         CredentialKind.MOBILE -> ProfilePhone(country, typed.trim()).formatted
     }
 
@@ -189,7 +196,14 @@ class ChangeCredentialViewModel @AssistedInject constructor(
                     code.clearText()
                     progress.update { it.copy(step = CredentialStep.ENTER_NEW, showsAllErrors = false) }
                 } else {
-                    progress.update { it.copy(verified = VerifiedCredential(kind, verifiedToken, it.sentTo)) }
+                    val saved = progress.value.sentTo
+                    sessionManager.updateUser { user ->
+                        when (kind) {
+                            CredentialKind.EMAIL -> user.copy(email = saved)
+                            CredentialKind.MOBILE -> user.copy(mobile = saved)
+                        }
+                    }
+                    progress.update { it.copy(verified = VerifiedCredential(kind, verifiedToken, saved)) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

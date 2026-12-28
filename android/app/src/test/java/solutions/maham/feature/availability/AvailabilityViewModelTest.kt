@@ -116,12 +116,12 @@ class AvailabilityViewModelTest {
     }
 
     @Test
-    fun `a role needs both the availability and the schedule keys`() = runTest {
-        val outsider = viewModel(false, role, Permission.EMPLOYEE_AVAILABILITY_LIST)
+    fun `a role needs the availability key, and the schedule key alone does not open it`() = runTest {
+        val outsider = viewModel(false, role, Permission.SCHEDULING_LIST)
         assertFalse(outsider.state.value.canView)
         assertTrue(server.calls.isEmpty())
 
-        val allowed = viewModel(false, role, Permission.EMPLOYEE_AVAILABILITY_LIST, Permission.SCHEDULING_LIST)
+        val allowed = viewModel(false, role, Permission.EMPLOYEE_AVAILABILITY_LIST)
         assertTrue(allowed.state.value.canView)
         assertEquals("availability(1)", server.calls.single())
     }

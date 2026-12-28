@@ -153,11 +153,6 @@ internal fun Instant.utcDay(): LocalDate = toJavaInstant().atZone(ZoneOffset.UTC
 /** The checks of the Flutter form (`validateEditProfileFields` and the checks behind its save button). */
 object ProfileRules {
 
-    // Letters of any script with their marks and spaces, and at least one letter.
-    private fun isPersonName(value: String): Boolean =
-        value.codePoints().anyMatch(Character::isLetter) &&
-            value.codePoints().allMatch { Character.isLetter(it) || isMark(it) || Character.isWhitespace(it) }
-
     private val EMAIL = Regex("^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$")
     private val MEASURE = Regex("^\\d{1,3}(\\.\\d{1,2})?$")
     private val DIGITS = Regex("^\\d+$")
@@ -170,14 +165,14 @@ object ProfileRules {
     private const val MAX_EXPERIENCE = 60
     private const val MAX_EMAIL_LENGTH = 100
 
-    /** Optional; when given, 2 to 50 letters and spaces. */
+    /** Optional; when given, a person's name ([Validators.isPersonName]) of 2 to 50 characters. */
     fun nameError(raw: String): ProfileFieldError? {
         val value = raw.trim()
         return when {
             value.isEmpty() -> null
             value.length < 2 -> ProfileFieldError.NAME_TOO_SHORT
             value.length > 50 -> ProfileFieldError.NAME_TOO_LONG
-            !isPersonName(value) -> ProfileFieldError.NAME_LETTERS_ONLY
+            !Validators.isPersonName(value) -> ProfileFieldError.NAME_LETTERS_ONLY
             else -> null
         }
     }
@@ -299,10 +294,5 @@ object ProfileRules {
         if (value.isEmpty()) return null
         val number = value.toDoubleOrNull()
         return if (!MEASURE.matches(value) || number == null || number > max) Unit else null
-    }
-
-    private fun isMark(codePoint: Int): Boolean = when (Character.getType(codePoint).toByte()) {
-        Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.COMBINING_SPACING_MARK -> true
-        else -> false
     }
 }

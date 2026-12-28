@@ -7,15 +7,23 @@ import solutions.maham.core.model.ActiveSchedule
 import solutions.maham.core.model.Task
 import solutions.maham.core.model.TaskDocument
 import solutions.maham.core.time.dayAt
+import solutions.maham.core.validation.Validators
 
-/** Why a text of a task form is refused. */
-enum class TaskTextError { REQUIRED, TOO_SHORT, TOO_LONG, NO_LETTER }
+/** Why a text of a task form is refused. [NOT_A_NAME]: not a person's name ([Validators.isPersonName]). */
+enum class TaskTextError { REQUIRED, TOO_SHORT, TOO_LONG, NO_LETTER, NOT_A_NAME }
 
 /**
  * The limits of a text of the task forms (the Flutter `ExtraInput`). A value is measured
- * trimmed; an empty value is "required" when [required].
+ * trimmed; an empty value is "required" when [required]; with [personName] the trimmed value
+ * has to be the name of a person.
  */
-data class TaskTextRule(val minLength: Int, val maxLength: Int, val needsLetter: Boolean, val required: Boolean = true) {
+data class TaskTextRule(
+    val minLength: Int,
+    val maxLength: Int,
+    val needsLetter: Boolean,
+    val required: Boolean = true,
+    val personName: Boolean = false,
+) {
 
     fun check(value: String): TaskTextError? {
         if (value.isEmpty()) return if (required) TaskTextError.REQUIRED else null
@@ -24,6 +32,7 @@ data class TaskTextRule(val minLength: Int, val maxLength: Int, val needsLetter:
             trimmed.length < minLength -> TaskTextError.TOO_SHORT
             trimmed.length > maxLength -> TaskTextError.TOO_LONG
             needsLetter && !value.codePoints().anyMatch(Character::isLetter) -> TaskTextError.NO_LETTER
+            personName && !Validators.isPersonName(trimmed) -> TaskTextError.NOT_A_NAME
             else -> null
         }
     }

@@ -422,6 +422,7 @@ private fun bankFieldMessage(field: PayrollBankField, error: PayrollBankFieldErr
             PayrollBankField.BANK_NAME -> R.string.bank_name_max
             PayrollBankField.SWIFT_CODE -> R.string.swift_code_max
         }
+        PayrollBankFieldError.NOT_A_NAME -> R.string.name_only_letters
     }
     return stringResource(id)
 }

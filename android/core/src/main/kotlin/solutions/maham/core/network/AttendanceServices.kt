@@ -136,8 +136,7 @@ internal interface AttendanceDayService {
 
     /**
      * Removes one check-in of a day. For a site supervisor the server files a request to
-     * remove it instead, which the company answers. A company role needs `attendance_list`,
-     * `attendance_upsert_manual` or `attendance_delete`.
+     * remove it instead, which the company answers. A company role needs `attendance_delete`.
      */
     @DELETE("attendance/delete_attendance")
     suspend fun deleteRecord(@Query("_id") recordId: String): ApiResult<Unit>

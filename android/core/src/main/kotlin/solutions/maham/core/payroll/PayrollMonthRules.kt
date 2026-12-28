@@ -12,6 +12,7 @@ import solutions.maham.core.model.PayrollMonthStatus
 import solutions.maham.core.model.PayrollProfile
 import solutions.maham.core.model.PayrollSalaryData
 import solutions.maham.core.time.dayAt
+import solutions.maham.core.validation.Validators
 
 /** Why a month of the company's payslip viewer has no payslip to show. */
 sealed interface PayrollPayslipNotice {
@@ -305,25 +306,29 @@ enum class PayrollBankField(val minLength: Int, val maxLength: Int) {
     SWIFT_CODE(8, 16),
     ;
 
-    /** The holder's name takes Latin letters and spaces; the others Latin letters, digits and spaces. */
+    /**
+     * The holder's name takes the characters of a person's name ([Validators.isPersonName]);
+     * the others Latin letters, digits and spaces.
+     */
     fun filter(text: String): String {
-        val allowsDigits = this != ACCOUNT_HOLDER_NAME
-        return text.filter { it in 'A'..'Z' || it in 'a'..'z' || it == ' ' || (allowsDigits && it in '0'..'9') }.take(maxLength)
+        if (this == ACCOUNT_HOLDER_NAME) return Validators.personNameCharacters(text).take(maxLength)
+        return text.filter { it in 'A'..'Z' || it in 'a'..'z' || it == ' ' || it in '0'..'9' }.take(maxLength)
     }
 
-    /** Required, then the shortest, then the longest length, on the trimmed text. */
+    /** Required, then the shortest, then the longest length, on the trimmed text; then a holder's name. */
     fun error(text: String): PayrollBankFieldError? {
         val trimmed = text.trim()
         return when {
             trimmed.isEmpty() -> PayrollBankFieldError.REQUIRED
             trimmed.length < minLength -> PayrollBankFieldError.TOO_SHORT
             trimmed.length > maxLength -> PayrollBankFieldError.TOO_LONG
+            this == ACCOUNT_HOLDER_NAME && !Validators.isPersonName(trimmed) -> PayrollBankFieldError.NOT_A_NAME
             else -> null
         }
     }
 }
 
-enum class PayrollBankFieldError { REQUIRED, TOO_SHORT, TOO_LONG }
+enum class PayrollBankFieldError { REQUIRED, TOO_SHORT, TOO_LONG, NOT_A_NAME }
 
 /** The bonus editor's rules, from the Flutter `BonusAmountInputFormatter` and save checks. */
 object PayrollBonusRules {

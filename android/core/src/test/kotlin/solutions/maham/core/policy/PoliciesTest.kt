@@ -61,6 +61,13 @@ class PoliciesTest {
         )
     }
 
+    @Test
+    fun `a company role changes a policy's status with either status key`() {
+        assertTrue(PolicyRights.of(role(Permission.POLICY_LIST, Permission.POLICY_STATUS)).canChangeStatus)
+        assertTrue(PolicyRights.of(role(Permission.POLICY_LIST, Permission.POLICY_STATUS_ALT)).canChangeStatus)
+        assertFalse(PolicyRights.of(role(Permission.POLICY_LIST)).canChangeStatus)
+    }
+
     private val roles = listOf(
         RoleTemplate(id = "r-1", defaultName = "Human Resources", roleCode = "HR"),
         RoleTemplate(id = "r-2", roleName = "Finance", roleCode = "FINANCE"),

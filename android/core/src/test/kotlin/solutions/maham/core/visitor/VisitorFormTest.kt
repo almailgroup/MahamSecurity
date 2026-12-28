@@ -83,6 +83,53 @@ class VisitorFormTest {
     }
 
     @Test
+    fun aCivilId_isTwelveDigits_andAPassport_lettersAndDigitsOnly_storedOrTyped() {
+        assertNull(ready().copy(civilId = " 123456789012 ").civilIdError)
+        for (civilId in listOf("12345678901A", "1234 5678 90", "12345-678901", "1234567890123")) {
+            assertEquals(civilId, VisitorTextError.CIVIL_ID_LENGTH, ready().copy(civilId = civilId).civilIdError)
+            assertFalse(civilId, ready().copy(civilId = civilId).isValid)
+        }
+        // A stored number the server would refuse is refused when the change sends it again.
+        val stored = VisitorDraft.edit(inside.copy(civilId = "12345678901A", civilIdImages = listOf(page)), kuwait)
+        assertEquals(VisitorTextError.CIVIL_ID_LENGTH, stored.civilIdError)
+        assertFalse(stored.isValid)
+
+        val neither = ready().copy(civilId = "", newCivilIdFiles = emptyList(), newPassportFiles = listOf(photo))
+        assertTrue(neither.copy(passportNumber = "AB12345").isValid)
+        assertTrue(neither.copy(passportNumber = "ab12345678").isValid)
+        for (passport in listOf("AB-12345", "AB 12345", "AB12345.", "AB_12345")) {
+            assertEquals(passport, VisitorTextError.PASSPORT_FORMAT, neither.copy(passportNumber = passport).passportError)
+            assertFalse(passport, neither.copy(passportNumber = passport).isValid)
+        }
+        val storedPassport = VisitorDraft.edit(inside.copy(passportNumber = "AB-12345", passportImages = listOf(page)), kuwait)
+        assertEquals(VisitorTextError.PASSPORT_FORMAT, storedPassport.passportError)
+        assertFalse(storedPassport.isValid)
+    }
+
+    @Test
+    fun eachIdentity_takesOneOrTwoPages_theStoredOnesCounted() {
+        assertNull(ready().civilIdFilesError)
+        assertEquals(VisitorFilesError.MISSING, ready().copy(newCivilIdFiles = emptyList()).civilIdFilesError)
+        assertNull(ready().copy(civilIdFiles = listOf(page)).civilIdFilesError)
+        assertTrue(ready().copy(civilIdFiles = listOf(page)).isValid)
+
+        val three = ready().copy(civilIdFiles = listOf(page, page))
+        assertEquals(VisitorFilesError.TOO_MANY, three.civilIdFilesError)
+        assertFalse(three.isValid)
+        // An older record with three pages is held until one is taken out.
+        val older = VisitorDraft.edit(inside.copy(civilId = "123456789012", civilIdImages = listOf(page, page, page)), kuwait)
+        assertEquals(VisitorFilesError.TOO_MANY, older.civilIdFilesError)
+        assertNull(older.copy(civilIdFiles = listOf(page, page)).civilIdFilesError)
+
+        val passport = ready().copy(passportNumber = "A1234567", passportFiles = listOf(page, page), newPassportFiles = listOf(photo))
+        assertEquals(VisitorFilesError.TOO_MANY, passport.passportFilesError)
+        assertFalse(passport.isValid)
+        assertNull(passport.copy(newPassportFiles = emptyList()).passportFilesError)
+        // Pages without their number are not asked for.
+        assertNull(ready().copy(passportFiles = listOf(page, page, page)).passportFilesError)
+    }
+
+    @Test
     fun theNameAndThePurpose_areRequired_andOtherNeedsAReason() {
         assertEquals(VisitorTextError.REQUIRED, ready().copy(name = "").nameError)
         assertEquals(VisitorTextError.INVALID_NAME, ready().copy(name = "Sara 2").nameError)
@@ -259,9 +306,12 @@ class VisitorFormTest {
 
     @Test
     fun theFieldsLetThroughWhatTheFlutterFieldsDo() {
-        assertEquals("Sara Ali. ", VisitorInput.nameCharacters("Sara1 Ali. #"))
+        // A name takes hyphens but no dots, as the server's person-name rule.
+        assertEquals("Sara Al-Ali ", VisitorInput.nameCharacters("Sara1 Al-Ali. #"))
         assertEquals("سارة", VisitorInput.nameCharacters("سارة2"))
         assertEquals("AB-12", VisitorInput.codeCharacters("ab-1 2!"))
+        // A passport number takes no hyphens or spaces.
+        assertEquals("AB12345", VisitorInput.passportCharacters("ab-12 345!"))
     }
 
     /** A visitor inside, with everything the check-out must leave alone. */
@@ -291,7 +341,7 @@ class VisitorFormTest {
     }
 
     @Test
-    fun checkOut_sendsTheStoredCivilIdWithItsPages_andTheCheckOutNowOnTheCompanyClockToTheMinute() {
+    fun checkOut_sendsTheStoredCivilIdWithItsPages_andTheCheckOutNowOnTheCompanyClockWithItsSeconds() {
         // The passport is fine too; the civil ID comes first, and only one identity is sent.
         val stored = inside.copy(civilId = "123456789012", civilIdImages = listOf(page), passportNumber = "A1234567", passportImages = listOf(passportPage))
 
@@ -299,7 +349,7 @@ class VisitorFormTest {
 
         assertEquals(
             Json.parseToJsonElement(
-                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:31.250","civilId":"123456789012",
                    "civilIdImages":[{"fileUrl":"document/civil.jpg","fileType":"image/jpeg","fileSize":10}]}""",
             ),
             request,
@@ -313,7 +363,7 @@ class VisitorFormTest {
 
         assertEquals(
             Json.parseToJsonElement(
-                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","passportNumber":"A1234567",
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:31.250","passportNumber":"A1234567",
                    "passportImages":[{"fileUrl":"document/passport.png","fileType":"image/png","fileSize":2048,"name":"passport.png"},
                                      {"fileUrl":"document/civil.jpg","fileType":"image/jpeg","fileSize":10}]}""",
             ),
@@ -341,7 +391,7 @@ class VisitorFormTest {
 
         assertEquals(
             Json.parseToJsonElement(
-                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:00.000","civilId":"123456789012",
+                """{"visitorId":"v-1","checkOut":"2026-12-02T12:40:31.250","civilId":"123456789012",
                    "civilIdImages":[{"fileUrl":"document/old.jpg","fileType":"image/jpeg","fileSize":0}]}""",
             ),
             request,
@@ -370,16 +420,28 @@ class VisitorFormTest {
     fun checkOut_crossesMidnightOnTheCompanyClock() {
         val request = checkOut(inside.copy(civilId = "123456789012", civilIdImages = listOf(page)), now = "2026-12-02T21:05:59Z")!!
 
-        assertEquals("\"2026-12-03T00:05:00.000\"", request["checkOut"].toString())
+        assertEquals("\"2026-12-03T00:05:59.000\"", request["checkOut"].toString())
     }
 
     @Test
-    fun aCheckOutAtNow_isSetOnTheCompanyClockToTheMinute() {
-        val draft = VisitorDraft.edit(inside, kuwait).withCheckOutAt(Instant.parse("2026-12-02T21:05:59Z"), kuwait)
+    fun aCheckOutAtNow_isSetOnTheCompanyClockWithItsSeconds() {
+        val draft = VisitorDraft.edit(inside, kuwait).withCheckOutAt(Instant.parse("2026-12-02T21:05:59.123456Z"), kuwait)
 
         assertEquals(LocalDate.of(2026, 12, 3), draft.checkOutDate)
-        assertEquals(LocalTime.of(0, 5), draft.checkOutTime)
+        assertEquals(LocalTime.of(0, 5, 59, 123_000_000), draft.checkOutTime)
         assertTrue(draft.checkOutConsistent)
+    }
+
+    @Test
+    fun aCheckOutInTheMinuteOfTheCheckIn_isNotSentBeforeIt() {
+        // Checked in at 09:15:20 on the company's clock; checked out 25 seconds later.
+        val visitor = inside.copy(checkIn = Instant.parse("2026-12-02T06:15:20Z"), civilId = "123456789012", civilIdImages = listOf(page))
+
+        val request = checkOut(visitor, now = "2026-12-02T06:15:45Z")!!
+
+        assertEquals("\"2026-12-02T09:15:45.000\"", request["checkOut"].toString())
+        val form = VisitorDraft.edit(visitor, kuwait).withCheckOutAt(Instant.parse("2026-12-02T06:15:45Z"), kuwait)
+        assertEquals("2026-12-02T09:15:45.000", form.updateRequest(form.civilIdFiles, emptyList(), emptyList()).checkOut)
     }
 
     @Test

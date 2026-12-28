@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -37,12 +38,20 @@ import solutions.maham.feature.deliveries.currentLanguageCode
 /** How the incident report screens write days and times: on the company's clock, in the app's language. */
 class IncidentFormats(val zone: ZoneId, locale: Locale) {
     private val dateTime = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", locale)
+    private val dayPattern = DateTimeFormatter.ofPattern("dd MMM yyyy", locale)
+    private val clockPattern = DateTimeFormatter.ofPattern("hh:mm a", locale)
     private val filterDayPattern = DateTimeFormatter.ofPattern("dd-MM-yyyy", locale)
 
     /** A moment of a report; the Flutter screens write now for a moment that is not known. */
     fun dateTime(instant: Instant?, now: Instant): String = (instant ?: now).at(zone).format(dateTime)
 
     fun filterDay(date: LocalDate): String = date.format(filterDayPattern)
+
+    /** The day of the report form's Date field. */
+    fun day(date: LocalDate): String = date.format(dayPattern)
+
+    /** The time of day of the report form's Time field. */
+    fun clock(time: LocalTime): String = time.format(clockPattern)
 }
 
 @Composable

@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.time.Instant
 import solutions.maham.R
 import solutions.maham.core.incident.IncidentAssigneeLabel
+import solutions.maham.core.incident.occurredAt
 import solutions.maham.core.incident.resolvedCompanyStatus
 import solutions.maham.core.incident.resolvedSiteStatus
 import solutions.maham.core.incident.showsSiteStatus
@@ -128,7 +129,7 @@ private fun ReportCard(
             }
             Fact(stringResource(R.string.assigned_to_label), IncidentAssigneeLabel.of(report).text())
             Fact(stringResource(R.string.incident_type), report.incidentType.label())
-            if (report.incidentDate != null) Fact(stringResource(R.string.incident_date_time), formats.dateTime(report.incidentDate, state.now))
+            report.occurredAt?.let { Fact(stringResource(R.string.incident_date_time), formats.dateTime(it, state.now)) }
             ComplaintTextBlock(stringResource(R.string.description), report.description ?: "-")
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xSmall)) {
                 SmallLine("${stringResource(R.string.created_date)}: ${formats.dateTime(report.createdAt, state.now)}")

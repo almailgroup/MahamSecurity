@@ -31,6 +31,8 @@ import solutions.maham.core.profile.ProfileField
 import solutions.maham.core.profile.ProfileFieldError
 import solutions.maham.core.profile.ProfileFormKind
 import solutions.maham.core.profile.VerifiedCredential
+import solutions.maham.core.session.SessionManager
+import solutions.maham.core.session.user
 import solutions.maham.core.task.LocalFile
 import solutions.maham.designsystem.message.AppMessage
 import solutions.maham.designsystem.message.AppMessenger
@@ -275,9 +277,124 @@ class ChangeCredentialViewModelTest {
     private val auth = ScriptedAuthRepository()
     private val profiles = ScriptedProfileRepository()
     private val messenger = AppMessenger()
+    private val accounts = ScriptedAccountRepository()
+    private var session: SessionManager? = null
 
-    private fun viewModel(kind: CredentialKind) =
-        ChangeCredentialViewModel(ChangeCredentialRoute(kind.value, "t-1"), SavedStateHandle(), auth, profiles, messenger)
+    private suspend fun sessionManager(): SessionManager =
+        session ?: signedInSession(supervisor, accounts = accounts).also { session = it }
+
+    private suspend fun viewModel(kind: CredentialKind, messenger: AppMessenger = this.messenger) =
+        ChangeCredentialViewModel(ChangeCredentialRoute(kind.value, "t-1"), SavedStateHandle(), auth, profiles, sessionManager(), messenger)
+
+    /** Through both codes, with [typed] as the new value; the second code is answered by [answer]. */
+    private suspend fun change(
+        kind: CredentialKind,
+        typed: String,
+        messenger: AppMessenger = this.messenger,
+        answer: suspend () -> String,
+    ): ChangeCredentialViewModel {
+        val answers = mutableListOf<suspend () -> String>({ "t-old-verified" }, answer)
+        auth.verifyAnswer = { answers.removeAt(0)() }
+        profiles.newToken = "t-new-code"
+        val viewModel = viewModel(kind, messenger)
+        viewModel.code.type("1234")
+        viewModel.verify()
+        viewModel.newValue.type(typed)
+        viewModel.submitNewValue()
+        viewModel.code.type("9876")
+        viewModel.verify()
+        return viewModel
+    }
+
+    @Test
+    fun `a new address is sent in lower case, and the session shows it once its code is accepted`() = runTest {
+        val viewModel = change(CredentialKind.EMAIL, " Sara.New@Example.COM ") { "t-new-verified" }
+
+        assertEquals(
+            listOf(
+                ScriptedAuthRepository.VerifyCall("1234", "t-1", OtpPurpose.VERIFY_OLD_CREDENTIAL, 2),
+                ScriptedAuthRepository.VerifyCall("9876", "t-new-code", OtpPurpose.VERIFY_NEW_CREDENTIAL, 2),
+            ),
+            auth.verifyCalls,
+        )
+        assertEquals(listOf(Triple(CredentialKind.EMAIL, "t-old-verified", "sara.new@example.com")), profiles.newCodes)
+        assertEquals(VerifiedCredential(CredentialKind.EMAIL, "t-new-verified", "sara.new@example.com"), viewModel.state.value.verified)
+        assertEquals("sara.new@example.com", sessionManager().state.value.user?.email)
+        // The rest of the session is as it was.
+        assertEquals("+965 51234567", sessionManager().state.value.user?.mobile)
+    }
+
+    @Test
+    fun `a new number is in the session once its code is accepted`() = runTest {
+        change(CredentialKind.MOBILE, "55554444") { "t-new-verified" }
+
+        assertEquals(listOf(Triple(CredentialKind.MOBILE, "t-old-verified", "+965 55554444")), profiles.newCodes)
+        assertEquals("+965 55554444", sessionManager().state.value.user?.mobile)
+        assertEquals("sara@example.com", sessionManager().state.value.user?.email)
+    }
+
+    @Test
+    fun `a value the server refuses as its code is checked says so in its words and changes nothing`() = runTest {
+        // The server's translated words for validation.email_already_exist, mobile_already_exist and mobile_invalid.
+        val refusals = listOf(
+            CredentialKind.EMAIL to "Email already exists.",
+            CredentialKind.MOBILE to "Mobile number already exists.",
+            CredentialKind.MOBILE to "Please enter a valid mobile number.",
+        )
+        for ((kind, words) in refusals) {
+            // A messenger of its own each time: the banner shows one message until it is closed.
+            val messenger = AppMessenger()
+            val shown = record(messenger)
+            val viewModel = change(kind, if (kind == CredentialKind.EMAIL) "taken@example.com" else "55554444", messenger) {
+                throw httpFailure(422, words)
+            }
+
+            assertEquals(words, listOf(AppMessage(uiText(words), MessageKind.ERROR)), shown)
+            assertEquals(CredentialStep.VERIFY_NEW, viewModel.state.value.step)
+            assertNull(viewModel.state.value.verified)
+            assertFalse(viewModel.state.value.isWorking)
+            assertEquals(supervisor.email, sessionManager().state.value.user?.email)
+            assertEquals(supervisor.mobile, sessionManager().state.value.user?.mobile)
+        }
+    }
+
+    @Test
+    fun `a value the server refuses as its code is sent says so in its words and stays on the step`() = runTest {
+        auth.verifyAnswer = { "t-old-verified" }
+        profiles.failure = httpFailure(422, "Email already exists.")
+        val shown = record(messenger)
+        val viewModel = viewModel(CredentialKind.EMAIL)
+        viewModel.code.type("1234")
+        viewModel.verify()
+        viewModel.newValue.type("taken@example.com")
+        viewModel.submitNewValue()
+
+        assertEquals(listOf(AppMessage(uiText("Email already exists."), MessageKind.ERROR)), shown)
+        assertEquals(CredentialStep.ENTER_NEW, viewModel.state.value.step)
+        assertEquals(supervisor.email, sessionManager().state.value.user?.email)
+    }
+
+    @Test
+    fun `after the change the profile shows the new address, keeps what was typed, and saves with the token`() = runTest {
+        val sessionManager = sessionManager()
+        val profile = EditProfileViewModel(sessionManager, profiles, ScriptedUploadRepository(), FakeFaceDetector(), testMediaUrls, messenger, TestTime(Instant.parse("2026-12-02T09:00:00Z")))
+        profile.name.type("Sara Ali")
+
+        val credential = change(CredentialKind.EMAIL, "sara.new@example.com") { "t-new-verified" }.state.value.verified!!
+        assertEquals("sara.new@example.com", profile.email.text.toString())
+        assertEquals("Sara Ali", profile.name.text.toString())
+
+        profile.applyCredential(credential)
+        accounts.profileAnswer = { supervisor.copy(name = "Sara Ali", email = "sara.new@example.com") }
+        profile.save()
+
+        assertEquals(
+            listOf(AccountProfileBody(name = "Sara Ali", email = "sara.new@example.com", emailToken = "t-new-verified")),
+            profiles.updates,
+        )
+        assertEquals("sara.new@example.com", sessionManager.state.value.user?.email)
+        assertEquals("Sara Ali", sessionManager.state.value.user?.name)
+    }
 
     @Test
     fun `a new number is proved with a code to the current one and a code to the new one`() = runTest {
