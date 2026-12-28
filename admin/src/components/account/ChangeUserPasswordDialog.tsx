@@ -33,11 +33,14 @@ export function ChangeUserPasswordDialog({
   userName,
   open,
   onClose,
+  twoStepPath = "/profile/two-step",
 }: {
   userId: string;
   userName: string;
   open: boolean;
   onClose: () => void;
+  /** Where your own two-step sign-in is set up (the Company and Site panels have their own page). */
+  twoStepPath?: `/${string}`;
 }) {
   const { t, locale } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
@@ -106,6 +109,7 @@ export function ChangeUserPasswordDialog({
             onVerified={() => setStep("password")}
             onNeedCode={() => setStep("code")}
             onClose={onClose}
+            twoStepPath={twoStepPath}
           />
         ) : null}
       </div>
@@ -123,6 +127,7 @@ function DialogBody({
   onVerified,
   onNeedCode,
   onClose,
+  twoStepPath,
 }: {
   step: Step;
   problem: ActionError | null;
@@ -133,6 +138,7 @@ function DialogBody({
   onVerified: () => void;
   onNeedCode: () => void;
   onClose: () => void;
+  twoStepPath: `/${string}`;
 }) {
   const { t, locale } = useI18n();
   if (step === "checking") {
@@ -154,7 +160,7 @@ function DialogBody({
           <Button variant="secondary" size="lg" fullWidth onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <ButtonLink href={localizePath(locale, "/profile/two-step")} size="lg" icon={ShieldCheck} fullWidth>
+          <ButtonLink href={localizePath(locale, twoStepPath)} size="lg" icon={ShieldCheck} fullWidth>
             {t("userPassword.setUp2fa")}
           </ButtonLink>
         </div>

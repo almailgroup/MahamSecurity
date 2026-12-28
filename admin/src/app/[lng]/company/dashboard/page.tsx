@@ -5,7 +5,6 @@ import { panelMetadata } from "@/components/panel/panel-metadata";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { oldPortalPage } from "@/config/company-panel";
 import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { errorText } from "@/lib/action-result";
@@ -43,7 +42,6 @@ export default async function CompanyDashboardPage() {
   ]);
   const number = (value: number) => formatCount(value, intlLocale);
   const counts = totals.ok ? toCompanyTotals(totals.data) : null;
-  const oldPage = (path: `/${string}`) => oldPortalPage("company", locale, path);
 
   return (
     <div className="flex flex-col gap-8">
@@ -89,8 +87,9 @@ export default async function CompanyDashboardPage() {
                   label={t("panel.dashboard.siteManagement")}
                   value={number(counts.sites)}
                   detail={[t("panel.dashboard.newToday", { count: counts.sitesToday })]}
-                  href={oldPage("/site/list")}
-                  accessibleLabel={t("panel.dashboard.openToday", { count: counts.sites, label: t("panel.dashboard.siteManagement") })}
+                  href={localizePath(locale, "/company/sites")}
+                  sameTab
+                  accessibleLabel={t("companyPeople.dashboard.openList", { count: counts.sites, label: t("panel.dashboard.siteManagement") })}
                 />
               ) : null}
               {parts.siteSupervisors ? (
@@ -98,6 +97,9 @@ export default async function CompanyDashboardPage() {
                   label={t("panel.dashboard.siteSupervisors")}
                   value={number(counts.siteSupervisors)}
                   detail={[t("panel.dashboard.newToday", { count: counts.siteSupervisorsToday })]}
+                  href={localizePath(locale, "/company/site-supervisors")}
+                  sameTab
+                  accessibleLabel={t("companyPeople.dashboard.openList", { count: counts.siteSupervisors, label: t("panel.dashboard.siteSupervisors") })}
                 />
               ) : null}
               {parts.employees ? (
@@ -108,8 +110,9 @@ export default async function CompanyDashboardPage() {
                     t("panel.dashboard.active", { count: number(counts.activeEmployees) }),
                     t("panel.dashboard.newToday", { count: counts.employeesToday }),
                   ]}
-                  href={oldPage("/guard/list")}
-                  accessibleLabel={t("panel.dashboard.openToday", { count: counts.employees, label: t("panel.dashboard.employees") })}
+                  href={localizePath(locale, "/company/employees")}
+                  sameTab
+                  accessibleLabel={t("companyPeople.dashboard.openList", { count: counts.employees, label: t("panel.dashboard.employees") })}
                 />
               ) : null}
             </CardGrid>

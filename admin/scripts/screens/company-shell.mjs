@@ -43,7 +43,8 @@ const sos = async (page, { mockUrl }) => {
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
   await fetch(`${mockUrl}/__mock-company/sos`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-  await page.getByRole("alert").filter({ hasText: "Dil Bahadur Gurung" }).waitFor();
+  // The sender is the company's first employee in the practice data, which other areas add to.
+  await page.getByRole("alert").filter({ hasText: "Someone is trying to force the car park gate." }).waitFor();
 };
 
 const deleteDialog = async (page) => {

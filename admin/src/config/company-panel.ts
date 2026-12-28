@@ -1,6 +1,8 @@
 import type { MessageKey } from "@/i18n/types";
 
 import type { Viewer } from "./access";
+import { PEOPLE_PERMISSION_LABEL_KEYS, peopleMenus, peoplePages, type PeopleIcon } from "./company-people";
+import { timeMenus, timePages, timePermissionLabels, type TimeIcon } from "./company-time";
 
 /*
  * The Company panel (company owner 3, company staff 4) and the Site panel (site management 6):
@@ -84,6 +86,8 @@ export const panelPages = {
   siteTwoStep: { panel: "site", path: "/site/account/two-step", titleKey: "panel.pages.twoStep", rule: everyone },
   siteEmail: { panel: "site", path: "/site/account/email", titleKey: "panel.pages.email", rule: everyone },
   siteMobile: { panel: "site", path: "/site/account/mobile", titleKey: "panel.pages.mobile", rule: everyone },
+  ...timePages,
+  ...peoplePages,
 } as const satisfies Record<
   string,
   { panel: PanelName; path: `/${string}`; titleKey: MessageKey; rule: PanelRule }
@@ -108,10 +112,12 @@ export const PERMISSION_LABEL_KEYS: Record<string, MessageKey> = {
   company_profile_view: "panel.permissions.company_profile_view",
   company_profile_update: "panel.permissions.company_profile_update",
   company_changes_password: "panel.permissions.company_changes_password",
+  ...timePermissionLabels,
+  ...PEOPLE_PERMISSION_LABEL_KEYS,
 };
 
 /** Icons are named here and drawn by the menu (a client component). */
-export type PanelIcon = "dashboard" | "account" | "oldPortal";
+export type PanelIcon = "dashboard" | "account" | "oldPortal" | TimeIcon | PeopleIcon;
 
 export type PanelMenuItem = {
   id: string;
@@ -157,6 +163,10 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
       labelKey: "panel.menu.home",
       items: [{ id: "dashboard", kind: "page", page: "companyDashboard", labelKey: "panel.menu.dashboard", icon: "dashboard", rule: everyone }],
     },
+    { id: "people", labelKey: "companyPeople.menu.people", items: [...peopleMenus.companyPeople] },
+    { id: "sites", labelKey: "companyPeople.menu.sitesGroup", items: [...peopleMenus.companySites] },
+    { id: "daily-work", labelKey: "time.menu.dailyWork", items: [...timeMenus.companyDailyWork] },
+    { id: "requests", labelKey: "time.menu.requests", items: [...timeMenus.companyRequests] },
     {
       id: "settings",
       labelKey: "panel.menu.settings",
@@ -170,10 +180,13 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
       labelKey: "panel.menu.home",
       items: [{ id: "dashboard", kind: "page", page: "siteDashboard", labelKey: "panel.menu.dashboard", icon: "dashboard", rule: everyone }],
     },
+    { id: "people", labelKey: "companyPeople.menu.people", items: [...peopleMenus.sitePeople] },
+    { id: "scheduling", labelKey: "time.menu.schedulingGroup", items: [...timeMenus.siteScheduling] },
+    { id: "attendance", labelKey: "time.menu.attendanceGroup", items: [...timeMenus.siteAttendance] },
     {
       id: "settings",
       labelKey: "panel.menu.settings",
-      items: [{ id: "account", kind: "page", page: "siteAccount", labelKey: "panel.menu.account", icon: "account", rule: everyone }],
+      items: [{ id: "account", kind: "page", page: "siteAccount", labelKey: "panel.menu.account", icon: "account", rule: everyone }, ...peopleMenus.siteSettings],
     },
     { id: "more", labelKey: "panel.menu.more", items: [oldPortalItem("site")] },
   ],

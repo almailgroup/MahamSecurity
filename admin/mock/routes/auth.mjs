@@ -215,7 +215,8 @@ const routes = [
       if (!/^[a-f0-9]{24}$/i.test(String(userId ?? ""))) fail(400, ctx.t("user.invalid_user_id"));
       const me = ctx.user;
       if (me.google2faStatus !== 1) fail(403, ctx.t("auth.2fa_required_for_password_reset"));
-      const target = ctx.db.users.find((user) => user._id === userId && user.isDeleted === 0);
+      // Employees, sites and site supervisors live in their own practice lists (helpers.mjs allPeople).
+      const target = findPerson(ctx.db, userId);
       if (!target) fail(404, ctx.t("user.user_not_found"));
       if (target.isActive !== 1) fail(403, ctx.t("user.inactive_account"));
       const fieldTypes = [UserType.GUARD, UserType.SITE_SUPERVISOR, UserType.COMPANY_ROLE];

@@ -39,6 +39,8 @@ import { incidentTypes } from "./incidentTypes";
 import { accounts } from "./accounts";
 import { welcome } from "./welcome";
 import { panel } from "./panel";
+import { time } from "./time";
+import { companyPeople } from "./companyPeople";
 
 export const ar: Dictionary = {
   app,
@@ -77,4 +79,6 @@ export const ar: Dictionary = {
   accounts,
   welcome,
   panel,
+  time,
+  companyPeople,
 };

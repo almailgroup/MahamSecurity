@@ -3,7 +3,7 @@ import { CardGrid, CountCard, TodayGroup } from "@/components/panel/panel-dashbo
 import { panelMetadata } from "@/components/panel/panel-metadata";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
-import { oldPortalPage } from "@/config/company-panel";
+import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { errorText } from "@/lib/action-result";
 import { formatCount } from "@/lib/companies/format";
@@ -49,8 +49,9 @@ export default async function SiteDashboardPage() {
               label={t("panel.dashboard.employees")}
               value={number(counts.employees)}
               detail={[t("panel.dashboard.active", { count: number(counts.activeEmployees) })]}
-              href={oldPortalPage("site", locale, "/guard/list")}
-              accessibleLabel={t("panel.dashboard.openToday", { count: counts.employees, label: t("panel.dashboard.employees") })}
+              href={localizePath(locale, "/site/employees")}
+              sameTab
+              accessibleLabel={t("companyPeople.dashboard.openList", { count: counts.employees, label: t("panel.dashboard.employees") })}
             />
             <CountCard
               label={t("panel.dashboard.visitors")}

@@ -1,11 +1,13 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Section } from "@/components/ui/section";
 import { oldPortalPage, type PanelName } from "@/config/company-panel";
+import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/companies/format";
-import { todayOldPath, type ShownTile, type TodayCounts, type Workforce } from "@/lib/panel/dashboard";
+import { todayNewPath, type ShownTile, type TodayCounts, type Workforce } from "@/lib/panel/dashboard";
 
 /*
  * Parts of the Company and Site dashboards (Server Components). Lists that are not rebuilt yet
@@ -22,6 +24,7 @@ export function CountCard({
   href,
   accessibleLabel,
   highlight,
+  sameTab,
 }: {
   label: string;
   value: string;
@@ -30,6 +33,8 @@ export function CountCard({
   accessibleLabel?: string;
   /** Waiting for someone: a stronger border. */
   highlight?: boolean;
+  /** A page of this portal: opens in the same tab. */
+  sameTab?: boolean;
 }) {
   const body = (
     <>
@@ -43,6 +48,13 @@ export function CountCard({
     </>
   );
   const border = highlight ? "border-2 border-pending" : "border-outline";
+  if (href && sameTab) {
+    return (
+      <Link href={href} aria-label={accessibleLabel} className={cn(box, border, "transition-colors hover:border-brand focus-visible:border-brand")}>
+        {body}
+      </Link>
+    );
+  }
   if (href) {
     return (
       <a
@@ -75,7 +87,15 @@ export async function NeedsAction({ panel, tiles }: { panel: PanelName; tiles: S
     <Section
       id="needs-action"
       title={t("panel.dashboard.needsAction")}
-      description={tiles.length === 0 ? t("panel.dashboard.noTiles") : waiting === 0 ? t("panel.dashboard.nothing") : t("panel.dashboard.needsActionHelp")}
+      description={
+        tiles.length === 0
+          ? t("panel.dashboard.noTiles")
+          : waiting === 0
+            ? t("panel.dashboard.nothing")
+            : tiles.some((tile) => tile.newPath)
+              ? t("time.dashboard.needsActionHelp")
+              : t("panel.dashboard.needsActionHelp")
+      }
     >
       {tiles.length > 0 ? (
         <CardGrid>
@@ -87,8 +107,9 @@ export async function NeedsAction({ panel, tiles }: { panel: PanelName; tiles: S
                 label={label}
                 value={formatCount(tile.count, intlLocale)}
                 highlight={tile.count > 0}
-                href={tile.count > 0 ? oldPortalPage(panel, locale, tile.oldPath) : null}
-                accessibleLabel={t("panel.dashboard.open", { count: tile.count, label })}
+                href={tile.count > 0 ? (tile.newPath ? localizePath(locale, tile.newPath) : oldPortalPage(panel, locale, tile.oldPath)) : null}
+                sameTab={Boolean(tile.newPath)}
+                accessibleLabel={tile.newPath ? t("time.dashboard.open", { count: tile.count, label }) : t("panel.dashboard.open", { count: tile.count, label })}
               />
             );
           })}
@@ -127,8 +148,9 @@ export async function TodayGroup({
               key={kind}
               label={label}
               value={formatCount(count, intlLocale)}
-              href={count > 0 ? oldPortalPage(panel, locale, todayOldPath(workforce, kind)) : null}
-              accessibleLabel={t("panel.dashboard.openToday", { count, label: `${title}, ${label}` })}
+              href={count > 0 ? localizePath(locale, todayNewPath(panel, workforce, kind)) : null}
+              sameTab
+              accessibleLabel={t("time.dashboard.openToday", { count, label: `${title}, ${label}` })}
             />
           );
         })}

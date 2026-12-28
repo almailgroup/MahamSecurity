@@ -8,6 +8,8 @@ import { randomBytes } from "node:crypto";
 
 import { fail, UserType } from "../lib/helpers.mjs";
 
+import { withCompanyRoles } from "./company-people.mjs";
+
 const ADMINS = [UserType.ADMIN, UserType.SUB_ADMIN];
 const PERSON_NAME_PATTERN = /^(?=.*\p{L})[\p{L}\p{M}\s]+$/u;
 const ROLE_NAME_PATTERN = /^[\p{L}\p{M}0-9\s]+$/u;
@@ -37,7 +39,8 @@ function paging(query, defaults) {
   };
 }
 
-const liveRoles = (db) => db.roles.filter((role) => role.isDeleted !== 1);
+// Company roles (with a companyId) belong to the Company panel: company-people.mjs answers them.
+const liveRoles = (db) => db.roles.filter((role) => role.isDeleted !== 1 && !role.companyId);
 const adminPermissions = (db) => db.permissions.filter((permission) => permission.type === 1 && permission.isDeleted === 0);
 const permissionByName = (db, name) => adminPermissions(db).find((permission) => permission.permissionName === name);
 const permissionById = (db, id) => adminPermissions(db).find((permission) => permission._id === id);
@@ -363,4 +366,4 @@ const routes = [
   },
 ];
 
-export default routes;
+export default withCompanyRoles(routes);

@@ -25,6 +25,8 @@ export const allPeople = (db) => [
   ...(db.sites ?? []),
   ...(db.siteSupervisors ?? []),
   ...(db.companyShell?.siteSupervisors ?? []),
+  // Company staff from mock/data/company-people.mjs, kept out of the Admin practice lists.
+  ...(db.companyShell?.staff ?? []),
 ];
 
 /** A signed-in person by id, in any list. */

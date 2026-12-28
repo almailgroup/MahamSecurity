@@ -48,6 +48,9 @@ const tests = [
       await page.waitForURL(/\/en\/accounts$/);
       await page.getByLabel("Account type", { exact: true }).selectOption({ label: "Company staff" });
       await page.waitForURL(/type=company-staff/);
+      // Other areas' practice data adds company staff, so look her up rather than count on page 1.
+      await page.getByRole("searchbox", { name: "Search by name, email or mobile" }).fill("Sara Khalid");
+      await page.waitForURL(/search=Sara/);
       const sara = page.getByRole("row", { name: /Sara Khalid Al Mutawa/ });
       await sara.getByText("HR and payroll").waitFor();
       await sara.getByRole("button", { name: "Open Sara Khalid Al Mutawa" }).click();

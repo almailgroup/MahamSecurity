@@ -21,6 +21,8 @@ export const accounts = {
   companyOwner: { email: "nawaf.owner@albayan-security.example", name: "Nawaf Nasser Al Suwaidan", password: "Maham@12345" },
   companyStaff: { email: "haya.staff@albayan-security.example", name: "Haya Adel Al Mansour", password: "Maham@12345" },
   siteManager: { email: "sharq.site@albayan-security.example", name: "Sharq Pearl Residence", password: "Maham@12345" },
+  // People and sites (mock/data/company-people.mjs): staff whose role only sees employees and site supervisors.
+  peopleDesk: { email: "people.desk@albayan-security.example", name: "Abeer Salem Al Fadhli", password: "Maham@12345" },
 };
 
 /** Signs in through the real sign-in page and waits for the page after it. */

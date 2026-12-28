@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/cn";
 import { allPermissionIds, filterGroups, ROLE_NAME_MAX, roleFormSchema, type PermissionGroup } from "@/lib/team/roles";
+import type { ActionResult } from "@/lib/action-result";
 import { useServerForm } from "@/lib/use-server-form";
 import { addRole, updateRole } from "@/server/actions/roles";
 
@@ -24,11 +25,16 @@ export function RoleForm({
   role,
   groups,
   backHref,
+  addAction = addRole,
+  updateAction = updateRole,
 }: {
   /** Absent when adding. `permissionIds` are the ones the catalogue shows. */
   role?: { id: string; name: string; permissionIds: string[] };
   groups: PermissionGroup[];
   backHref: string;
+  /** Server Actions that save the role (the Company panel passes its own; Admin's by default). */
+  addAction?: (input: unknown) => Promise<ActionResult>;
+  updateAction?: (input: unknown) => Promise<ActionResult>;
 }) {
   const { t, formatNumber } = useI18n();
   const router = useRouter();
@@ -66,7 +72,7 @@ export function RoleForm({
   };
 
   const onSubmit = form.submit(
-    (values) => (adding ? addRole(values) : updateRole({ ...values, roleId: role.id })),
+    (values) => (adding ? addAction(values) : updateAction({ ...values, roleId: role.id })),
     (result) => {
       if (result.message) toast.success(result.message);
       router.push(backHref);

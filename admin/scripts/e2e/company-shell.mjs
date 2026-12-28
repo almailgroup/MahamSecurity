@@ -173,7 +173,8 @@ const tests = [
       const today = page.getByRole("region", { name: "Today" });
       await today.getByRole("heading", { name: "Employees" }).waitFor();
       await today.getByRole("heading", { name: "Site supervisors" }).waitFor();
-      await page.getByRole("region", { name: "Totals" }).getByText("12", { exact: true }).waitFor();
+      // 12 employees from this area's practice data and 18 from mock/data/company-people.mjs.
+      await page.getByRole("region", { name: "Totals" }).getByText("30", { exact: true }).waitFor();
 
       const menu = page.getByRole("navigation", { name: "Main menu" }).first();
       const old = menu.getByRole("link", { name: /More pages \(old portal\)/ });
@@ -182,10 +183,12 @@ const tests = [
       await page.getByRole("link", { name: "See all: sites, employees and availability" }).click();
       await page.waitForURL(/\/en\/company\/dashboard\/all$/);
       await page.getByRole("cell", { name: "Sharq Pearl Residence" }).first().waitFor();
-      await page.getByRole("link", { name: "Employees", exact: true }).click();
+      // The main menu has Employees and Availability pages too, so use the See all tabs.
+      const views = page.getByRole("navigation", { name: "Sites and employees" });
+      await views.getByRole("link", { name: "Employees", exact: true }).click();
       await page.waitForURL(/view=employees/);
       await page.getByText("Ramkumar Pillai Nair").first().waitFor();
-      await page.getByRole("link", { name: "Availability", exact: true }).click();
+      await views.getByRole("link", { name: "Availability", exact: true }).click();
       await page.getByRole("heading", { name: "Schedules ending within 7 days" }).waitFor();
       await page.getByText("Khaled Fahad Al Kandari").first().waitFor();
       await page.getByText("Bader Saleh Al Mutawa").first().waitFor();
@@ -234,7 +237,8 @@ const tests = [
       await page.goto(`${base}/en/company/account`);
       await waitForSocket(mock, people.owner.id);
       await practice(mock, "/__mock-company/sos", {});
-      const banner = page.getByRole("alert").filter({ hasText: "Dil Bahadur Gurung" });
+      // The sender is the company's first employee in the practice data, which other areas add to.
+      const banner = page.getByRole("alert").filter({ hasText: "Someone is trying to force the car park gate." });
       await banner.waitFor();
 
       await page.context().clearCookies();

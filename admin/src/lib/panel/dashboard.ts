@@ -31,22 +31,24 @@ export type PendingTile = {
   rule: PanelRule;
   /** The old portal's page for it, after `/{lng}/company`. */
   oldPath: `/${string}`;
+  /** This portal's page for it (without the language), once rebuilt: opens in the same tab. */
+  newPath?: `/${string}`;
 };
 
 const all = (permission: string): PanelRule => ({ kind: "all", permissions: [permission] });
 
 /** The company variant of the old dashboard's pending cards, in its order. */
 export const PENDING_TILES: readonly PendingTile[] = [
-  { id: "approvals", labelKey: "panel.dashboard.tiles.approvals", keys: ["pendingApprovals"], rule: all("attendance_approval_list"), oldPath: "/attendance-approval?companyStatus=1&workforce=employee" },
+  { id: "approvals", labelKey: "panel.dashboard.tiles.approvals", keys: ["pendingApprovals"], rule: all("attendance_approval_list"), oldPath: "/attendance-approval?companyStatus=1&workforce=employee", newPath: "/company/approvals?status=pending" },
   { id: "leave", labelKey: "panel.dashboard.tiles.leave", keys: ["pendingLeaveRequests"], rule: all("leave_list"), oldPath: "/leave?companyStatus=1&workforce=employee" },
-  { id: "manualEntries", labelKey: "panel.dashboard.tiles.manualEntries", keys: ["pendingManualEntries"], rule: all("manual_entry_list"), oldPath: "/manual-entry?status=1&workforce=employee" },
+  { id: "manualEntries", labelKey: "panel.dashboard.tiles.manualEntries", keys: ["pendingManualEntries"], rule: all("manual_entry_list"), oldPath: "/manual-entry?status=1&workforce=employee", newPath: "/company/manual-entries?status=pending" },
   { id: "penalties", labelKey: "panel.dashboard.tiles.penalties", keys: ["pendingPenalties"], rule: all("penalty_list"), oldPath: "/penalties/list?status=PENDING&workforce=employee" },
-  { id: "supervisorApprovals", labelKey: "panel.dashboard.tiles.supervisorApprovals", keys: ["pendingApprovalsSiteSupervisors"], rule: all("attendance_approval_list"), oldPath: "/attendance-approval?companyStatus=1&workforce=siteSupervisor" },
+  { id: "supervisorApprovals", labelKey: "panel.dashboard.tiles.supervisorApprovals", keys: ["pendingApprovalsSiteSupervisors"], rule: all("attendance_approval_list"), oldPath: "/attendance-approval?companyStatus=1&workforce=siteSupervisor", newPath: "/company/approvals?status=pending&workforce=supervisor" },
   { id: "supervisorLeave", labelKey: "panel.dashboard.tiles.supervisorLeave", keys: ["pendingLeaveRequestsSiteSupervisors"], rule: all("leave_list"), oldPath: "/leave?companyStatus=1&workforce=siteSupervisor" },
   { id: "employeeComplaints", labelKey: "panel.dashboard.tiles.employeeComplaints", keys: ["pendingEmployeeComplaints"], rule: all("complaint_list"), oldPath: "/complain/guard?reviewStatus=0" },
   { id: "siteComplaints", labelKey: "panel.dashboard.tiles.siteComplaints", keys: ["pendingSiteManagementComplaints", "pendingSiteComplaints"], rule: all("complaint_list"), oldPath: "/complain/site-management?reviewStatus=0" },
   { id: "supervisorComplaints", labelKey: "panel.dashboard.tiles.supervisorComplaints", keys: ["pendingSiteSupervisorComplaints"], rule: all("complaint_list"), oldPath: "/complain/site-supervisor?reviewStatus=0" },
-  { id: "missedSelfies", labelKey: "panel.dashboard.tiles.missedSelfies", keys: ["pendingMissedSelfieActions"], rule: all("missed_selfie_list"), oldPath: "/selfie-reminders/missed?tab=missed" },
+  { id: "missedSelfies", labelKey: "panel.dashboard.tiles.missedSelfies", keys: ["pendingMissedSelfieActions"], rule: all("missed_selfie_list"), oldPath: "/selfie-reminders/missed?tab=missed", newPath: "/company/selfie-requests" },
   { id: "employeeTickets", labelKey: "panel.dashboard.tiles.employeeTickets", keys: ["pendingEmployeeSupportTickets"], rule: all("supervisor_support_ticket_list"), oldPath: "/support-ticket/guard?reviewStatus=0" },
   { id: "siteTickets", labelKey: "panel.dashboard.tiles.siteTickets", keys: ["pendingSiteManagementSupportTickets", "pendingSiteSupportTickets"], rule: all("supervisor_support_ticket_list"), oldPath: "/support-ticket/site-management?reviewStatus=0" },
   { id: "supervisorTickets", labelKey: "panel.dashboard.tiles.supervisorTickets", keys: ["pendingSiteSupervisorSupportTickets"], rule: all("supervisor_support_ticket_list"), oldPath: "/support-ticket/site-supervisor?reviewStatus=0" },
@@ -60,7 +62,7 @@ export function tileCount(summary: Summary | null | undefined, keys: readonly st
   return key ? countOf(summary[key]) : 0;
 }
 
-export type ShownTile = { id: string; labelKey: MessageKey; count: number; oldPath: `/${string}` };
+export type ShownTile = { id: string; labelKey: MessageKey; count: number; oldPath: `/${string}`; newPath?: `/${string}` };
 
 /** The tiles this viewer may see (each needs its list permission), with their counts. Company panel only. */
 export function pendingTiles(viewer: Viewer, summary: Summary | null | undefined): ShownTile[] {
@@ -69,6 +71,7 @@ export function pendingTiles(viewer: Viewer, summary: Summary | null | undefined
     labelKey: tile.labelKey,
     count: tileCount(summary, tile.keys),
     oldPath: tile.oldPath,
+    ...(tile.newPath ? { newPath: tile.newPath } : {}),
   }));
 }
 
@@ -92,6 +95,12 @@ export function todayOldPath(workforce: Workforce, kind: keyof TodayCounts): `/$
   const filter =
     kind === "onTime" ? "checkInTiming=onTime" : kind === "late" ? "checkInTiming=late" : kind === "absent" ? "status=2" : "status=3";
   return `/attendance?${filter}&today=1&workforce=${workforce}`;
+}
+
+/** This portal's attendance list for one of the today numbers (Company or Site panel, without the language). */
+export function todayNewPath(panel: "company" | "site", workforce: Workforce, kind: keyof TodayCounts): `/${string}` {
+  const status = kind === "onLeave" ? "leave" : kind;
+  return `/${panel}/attendance?today=1&status=${status}${workforce === "siteSupervisor" ? "&workforce=supervisor" : ""}`;
 }
 
 export type CompanyTotals = {

@@ -1,6 +1,8 @@
 "use server";
 
 import { canAccess, featureAccess } from "@/config/access";
+import { canPanelAccess } from "@/config/company-panel";
+import { peopleAccess } from "@/config/company-people";
 import { canUseOwnAccount } from "@/config/own-account";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { isCode } from "@/lib/codes";
@@ -55,7 +57,11 @@ export async function changeUserPassword(input: unknown): Promise<ActionResult &
   const session = await readSessionUncached();
   if (!session) return fail({ kind: "signedOut" });
   const viewer = viewerOf(session);
-  if (!canAccess(viewer, featureAccess.companyPassword) && !canAccess(viewer, featureAccess.subAdminPassword)) {
+  if (
+    !canAccess(viewer, featureAccess.companyPassword) &&
+    !canAccess(viewer, featureAccess.subAdminPassword) &&
+    !canPanelAccess(viewer, peopleAccess.anyPassword)
+  ) {
     return fail({ kind: "permission" });
   }
   const verified = await readSealedCookie<Verified>("verified");

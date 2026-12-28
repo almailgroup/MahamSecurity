@@ -52,8 +52,12 @@ describe("Company and Site panel access", () => {
   });
 
   it("shows Dashboard, My account and the old portal in both menus", () => {
+    // Later batches add their own items between these (their tests check those).
+    const shellItems = ["dashboard", "account", "old-portal"];
     const ids = (panel: "company" | "site", viewer: { userType: number; permissions: string[] }) =>
-      visiblePanelMenu(panel, viewer).flatMap((group) => group.items.map((entry) => entry.id));
+      visiblePanelMenu(panel, viewer)
+        .flatMap((group) => group.items.map((entry) => entry.id))
+        .filter((id) => shellItems.includes(id));
     expect(ids("company", owner)).toEqual(["dashboard", "account", "old-portal"]);
     expect(ids("company", staff())).toEqual(["dashboard", "account", "old-portal"]);
     expect(ids("site", site)).toEqual(["dashboard", "account", "old-portal"]);
