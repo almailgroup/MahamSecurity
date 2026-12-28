@@ -100,7 +100,9 @@ export async function backendRequest(path: string, request: BackendRequest): Pro
       body = JSON.parse(text);
     } catch {
       logFailure(method, path, `${response.status}, not JSON`);
-      return { status: response.status >= 500 ? response.status : null, body: null };
+      // A 404 page ("Cannot GET …") means this server version doesn't have the address yet.
+      const kept = response.status >= 500 || response.status === 404;
+      return { status: kept ? response.status : null, body: null };
     }
   }
 

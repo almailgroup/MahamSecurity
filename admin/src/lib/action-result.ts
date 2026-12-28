@@ -13,6 +13,8 @@ export type ActionError =
   | { kind: "signedOut" }
   /** No answer, a timeout, an unreadable answer, or a server error (5xx). Offer "Try again". */
   | { kind: "network" }
+  /** 404 with no JSON ("Cannot GET"): the server does not have this address yet and needs updating. */
+  | { kind: "needsUpdate" }
   /** Any other answer: the server's own message, already in the person's language. */
   | { kind: "message"; message: string; status?: number };
 
@@ -32,6 +34,7 @@ function textOf(value: unknown): string | null {
  */
 export function mapApiError(status: number | null, body: unknown): ActionError {
   if (status === null || status >= 500) return { kind: "network" };
+  if (status === 404 && body === null) return { kind: "needsUpdate" };
   if (status === 401) return { kind: "signedOut" };
   if (status === 406) return { kind: "permission" };
   const record = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
@@ -54,6 +57,7 @@ export const errorKeys = {
   permission: "errors.permission",
   signedOut: "errors.sessionEnded",
   network: "errors.network",
+  needsUpdate: "errors.needsUpdate",
   fields: "errors.checkFields",
 } as const satisfies Record<Exclude<ActionError["kind"], "message">, MessageKey>;
 

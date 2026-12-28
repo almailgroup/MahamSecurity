@@ -16,6 +16,7 @@ describe("mapApiError", () => {
     ],
     [422, { error: "Invalid OTP." }, { kind: "message", message: "Invalid OTP.", status: 422 }],
     [404, { error: "User not found." }, { kind: "message", message: "User not found.", status: 404 }],
+    [404, null, { kind: "needsUpdate" }],
     [400, { message: "Already pending." }, { kind: "message", message: "Already pending.", status: 400 }],
     [429, { success: false, error: "Too many requests." }, { kind: "message", message: "Too many requests.", status: 429 }],
     [400, {}, { kind: "network" }],
@@ -31,5 +32,6 @@ describe("errorText", () => {
     expect(errorText({ kind: "permission" }, t)).toBe("t(errors.permission)");
     expect(errorText({ kind: "network" }, t)).toBe("t(errors.network)");
     expect(errorText({ kind: "signedOut" }, t)).toBe("t(errors.sessionEnded)");
+    expect(errorText({ kind: "needsUpdate" }, t)).toBe("t(errors.needsUpdate)");
   });
 });
