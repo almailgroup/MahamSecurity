@@ -76,6 +76,11 @@ const sosRoutesArray: RouteProps[] = [
                 UserType.COMPANY_ROLE,
                 UserType.GUARD,
             ]),
+            // Replying needs the same right as opening the alert (there is no separate reply key).
+            checkUserPermissionMiddleware({
+                [UserType.COMPANY_ROLE]: ["sos_list"],
+                [UserType.SUB_ADMIN]: ["admin_sos_list"]
+            })
         ],
     },
     {
