@@ -1563,6 +1563,14 @@ export const exportIncidentReports = async (req: Request, res: Response) => {
 
         if (userType === UserType.COMPANY || userType === UserType.COMPANY_ROLE) {
             matchCondition.companyId = companyId;
+            if (userType === UserType.COMPANY_ROLE) {
+                // Same rule as the list: staff export only reports they created or were assigned.
+                const loggedInUserId = new mongoose.Types.ObjectId(userId.toString());
+                matchCondition.$and = [
+                    ...(matchCondition.$and || []),
+                    { $or: [{ createdById: loggedInUserId }, { assignedTo: loggedInUserId }] },
+                ];
+            }
             if (siteIdParam && mongoose.Types.ObjectId.isValid(siteIdParam)) {
                 const siteIdObj = new mongoose.Types.ObjectId(siteIdParam);
                 const supervisorUserIds = await getSiteSupervisorUserIdsForSite(

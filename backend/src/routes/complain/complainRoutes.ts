@@ -104,9 +104,11 @@ const complainRoutesArray: RouteProps[] = [
         path: "/export-complain",
         handler: complainController.exportComplain,
         middleware: [
+            // Uses the same list rule as /get-complain, so site management exports only its own.
             JwtAuth([
                 UserType.COMPANY,
                 UserType.COMPANY_ROLE,
+                UserType.SITE_MANAGEMENT,
                 UserType.SITE_SUPERVISOR,
             ]),
             checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["complaint_list"] }),

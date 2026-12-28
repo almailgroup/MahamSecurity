@@ -79,6 +79,7 @@ const visitorRoutesArray: RouteProps[] = [
                 UserType.SITE_MANAGEMENT,
                 UserType.SITE_SUPERVISOR,
             ]),
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["visitor_list"] }),
         ],
     },
     {

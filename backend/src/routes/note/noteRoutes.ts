@@ -28,6 +28,8 @@ const noteRoutesArray: RouteProps[] = [
                 UserType.SUB_ADMIN,
                 UserType.COMPANY_ROLE,
             ]),
+            // Staff need the same key the apps and the old portal ask for.
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["employee_list_notes"] }),
         ],
     },
 
@@ -50,6 +52,8 @@ const noteRoutesArray: RouteProps[] = [
                 UserType.SUB_ADMIN,
                 UserType.COMPANY_ROLE,
             ]),
+            // Staff need the same key the apps and the old portal ask for.
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["employee_list_notes"] }),
         ],
     },
 
@@ -72,6 +76,8 @@ const noteRoutesArray: RouteProps[] = [
                 UserType.SUB_ADMIN,
                 UserType.COMPANY_ROLE,
             ]),
+            // Staff need the same key the apps and the old portal ask for.
+            checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["employee_list_notes"] }),
         ],
     },
 ];
