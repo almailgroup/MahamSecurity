@@ -15,10 +15,25 @@ export const fail = (status, error) => {
 
 export const sameText = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 
+/**
+ * Everyone who could sign in. The backend keeps all of them in its users collection; the practice
+ * server keeps employees, sites and site supervisors in their own lists.
+ */
+export const allPeople = (db) => [
+  ...db.users,
+  ...(db.guards ?? []),
+  ...(db.sites ?? []),
+  ...(db.siteSupervisors ?? []),
+  ...(db.companyShell?.siteSupervisors ?? []),
+];
+
+/** A signed-in person by id, in any list. */
+export const findPerson = (db, id) => allPeople(db).find((entry) => entry._id === id && entry.isDeleted === 0) ?? null;
+
 /** type 2 = email, type 1 = mobile (as the backend's login and forgot-password bodies). */
 export function findByContact(db, body) {
   const type = Number(body.type);
-  return db.users.find(
+  return allPeople(db).find(
     (user) =>
       user.isDeleted === 0 &&
       (type === 2 ? sameText(user.email, body.email) : type === 1 ? user.mobile === String(body.mobile ?? "").trim() : false),
@@ -35,11 +50,26 @@ export function checkLoginUserType(ctx, user, loginUserType) {
 /** The checks the backend makes before a password or authenticator code is looked at. */
 export function checkCanSignIn(ctx, user) {
   const agent = String(ctx.headers["user-agent"] ?? "");
+  // Employees sign in with the app only; a browser is refused before the password is looked at.
+  if (user.userType === UserType.GUARD && /Mozilla|Chrome|Safari/.test(agent)) fail(403, ctx.t("user.user_not_login_web"));
   if ([1, 2].includes(user.userType) && /okhttp|ReactNative|Dart/.test(agent)) fail(403, ctx.t("user.user_not_login_app"));
   if (user.isActive !== 1) fail(403, ctx.t("user.inactive_account"));
-  if (user.userType === UserType.SUB_ADMIN) {
+  if (user.userType === UserType.SUB_ADMIN || user.userType === UserType.COMPANY_ROLE) {
     const role = ctx.db.roles.find((entry) => entry._id === user.roleId);
     if (role?.status === 2) fail(404, ctx.t("role.role_inactive"));
+  }
+}
+
+/** checkCompanyPackageWithoutAuth: the company is on and its package has not ended (after the password). */
+export function checkCompanyPackage(ctx, user) {
+  if (![3, 4, 5, 6, 8].includes(user.userType)) return;
+  const companyId = user.userType === UserType.COMPANY ? user._id : user.companyId;
+  if (!companyId) fail(403, ctx.t("company.Company_not_found"));
+  const company = ctx.db.users.find((entry) => entry._id === companyId && entry.userType === UserType.COMPANY && entry.isDeleted === 0);
+  if (company?.isActive !== 1) fail(401, ctx.t("user.inactive_account"));
+  const endOfDay = (value) => new Date(value).setHours(23, 59, 59, 999);
+  if (company.expiryDate && endOfDay(Date.now()) > endOfDay(company.expiryDate)) {
+    fail(403, ctx.t([3, 4].includes(user.userType) ? "error.expiry_date_in_past" : "error.Contact_company_expire_package"));
   }
 }
 
@@ -69,6 +99,7 @@ export function signInAnswer(ctx, user, deviceId) {
         userType: user.userType,
         roleId: user.roleId,
         google2faStatus: user.google2faStatus,
+        attendanceTimezone: user.attendanceTimezone ?? ctx.db.companyDetails?.[user.companyId ?? user._id]?.attendanceTimezone,
       },
     },
   };

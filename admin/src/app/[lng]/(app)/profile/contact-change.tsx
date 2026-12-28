@@ -37,10 +37,13 @@ export function ContactChange({
   type,
   current,
   initial,
+  accountPath = "/profile",
 }: {
   type: "email" | "mobile";
   current: string;
   initial: ContactStep;
+  /** The account page to go back to (the Company and Site panels have their own). */
+  accountPath?: string;
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
@@ -49,7 +52,7 @@ export function ContactChange({
   const [leaving, startLeaving] = useTransition();
   const [resending, startResend] = useTransition();
   const isEmail = type === "email";
-  const backToProfile = () => router.push(localizePath(locale, "/profile"));
+  const backToProfile = () => router.push(localizePath(locale, accountPath));
 
   const startForm = useServerForm(emptySchema);
   const codeForm = useServerForm(codeSchema(4));

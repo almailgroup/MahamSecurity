@@ -2,26 +2,25 @@
 import { accounts, CONTACT_CODE, PASSWORD } from "../lib/accounts.mjs";
 
 const chooseMobile = async (page) => {
-  await page.getByRole("radio", { name: "Mobile number" }).check({ force: true });
-  await page.getByRole("textbox", { name: "Mobile number" }).fill(accounts.owner.mobile);
+  await page.getByRole("textbox", { name: "Email or mobile number" }).fill(accounts.owner.mobile);
 };
 
 const codeStep = async (page) => {
-  await page.getByLabel("Email address", { exact: true }).fill(accounts.twoStep.email);
+  await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.twoStep.email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("heading", { name: "Enter your sign-in code" }).waitFor();
 };
 
 const wrongPassword = async (page) => {
-  await page.getByLabel("Email address", { exact: true }).fill(accounts.owner.email);
+  await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.owner.email);
   await page.getByLabel("Password", { exact: true }).fill("Wrong@123");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByText("Password does not match.").waitFor();
 };
 
 const toCodeStep = async (page) => {
-  await page.getByLabel("Email address", { exact: true }).fill(accounts.owner.email);
+  await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.owner.email);
   await page.getByRole("button", { name: "Send code" }).click();
   await page.waitForURL(/\/forgot-password\/code$/);
   await page.getByText(/You can ask for a new code in/).waitFor();

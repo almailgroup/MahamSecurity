@@ -67,7 +67,10 @@ export function createMockServer({ env, routes, state, messages, log = () => und
       state.stats.unauthorized += 1;
       throw new HttpError(401, ctx.t("auth.token_expired_or_invalidated"));
     }
-    const user = state.db.users.find((entry) => entry._id === payload.id && entry.isDeleted === 0);
+    // Employees, sites and site supervisors live in their own practice lists (helpers.mjs allPeople).
+    const { users, guards = [], sites = [], siteSupervisors = [], companyShell } = state.db;
+    const people = [...users, ...guards, ...sites, ...siteSupervisors, ...(companyShell?.siteSupervisors ?? [])];
+    const user = people.find((entry) => entry._id === payload.id && entry.isDeleted === 0);
     if (!user) throw new HttpError(404, ctx.t("user.user_not_found"));
     if (user.isActive !== 1) throw new HttpError(401, ctx.t("user.inactive_account"));
     if (route.auth.length > 0 && !route.auth.includes(user.userType)) {

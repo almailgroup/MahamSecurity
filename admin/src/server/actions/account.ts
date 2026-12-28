@@ -1,6 +1,7 @@
 "use server";
 
 import { canAccess, featureAccess } from "@/config/access";
+import { canUseOwnAccount } from "@/config/own-account";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { isCode } from "@/lib/codes";
 
@@ -27,7 +28,7 @@ export async function getMyTwoStepStatus(): Promise<ActionResult<{ on: boolean }
   const { lang } = await actionContext();
   const session = await readSessionUncached();
   if (!session) return fail({ kind: "signedOut" });
-  if (!canAccess(viewerOf(session), featureAccess.profileView)) return ok({ on: session.user.twoFactor });
+  if (!canUseOwnAccount(viewerOf(session), "view")) return ok({ on: session.user.twoFactor });
   const profile = await actionApi<{ google2faStatus?: unknown }>("/user/get-profile", { lang }, session);
   if (!profile.ok) return profile;
   const on = Number(profile.data?.google2faStatus) === 1;

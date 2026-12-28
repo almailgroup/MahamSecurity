@@ -1,56 +1,76 @@
 "use client";
 
-import { ArrowLeft, AtSign, LogIn, Smartphone } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, LogIn, Smartphone } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { CodeInput } from "@/components/account/code-input";
 import { FormProblem } from "@/components/account/form-problem";
-import { MobileFields } from "@/components/account/mobile-fields";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { PasswordField, TextField } from "@/components/ui/fields";
-import { SegmentedChoice } from "@/components/ui/segmented-choice";
+import { PasswordField } from "@/components/ui/fields";
+import { IdentityField } from "@/components/welcome/identity-field";
+import { StoreButtons } from "@/components/welcome/store-buttons";
 import { useI18n } from "@/i18n/client";
 import { localizePath } from "@/i18n/config";
 import { useServerForm } from "@/lib/use-server-form";
-import { cancelCodeStep, signIn, signInWithCode } from "@/server/actions/auth";
+import { cancelCodeStep, signIn, signInWithCode, type Handoff } from "@/server/actions/auth";
 
-import { codeSchema, emailLoginSchema, mobileLoginSchema } from "./login-schema";
+import { codeSchema, identityLoginSchema } from "./login-schema";
 
-type Method = "email" | "mobile";
+type Step = { name: "credentials" } | { name: "code" } | { name: "app" } | { name: "handoff"; handoff: Handoff };
 
 /**
- * Sign in with email or mobile and password. When the account uses two-step sign-in, the same
- * page asks for the 6-digit code from Google Authenticator.
+ * The one sign-in for every panel: email or mobile number and password; then, when the account uses
+ * two-step sign-in, the 6-digit code. The server's account type decides where the person goes; on
+ * the welcome address the session is handed to the panel's own address. Guards and site supervisors
+ * are told to use the Maham app.
  */
-export function LoginForm({ next, startWithCode }: { next: string | null; startWithCode: boolean }) {
-  const [step, setStep] = useState<"credentials" | "code">(startWithCode ? "code" : "credentials");
+export function LoginForm({
+  next,
+  startWithCode,
+  appStoreUrl,
+}: {
+  next: string | null;
+  startWithCode: boolean;
+  appStoreUrl: string | null;
+}) {
+  const [step, setStep] = useState<Step>(startWithCode ? { name: "code" } : { name: "credentials" });
   const [restartMessage, setRestartMessage] = useState<string | null>(null);
-  if (step === "code") {
+  const finished = (result: { step: string; handoff?: Handoff }) => {
+    if (result.step === "app") setStep({ name: "app" });
+    else if (result.step === "handoff" && result.handoff) setStep({ name: "handoff", handoff: result.handoff });
+    else if (result.step === "code") {
+      setRestartMessage(null);
+      setStep({ name: "code" });
+    }
+  };
+
+  if (step.name === "handoff") return <HandoffStep handoff={step.handoff} />;
+  if (step.name === "app") return <AppStep appStoreUrl={appStoreUrl} onBack={() => setStep({ name: "credentials" })} />;
+  if (step.name === "code") {
     return (
       <CodeStep
+        onDone={finished}
         onBack={(message) => {
           setRestartMessage(message);
-          setStep("credentials");
+          setStep({ name: "credentials" });
         }}
       />
     );
   }
-  return (
-    <CredentialsStep
-      next={next}
-      notice={restartMessage}
-      onCode={() => {
-        setRestartMessage(null);
-        setStep("code");
-      }}
-    />
-  );
+  return <CredentialsStep next={next} notice={restartMessage} onDone={finished} />;
 }
 
-function CredentialsStep({ next, notice, onCode }: { next: string | null; notice: string | null; onCode: () => void }) {
+function CredentialsStep({
+  next,
+  notice,
+  onDone,
+}: {
+  next: string | null;
+  notice: string | null;
+  onDone: (result: { step: string; handoff?: Handoff }) => void;
+}) {
   const { t, locale } = useI18n();
-  const [method, setMethod] = useState<Method>("email");
-  const form = useServerForm(method === "email" ? emailLoginSchema : mobileLoginSchema);
+  const form = useServerForm(identityLoginSchema);
 
   return (
     <form
@@ -58,44 +78,12 @@ function CredentialsStep({ next, notice, onCode }: { next: string | null; notice
       className="flex flex-col gap-6"
       onChange={form.handleChange}
       onSubmit={form.submit(
-        (values) => signIn({ ...values, method, next }),
-        () => onCode(),
+        (values) => signIn({ ...values, next }),
+        (result) => onDone(result),
       )}
     >
       <FormProblem problem={notice ? { kind: "message", message: notice } : null} />
-      <SegmentedChoice
-        name="method"
-        legend={t("auth.signInWith")}
-        value={method}
-        onValueChange={(value) => {
-          form.setProblem(null);
-          setMethod(value as Method);
-        }}
-        options={[
-          { value: "email", label: t("auth.useEmail"), icon: AtSign },
-          { value: "mobile", label: t("auth.useMobile"), icon: Smartphone },
-        ]}
-      />
-      {method === "email" ? (
-        <TextField
-          key="email"
-          name="email"
-          type="email"
-          label={t("auth.email")}
-          autoComplete="username"
-          inputMode="email"
-          spellCheck={false}
-          dir="ltr"
-          error={form.fieldError("email")}
-        />
-      ) : (
-        <MobileFields
-          key="mobile"
-          label={t("auth.mobile")}
-          dialError={form.fieldError("dial")}
-          mobileError={form.fieldError("mobile")}
-        />
-      )}
+      <IdentityField error={form.fieldError("identity")} dialError={form.fieldError("dial")} />
       <PasswordField
         name="password"
         label={t("auth.password")}
@@ -116,7 +104,13 @@ function CredentialsStep({ next, notice, onCode }: { next: string | null; notice
   );
 }
 
-function CodeStep({ onBack }: { onBack: (message: string | null) => void }) {
+function CodeStep({
+  onBack,
+  onDone,
+}: {
+  onBack: (message: string | null) => void;
+  onDone: (result: { step: string; handoff?: Handoff }) => void;
+}) {
   const { t } = useI18n();
   const form = useServerForm(codeSchema(6));
   const formRef = useRef<HTMLFormElement>(null);
@@ -128,14 +122,17 @@ function CodeStep({ onBack }: { onBack: (message: string | null) => void }) {
       noValidate
       className="flex flex-col gap-6"
       onChange={form.handleChange}
-      onSubmit={form.submit(async (values) => {
-        const result = await signInWithCode(values);
-        if (result && !result.ok && result.restart) {
-          onBack(result.error.kind === "message" ? result.error.message : null);
-          return undefined;
-        }
-        return result;
-      })}
+      onSubmit={form.submit(
+        async (values) => {
+          const result = await signInWithCode(values);
+          if (result && !result.ok && result.restart) {
+            onBack(result.error.kind === "message" ? result.error.message : null);
+            return undefined;
+          }
+          return result;
+        },
+        (result) => onDone(result),
+      )}
     >
       <div className="flex flex-col gap-2">
         <h2 className="text-heading font-semibold text-fg">{t("auth.code.heading")}</h2>
@@ -170,6 +167,54 @@ function CodeStep({ onBack }: { onBack: (message: string | null) => void }) {
           {t("auth.code.back")}
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** Guards (5) and site supervisors (8): no session here, only the way to the app. */
+function AppStep({ appStoreUrl, onBack }: { appStoreUrl: string | null; onBack: () => void }) {
+  const { t } = useI18n();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <h2 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-heading font-semibold text-fg outline-none">
+          <Smartphone aria-hidden="true" className="size-6 flex-none" strokeWidth={2.25} />
+          {t("welcome.useApp.heading")}
+        </h2>
+        <p className="text-body text-fg">{t("welcome.useApp.body")}</p>
+      </div>
+      <StoreButtons appStoreUrl={appStoreUrl} />
+      <Button variant="secondary" size="lg" icon={ArrowLeft} flipIconInRtl fullWidth onClick={onBack}>
+        {t("welcome.useApp.back")}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The handoff: a form that posts the sealed one-minute pass to the panel's own address and sends
+ * itself. The Continue button is there when scripts are slow or blocked. The pass is never put in
+ * the address bar.
+ */
+function HandoffStep({ handoff }: { handoff: Handoff }) {
+  const { t, locale } = useI18n();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    formRef.current?.submit();
+  }, []);
+  return (
+    <form ref={formRef} method="post" action={handoff.action} className="flex flex-col gap-6">
+      <input type="hidden" name="pass" value={handoff.pass} />
+      <input type="hidden" name="lang" value={locale} />
+      <div className="flex flex-col gap-2" role="status">
+        <h2 className="text-heading font-semibold text-fg">{t("welcome.handoff.heading")}</h2>
+        <p className="text-body text-fg-muted">{t("welcome.handoff.body")}</p>
+      </div>
+      <Button type="submit" size="lg" icon={ArrowRight} iconPosition="end" flipIconInRtl fullWidth>
+        {t("welcome.handoff.continue")}
+      </Button>
     </form>
   );
 }

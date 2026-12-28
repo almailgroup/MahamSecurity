@@ -10,13 +10,16 @@ export type BackendUser = {
   userType?: unknown;
   roleId?: unknown;
   google2faStatus?: unknown;
+  attendanceTimezone?: unknown;
+  /** GET /user/get-profile for a company owner: the company's own details. */
+  companyDetails?: unknown;
 };
 
 const text = (value: unknown) => (typeof value === "string" ? value : value == null ? "" : String(value));
 
 /** Keeps only the small summary the session needs. */
 export function toSessionUser(user: BackendUser): SessionUser {
-  return {
+  const summary: SessionUser = {
     id: text(user._id),
     name: text(user.name),
     email: text(user.email),
@@ -26,6 +29,18 @@ export function toSessionUser(user: BackendUser): SessionUser {
     roleId: text(user.roleId),
     twoFactor: Number(user.google2faStatus) === 1,
   };
+  if (user.attendanceTimezone !== undefined) summary.attendanceTimezone = text(user.attendanceTimezone);
+  // A company owner's account is the company (companyId is the owner's own id in the backend).
+  if (summary.userType === 3) summary.company = { id: summary.id, name: companyNameOf(user) || summary.name };
+  return summary;
+}
+
+/** The company name from get-profile's `companyDetails` (`companyName` or `name`), or "". */
+export function companyNameOf(user: BackendUser): string {
+  const details = user.companyDetails;
+  if (typeof details !== "object" || details === null) return "";
+  const record = details as Record<string, unknown>;
+  return text(record.companyName ?? record.name).trim();
 }
 
 /** Full address of a stored image: the backend keeps keys like `profile/123-photo.webp`. */

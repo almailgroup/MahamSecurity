@@ -22,6 +22,11 @@ export type BackendRequest = {
   /** Bearer token: the access token, or the refresh token for the refresh call. */
   token?: string | null;
   timeoutMs?: number;
+  /**
+   * Sign-in calls are made for a person in a browser: a browser-like User-Agent makes the backend
+   * apply its browser rule (guards are told to use the app, before their password is checked).
+   */
+  browser?: boolean;
 };
 
 /** `status` is null when there was no usable answer (no connection, timeout, unreadable body). */
@@ -29,6 +34,8 @@ export type BackendResponse = { status: number | null; body: unknown };
 
 /** The backend refuses admin sign-in for app user agents (okhttp, ReactNative, Dart). */
 export const USER_AGENT = "MahamAdminWeb/1.0";
+/** The backend's browser check looks for "Mozilla", "Chrome" or "Safari". */
+export const BROWSER_USER_AGENT = "Mozilla/5.0 (compatible; MahamAdminWeb/1.0)";
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 function buildUrl(settings: ServerSettings, path: string, query: BackendRequest["query"]): string {
@@ -62,7 +69,7 @@ export async function backendRequest(path: string, request: BackendRequest): Pro
   const headers: Record<string, string> = {
     Accept: "application/json",
     "Content-Type": "application/json",
-    "User-Agent": USER_AGENT,
+    "User-Agent": request.browser ? BROWSER_USER_AGENT : USER_AGENT,
     lang: request.lang,
   };
   if (request.token) headers.Authorization = `Bearer ${request.token}`;

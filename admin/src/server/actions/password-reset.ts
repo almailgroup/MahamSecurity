@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { ok, type ActionResult } from "@/lib/action-result";
 import { isCode } from "@/lib/codes";
-import { digitsOnly, formatMobile, MOBILE_DIGITS } from "@/lib/phone";
+import { IDENTITY_PROBLEM_KEYS, needsCountryCode, parseIdentity } from "@/lib/identity";
 
 import { actionContext, failFields, failWith, record, text } from "../action-helpers";
 import { publicApi } from "../api/client";
@@ -14,6 +14,8 @@ import { deleteSealedCookie, readSealedCookie, writeSealedCookie } from "../sess
 /**
  * Forgot password: identify → 4-digit code → new password. The backend's token lives in a sealed
  * httpOnly cookie (never in the address, unlike the old portal), together with the step.
+ * Every account type uses it (one sign-in for all panels), so no `loginUserType` is sent: the
+ * backend checks it only when it is given.
  */
 export type ResetProgress = {
   type: 1 | 2;
@@ -27,7 +29,6 @@ export type ResetProgress = {
 
 const RESET_SECONDS = 15 * 60;
 const RESEND_AFTER_MS = 60_000;
-const ADMIN_LOGIN = 1;
 
 const contactBody = (progress: Pick<ResetProgress, "type" | "contact">) =>
   progress.type === 2 ? { type: 2, email: progress.contact } : { type: 1, mobile: progress.contact };
@@ -35,25 +36,21 @@ const contactBody = (progress: Pick<ResetProgress, "type" | "contact">) =>
 export async function startPasswordReset(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
   const values = record(input);
-  let progress: Pick<ResetProgress, "type" | "contact">;
-  if (values.method === "mobile") {
-    const dial = text(values.dial, 4).replace(/\D/g, "");
-    const digits = digitsOnly(text(values.mobile, 40));
-    if (!dial) return failFields({ dial: t("auth.errors.countryRequired") });
-    if (!digits) return failFields({ mobile: t("auth.errors.mobileRequired") });
-    if (!MOBILE_DIGITS.test(digits)) return failFields({ mobile: t("auth.errors.mobileInvalid") });
-    progress = { type: 1, contact: formatMobile(dial, digits) };
-  } else {
-    const email = text(values.email, 254).trim();
-    if (!email) return failFields({ email: t("auth.errors.emailRequired") });
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failFields({ email: t("auth.errors.emailInvalid") });
-    progress = { type: 2, contact: email };
+  const typed = text(values.identity, 254);
+  const parsed = parseIdentity(typed, text(values.dial, 4));
+  if (!parsed.ok) {
+    const field = parsed.problem === "country" && needsCountryCode(typed) ? "dial" : "identity";
+    return failFields({ [field]: t(IDENTITY_PROBLEM_KEYS[parsed.problem]) });
   }
+  const progress: Pick<ResetProgress, "type" | "contact"> =
+    parsed.identity.type === 2
+      ? { type: 2, contact: parsed.identity.email }
+      : { type: 1, contact: parsed.identity.mobile };
 
   const result = await publicApi<{ token?: unknown }>("/user/auth/forgot-password", {
     method: "POST",
     lang,
-    body: { ...contactBody(progress), loginUserType: ADMIN_LOGIN },
+    body: contactBody(progress),
   });
   if (!result.ok) return result;
   if (typeof result.data?.token !== "string") return { ok: false, error: { kind: "network" } };
@@ -75,7 +72,7 @@ export async function checkResetCode(input: unknown): Promise<ActionResult> {
   const result = await publicApi<{ token?: unknown }>("/user/auth/verify-otp", {
     method: "POST",
     lang,
-    body: { otp: code, token: progress.token, verifyType: 1, type: progress.type, loginUserType: ADMIN_LOGIN },
+    body: { otp: code, token: progress.token, verifyType: 1, type: progress.type },
   });
   if (!result.ok) return result;
   if (typeof result.data?.token !== "string") return { ok: false, error: { kind: "network" } };
@@ -97,7 +94,7 @@ export async function sendNewResetCode(): Promise<ActionResult<{ sentAt: number 
   const result = await publicApi<{ token?: unknown }>("/user/auth/resend-otp", {
     method: "POST",
     lang,
-    body: { preToken: progress.token, type: progress.type, loginUserType: ADMIN_LOGIN },
+    body: { preToken: progress.token, type: progress.type },
   });
   if (!result.ok) return result;
   if (typeof result.data?.token !== "string") return { ok: false, error: { kind: "network" } };
@@ -124,7 +121,6 @@ export async function saveNewPassword(input: unknown): Promise<ActionResult> {
       confirmPassword,
       token: progress.token,
       type: progress.type,
-      loginUserType: ADMIN_LOGIN,
     },
   });
   if (!result.ok) {

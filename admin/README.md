@@ -57,9 +57,40 @@ and `.env.mock`, whose values are FAKE test values for the practice server).
 | `MAHAM_RESPONSE_IV`     | Equals the backend's `API_ENCRYPT_VI_KEY`.                                               |
 | `MAHAM_API_ENCRYPTION`  | `on` (default). `off` sends plain bodies with `env: test`, for testing only.             |
 | `MAHAM_SESSION_SECRET`  | New: a long random secret (32+ characters) that seals the session cookie.                |
+| `MAHAM_PANEL_ORIGINS`   | Optional: `welcome=https://…,admin=https://…,company=https://…,site=https://…`, when each panel has its own address (see "One sign-in for every panel"). Empty: every panel by its path on one address. Set it for the build too. |
+| `MAHAM_APP_STORE_URL`   | Optional: the Maham app's App Store page. Empty: the sign-in page says "On iPhone, search for Maham Security in the App Store." |
 
 The app builds without them; pages that need the backend show "Can't reach the Maham server" until
 they are set.
+
+## One sign-in for every panel
+
+`/[lng]/login` is the welcome page and the only sign-in, for every account type. One field takes
+an email address or a mobile number (`50001234` is read as Kuwait; `+965 5000 1234`,
+`0096550001234` and other codes work too). Sign-in sends no panel type, so the server's own
+messages show. After sign-in:
+
+| Account type                         | Opens                                                   |
+| ------------------------------------ | ------------------------------------------------------- |
+| 1 platform owner, 2 sub admin        | the Admin panel (`/[lng]/dashboard`, paths unchanged)   |
+| 3 company owner, 4 company staff     | the Company panel (`/[lng]/company/...`)                |
+| 6 site management                    | the Site panel (`/[lng]/site/...`)                      |
+| 5 employee (guard), 8 site supervisor| "Please use the Maham app", with the store buttons; no session is kept |
+
+- **One address** (no `MAHAM_PANEL_ORIGINS`, as on maham-admin.vercel.app today): every panel works
+  by its path; an account that opens another panel's page goes to its own Dashboard.
+- **Panel addresses** (`MAHAM_PANEL_ORIGINS` set): the welcome address has only the sign-in and
+  forgot password, and keeps no session. After sign-in it hands the new session to the panel's own
+  address with a sealed one-minute pass in a self-submitting form (`POST /api/session/accept`),
+  never in the address bar. A bare path on a panel address goes to the panel's own page
+  (`/en/dashboard` → `/en/company/dashboard`), another panel's page goes to that panel's address,
+  and sign-out ends at the welcome sign-in. A request with `X-Maham-Site: welcome` is the welcome
+  address too.
+- The old portal's sign-in addresses (`/en/company/auth/login`, `/en/admin/auth/login`,
+  `/en/site/auth/login`) open the sign-in.
+- The Company and Site panels have a Dashboard and My account so far; "More pages (old portal)"
+  opens the old portal's own sign-in in a new tab. Their menus and access rules are in
+  `src/config/company-panel.ts`.
 
 ## Practice server (`mock/`)
 
@@ -76,7 +107,28 @@ two-step account accepts the code `123456` (practice server only).
 | `mariam.noaccess@example.com`   | Sub admin whose role has no permissions                       |
 | `khalid.inactive@example.com`   | Inactive account (cannot sign in)                             |
 | `dana.roleoff@example.com`      | Sub admin whose role is switched off (cannot sign in)         |
-| `gulfshield.company@example.com`| A company account (not allowed in the Admin panel)            |
+| `gulfshield.company@example.com`| A company owner (opens the Company panel)                     |
+
+The Company and Site panel accounts (`mock/data/company-shell.mjs`) use the password `Maham@12345`:
+
+| Account                                     | What it shows                                                 |
+| ------------------------------------------- | ------------------------------------------------------------- |
+| `nawaf.owner@albayan-security.example` (`55120001`) | Company owner of Al Bayan Security Services, every tile    |
+| `haya.staff@albayan-security.example`       | Company staff, role "Leave desk": two tiles, no "Edit my account" |
+| `mishal.roleoff@albayan-security.example`   | Company staff whose role is switched off (cannot sign in)     |
+| `mutlaq.expired@jahra-watch.example`        | Company owner whose package has ended (cannot sign in)        |
+| `bashayer.2fa@alwaha-guarding.example`      | Company owner with two-step sign-in on (code `123456`)        |
+| `sharq.site@albayan-security.example`       | Site management (the Site panel)                              |
+| `dil.guard@albayan-security.example`        | Employee: "Please use the Maham app"                          |
+| `sunil.supervisor@albayan-security.example` | Site supervisor: "Please use the Maham app"                   |
+
+`POST /__mock-company/sos`, `/__mock-company/force-logout` and `/__mock-company/role-updated` make
+an SOS, a forced sign-out or a role change arrive live (for tests).
+
+The end-to-end test with panel addresses (`scripts/e2e/company-shell.mjs`) starts a second app with
+`MAHAM_PANEL_ORIGINS` on `welcome.localhost`, `admin.localhost`, `company.localhost` and
+`site.localhost` at one port: Chromium sends every `*.localhost` name to this machine and treats it
+as secure, so no hosts file or certificate is needed.
 
 Later features add `mock/routes/<area>.mjs` (a list of routes) and `mock/data/<area>.mjs` (data
 merged into the store); both folders are loaded automatically. `GET /__mock/stats` and

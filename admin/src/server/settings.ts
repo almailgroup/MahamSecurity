@@ -1,5 +1,7 @@
 import "server-only";
 
+import { parsePanelOrigins, type PanelOrigins } from "@/config/panels";
+
 /**
  * Settings the server needs, read from environment variables. Never sent to the browser.
  * `.env.example` says which backend setting each one must equal.
@@ -14,8 +16,17 @@ export const REQUIRED_SETTING_NAMES = [
   "MAHAM_SESSION_SECRET",
 ] as const;
 
-/** May be empty: `MAHAM_SOCKET_URL` (no live updates), `MAHAM_API_ENCRYPTION` (defaults to on). */
-export const OPTIONAL_SETTING_NAMES = ["MAHAM_SOCKET_URL", "MAHAM_API_ENCRYPTION"] as const;
+/**
+ * May be empty: `MAHAM_SOCKET_URL` (no live updates), `MAHAM_API_ENCRYPTION` (defaults to on),
+ * `MAHAM_PANEL_ORIGINS` (every panel on one host) and `MAHAM_APP_STORE_URL` (the App Store button
+ * becomes "search for Maham Security in the App Store").
+ */
+export const OPTIONAL_SETTING_NAMES = [
+  "MAHAM_SOCKET_URL",
+  "MAHAM_API_ENCRYPTION",
+  "MAHAM_PANEL_ORIGINS",
+  "MAHAM_APP_STORE_URL",
+] as const;
 
 export const SERVER_SETTING_NAMES = [...REQUIRED_SETTING_NAMES, ...OPTIONAL_SETTING_NAMES] as const;
 
@@ -35,6 +46,10 @@ export type ServerSettings = {
   /** False only when MAHAM_API_ENCRYPTION=off (plain bodies with the header `env: test`). */
   encryption: boolean;
   sessionSecret: string;
+  /** Each panel's own address, or null when every panel works by its path on one host. */
+  panelOrigins: PanelOrigins | null;
+  /** The Maham app's App Store page; empty when not set. */
+  appStoreUrl: string;
 };
 
 export class MissingServerSettingsError extends Error {
@@ -51,6 +66,36 @@ export class MissingServerSettingsError extends Error {
 }
 
 const byteLength = (value: string) => Buffer.byteLength(value, "utf8");
+
+/** The two settings of the panel addresses, also read by the proxy. Throws a clear error when one is malformed. */
+export function getPanelSettings(env: Record<string, string | undefined> = process.env): {
+  panelOrigins: PanelOrigins | null;
+  appStoreUrl: string;
+} {
+  const parsed = parsePanelOrigins(env.MAHAM_PANEL_ORIGINS);
+  if (parsed.problem !== undefined) {
+    throw new MissingServerSettingsError(
+      ["MAHAM_PANEL_ORIGINS"],
+      `MAHAM_PANEL_ORIGINS is not valid (${parsed.problem}). Expected welcome=https://…,admin=https://…,company=https://…,site=https://… or nothing`,
+    );
+  }
+  const appStoreUrl = env.MAHAM_APP_STORE_URL?.trim() ?? "";
+  if (appStoreUrl) {
+    let valid = false;
+    try {
+      valid = new URL(appStoreUrl).protocol === "https:";
+    } catch {
+      valid = false;
+    }
+    if (!valid) {
+      throw new MissingServerSettingsError(
+        ["MAHAM_APP_STORE_URL"],
+        "MAHAM_APP_STORE_URL must be a full https:// address (the Maham app's App Store page) or nothing",
+      );
+    }
+  }
+  return { panelOrigins: parsed.origins, appStoreUrl };
+}
 
 /**
  * Reads every server setting. Throws one error that names all missing, empty or malformed settings
@@ -87,5 +132,6 @@ export function getServerSettings(env: Record<string, string | undefined> = proc
     responseIv: value("MAHAM_RESPONSE_IV"),
     encryption: encryptionSetting !== "off",
     sessionSecret: value("MAHAM_SESSION_SECRET"),
+    ...getPanelSettings(env),
   };
 }

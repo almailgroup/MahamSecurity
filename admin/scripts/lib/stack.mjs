@@ -65,15 +65,15 @@ export async function startPracticeServer({ port = 0, quiet = true, accessTtl } 
   };
 }
 
-/** `next start` (the last build) or `next dev`, with the practice server's settings. */
-export async function startApp({ mode = "start", mockPort, port, quiet = false }) {
+/** `next start` (the last build) or `next dev`, with the practice server's settings (and `env` on top). */
+export async function startApp({ mode = "start", mockPort, port, quiet = false, env = {} }) {
   const appPort = port ?? (await freePort());
   const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
   // Tests bind to 127.0.0.1 only; `next dev` keeps its default so http://localhost works everywhere.
   const host = mode === "start" ? ["-H", "127.0.0.1"] : [];
   const child = spawn(process.execPath, [nextBin, mode, "-p", String(appPort), ...host], {
     cwd: root,
-    env: { ...process.env, ...appEnvFor(mockPort), NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...process.env, ...appEnvFor(mockPort), ...env, NEXT_TELEMETRY_DISABLED: "1" },
     stdio: ["ignore", quiet ? "ignore" : "inherit", "inherit"],
   });
   let stopping = false;

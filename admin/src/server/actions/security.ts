@@ -1,6 +1,6 @@
 "use server";
 
-import { canAccess, featureAccess, pageAccess } from "@/config/access";
+import { canUseOwnAccount } from "@/config/own-account";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { isCode } from "@/lib/codes";
 
@@ -16,7 +16,7 @@ export async function changeOwnPassword(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
   const session = await readSessionUncached();
   if (!session) return fail({ kind: "signedOut" });
-  if (!canAccess(viewerOf(session), pageAccess.password)) return fail({ kind: "permission" });
+  if (!canUseOwnAccount(viewerOf(session), "password")) return fail({ kind: "permission" });
   const values = record(input);
   const currentPassword = text(values.currentPassword, 100);
   const newPassword = text(values.newPassword, 100);
@@ -70,7 +70,7 @@ export async function setTwoStep(input: unknown): Promise<ActionResult<{ on: boo
 
   let current = session.user.twoFactor;
   let base = session;
-  if (canAccess(viewerOf(session), featureAccess.profileView)) {
+  if (canUseOwnAccount(viewerOf(session), "view")) {
     const profile = await actionApi<{ google2faStatus?: unknown }>("/user/get-profile", { lang }, session);
     if (profile.ok) current = Number(profile.data?.google2faStatus) === 1;
     base = profile.session ?? session;

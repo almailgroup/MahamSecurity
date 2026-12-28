@@ -12,7 +12,7 @@ vi.mock("@/server/actions/auth", () => ({
 }));
 
 import { LoginForm } from "@/app/[lng]/(auth)/login/login-form";
-import { emailLoginSchema as loginSchema, mobileLoginSchema } from "@/app/[lng]/(auth)/login/login-schema";
+import { emailLoginSchema as loginSchema, identityLoginSchema } from "@/app/[lng]/(auth)/login/login-schema";
 import { renderWithProviders } from "@/test/render";
 
 import { checkValues } from "../form-check";
@@ -44,33 +44,35 @@ describe("FormCheck on the sign-in form", () => {
   it("on submit shows every problem and focuses the first invalid field", () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
-    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
+    renderWithProviders(<LoginForm next={null} startWithCode={false} appStoreUrl={null} />);
 
     const submit = screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(false); // never silently greyed out
     fireEvent.click(submit);
 
-    expect(screen.getByText("Enter your email address.")).toBeTruthy();
+    expect(screen.getByText("Enter your email address or mobile number.")).toBeTruthy();
     expect(screen.getByText("Enter your password.")).toBeTruthy();
 
-    const email = screen.getByLabelText("Email address");
-    expect(document.activeElement).toBe(email);
+    const identity = screen.getByLabelText("Email or mobile number");
+    expect(document.activeElement).toBe(identity);
     expect(scrollIntoView).toHaveBeenCalled();
-    expect(email.getAttribute("aria-invalid")).toBe("true");
-    const describedBy = email.getAttribute("aria-describedby") ?? "";
-    expect(document.getElementById(describedBy)?.textContent).toContain("Enter your email address.");
+    expect(identity.getAttribute("aria-invalid")).toBe("true");
+    const describedBy = identity.getAttribute("aria-describedby") ?? "";
+    expect(describedBy.split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ")).toContain(
+      "Enter your email address or mobile number.",
+    );
   });
 
   it("focuses the password when only the password is missing, and updates errors while typing", async () => {
     Element.prototype.scrollIntoView = vi.fn();
-    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
-    const email = screen.getByLabelText("Email address");
-    fireEvent.change(email, { target: { value: "owner" } });
+    renderWithProviders(<LoginForm next={null} startWithCode={false} appStoreUrl={null} />);
+    const identity = screen.getByLabelText("Email or mobile number");
+    fireEvent.change(identity, { target: { value: "owner@" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(screen.getByText("Enter a valid email address, like name@example.com.")).toBeTruthy();
-    expect(document.activeElement).toBe(email);
+    expect(document.activeElement).toBe(identity);
 
-    fireEvent.change(email, { target: { value: "owner@example.com" } });
+    fireEvent.change(identity, { target: { value: "owner@example.com" } });
     await waitFor(() => expect(screen.queryByText("Enter a valid email address, like name@example.com.")).toBeNull());
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -80,35 +82,34 @@ describe("FormCheck on the sign-in form", () => {
   it("sends good values and shows a connection problem with Try again", async () => {
     Element.prototype.scrollIntoView = vi.fn();
     signIn.mockClear();
-    renderWithProviders(<LoginForm next="/en/companies" startWithCode={false} />);
-    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: " owner@example.com " } });
+    renderWithProviders(<LoginForm next="/en/companies" startWithCode={false} appStoreUrl={null} />);
+    fireEvent.change(screen.getByLabelText("Email or mobile number"), { target: { value: " owner@example.com " } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText(/Can't reach the Maham server right now/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(signIn).toHaveBeenCalledWith({
-      email: "owner@example.com",
-      password: "secret",
-      method: "email",
-      next: "/en/companies",
-    });
+    expect(signIn).toHaveBeenCalledWith(
+      expect.objectContaining({ identity: "owner@example.com", password: "secret", next: "/en/companies" }),
+    );
   });
 
-  it("offers mobile sign-in with Kuwait +965 chosen first", () => {
-    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
-    fireEvent.click(screen.getByLabelText("Mobile number", { selector: "input[type=radio]" }));
+  it("asks for the country only for a mobile number without a code, with Kuwait +965 first", () => {
+    renderWithProviders(<LoginForm next={null} startWithCode={false} appStoreUrl={null} />);
+    expect(screen.queryByLabelText("Country code")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Email or mobile number"), { target: { value: "5000 1234" } });
     const country = screen.getByLabelText("Country code") as HTMLSelectElement;
     expect(country.value).toBe("965");
     expect(country.options[0]?.textContent).toContain("+965");
-    expect(screen.queryByLabelText("Email address")).toBeNull();
-    expect(checkValues(mobileLoginSchema, { dial: "965", mobile: "5000 1234", password: "x" }).ok).toBe(true);
-    expect(checkValues(mobileLoginSchema, { dial: "965", mobile: "12", password: "x" }).errors).toEqual({
-      mobile: "auth.errors.mobileInvalid",
+    fireEvent.change(screen.getByLabelText("Email or mobile number"), { target: { value: "+965 5000 1234" } });
+    expect(screen.queryByLabelText("Country code")).toBeNull();
+    expect(checkValues(identityLoginSchema, { identity: "5000 1234", dial: "965", password: "x" }).ok).toBe(true);
+    expect(checkValues(identityLoginSchema, { identity: "12", password: "x" }).errors).toEqual({
+      identity: "welcome.errors.mobileInvalid",
     });
   });
 
   it("the Show button reveals the password and says so in words", () => {
-    renderWithProviders(<LoginForm next={null} startWithCode={false} />);
+    renderWithProviders(<LoginForm next={null} startWithCode={false} appStoreUrl={null} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
     expect(password.type).toBe("password");
     fireEvent.click(screen.getByRole("button", { name: "Show password" }));

@@ -1,15 +1,29 @@
 import type { NextConfig } from "next";
 
+import { panelHosts, parsePanelOrigins, PANELS } from "./src/config/panels";
+import { contentSecurityPolicy } from "./src/config/security-headers";
+
 /**
- * Security headers sent with every response.
- * A full Content-Security-Policy (script-src with nonces) is a follow-up: a strict one
- * breaks `next dev`, so for now the policy only covers framing, plugins and form targets.
+ * MAHAM_PANEL_ORIGINS (optional): each panel's own address. Read here at build time for the form
+ * targets (the sign-in hands the session to a panel's address with a form post) and the hosts
+ * Server Actions accept; a malformed value stops the build with the same message as the server.
  */
+const panelOrigins = (() => {
+  const parsed = parsePanelOrigins(process.env.MAHAM_PANEL_ORIGINS);
+  if (parsed.problem !== undefined) {
+    throw new Error(
+      `MAHAM_PANEL_ORIGINS is not valid (${parsed.problem}). Expected welcome=https://…,admin=https://…,company=https://…,site=https://… or nothing.`,
+    );
+  }
+  return parsed.origins;
+})();
+
+/** Security headers sent with every response. */
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   {
     key: "Content-Security-Policy",
-    value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    value: contentSecurityPolicy(panelOrigins ? PANELS.map((panel) => panelOrigins[panel]) : []),
   },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -30,6 +44,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // `next dev` would print every Server Action call with its arguments: passwords and codes too.
   logging: { serverFunctions: false },
+  // The welcome address may reach Vercel through another host (Hostinger forwards maham.solutions).
+  ...(panelOrigins ? { experimental: { serverActions: { allowedOrigins: panelHosts(panelOrigins) } } } : {}),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
@@ -37,6 +53,9 @@ const nextConfig: NextConfig = {
     // Bookmarks from the old Admin portal (portal/, routes /[lng]/admin/...).
     const oldPaths = [
       { from: "admin/auth/login", to: "login" },
+      // The old Company and Site portals' sign-in pages open the one sign-in.
+      { from: "company/auth/login", to: "login" },
+      { from: "site/auth/login", to: "login" },
       { from: "admin/dashboard", to: "dashboard" },
       { from: "admin/company", to: "companies" },
       { from: "admin/package", to: "packages" },

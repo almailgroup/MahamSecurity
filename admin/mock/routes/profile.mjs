@@ -24,7 +24,9 @@ const routes = [
     auth: ALL_TYPES,
     permissions: view,
     handler(ctx) {
-      return { data: publicUser(ctx.user) };
+      // A company owner's answer carries their Company document (company name, time zone).
+      const company = ctx.user.userType === UserType.COMPANY ? ctx.db.companyDetails?.[ctx.user._id] : null;
+      return { data: { ...publicUser(ctx.user), ...(company ? { companyDetails: { _id: ctx.user._id, ...company } } : {}) } };
     },
   },
   {

@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 import type { MessageKey } from "@/i18n/types";
-import { digitsOnly, MOBILE_DIGITS } from "@/lib/phone";
+import { IDENTITY_PROBLEM_KEYS, parseIdentity } from "@/lib/identity";
+import { defaultCountry, digitsOnly, MOBILE_DIGITS } from "@/lib/phone";
 
 const message = (key: MessageKey) => ({ error: key });
 
@@ -40,3 +41,17 @@ export const codeSchema = (length: 4 | 6) =>
 /** The same identity fields without a password (forgot password). */
 export const emailOnlySchema = z.object({ email: emailField });
 export const mobileOnlySchema = z.object(mobileFields);
+
+/**
+ * The one "Email or mobile number" field (sign-in and forgot password). A number without a country
+ * code takes the Country code choice, which only matters to the server, so it is checked there.
+ */
+export const identityField = z.string().trim().superRefine((value, context) => {
+  const parsed = parseIdentity(value, defaultCountry.dial);
+  if (!parsed.ok) context.addIssue({ code: "custom", message: IDENTITY_PROBLEM_KEYS[parsed.problem] });
+});
+
+const dial = z.string().optional();
+
+export const identityLoginSchema = z.object({ identity: identityField, dial, password });
+export const identityOnlySchema = z.object({ identity: identityField, dial });

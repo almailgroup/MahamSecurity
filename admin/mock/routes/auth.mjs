@@ -5,9 +5,11 @@ import {
   ALL_TYPES,
   checkCanSignIn,
   checkCodeToken,
+  checkCompanyPackage,
   checkLoginUserType,
   fail,
   findByContact,
+  findPerson,
   issueTokens,
   newCodeToken,
   passwordProblems,
@@ -28,6 +30,7 @@ const routes = [
       checkLoginUserType(ctx, user, loginUserType);
       checkCanSignIn(ctx, user);
       if (password !== user.password) fail(404, ctx.t("validation.password_miss_match"));
+      checkCompanyPackage(ctx, user);
       // Two-step accounts get no tokens yet: the app asks for the authenticator code next.
       if (user.google2faStatus === 1) return { message: "2fa_enable" };
       return signInAnswer(ctx, user, deviceId);
@@ -42,6 +45,7 @@ const routes = [
       if (!user) fail(404, ctx.t("user.user_not_found"));
       checkLoginUserType(ctx, user, loginUserType);
       checkCanSignIn(ctx, user);
+      checkCompanyPackage(ctx, user);
       if (!checkAuthenticatorCode(otp)) fail(400, ctx.t("auth.invalid_g2a_otp"));
       return signInAnswer(ctx, user, deviceId);
     },
@@ -62,7 +66,7 @@ const routes = [
       const list = state.sessions.get(payload.id) ?? [];
       const index = list.findIndex((entry) => entry.refreshToken === token);
       if (index === -1) refuse("auth.token_not_found");
-      const user = ctx.db.users.find((entry) => entry._id === payload.id && entry.isDeleted === 0);
+      const user = findPerson(ctx.db, payload.id);
       if (!user) refuse("user.user_not_found");
       // Single use, like the backend: the old pair is removed and a new pair is stored.
       const [old] = list.splice(index, 1);

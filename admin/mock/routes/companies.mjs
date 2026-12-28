@@ -351,7 +351,7 @@ const routes = [
     handler(ctx) {
       const db = companyDb(ctx.db);
       const { query } = ctx;
-      const companyId = String(query.companyId ?? "").trim() || ctx.user._id;
+      const companyId = String(query.companyId ?? "").trim() || ctx.user.companyId || ctx.user._id;
       let rows = db.guards.filter((guard) => guard.companyId === companyId && guard.isDeleted === 0);
       const search = String(query.search ?? "").trim();
       if (search) {
@@ -414,7 +414,7 @@ const routes = [
     handler(ctx) {
       const db = companyDb(ctx.db);
       const { query } = ctx;
-      const companyId = String(query.companyId ?? "").trim() || ctx.user._id;
+      const companyId = String(query.companyId ?? "").trim() || ctx.user.companyId || ctx.user._id;
       let rows = db.guardTypes.filter((type) => type.companyId === companyId && type.isDeleted === 0);
       const search = String(query.search ?? "").trim();
       if (search) {
@@ -451,7 +451,7 @@ const routes = [
     handler(ctx) {
       const db = companyDb(ctx.db);
       const { query } = ctx;
-      const companyId = String(query.companyId ?? "").trim() || ctx.user._id;
+      const companyId = String(query.companyId ?? "").trim() || ctx.user.companyId || ctx.user._id;
       let rows = db.sites.filter((site) => site.companyId === companyId && site.isDeleted === 0);
       const search = String(query.search ?? "").trim();
       if (search) {

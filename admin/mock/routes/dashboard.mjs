@@ -2,6 +2,7 @@
 import { UserType } from "../lib/helpers.mjs";
 
 import { companyDb, liveCompanies } from "./companies.mjs";
+import { companyDashboard, companySummary, isCompanySide } from "./company-shell.mjs";
 
 /** Same "today" as the server: since midnight (Kuwait time on the practice server). */
 const startOfToday = () => {
@@ -13,8 +14,9 @@ const routes = [
   {
     method: "GET",
     path: "/dashboard/today-attendance-summary",
-    auth: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE],
+    auth: [UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE, UserType.SITE_MANAGEMENT],
     handler(ctx) {
+      if (isCompanySide(ctx.user)) return companySummary(ctx);
       const summary = ctx.db.summary;
       const owner = ctx.user.userType === UserType.ADMIN;
       // The owner's number counts company and sub admin requests; a sub admin's counts companies only.
@@ -42,6 +44,7 @@ const routes = [
       UserType.SITE_SUPERVISOR,
     ],
     handler(ctx) {
+      if (isCompanySide(ctx.user)) return companyDashboard(ctx);
       const db = companyDb(ctx.db);
       const today = startOfToday();
       const isToday = (row) => Date.parse(row.createdAt) >= today;

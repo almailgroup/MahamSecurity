@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 
 import { Server } from "socket.io";
 
+import { findPerson } from "../lib/helpers.mjs";
 import { verifyToken } from "../lib/jwt.mjs";
 
 const ADMINS = [1, 2];
@@ -67,7 +68,7 @@ const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export default function attachRealtime({ server, state, env }) {
   const io = new Server(server, { cors: { origin: true, credentials: true }, transports: ["websocket", "polling"] });
   const db = () => state.db;
-  const user = (id) => db().users.find((entry) => entry._id === id && entry.isDeleted === 0) ?? null;
+  const user = (id) => findPerson(db(), id);
   const person = (entry) => ({
     _id: entry._id,
     name: entry.name ?? "",

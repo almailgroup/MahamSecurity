@@ -48,6 +48,25 @@ them back.
 - Don't add `MAHAM_API_ENCRYPTION`. Without it, encryption stays on, as the live server expects.
 - Never put `NEXT_PUBLIC_` in front of these names: that would send them to the browser.
 
+Two optional settings (leave them out for now; nothing changes without them):
+
+| Name | Value |
+| --- | --- |
+| `MAHAM_PANEL_ORIGINS` | only when each panel gets its own web address, for example `welcome=https://maham.solutions,admin=https://admin.maham.solutions,company=https://company.maham.solutions,site=https://site.maham.solutions` |
+| `MAHAM_APP_STORE_URL` | the Maham app's App Store page, once it has one (`https://apps.apple.com/...`). Without it the sign-in page says "On iPhone, search for Maham Security in the App Store." |
+
+- Without `MAHAM_PANEL_ORIGINS` everyone signs in at `/en/login` on this one address and lands on
+  their own panel: admins on the Admin Dashboard as today, company owners and staff on
+  `/en/company/dashboard`, site management on `/en/site/dashboard`. Guards and site supervisors
+  are told to use the Maham app.
+- With it, all four addresses must be listed, each `https://` and without a path. Add each
+  address to this Vercel project under **Settings → Domains** first, then set the value and
+  **Redeploy** (the build reads it too). A wrong value stops the portal with a message in **Logs**
+  that names `MAHAM_PANEL_ORIGINS` and what is wrong.
+- If the welcome page is served through another host (for example Hostinger forwarding
+  `maham.solutions` to this project), that host must send the header `X-Maham-Site: welcome`,
+  so the portal knows the request is for the welcome page.
+
 ## 3. Deploy
 
 Press **Deploy**. The first build takes 2–4 minutes. When it finishes, Vercel shows a link like
@@ -92,7 +111,8 @@ Without this, everything works except uploading a photo.
 
 - Every change pushed to `main` goes live by itself. Each change also gets its own preview link
   under **Deployments**, so you can look before it reaches your address.
-- The old portal keeps running at `maham.solutions`. Company and Site Management panels stay there.
+- The old portal keeps running at `maham.solutions`. The new Company and Site panels have a
+  Dashboard and My account so far; their "More pages (old portal)" link opens the rest there.
 - Live updates (new SOS alerts, notifications, being signed out when your role changes) work
   without any change on the server: it accepts them from any web address.
 

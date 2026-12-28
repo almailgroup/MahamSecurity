@@ -1,6 +1,7 @@
 "use server";
 
-import { canAccess, canRequestOwnDeletion, featureAccess } from "@/config/access";
+import type { featureAccess } from "@/config/access";
+import { canUseOwnAccount, confirmsDeletionWithName } from "@/config/own-account";
 import { isLocale } from "@/i18n/config";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { isCode } from "@/lib/codes";
@@ -20,7 +21,7 @@ const PHOTO_KEY = /^profile\/[\w.-]{1,200}$/;
 async function signedInWith(rule: keyof typeof featureAccess): Promise<SessionData | ActionResult<never>> {
   const session = await readSessionUncached();
   if (!session) return fail({ kind: "signedOut" });
-  if (!canAccess(viewerOf(session), featureAccess[rule])) return fail({ kind: "permission" });
+  if (!canUseOwnAccount(viewerOf(session), rule === "profileView" ? "view" : "edit")) return fail({ kind: "permission" });
   return session;
 }
 
@@ -96,7 +97,7 @@ export async function savePhoto(input: unknown): Promise<ActionResult> {
 export async function rememberLanguage(language: unknown): Promise<void> {
   if (!isLocale(language)) return;
   const session = await readSessionUncached();
-  if (!session || !canAccess(viewerOf(session), featureAccess.profileEdit)) return;
+  if (!session || !canUseOwnAccount(viewerOf(session), "edit")) return;
   await actionApi("/user/update-personal-profile", { method: "PUT", lang: language, body: { language } }, session);
 }
 
@@ -162,7 +163,7 @@ export async function checkContactCode(input: unknown): Promise<ActionResult<Con
   const verifyType = progress.stage === "old-code" ? 2 : 3;
   const verified = await actionApi<{ token?: unknown }>(
     "/user/auth/verify-otp",
-    { method: "POST", lang, body: { otp: code, token: progress.token, verifyType, type: progress.type, loginUserType: 1 } },
+    { method: "POST", lang, body: { otp: code, token: progress.token, verifyType, type: progress.type } },
     session,
   );
   if (!verified.ok) return verified;
@@ -244,7 +245,7 @@ export async function resendContactCode(): Promise<ActionResult<ContactStep>> {
   if (Date.now() - progress.sentAt < RESEND_AFTER_MS) return ok(stepOf(progress));
   const result = await actionApi<{ token?: unknown }>(
     "/user/auth/resend-otp",
-    { method: "POST", lang, body: { preToken: progress.token, type: progress.type, loginUserType: 1 } },
+    { method: "POST", lang, body: { preToken: progress.token, type: progress.type } },
     session,
   );
   if (!result.ok) return result;
@@ -266,12 +267,20 @@ export async function requestAccountDeletion(input: unknown): Promise<ActionResu
   const { lang, t } = await actionContext();
   const session = await readSessionUncached();
   if (!session) return fail({ kind: "signedOut" });
-  if (!canRequestOwnDeletion(session.user)) return fail({ kind: "permission" });
+  if (!canUseOwnAccount(viewerOf(session), "delete")) return fail({ kind: "permission" });
   const values = record(input);
-  const typed = text(values.word, 20).trim();
-  const word = t("account.deletion.word");
-  if (typed.toLocaleUpperCase() !== word.toLocaleUpperCase() && typed.toUpperCase() !== "DELETE") {
-    return failFields({ word: t("account.deletion.wordMismatch", { word }) });
+  if (confirmsDeletionWithName(session.user.userType)) {
+    // The Company and Site panels ask for the account's name instead of a word.
+    const same = (value: string) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    if (!session.user.name.trim() || same(text(values.word, 200)) !== same(session.user.name)) {
+      return failFields({ word: t("panel.account.delete.mismatch", { name: session.user.name }) });
+    }
+  } else {
+    const typed = text(values.word, 20).trim();
+    const word = t("account.deletion.word");
+    if (typed.toLocaleUpperCase() !== word.toLocaleUpperCase() && typed.toUpperCase() !== "DELETE") {
+      return failFields({ word: t("account.deletion.wordMismatch", { word }) });
+    }
   }
   const reason = text(values.reason, 500).trim();
   const result = await actionApi(
@@ -280,5 +289,5 @@ export async function requestAccountDeletion(input: unknown): Promise<ActionResu
     session,
   );
   if (!result.ok) return result;
-  return ok(null, t("account.deletion.sent"));
+  return ok(null, t(confirmsDeletionWithName(session.user.userType) ? "panel.account.delete.sent" : "account.deletion.sent"));
 }

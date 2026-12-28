@@ -15,13 +15,14 @@ export function ShellEvents() {
   const { updateCounts } = useShellState();
 
   // The server signed this person out (password changed by an admin, account switched off…).
-  useRealtimeEvent("forceLogout", () => {
+  // Its reason (an English sentence) becomes plain words on the sign-in page.
+  useRealtimeEvent("forceLogout", (payload) => {
     startTransition(async () => {
-      await endSession("forced");
+      await endSession("forced", (payload as { reason?: unknown } | null)?.reason);
     });
   });
 
-  // The sub admin's role changed: reload the permissions, then the menu and page follow.
+  // The sub admin's or company staff member's role changed: reload the permissions, then the menu and page follow.
   useRealtimeEvent("roleUpdated", () => {
     startTransition(async () => {
       const result = await reloadPermissions();

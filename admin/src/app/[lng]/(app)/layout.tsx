@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/shell/app-shell";
 import { isOwner, pageAccess, canAccess } from "@/config/access";
+import { dashboardPath, panelOfUserType } from "@/config/panels";
 import { getI18n } from "@/i18n/server";
 import { photoUrl, requireSession, thumbnailUrl, viewerOf } from "@/server/auth";
 import { getServerSettings } from "@/server/settings";
@@ -21,7 +23,10 @@ function socketUrl(): string | null {
  */
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
+  // Only admin accounts (1, 2); a company or site account opens its own panel.
+  const own = panelOfUserType(session.user.userType);
+  if (own !== "admin") redirect(own ? `/${locale}${dashboardPath(own)}` : `/${locale}/login`);
   const viewer = viewerOf(session);
   const [counts, notifications] = await Promise.all([loadMenuCounts(), loadNotificationCount(session)]);
   return (

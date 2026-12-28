@@ -34,7 +34,7 @@ const tests = [
     name: "shows the server's message for a wrong password",
     async run({ page, base }) {
       await page.goto(`${base}/en/login`);
-      await page.getByLabel("Email address", { exact: true }).fill(accounts.owner.email);
+      await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.owner.email);
       await page.getByLabel("Password", { exact: true }).fill("Wrong@123");
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await page.getByText("Password does not match.").waitFor();
@@ -45,8 +45,9 @@ const tests = [
     name: "signs in with a mobile number",
     async run({ page, base }) {
       await page.goto(`${base}/en/login`);
-      await page.getByRole("radio", { name: "Mobile number" }).check({ force: true });
-      await page.getByRole("textbox", { name: "Mobile number" }).fill(accounts.owner.mobile);
+      // A Kuwaiti number needs no country code; Kuwait is chosen first.
+      await page.getByRole("textbox", { name: "Email or mobile number" }).fill(accounts.owner.mobile);
+      await page.getByLabel("Country code").waitFor();
       await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await page.waitForURL(/\/en\/dashboard$/);
@@ -56,7 +57,7 @@ const tests = [
     name: "signs in with a two-step code",
     async run({ page, base }) {
       await page.goto(`${base}/en/login`);
-      await page.getByLabel("Email address", { exact: true }).fill(accounts.twoStep.email);
+      await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.twoStep.email);
       await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await page.getByRole("heading", { name: "Enter your sign-in code" }).waitFor();
@@ -74,7 +75,7 @@ const tests = [
       await page.goto(`${base}/en/login`);
       await page.getByRole("link", { name: "Forgot password?" }).click();
       await page.waitForURL(/\/en\/forgot-password$/);
-      await page.getByLabel("Email address", { exact: true }).fill(accounts.owner.email);
+      await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.owner.email);
       await page.getByRole("button", { name: "Send code" }).click();
       await page.waitForURL(/\/en\/forgot-password\/code$/);
       // The reset token stays in an httpOnly cookie, never in the address.
@@ -115,7 +116,7 @@ const tests = [
     async run({ page, base }) {
       await page.goto(`${base}/en/profile`);
       await page.waitForURL(/\/en\/login\?next=%2Fen%2Fprofile$/);
-      await page.getByLabel("Email address", { exact: true }).fill(accounts.owner.email);
+      await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.owner.email);
       await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await page.waitForURL(/\/en\/profile$/);
@@ -172,7 +173,7 @@ const tests = [
       await page.getByText("Two-step sign-in is on.").first().waitFor();
       await page.context().clearCookies();
       await page.goto(`${base}/en/login`);
-      await page.getByLabel("Email address", { exact: true }).fill(accounts.owner.email);
+      await page.getByLabel("Email or mobile number", { exact: true }).fill(accounts.owner.email);
       await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await page.getByRole("heading", { name: "Enter your sign-in code" }).waitFor();
@@ -202,11 +203,12 @@ const tests = [
       const cases = [
         [accounts.inactive, "Your account is inactive"],
         [accounts.roleOff, "Your role is inactive."],
-        [accounts.company, "User not found."],
+        // Sign-in no longer sends a panel type, so the server's own refusals show (see e2e/company-shell.mjs).
+        [{ email: "nobody@example.com" }, "User not found."],
       ];
       await page.goto(`${base}/en/login`);
       for (const [account, message] of cases) {
-        await page.getByLabel("Email address", { exact: true }).fill(account.email);
+        await page.getByLabel("Email or mobile number", { exact: true }).fill(account.email);
         await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
         await page.getByRole("button", { name: "Sign in", exact: true }).click();
         await page.getByText(message, { exact: true }).waitFor();

@@ -3,6 +3,9 @@
 import { refresh } from "next/cache";
 
 import { UserType } from "@/config/access";
+
+/** Company staff (GET /role/permission-list serves SUB_ADMIN and COMPANY_ROLE). */
+const COMPANY_ROLE = 4;
 import type { MenuCounts } from "@/config/menu";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 
@@ -21,14 +24,15 @@ export async function getSocketAuth(): Promise<{ token: string } | null> {
 }
 
 /**
- * Socket `roleUpdated`: reload the sub admin's permission names into the session (an empty list too)
- * and refresh the page, so the menu and the page guards follow the new role at once.
+ * Socket `roleUpdated`: reload the sub admin's (2) or company staff member's (4) permission names
+ * into the session (an empty list too) and refresh the page, so the menu and the page guards follow
+ * the new role at once.
  */
 export async function reloadPermissions(): Promise<ActionResult> {
   const { lang } = await actionContext();
   const session = await readSessionUncached();
   if (!session) return fail({ kind: "signedOut" });
-  if (session.user.userType !== UserType.SUB_ADMIN) return ok(null);
+  if (session.user.userType !== UserType.SUB_ADMIN && session.user.userType !== COMPANY_ROLE) return ok(null);
   const result = await actionApi<unknown>("/role/permission-list", { lang }, session);
   if (!result.ok) return result;
   const permissions = Array.isArray(result.data)

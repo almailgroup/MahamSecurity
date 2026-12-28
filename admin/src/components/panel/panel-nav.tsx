@@ -1,0 +1,97 @@
+"use client";
+
+import { ExternalLink, LayoutDashboard, UserRound } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { useShellState } from "@/components/shell/shell-state";
+import { panelItemHref, visiblePanelMenu, type PanelIcon, type PanelName } from "@/config/company-panel";
+import { useI18n } from "@/i18n/client";
+import { localizePath, stripLocale } from "@/i18n/config";
+import { cn } from "@/lib/cn";
+
+const icons = { dashboard: LayoutDashboard, account: UserRound, oldPortal: ExternalLink } as const satisfies Record<PanelIcon, unknown>;
+
+const isActive = (href: string, path: string) => path === href || path.startsWith(`${href}/`);
+
+/**
+ * The Company or Site panel menu, in the sidebar and the drawer. Words always show next to icons;
+ * only items the person may open are listed. "More pages (old portal)" opens in a new tab and says so.
+ */
+export function PanelNav({
+  panel,
+  idPrefix,
+  onNavigate,
+}: {
+  panel: PanelName;
+  idPrefix: string;
+  onNavigate?: () => void;
+}) {
+  const { t, locale } = useI18n();
+  const path = stripLocale(usePathname() ?? "/");
+  const { viewer } = useShellState();
+  const groups = visiblePanelMenu(panel, viewer);
+  const itemClass = "flex min-h-control-md items-center gap-3 rounded-control px-3 py-2 text-label transition-colors";
+
+  return (
+    <nav aria-label={t("a11y.mainMenu")} className="flex flex-col gap-5 px-3 py-4">
+      {groups.map((group) => {
+        const headingId = `${idPrefix}-${group.id}`;
+        return (
+          <div key={group.id} className="flex flex-col gap-1">
+            <p id={headingId} className="px-3 pb-1 text-caption font-semibold text-fg-muted">
+              {t(group.labelKey)}
+            </p>
+            <ul aria-labelledby={headingId} className="flex flex-col gap-1">
+              {group.items.map((entry) => {
+                const Icon = icons[entry.icon];
+                if (entry.kind === "external") {
+                  const helpId = `${idPrefix}-${entry.id}-help`;
+                  return (
+                    <li key={entry.id} className="flex flex-col gap-1">
+                      <a
+                        href={panelItemHref(entry, locale)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-describedby={helpId}
+                        onClick={onNavigate}
+                        className={cn(itemClass, "font-medium text-fg hover:bg-surface-muted")}
+                      >
+                        <Icon aria-hidden="true" className="size-icon-lg flex-none rtl:-scale-x-100" strokeWidth={2} />
+                        <span className="min-w-0 flex-1">
+                          {t(entry.labelKey)}
+                          <span className="sr-only"> ({t("panel.menu.newTab")})</span>
+                        </span>
+                      </a>
+                      <p id={helpId} className="px-3 text-caption text-fg-muted">
+                        {t(entry.helpKey)}
+                      </p>
+                    </li>
+                  );
+                }
+                const href = panelItemHref(entry, locale);
+                const active = isActive(href, path);
+                return (
+                  <li key={entry.id}>
+                    <Link
+                      href={localizePath(locale, href)}
+                      aria-current={active ? "page" : undefined}
+                      onClick={onNavigate}
+                      className={cn(
+                        itemClass,
+                        active ? "bg-selected font-bold text-on-selected" : "font-medium text-fg hover:bg-surface-muted",
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={active ? 2.5 : 2} />
+                      <span className="min-w-0 flex-1">{t(entry.labelKey)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
