@@ -937,7 +937,7 @@ export const getVisitorScanHistory = async (req: Request, res: Response) => {
       })
       .populate({
         path: "site",
-        select: "name email mobile profileImage",
+        select: "name email mobile profileImage companyId",
       })
       .populate({
         path: "civilIdImages.fileId",
@@ -954,6 +954,20 @@ export const getVisitorScanHistory = async (req: Request, res: Response) => {
 
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    // Only the visitor's own company may read it (it holds civil ID and passport pictures);
+    // site management and site supervisors only for their own sites, as getVisitorDetails.
+    const { userType, _id: userId } = req.user as UserPayload;
+    const callerCompanyId = String(await getCompanyId(req));
+    const visitorCompanyId = String(
+      (visitor.guard as any)?.companyId ?? (visitor.site as any)?.companyId ?? ""
+    );
+    if (!visitorCompanyId || visitorCompanyId !== callerCompanyId) {
+      return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+    if ([UserType.SITE_MANAGEMENT, UserType.SITE_SUPERVISOR].includes(userType)) {
+      await assertSiteScopedVisitorAccess(req, userType, userId, visitor.site);
     }
 
     const movementHistory = await VisitorScanHistory.find({ visitor: visitor._id })

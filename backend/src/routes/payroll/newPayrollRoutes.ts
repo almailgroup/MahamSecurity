@@ -5,7 +5,6 @@ import apiRouteHandler from "../../utils/handler/routehandler";
 import { validation } from "../../utils/validations/validateRequest";
 import { checkUserPermissionMiddleware } from "../../middlewares/userPermission";
 import newPayrollController from "../../controllers/payroll/newPayrollController";
-import payrollController from "../../controllers/payroll/payrollController";
 
 const payrollRoutes = [
   {
@@ -149,11 +148,6 @@ const payrollRoutes = [
       JwtAuth([UserType.COMPANY, UserType.COMPANY_ROLE]),
       checkUserPermissionMiddleware({ [UserType.COMPANY_ROLE]: ["payroll_setting_list", "payroll_release"] }),
     ],
-  },
-  {
-    method: "post",
-    path: "/send-email-funcation",
-    handler: payrollController.sendEmailFunction,
   },
 ];
 

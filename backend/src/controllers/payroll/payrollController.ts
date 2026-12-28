@@ -21,7 +21,7 @@ import {
   getMonthlyAttendanceSummaryData,
   isEmployedDuringPayrollMonth,
 } from "../../utils/helper/payrollHelper";
-import mongoose, { PipelineStage, Types } from "mongoose";
+import { PipelineStage, Types } from "mongoose";
 import {
   LeaveStatus,
   LeaveType,
@@ -31,7 +31,6 @@ import {
   SettingType,
 } from "../../utils/enum";
 import { throwError } from "../../utils/handler/errorHandler";
-import { Attendance } from "../../models/attendanceModel";
 import { PayrollSetting } from "../../models/payrollSettingModel";
 import moment from "moment";
 // import { calculateTax } from "../../utils/helper/commonHelper";
@@ -49,9 +48,6 @@ import { preparePayslipPdfI18n } from "../../utils/helper/payslipPdfHelper";
 import { Leave } from "../../models/leaveModel";
 import { isEmpty } from "lodash";
 import { sendPayslip } from "../../email";
-import { allowOrSkipEmail } from "../../email/recipientGuard";
-import nodemailer from "nodemailer";
-import { ENV } from "../../utils/config/envConfig";
 
 // Get Dashboard summury data
 const getPayrollDashboardSummary = async (req: Request, res: Response) => {
@@ -1755,163 +1751,6 @@ const getPayrollMonthlyStatus = async (req: Request, res: Response) => {
     );
   }
 };
-const sendEmailFunction = async (req: Request, res: Response) => {
-  try {
-    const { email, companyId, guardId, month, year } = req.body;
-    const salary = await Salary.findOne({
-      assigneeId: guardId,
-      company: companyId,
-      month,
-      year,
-      isDeleted: 0,
-    });
-
-    if (!salary) {
-      return throwError("salary.Salary_not_found", StatusCodes.NOT_FOUND);
-    }
-
-    // Fetch guard details
-    const [guardDetails, guardModelDetails, company, companyDetails, payrollSetting] =
-      await Promise.all([
-        findUserByCompany(guardId, companyId, UserType.GUARD),
-        Guard.findOne({ user: guardId }).populate("guardType", "title"),
-        User.findOne({ _id: companyId, userType: UserType.COMPANY, isDeleted: 0 }),
-        Company.findOne({ company: companyId, isDeleted: 0 }),
-        PayrollSetting.findOne({ assigneeId: guardId, company: companyId }),
-      ]);
-
-    const result = formatSalaryResponse(
-      salary,
-      guardDetails,
-      guardModelDetails,
-      company,
-      companyDetails,
-      payrollSetting
-    ) as any;
-
-    // Calculate taxes for each guard's salary
-    // if (result && result.payrollSummary?.finalPay && result.taxSettings?.taxSlabs) {
-    //   const taxAmount = calculateTax(result.payrollSummary.finalPay, result.taxSettings.taxSlabs);
-    //
-    //   result.payrollSummary.taxAmount = taxAmount;
-    //   result.payrollSummary.netSalary = result.payrollSummary.finalPay - taxAmount;
-    // }
-    if (result?.payrollSummary) {
-      result.payrollSummary.taxAmount = 0;
-    }
-
-    // Add salary status flag
-    result.salaryInWord = toWords(Math.floor(result?.payrollSummary?.netSalary || 0));
-    const logoPath = result?.company?.companyDetails?.logo
-      ? path.join(__dirname, `../../../uploads/${result?.company?.companyDetails?.logo}`)
-      : null;
-
-    result.cmpLogo =
-      logoPath && fs.existsSync(logoPath)
-        ? `data:image/svg+xml;base64,${fs.readFileSync(logoPath).toString("base64")}`
-        : null;
-
-    preparePayslipPdfI18n(req, result, month, year);
-
-    const filePath = path.join(__dirname, "../../views/salary.ejs");
-    const template = fs.readFileSync(filePath, "utf-8");
-    const html = ejs.render(template, result, { filename: filePath });
-    const browser = await launchPuppeteerBrowser({ ignoreDefaultArgs: ["--disable-extensions"] });
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "domcontentloaded" });
-    const pdfBuffer = await page.pdf({
-      format: "A4",
-      printBackground: true,
-      preferCSSPageSize: true,
-      margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
-    });
-    await browser.close();
-
-    const newBuffer = Buffer.from(pdfBuffer);
-    const filename = `payslip-${result.guard?.guardDetails?.guardNumber || "N/A"}-${new Date().getMonth() + 1
-      }-${new Date().getFullYear()}.pdf`;
-    if (!newBuffer || !(newBuffer instanceof Buffer)) {
-      throw new Error("Invalid PDF buffer");
-    }
-    const uploadDir = path.join(__dirname, "../../../uploads/guardSalarySlip");
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    const uploadFilePath = path.join(uploadDir, filename);
-    await fs.writeFileSync(uploadFilePath, newBuffer);
-    const location_file = path.join(__dirname, "../../email/sendUserTest.ejs");
-    let transporter = nodemailer.createTransport({
-      host: ENV.SMTP_HOST,
-      port: Number(ENV.SMTP_PORT),
-      secure: false,
-      auth: {
-        user: ENV.SMTP_USER,
-        pass: ENV.SMTP_PASS,
-      },
-      tls: {
-        rejectUnauthorized: false,
-      },
-    });
-
-    let htmlBody: string;
-    try {
-      htmlBody = await ejs.renderFile(location_file, {
-        month: result.salaryMonth,
-        year,
-        webOrgName: "Maham",
-        name: result?.guard?.name,
-      });
-    } catch (ejsErr: any) {
-      console.error("Error rendering EJS template:", ejsErr);
-      return await prepareErrorResponse(
-        req,
-        res,
-        "email.template_render_error",
-        StatusCodes.INTERNAL_SERVER_ERROR
-      );
-    }
-    if (!allowOrSkipEmail(email, "payslip test")) {
-      await fs.promises.unlink(uploadFilePath).catch((): void => {});
-      return await prepareSuccessResponse(StatusCodes.OK, req, res, "auth.logout", null, {
-        roleName: "User",
-      });
-    }
-    let info = await transporter.sendMail({
-      from: `"Your Company Name" <gaurav.s@elaunchinfotech.in>`,
-      to: email,
-      subject: "Test Subject",
-      html: htmlBody,
-      attachments: [
-        {
-          filename: filename,
-          path: uploadFilePath,
-          contentType: "application/pdf",
-        },
-      ],
-    });
-    console.log("Send Mail", info);
-    await fs.unlink(uploadFilePath, (err) => {
-      if (err) {
-        console.error(`Error deleting file ${uploadFilePath}: ${err}`);
-        return false;
-      } else {
-        console.log("Image deleted successfully.");
-        return true;
-      }
-    });
-
-    return await prepareSuccessResponse(StatusCodes.OK, req, res, "auth.logout", null, {
-      roleName: "User",
-    });
-  } catch (error: any) {
-    return await prepareErrorResponse(
-      req,
-      res,
-      error?.message || "error.internal_server_error",
-      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-};
 
 export default {
   getPayrollDashboardSummary,
@@ -1925,5 +1764,4 @@ export default {
   getSalaryList,
   downloadSalaryslip,
   getPayrollMonthlyStatus,
-  sendEmailFunction,
 };
