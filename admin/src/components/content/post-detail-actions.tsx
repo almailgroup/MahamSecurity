@@ -22,6 +22,7 @@ export function PostDetailActions({
   canStatus,
   canDelete,
   backHref,
+  confirmHide = false,
 }: {
   kind: PostKind;
   id: string;
@@ -30,11 +31,14 @@ export function PostDetailActions({
   canStatus: boolean;
   canDelete: boolean;
   backHref: string;
+  /** Ask before hiding (the Company panel's policies, C8b). */
+  confirmHide?: boolean;
 }) {
   const { t } = useI18n();
   const router = useRouter();
   const action = useAreaAction();
   const [deleting, setDeleting] = useState(false);
+  const [hiding, setHiding] = useState(false);
   const [busy, setBusy] = useState<"status" | "delete" | null>(null);
 
   return (
@@ -51,6 +55,10 @@ export function PostDetailActions({
             icon={active ? EyeOff : Eye}
             busy={action.pending && busy === "status"}
             onClick={() => {
+              if (confirmHide && active) {
+                setHiding(true);
+                return;
+              }
               setBusy("status");
               action.run(() => togglePost({ kind, id, showing: active }));
             }}
@@ -83,6 +91,21 @@ export function PostDetailActions({
           );
         }}
       />
+      {confirmHide ? (
+        <ConfirmDialog
+          open={hiding}
+          title={t("companyPolicies.hide.title", { name })}
+          message={t("companyPolicies.hide.message")}
+          confirmLabel={t("companyPolicies.hide.confirm")}
+          cancelLabel={t("companyPolicies.hide.cancel")}
+          busy={action.pending && busy === "status"}
+          onCancel={() => setHiding(false)}
+          onConfirm={() => {
+            setBusy("status");
+            action.run(() => togglePost({ kind, id, showing: true }), () => setHiding(false));
+          }}
+        />
+      ) : null}
     </div>
   );
 }

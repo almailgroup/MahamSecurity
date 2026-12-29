@@ -121,3 +121,180 @@ Without this, everything works except uploading a photo.
 - No change to the Maham server, its database or its settings.
 - No change to the server's list of allowed websites (CORS): the portal calls the server from
   Vercel's side, not from the browser.
+
+## 8. Moving `maham.solutions` to the new portal
+
+Do this once every page of the old portal has a new one. Afterwards:
+
+- `maham.solutions` shows the new welcome page with the one sign-in. Each person lands on their
+  own address: `admin.maham.solutions`, `company.maham.solutions` or `site.maham.solutions`.
+- The apps keep working as they are: `maham.solutions/api` and the live connection still go to
+  the Maham server on Hostinger.
+- The privacy policy, terms, licence and visitor pass links keep their addresses
+  (`maham.solutions/en/privacy-policy`, `maham.solutions/en/visitor-pass/VS-…`), so the store
+  listings and the passes already sent keep working.
+- Old bookmarks open the new pages: `/en/company/auth/login` opens the sign-in,
+  `/en/company/guard/list` the Employees page, and so on (the full list is in
+  `src/lib/public/old-portal.ts`).
+
+`maham.solutions` itself is **not** added to Vercel. It stays on the Hostinger server, whose web
+server (nginx) passes the pages on to Vercel. Nothing in this section is secret.
+
+### Before you start
+
+1. In the Company and Site panels, check that **More pages (old portal)** is no longer needed.
+   Once `maham.solutions` is moved, that link opens the new sign-in instead of the old portal.
+2. Pick a quiet time (for example a Friday morning). Between steps 6 and 7 below, people who are
+   not signed in to the new portal can't sign in for a few minutes. The apps are not affected.
+
+### Steps
+
+1. **Vercel, the three addresses.** In the project's **Settings → Domains**, add
+   `admin.maham.solutions` (if it isn't there yet), `company.maham.solutions` and
+   `site.maham.solutions`. Leave `maham.solutions` out.
+2. **Hostinger DNS.** For each of the three, Vercel shows one record (normally a **CNAME** named
+   `admin`, `company` or `site`, pointing to `cname.vercel-dns.com`). Add each one in Hostinger's
+   **DNS / Nameservers** page for `maham.solutions`. Don't change the `@` record of
+   `maham.solutions` itself. Wait until Vercel shows **Valid Configuration** for all three.
+3. **Photo uploads from the new addresses.** In AWS, **S3 → maham-prod → Permissions → CORS**,
+   add `https://company.maham.solutions` and `https://site.maham.solutions` to `AllowedOrigins`
+   next to the addresses already there (as in step 6 above).
+4. **Find the project's Vercel address.** In **Settings → Domains** it is the one ending in
+   `.vercel.app`, for example `maham-admin.vercel.app`. The nginx settings below use
+   `maham-admin.vercel.app`: if yours is different, write yours in the four places that name it.
+5. **Prepare the nginx file on the Hostinger server** (as root, over SSH). First keep a copy of
+   today's file, so you can go back:
+
+   ```bash
+   cd /etc/nginx/sites-available
+   ls                                   # find the file for maham.solutions
+   cp maham.solutions /root/maham.solutions.before-switch
+   ```
+
+   If the file has another name, use that name in these commands. Open the copy and note the
+   lines that end in `# managed by Certbot` (the HTTPS certificate) and any other `location`
+   block that goes to port `1002` (for example `/uploads/`). Then write the new file next to the
+   old one, without switching yet:
+
+   ```bash
+   cat > /root/maham.solutions.new <<'NGINX'
+   server {
+       listen 80;
+       server_name maham.solutions;
+       return 301 https://maham.solutions$request_uri;
+   }
+
+   server {
+       listen 443 ssl;
+       server_name maham.solutions;
+       client_max_body_size 50m;
+
+       # Paste here the "# managed by Certbot" lines from the old file (ssl_certificate,
+       # ssl_certificate_key, include ..., ssl_dhparam), but not its "listen" lines.
+
+       # The Maham server, as today: /api is removed before it is passed on (port 1002).
+       location /api/ {
+           proxy_pass http://127.0.0.1:1002/;
+           proxy_http_version 1.1;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_read_timeout 120s;
+       }
+
+       # Live updates for the apps and the portals (Socket.IO).
+       location /socket.io/ {
+           proxy_pass http://127.0.0.1:1002;
+           proxy_http_version 1.1;
+           proxy_set_header Upgrade $http_upgrade;
+           proxy_set_header Connection "upgrade";
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_read_timeout 120s;
+       }
+
+       # Paste here any other location block from the old file that goes to port 1002.
+
+       # Everything else is the new portal on Vercel: the welcome page and sign-in, the legal
+       # pages, the visitor passes and the old addresses. X-Maham-Site tells the portal that the
+       # request is for the welcome page.
+       location / {
+           resolver 1.1.1.1 8.8.8.8 valid=300s ipv6=off;
+           set $vercel maham-admin.vercel.app;
+           proxy_pass https://$vercel;
+           proxy_http_version 1.1;
+           proxy_ssl_server_name on;
+           proxy_ssl_name maham-admin.vercel.app;
+           proxy_ssl_verify on;
+           proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+           proxy_ssl_verify_depth 3;
+           proxy_set_header Host maham-admin.vercel.app;
+           proxy_set_header X-Maham-Site welcome;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto https;
+           proxy_set_header Connection "";
+           proxy_redirect https://maham-admin.vercel.app/ https://maham.solutions/;
+           proxy_read_timeout 60s;
+       }
+   }
+   NGINX
+   ```
+
+   Paste the Certbot lines (and any extra `location` blocks) into `/root/maham.solutions.new`
+   where the comments say. If the server is not Ubuntu or Debian and
+   `/etc/ssl/certs/ca-certificates.crt` doesn't exist, use the file `ls /etc/ssl/certs/*.crt`
+   or `ls /etc/pki/tls/certs/` shows.
+6. **Vercel, the setting.** In **Settings → Environment Variables**, add `MAHAM_PANEL_ORIGINS`
+   (Production) with exactly this value, on one line:
+
+   ```
+   welcome=https://maham.solutions,admin=https://admin.maham.solutions,company=https://company.maham.solutions,site=https://site.maham.solutions
+   ```
+
+   Then **Deployments → … → Redeploy** (the build reads this setting, so a redeploy is needed).
+   Wait until it says **Ready**.
+7. **Switch nginx at once.** On the Hostinger server:
+
+   ```bash
+   cp /root/maham.solutions.new /etc/nginx/sites-available/maham.solutions
+   nginx -t && systemctl reload nginx
+   ```
+
+   `nginx -t` checks the file first; if it shows an error, nothing has changed yet. Fix the line
+   it names (usually a missing Certbot line) and run both commands again.
+8. **Keep the old portal running** for one or two weeks, in case you need to go back. Then stop it
+   (if it runs under pm2 on this server: `pm2 list` shows its name, then `pm2 stop <name>` and
+   `pm2 save`).
+
+### Check it worked
+
+On a phone and on a computer:
+
+- [ ] `https://maham.solutions` opens the welcome page with **Sign in** (in Arabic on an Arabic
+      phone).
+- [ ] Signing in there as a company owner opens `https://company.maham.solutions/en/company/dashboard`;
+      as site management `https://site.maham.solutions/...`; as an admin `https://admin.maham.solutions/...`.
+- [ ] `https://maham.solutions/en/privacy-policy`, `/ar/terms-conditions` and
+      `/ur/privacy-policy` show their text.
+- [ ] A visitor pass link from the app opens the pass with **Active** or **Expired**, and its QR
+      code scans.
+- [ ] `https://maham.solutions/en/company/auth/login` opens the new sign-in.
+- [ ] The apps still sign in, and an SOS alert or a chat message still arrives at once.
+- [ ] On `company.maham.solutions`, adding an employee's photo works (step 3).
+
+### How to go back
+
+1. On the Hostinger server, put the old nginx file back:
+
+   ```bash
+   cp /root/maham.solutions.before-switch /etc/nginx/sites-available/maham.solutions
+   nginx -t && systemctl reload nginx
+   ```
+
+   `maham.solutions` is the old portal again within seconds (it must still be running, step 8).
+2. In Vercel, delete `MAHAM_PANEL_ORIGINS` and **Redeploy**. Each address then works on its own
+   again: admins sign in at `https://admin.maham.solutions/en/login` as before.

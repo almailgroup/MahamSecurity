@@ -1,12 +1,16 @@
-import { FileSearch, House } from "lucide-react";
+import { FileSearch } from "lucide-react";
 
-import { ButtonLink } from "@/components/ui/button";
-import { localizePath } from "@/i18n/config";
+import { HomeButton } from "@/components/public/home-button";
 import { getI18n } from "@/i18n/server";
+import { homeLink } from "@/server/public-home";
 
-/** Plain words and one way out. Server Component, so it adds no script to other pages. */
+/**
+ * Plain words and one way out: the person's dashboard when signed in, else sign-in (C8a). Server
+ * Component, so it adds no script to other pages beyond the button.
+ */
 export default async function NotFound() {
   const { t, locale } = await getI18n();
+  const home = await homeLink(locale);
   return (
     <main id="main-content" className="flex min-h-dvh items-center justify-center px-4 py-12">
       <title>{`${t("pages.notFound.title")} · ${t("app.shortName")}`}</title>
@@ -16,9 +20,9 @@ export default async function NotFound() {
         </span>
         <h1 className="text-title font-bold text-fg">{t("pages.notFound.title")}</h1>
         <p className="text-body text-fg-muted">{t("pages.notFound.description")}</p>
-        <ButtonLink href={localizePath(locale, "/dashboard")} icon={<House />} size="lg" className="w-full sm:w-auto">
-          {t("common.goToDashboard")}
-        </ButtonLink>
+        <HomeButton href={home.href} kind={home.kind}>
+          {home.kind === "dashboard" ? t("publicPages.notFound.dashboard") : t("publicPages.notFound.signIn")}
+        </HomeButton>
       </div>
     </main>
   );

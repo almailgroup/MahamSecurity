@@ -108,6 +108,8 @@ export type Post = {
   owner: boolean;
   /** As the list gives them: role names (or codes it could not name, or "all"). */
   roles: string[];
+  /** The role ids the server matched the codes to (a company's own roles for its items, C8b). */
+  roleIds: string[];
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -135,6 +137,7 @@ export function toPost(row: unknown): Post {
     audience: audienceFromUserType(record.targetType),
     owner: record.targetOwner === true,
     roles: Array.isArray(record.roleCodes) ? record.roleCodes.filter((code): code is string => typeof code === "string") : [],
+    roleIds: Array.isArray(record.roleIds) ? record.roleIds.map((id) => textOf(typeof id === "object" && id !== null ? (id as Record<string, unknown>)._id : id)).filter(Boolean) : [],
     active: Number(record.status ?? 1) === 1,
     createdAt: textOf(record.createdAt),
     updatedAt: textOf(record.updatedAt),

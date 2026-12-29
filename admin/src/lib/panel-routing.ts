@@ -1,7 +1,6 @@
-import { stripLocale } from "@/i18n/config";
+import { isLocale, stripLocale } from "@/i18n/config";
 import {
   dashboardPath,
-  isOldSignInPath,
   PANEL_PREFIX,
   PANELS,
   panelOfPath,
@@ -9,6 +8,8 @@ import {
   type Panel,
   type PanelOrigins,
 } from "@/config/panels";
+import { oldPortalTarget } from "@/lib/public/old-portal";
+import { isPublicPath } from "@/lib/public/paths";
 
 /** The header Hostinger's nginx adds when it forwards `maham.solutions` to Vercel. */
 export const SITE_HEADER = "x-maham-site";
@@ -81,11 +82,17 @@ export function resolvePanel({
   const path = stripLocale(pathname);
   const pagePanel = panelOfPath(path);
 
-  // Old portal bookmarks (`/en/company/auth/login`, ...) open the one sign-in.
-  if (isOldSignInPath(path)) {
-    const signIn = `/${lang}/login`;
-    const onPanelAddress = address.mode === "address" && origins && address.panel !== "welcome";
-    return { ...address, pagePanel: "welcome", route: redirect(onPanelAddress ? `${origins.welcome}${signIn}` : signIn) };
+  // The legal pages and the visitor pass open on every address, signed in or not (C8a).
+  if (isPublicPath(path)) return { ...address, pagePanel: "welcome", route: next };
+
+  // Old portal addresses open their new page (`lib/public/old-portal.ts`): `/en/company/auth/login`
+  // the one sign-in, `/en/company/guard/list` the Employees page, on that page's own address.
+  const old = isLocale(lang) ? oldPortalTarget(path, search) : null;
+  if (old) {
+    const target = panelOfPath(old.split("?")[0] ?? old);
+    const location = `/${lang}${old}`;
+    const elsewhere = address.mode === "address" && origins && address.panel !== target;
+    return { ...address, pagePanel: target, route: redirect(elsewhere ? `${origins[target]}${location}` : location) };
   }
 
   if (address.mode === "single-host" || !origins || !address.panel) return { ...address, pagePanel, route: next };
@@ -96,7 +103,9 @@ export function resolvePanel({
     // `/en` is the welcome page too: a redirect, so the page keeps the proxy's CSP for the handoff form.
     if (path === "/") return { ...address, pagePanel: "welcome", route: redirect(`/${lang}/login${search}`) };
     if (pagePanel === "welcome") return { ...address, pagePanel, route: next };
-    return { ...address, pagePanel, route: redirect(`/${lang}/login`) };
+    // A panel's page (an old bookmark on maham.solutions, `/en/company/dashboard`): that panel's
+    // address, which asks signed-out people to sign in and then comes back (C8a).
+    return { ...address, pagePanel, route: redirect(`${origins[pagePanel]}${pathname}${search}`) };
   }
 
   // A panel's own address.

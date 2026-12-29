@@ -166,6 +166,10 @@ const oldPortalItem = (panel: PanelName): PanelMenuItem => ({
   href: (lang) => oldPortalSignIn(panel, lang),
 });
 
+/** The plan's order under Messages (items of C5, C6 and C8b): policies after announcements. */
+const MESSAGES_ORDER = ["chat", "support", "sos", "news", "announcements", "policies", "send-notification", "send-email"];
+const inMessagesOrder = (items: PanelMenuItem[]) => [...items].sort((a, b) => MESSAGES_ORDER.indexOf(a.id) - MESSAGES_ORDER.indexOf(b.id));
+
 /**
  * The menus, with the plan's plain headings (Home, People, Sites, Daily work, Requests, Messages,
  * Settings). Only built pages are listed; a heading with no visible item is hidden.
@@ -181,7 +185,7 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
     { id: "sites", labelKey: "companyPeople.menu.sitesGroup", items: [...peopleMenus.companySites] },
     { id: "daily-work", labelKey: "time.menu.dailyWork", items: [...timeMenus.companyDailyWork, ...payMenus.companyLeave, ...opsMenus.companyDailyWork, ...payMenus.companyMoney] },
     { id: "requests", labelKey: "time.menu.requests", items: [...setupMenus.companyRequests, ...timeMenus.companyRequests, ...opsMenus.companyRequests] },
-    { id: "messages", labelKey: "ops.menu.messages", items: [...opsMenus.companyMessages, ...commsMenus.companyMessages] },
+    { id: "messages", labelKey: "ops.menu.messages", items: inMessagesOrder([...opsMenus.companyMessages, ...commsMenus.companyMessages]) },
     {
       id: "settings",
       labelKey: "panel.menu.settings",
@@ -201,7 +205,7 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
     { id: "leave-penalties", labelKey: "pay.menu.siteGroup", items: [...payMenus.site] },
     { id: "daily-work", labelKey: "ops.menu.dailyWork", items: [...opsMenus.siteDailyWork] },
     { id: "requests", labelKey: "ops.menu.requests", items: [...opsMenus.siteRequests] },
-    { id: "messages", labelKey: "ops.menu.messages", items: [...opsMenus.siteMessages, ...commsMenus.siteMessages] },
+    { id: "messages", labelKey: "ops.menu.messages", items: inMessagesOrder([...opsMenus.siteMessages, ...commsMenus.siteMessages]) },
     {
       id: "settings",
       labelKey: "panel.menu.settings",

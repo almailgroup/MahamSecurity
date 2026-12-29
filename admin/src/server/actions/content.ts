@@ -2,12 +2,14 @@
 
 import { refresh } from "next/cache";
 
-import { canAccess, type AccessRule } from "@/config/access";
+import { canAccess, type AccessRule, type Viewer } from "@/config/access";
 import type { CommsKey } from "@/config/company-comms";
 import { announcementAccess, newsAccess, policyAccess, sendEmailAccess } from "@/config/content-access";
 import type { MessageKey } from "@/i18n/types";
+import type { Translator } from "@/i18n/translate";
 import { fail, ok, type ActionError, type ActionResult } from "@/lib/action-result";
 import { isObjectId } from "@/lib/companies/list";
+import { policyRights, templateRefusal, type PolicyRights } from "@/lib/company-policies/policies";
 import { ALL_ROLES, isAudience } from "@/lib/content/audience";
 import {
   checkNewFiles,
@@ -39,19 +41,22 @@ import type { SessionData } from "../session/types";
 
 type Refusal = { ok: false; error: { kind: "signedOut" } | { kind: "permission" } };
 
-/** Admin accounts by the Admin rule; company owner and staff (C6) by the Company panel keys. */
-async function sessionWith(rule: AccessRule, companyKeys: CommsKey[] | null = null): Promise<SessionData | Refusal> {
+/**
+ * Admin accounts by the Admin rule; company owner and staff by the Company panel keys (C6), or for
+ * policies by `companyCheck` (C8b, the same rights as the policy pages and buttons).
+ */
+async function sessionWith(rule: AccessRule, companyKeys: CommsKey[] | null = null, companyCheck?: (viewer: Viewer) => boolean): Promise<SessionData | Refusal> {
   const session = await readSessionUncached();
   if (!session) return { ok: false, error: { kind: "signedOut" } };
   const viewer = viewerOf(session);
   const allowed = isAdminType(viewer.userType)
     ? canAccess(viewer, rule)
-    : viewer.userType !== 6 && Boolean(companyKeys?.some((key) => commsAllowed(viewer, null, key)));
+    : viewer.userType !== 6 && (companyCheck ? companyCheck(viewer) : Boolean(companyKeys?.some((key) => commsAllowed(viewer, null, key))));
   if (!allowed) return { ok: false, error: { kind: "permission" } };
   return session;
 }
 
-/** The Company panel keys of each action (policies are not part of C6). */
+/** The Company panel keys of each action (policies use `policyCheck` below). */
 const companyKeys: Record<PostKind, Record<"add" | "edit" | "remove" | "status", CommsKey[] | null>> = {
   news: { add: ["newsAdd"], edit: ["newsEdit"], remove: ["newsDelete"], status: ["newsStatus"] },
   announcements: { add: ["announcementAdd"], edit: ["announcementEdit"], remove: ["announcementDelete"], status: ["announcementStatus"] },
@@ -59,6 +64,21 @@ const companyKeys: Record<PostKind, Record<"add" | "edit" | "remove" | "status",
 };
 
 const refused = (value: SessionData | Refusal): value is Refusal => "ok" in value;
+
+/** Company policies (C8b): the Company panel's rights (news and announcements keep their C6 keys). */
+const policyCheck = (kind: PostKind, right: keyof Omit<PolicyRights, "manage" | "list">) =>
+  kind === "policies" ? (viewer: Viewer) => policyRights(viewer, "company")[right] : undefined;
+
+/** A role code a company may send: a template code, or the name of a role it made (letters, marks, digits and spaces, as the role validator allows). */
+const ROLE_CODE = { admin: /^[A-Za-z_]{1,60}$/, company: /^[\p{L}\p{M}\p{N}_ ]{1,100}$/u } as const;
+
+/** The server refuses a template used twice with English sentences (company policies, C8b). */
+function templateFailure(error: ActionError, t: Translator["t"]): ActionResult | null {
+  if (error.kind !== "message") return null;
+  const refusal = templateRefusal(error.message);
+  if (!refusal) return null;
+  return failWith(refusal.key === "templateUsedRoles" ? t("companyPolicies.errors.templateUsedRoles", { roles: refusal.roles }) : t(`companyPolicies.errors.${refusal.key}`));
+}
 
 const access = { news: newsAccess, announcements: announcementAccess, policies: policyAccess } as const;
 
@@ -118,7 +138,7 @@ export async function savePost(input: unknown): Promise<ActionResult> {
   const body = record(input);
   const id = text(body.id, 64);
   const editing = Boolean(id);
-  const session = await sessionWith(editing ? access[kind].edit : access[kind].add, companyKeys[kind][editing ? "edit" : "add"]);
+  const session = await sessionWith(editing ? access[kind].edit : access[kind].add, companyKeys[kind][editing ? "edit" : "add"], policyCheck(kind, editing ? "edit" : "add"));
   if (refused(session)) return session;
   if (editing && !isObjectId(id)) return failWith(t(`content.kinds.${kind}.notFound`));
   // A company sends to its own staff roles; the owners box is for Admin only.
@@ -127,7 +147,7 @@ export async function savePost(input: unknown): Promise<ActionResult> {
   const values = record(body.values);
   const audience = isAudience(values.audience) ? values.audience : "";
   const roles = Array.isArray(values.roles)
-    ? values.roles.filter((code): code is string => typeof code === "string" && /^[A-Za-z_]{1,60}$/.test(code)).slice(0, 50)
+    ? values.roles.filter((code): code is string => typeof code === "string" && ROLE_CODE[scope].test(code)).slice(0, 50)
     : [];
   const form = {
     audience,
@@ -151,7 +171,7 @@ export async function savePost(input: unknown): Promise<ActionResult> {
   });
 
   const result = await actionApi(postKinds[kind].save, { method: "POST", lang, body: payload }, session);
-  if (!result.ok) return failure(result, t);
+  if (!result.ok) return (scope === "company" && kind === "policies" ? templateFailure(result.error, t) : null) ?? failure(result, t);
   refresh();
   return ok(null, t(editing ? `content.kinds.${kind}.updated` : `content.kinds.${kind}.added`));
 }
@@ -161,7 +181,7 @@ export async function deletePost(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
   const kind = kindOf(input);
   if (!kind) return fail({ kind: "network" });
-  const session = await sessionWith(access[kind].remove, companyKeys[kind].remove);
+  const session = await sessionWith(access[kind].remove, companyKeys[kind].remove, policyCheck(kind, "remove"));
   if (refused(session)) return session;
   const id = text(record(input).id, 64);
   if (!isObjectId(id)) return failWith(t(`content.kinds.${kind}.notFound`));
@@ -177,7 +197,7 @@ export async function togglePost(input: unknown): Promise<ActionResult> {
   const { lang, t } = await actionContext();
   const kind = kindOf(input);
   if (!kind) return fail({ kind: "network" });
-  const session = await sessionWith(access[kind].status, companyKeys[kind].status);
+  const session = await sessionWith(access[kind].status, companyKeys[kind].status, policyCheck(kind, "status"));
   if (refused(session)) return session;
   const id = text(record(input).id, 64);
   if (!isObjectId(id)) return failWith(t(`content.kinds.${kind}.notFound`));

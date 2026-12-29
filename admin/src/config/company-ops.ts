@@ -59,8 +59,11 @@ export const opsAccess = {
   assetCategories: allOf("asset_category_list"),
   assetCategoryAdd: allOf("asset_category_list", "asset_category_add"),
   assetCategoryEdit: allOf("asset_category_list", "asset_category_update"),
-  /** The management list (GET /policies/get-policies?type=created needs `policy_List` on the server). */
+  /** The management view ("Our policies"): the old portal shows it for any of the three keys (C8b). */
   policies: anyOf("policy_create_list", "policy_list", "policy_List"),
+  /** GET /policies/get-policies?type=created: the server lists only for `policy_List`. */
+  policyList: allOf("policy_List"),
+  /** Buttons of the management view: the view's key (`policies`) and these, as in the old portal. */
   policyAdd: allOf("add_policy"),
   policyEdit: allOf("edit_policy"),
   policyDelete: allOf("delete_policy"),
@@ -159,6 +162,10 @@ export const opsPages = {
   siteAssets: { panel: "site", path: "/site/assets", titleKey: "ops.pages.assets", rule: everyone },
   siteComplaints: { panel: "site", path: "/site/complaints", titleKey: "ops.pages.complaints", rule: everyone },
   siteComplaintNew: { panel: "site", path: "/site/complaints/new", titleKey: "ops.pages.complaintNew", rule: everyone },
+  /** Policies (C8b): what the company wrote (for those who may manage) and what was sent to the viewer. */
+  companyPolicies: { panel: "company", path: "/company/policies", titleKey: "companyPolicies.pages.policies", rule: opsAccess.policiesAssigned },
+  companyPolicyNew: { panel: "company", path: "/company/policies/new", titleKey: "companyPolicies.pages.policyNew", rule: opsAccess.policyAdd },
+  sitePolicies: { panel: "site", path: "/site/policies", titleKey: "companyPolicies.pages.policies", rule: everyone },
 } as const satisfies Record<string, { panel: PanelName; path: `/${string}`; titleKey: MessageKey; rule: PanelRule }>;
 
 export type OpsPageId = keyof typeof opsPages;
@@ -188,8 +195,8 @@ export const opsMenus = {
     item("notes", "companyNotes", "notes", "ops.menu.notes"),
   ],
   companyRequests: [item("complaints", "companyComplaints", "complaints", "ops.menu.complaints")],
-  /** Policies (§4.4) are not built yet; the group stays hidden while it is empty. */
-  companyMessages: [],
+  /** Policies (§4.4): everyone reads what was sent to them, so the item is always shown. */
+  companyMessages: [item("policies", "companyPolicies", "policies", "companyPolicies.menu.policies")],
   siteDailyWork: [
     item("tasks", "siteTasks", "tasks", "ops.menu.tasks"),
     item("incidents", "siteIncidents", "incidents", "ops.menu.incidents"),
@@ -199,8 +206,11 @@ export const opsMenus = {
     item("notes", "siteNotes", "notes", "ops.menu.notes"),
   ],
   siteRequests: [item("complaints", "siteComplaints", "complaints", "ops.menu.complaints")],
-  siteMessages: [],
+  siteMessages: [item("policies", "sitePolicies", "policies", "companyPolicies.menu.policies")],
 } as const;
+
+/** The policy keys (C8b), named in their own dictionary. */
+const POLICY_KEYS = ["policy_create_list", "policy_list", "policy_List", "add_policy", "edit_policy", "delete_policy", "policy_status", "status_policy"];
 
 /** Plain names of this area's permission keys, for the "no access" page. */
 export const opsPermissionLabels: Record<string, MessageKey> = Object.fromEntries(
@@ -236,5 +246,7 @@ export const opsPermissionLabels: Record<string, MessageKey> = Object.fromEntrie
     "complaint_view_details",
     "complaint_reply",
     "complaint_delete",
-  ].map((name) => [name, `ops.permissions.${name}` as MessageKey]),
+  ]
+    .map((name) => [name, `ops.permissions.${name}` as MessageKey])
+    .concat(POLICY_KEYS.map((name) => [name, `companyPolicies.permissions.${name}` as MessageKey])),
 );

@@ -66,11 +66,6 @@ export function panelOfPath(path: string): Panel {
   return "admin";
 }
 
-/** The old portal's sign-in pages (`/company/auth/login`, ...): bookmarks that open the new sign-in. */
-export function isOldSignInPath(path: string): boolean {
-  return /^\/(admin|company|site)\/auth\/login\/?$/.test(path);
-}
-
 export type ParsedOrigins = { origins: PanelOrigins | null; problem?: undefined } | { origins?: undefined; problem: string };
 
 const isLocalHost = (host: string) => host === "localhost" || host.endsWith(".localhost") || host === "127.0.0.1";

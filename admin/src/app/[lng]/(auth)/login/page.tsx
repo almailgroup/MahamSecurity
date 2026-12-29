@@ -50,7 +50,8 @@ export default async function LoginPage({
   const messageKey = reason === "forced" && isForcedReason(why) ? FORCED_REASON_KEYS[why] : message?.key;
   // Coming back to the page during the code step (for example after a reload) keeps that step.
   const codeStep = Boolean((await cookies()).get(COOKIES.twoStep)?.value);
-  const legal = `https://maham.solutions/${locale}`;
+  // The legal pages on this same address (C8a), not the old portal.
+  const legal = `/${locale}`;
   return (
     <div className="flex w-full max-w-[32rem] flex-col gap-8">
       <div className="flex flex-col items-center gap-3 text-center">

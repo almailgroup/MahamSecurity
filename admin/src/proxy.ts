@@ -6,6 +6,7 @@ import { isLocale, LOCALE_COOKIE, matchLocale, stripLocale, type Locale } from "
 import { needsRefresh } from "@/lib/jwt";
 import { safeNextPath } from "@/lib/next-path";
 import { isNextForPanel, resolvePanel, SITE_HEADER, type Resolution } from "@/lib/panel-routing";
+import { isPublicPath, languageRoute, TEXT_LANG_PARAM } from "@/lib/public/paths";
 import { LANG_HEADER, PATH_HEADER } from "@/server/request";
 import { refreshTokens, withTokens } from "@/server/session/refresh";
 import { COOKIES, cookieOptions, sealSession, sessionMaxAge, unsealSession } from "@/server/session/session";
@@ -19,7 +20,8 @@ import { getPanelSettings, getServerSettings } from "@/server/settings";
  * 2. The panel: with MAHAM_PANEL_ORIGINS each panel has its own address and its pages open only
  *    there (`resolvePanel`); without it every panel works by its path on this host.
  * 3. Signed-out people go to sign-in (and come back afterwards); signed-in people skip sign-in and
- *    stay in their own panel (Admin 1–2, Company 3–4, Site 6).
+ *    stay in their own panel (Admin 1–2, Company 3–4, Site 6). The public pages (legal pages,
+ *    visitor pass: `lib/public/paths.ts`) open for everyone on every address.
  * 4. An access token that ends within 2 minutes is renewed here, once, before the page and its
  *    parallel backend calls run, so they never race each other into a sign-out.
  * Page access by role is checked in each page (`requireAccess`), not here.
@@ -55,7 +57,8 @@ function signInLocation(request: NextRequest, lang: Locale, reason?: "ended"): s
   const query = new URLSearchParams();
   if (reason) query.set("reason", reason);
   const here = `${request.nextUrl.pathname}${request.nextUrl.search}`;
-  if (safeNextPath(here)) query.set("next", here);
+  // `/en` itself is the welcome page: nothing to come back to.
+  if (stripLocale(request.nextUrl.pathname) !== "/" && safeNextPath(here)) query.set("next", here);
   const text = query.toString();
   return `/${lang}/login${text ? `?${text}` : ""}`;
 }
@@ -71,7 +74,21 @@ export async function proxy(request: NextRequest) {
     origins,
   });
   const lang = pathname.split("/")[1];
-  if (!isLocale(lang)) return withLocale(request, absolute(request, where, origins, "/"));
+  if (!isLocale(lang)) {
+    // Public pages without a language open in English; Hindi and Urdu legal texts keep their address.
+    const route = languageRoute(pathname, search);
+    if (route?.kind === "rewrite") {
+      const headers = new Headers(request.headers);
+      headers.set(PATH_HEADER, `${pathname}${search}`);
+      headers.set(LANG_HEADER, route.pathname.split("/")[1] ?? "en");
+      const url = request.nextUrl.clone();
+      url.pathname = route.pathname;
+      url.searchParams.set(TEXT_LANG_PARAM, route.textLang);
+      return NextResponse.rewrite(url, { request: { headers } });
+    }
+    if (route) return NextResponse.redirect(absolute(request, where, origins, route.location));
+    return withLocale(request, absolute(request, where, origins, "/"));
+  }
 
   // Server Actions (POST) are never redirected here: they answer "signed out" themselves.
   const isPage = request.method === "GET" || request.method === "HEAD";
@@ -122,8 +139,11 @@ export async function proxy(request: NextRequest) {
 
   const path = stripLocale(pathname);
   const own = ownPanel(session);
+  const isPublic = isPublicPath(path);
   let response: NextResponse;
-  if (isPage && !session && !isWelcomePath(path)) {
+  if (isPublic) {
+    response = pass();
+  } else if (isPage && !session && !isWelcomePath(path)) {
     const signIn = signInLocation(request, lang, ended ? "ended" : undefined);
     response = where.mode === "address" && origins ? NextResponse.redirect(new URL(signIn, origins.welcome)) : go(signIn);
   } else if (isPage && session && own && isWelcomePath(path)) {

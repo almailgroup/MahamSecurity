@@ -56,6 +56,7 @@ export function PostList({
   canDelete,
   canStatus,
   scope = "admin",
+  confirmHide = false,
 }: {
   kind: PostKind;
   rows: PostRow[];
@@ -68,6 +69,8 @@ export function PostList({
   canStatus: boolean;
   /** "company": the audience in a company's own words (C6). */
   scope?: AudienceScope;
+  /** Ask before hiding (the Company panel's policies, C8b); showing again needs no question. */
+  confirmHide?: boolean;
 }) {
   const { t, intlLocale } = useI18n();
   const list = useListUrl({
@@ -80,6 +83,7 @@ export function PostList({
   const action = useAreaAction();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<PostRow | null>(null);
+  const [hiding, setHiding] = useState<PostRow | null>(null);
   const filtered = Boolean(filters.search || filters.audience || filters.status);
   const from = `?from=${encodeURIComponent(here)}`;
   const nameOf = (row: PostRow) => row.title || t("content.list.untitled");
@@ -223,7 +227,7 @@ export function PostList({
                             ? t("content.status.hideLabel", { name: nameOf(row) })
                             : t("content.status.showLabel", { name: nameOf(row) })
                         }
-                        onClick={() => toggle(row)}
+                        onClick={() => (confirmHide && row.active ? setHiding(row) : toggle(row))}
                       >
                         {row.active ? t("content.status.hide") : t("content.status.show")}
                       </Button>
@@ -255,6 +259,25 @@ export function PostList({
         onCancel={() => setDeleting(null)}
         onConfirm={() => deleting && action.run(() => deletePost({ kind, id: deleting.id }), () => setDeleting(null))}
       />
+      {confirmHide ? (
+        <ConfirmDialog
+          open={hiding !== null}
+          title={t("companyPolicies.hide.title", { name: hiding ? nameOf(hiding) : "" })}
+          message={t("companyPolicies.hide.message")}
+          confirmLabel={t("companyPolicies.hide.confirm")}
+          cancelLabel={t("companyPolicies.hide.cancel")}
+          busy={action.pending}
+          onCancel={() => setHiding(null)}
+          onConfirm={() => {
+            if (!hiding) return;
+            setBusyId(hiding.id);
+            action.run(() => togglePost({ kind, id: hiding.id, showing: true }), () => {
+              setBusyId(null);
+              setHiding(null);
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

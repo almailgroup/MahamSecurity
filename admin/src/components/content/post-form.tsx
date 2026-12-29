@@ -197,8 +197,8 @@ export function PostForm({
       </Section>
 
       {config.template && adding ? (
-        <Section title={t("content.form.template")}>
-          <FieldHelp>{t("content.form.templateHelp")}</FieldHelp>
+        <Section title={scope === "company" ? t("companyPolicies.form.templateSection") : t("content.form.template")}>
+          <FieldHelp>{scope === "company" ? t("companyPolicies.form.templateHelp") : t("content.form.templateHelp")}</FieldHelp>
           {templates === null ? <Notice kind="error">{t("content.form.templatesFailed")}</Notice> : null}
           {templates && templates.length > 0 ? (
             <div className="flex flex-col gap-4">
@@ -309,7 +309,7 @@ export function PostForm({
         </Section>
       ) : null}
 
-      <Notice>{scope === "company" ? t(`companyComms.posts.${kind === "announcements" ? "announcements" : "news"}.sideEffect` as MessageKey) : adding ? t(`content.kinds.${kind}.sideEffect`) : t(`content.kinds.${kind}.sideEffectEdit`)}</Notice>
+      <Notice>{scope === "company" && kind !== "policies" ? t(`companyComms.posts.${kind === "announcements" ? "announcements" : "news"}.sideEffect` as MessageKey) : adding ? t(`content.kinds.${kind}.sideEffect`) : t(`content.kinds.${kind}.sideEffectEdit`)}</Notice>
       {form.count > 0 ? (
         <Notice kind="error">{t("content.form.checkFields", { count: form.count })}</Notice>
       ) : null}
@@ -341,7 +341,7 @@ export function PostForm({
               })
             : null}
         </p>
-        <p className="text-fg-muted">{scope === "company" ? t(`companyComms.posts.${kind === "announcements" ? "announcements" : "news"}.sideEffect` as MessageKey) : t(`content.kinds.${kind}.sideEffect`)}</p>
+        <p className="text-fg-muted">{scope === "company" && kind !== "policies" ? t(`companyComms.posts.${kind === "announcements" ? "announcements" : "news"}.sideEffect` as MessageKey) : t(`content.kinds.${kind}.sideEffect`)}</p>
       </ReviewDialog>
     </form>
   );

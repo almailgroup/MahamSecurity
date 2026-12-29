@@ -85,8 +85,18 @@ describe("resolvePanel: the welcome address", () => {
     expect(welcome("/en/login")).toEqual({ kind: "next" });
     expect(welcome("/ar/forgot-password")).toEqual({ kind: "next" });
     expect(welcome("/en", "?reason=signed-out")).toEqual({ kind: "redirect", location: "/en/login?reason=signed-out" });
-    expect(welcome("/en/dashboard")).toEqual({ kind: "redirect", location: "/en/login" });
-    expect(welcome("/en/company/dashboard")).toEqual({ kind: "redirect", location: "/en/login" });
+  });
+
+  it("sends a panel's page (an old bookmark) to that panel's address (C8a)", () => {
+    expect(welcome("/en/dashboard")).toEqual({ kind: "redirect", location: "https://admin.example.com/en/dashboard" });
+    expect(welcome("/en/company/dashboard", "?x=1")).toEqual({ kind: "redirect", location: "https://company.example.com/en/company/dashboard?x=1" });
+    expect(welcome("/en/company/guard/list")).toEqual({ kind: "redirect", location: "https://company.example.com/en/company/employees" });
+    expect(welcome("/ar/site/visitor")).toEqual({ kind: "redirect", location: "https://site.example.com/ar/site/visitors" });
+  });
+
+  it("shows the public pages itself", () => {
+    expect(welcome("/en/privacy-policy")).toEqual({ kind: "next" });
+    expect(welcome("/ar/visitor-pass/VS-261229-A1B2C3")).toEqual({ kind: "next" });
   });
 
   it("opens sign-in from the old sign-in addresses", () => {
@@ -96,7 +106,8 @@ describe("resolvePanel: the welcome address", () => {
   });
 
   it("is also the address that sends X-Maham-Site: welcome", () => {
-    expect(at("maham.example.com", "/en/dashboard", { siteHeader: "welcome" })).toMatchObject({ panel: "welcome", route: { kind: "redirect", location: "/en/login" } });
+    expect(at("maham.example.com", "/en", { siteHeader: "welcome" })).toMatchObject({ panel: "welcome", route: { kind: "redirect", location: "/en/login" } });
+    expect(at("maham.example.com", "/en/dashboard", { siteHeader: "welcome" })).toMatchObject({ panel: "welcome", route: { kind: "redirect", location: "https://admin.example.com/en/dashboard" } });
   });
 });
 
@@ -122,6 +133,19 @@ describe("resolvePanel: a panel's own address", () => {
     expect(at("company.example.com", "/en/login", { search: "?reason=ended" }).route).toEqual({ kind: "redirect", location: "https://welcome.example.com/en/login?reason=ended" });
     expect(at("admin.example.com", "/ar/forgot-password").route).toEqual({ kind: "redirect", location: "https://welcome.example.com/ar/forgot-password" });
     expect(at("company.example.com", "/en/company/auth/login").route).toEqual({ kind: "redirect", location: "https://welcome.example.com/en/login" });
+    expect(at("site.example.com", "/ar/site/auth/reset-password", { search: "?token=x" }).route).toEqual({ kind: "redirect", location: "https://welcome.example.com/ar/forgot-password" });
+  });
+
+  it("opens old portal pages as their new page, on the new page's address (C8a)", () => {
+    expect(at("company.example.com", "/en/company/guard/list").route).toEqual({ kind: "redirect", location: "/en/company/employees" });
+    expect(at("admin.example.com", "/en/company/visitor").route).toEqual({ kind: "redirect", location: "https://company.example.com/en/company/visitors" });
+    expect(at("maham-admin.vercel.app", "/en/admin/subadmin/list", { origins: null }).route).toEqual({ kind: "redirect", location: "/en/sub-admins" });
+  });
+
+  it("shows the public pages on every address", () => {
+    expect(at("company.example.com", "/en/terms-conditions").route).toEqual({ kind: "next" });
+    expect(at("site.example.com", "/en/visitor-pass/VS-1").route).toEqual({ kind: "next" });
+    expect(at("admin.example.com", "/ar/end-user-license").route).toEqual({ kind: "next" });
   });
 });
 

@@ -49,6 +49,8 @@ import { pay } from "./pay";
 import { ops } from "./ops";
 import { setup } from "./setup";
 import { companyComms } from "./companyComms";
+import { companyPolicies } from "./companyPolicies";
+import { publicPages } from "./publicPages";
 
 export const en = {
   app,
@@ -93,4 +95,6 @@ export const en = {
   ops,
   setup,
   companyComms,
+  companyPolicies,
+  publicPages,
 } as const;

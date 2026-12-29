@@ -287,9 +287,10 @@ const tests = [
         const seen = [];
         page.on("request", (request) => seen.push(request.url()));
 
-        // The welcome address has only the sign-in; other pages open it.
+        // The welcome address has only the sign-in; another panel's page opens on that panel's
+        // address, which asks to sign in and comes back (C8a).
         await page.goto(`${at("welcome")}/en/companies`);
-        await page.waitForURL(`${at("welcome")}/en/login`);
+        await page.waitForURL((url) => url.origin === at("welcome") && url.pathname === "/en/login" && url.searchParams.get("next") === "/en/companies");
         await page.goto(`${at("welcome")}/en/company/auth/login`);
         await page.waitForURL(`${at("welcome")}/en/login`);
         // A panel address without a session opens the welcome sign-in.
