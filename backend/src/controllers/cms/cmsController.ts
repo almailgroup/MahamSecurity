@@ -124,11 +124,7 @@ export const getPublicCms = async (req: Request, res: Response) => {
                     ur: 1,
                     createdAt: 1,
                     updatedAt: 1,
-                    "userData._id": 1,
-                    "userData.name": 1,
-                    "userData.email": 1,
-                    "userData.mobile": 1,
-                    "userData.userType": 1,
+                    // No admin name, email or phone: anyone can open these pages without signing in.
                 },
             },
         ]);
@@ -140,7 +136,6 @@ export const getPublicCms = async (req: Request, res: Response) => {
             return prepareSuccessResponse(StatusCodes.OK, req, res, "cms.Cms_retrieved", {
                 description: cms[lang]?.description || "",
                 type: cms.type,
-                user: cms.userData,
             });
         }
 

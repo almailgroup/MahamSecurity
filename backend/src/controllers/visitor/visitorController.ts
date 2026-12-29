@@ -19,6 +19,7 @@ import { User } from "../../models/userModel";
 import { Scheduling } from "../../models/schedulingModel";
 import { Attendance } from "../../models/attendanceModel";
 import moment from "moment-timezone";
+import { Company } from "../../models/companyModel";
 import {
   createVisitorDocument,
   createVisitorDocuments,
@@ -1007,19 +1008,35 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
       ? { _id: visitorIdString, isDeleted: 0 }
       : { visitorPassId: visitorIdString, isDeleted: 0 };
 
+    // Anyone with the link can open this, so it carries no phone numbers or emails: not the
+    // visitor's and not the site's. The pass pages only show the name, site, times and vehicles.
     const visitor = await Visitor.findOne(queryFilter)
       .populate({
         path: "site",
-        select: "name email mobile profileImage",
+        select: "name profileImage companyId",
       })
       .populate({
         path: "vehicles.vehicleImage",
         select: "fileUrl fileType fileSize",
       })
-      .select("name email mobile checkIn checkOut visitorPassId purpose reason hasVehicle vehicles site notes");
+      .select("name checkIn checkOut visitorPassId purpose reason hasVehicle vehicles site notes");
 
     if (!visitor) {
       return throwError("visitor.visitor_not_found", StatusCodes.NOT_FOUND);
+    }
+
+    const pass: any = visitor.toJSON();
+    const companyId = pass.site?.companyId;
+    if (pass.site) delete pass.site.companyId;
+
+    // The company's time zone, so the pass shows the visit times as the company sees them.
+    // Left out when the company has none set; the pages then use Kuwait time.
+    if (companyId && Types.ObjectId.isValid(String(companyId))) {
+      const company = await Company.findOne({ company: new Types.ObjectId(String(companyId)), isDeleted: 0 })
+        .select("attendanceTimezone")
+        .lean();
+      const zone = String(company?.attendanceTimezone ?? "").trim();
+      if (zone && moment.tz.zone(zone)) pass.timezone = zone;
     }
 
     return await prepareSuccessResponse(
@@ -1028,7 +1045,7 @@ export const getPublicVisitorPass = async (req: Request, res: Response) => {
       res,
       "visitor.visitor_history_fetched",
       {
-        visitor,
+        visitor: pass,
       }
     );
   } catch (error: any) {
