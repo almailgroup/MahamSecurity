@@ -151,11 +151,14 @@ the `admin-screenshots` artifact for 14 days.
 
 - Every colour and size is a token in `src/app/globals.css` (light first; dark values under
   `prefers-color-scheme: dark`). Screens use the components in `src/components/ui`, never raw values.
-- Look: royal blue brand (`--c-brand`) on cool slate neutrals; dark mode is deep navy. Cards are
-  white (or navy) with a thin outline and a soft shadow (`shadow-card`, `shadow-raised`); the menu
-  marks the open page with a light blue background and a blue strip; dashboard tiles waiting for
-  someone get an amber strip (`pending-soft`). Words keep at least 7:1 contrast and button text
+- Look: corporate and calm. A deep blue brand (`--c-brand`) on cool slate neutrals; dark mode is
+  deep navy. The side menu and the phone menu are navy in both modes (`.nav-scope` re-sets the
+  colour tokens inside them). Cards are white (or navy) with a thin outline and a soft shadow
+  (`shadow-card`, `shadow-raised`); section headings sit above a thin line; dashboard tiles waiting
+  for someone get an amber strip (`pending-soft`). Words keep at least 7:1 contrast and button text
   at least 4.5:1 in both modes.
+- Font: IBM Plex Sans with IBM Plex Sans Arabic, served from this site through `next/font` (set in
+  `src/app/[lng]/layout.tsx`); the device's own fonts are the fallback.
 - Text: body 18px, page title 30px bold, section heading 22px semibold, field label 17px, help 15px.
   Nothing is smaller than 15px.
 - Buttons always show a word. Main action 56px tall (`lg`), others 48px (`md`). Icon-only buttons

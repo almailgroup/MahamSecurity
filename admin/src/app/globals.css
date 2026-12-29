@@ -11,18 +11,18 @@
 :root {
   color-scheme: light dark;
 
-  /* Light colours (the priority): cool slate neutrals with a royal-blue brand */
-  --c-brand: #1d4ed8;
-  --c-brand-hover: #1e40af;
+  /* Light colours (the priority): cool slate neutrals with a deep corporate blue */
+  --c-brand: #1a4bb0;
+  --c-brand-hover: #153c8f;
   --c-on-brand: #ffffff;
-  --c-brand-soft: #e8efff;
-  --c-on-brand-soft: #1e3a8a;
+  --c-brand-soft: #e9eff9;
+  --c-on-brand-soft: #143574;
   --c-fg: #0f172a;
   --c-fg-muted: #475569;
-  --c-bg: #f3f6fb;
+  --c-bg: #f4f6f9;
   --c-surface: #ffffff;
-  --c-surface-muted: #f1f4f9;
-  --c-outline: #e2e8f0;
+  --c-surface-muted: #f2f4f8;
+  --c-outline: #e1e6ee;
   --c-outline-strong: #6b7a90;
   --c-danger: #d60032;
   --c-danger-hover: #b8002b;
@@ -31,23 +31,24 @@
   --c-success: #059669;
   --c-pending: #f59e0b;
   --c-pending-fg: #92400e;
-  --c-pending-soft: #fff6e3;
+  --c-pending-soft: #fff9ee;
   --c-progress: #ea580c;
   --c-info: #0284c7;
-  --c-focus: #1d4ed8;
+  --c-focus: #1a4bb0;
   --c-disabled-bg: #e9edf3;
   --c-disabled-fg: #5b6678;
   --c-overlay: rgb(15 23 42 / 0.55);
-  --c-selected: #1d4ed8;
+  --c-selected: #1a4bb0;
   --c-on-selected: #ffffff;
-  --c-hero-from: #0b1b4d;
-  --c-hero-to: #1d4ed8;
+  --c-hero-from: #06132d;
+  --c-hero-to: #163d80;
   --c-shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 16px rgb(15 23 42 / 0.04);
   --c-shadow-raised: 0 2px 4px rgb(15 23 42 / 0.06), 0 12px 32px rgb(15 23 42 / 0.1);
 
-  /* Fonts that cover Latin and Arabic well, with no download */
+  /* IBM Plex Sans and IBM Plex Sans Arabic, served from this site (next/font), then the device's own */
   --font-stack:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Sans", "Geeza Pro", Tahoma, sans-serif;
+    var(--font-plex), var(--font-plex-arabic), system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic",
+    "Noto Sans", "Geeza Pro", Tahoma, sans-serif;
 
   /* Layout sizes */
   --sidebar-width: 280px;
@@ -88,10 +89,17 @@
     --c-overlay: rgb(2 6 18 / 0.72);
     --c-selected: #7ea6ff;
     --c-on-selected: #0a1124;
-    --c-hero-from: #060b1a;
-    --c-hero-to: #1a3a8f;
+    --c-hero-from: #040a18;
+    --c-hero-to: #12306a;
     --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.18);
     --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.4);
+  }
+
+  :root:not([data-theme="light"]) .nav-scope {
+    --c-surface: #0c1730;
+    --c-surface-muted: #15233f;
+    --c-outline: #1f2d4a;
+    --c-brand-soft: #1c335f;
   }
 }
 
@@ -124,10 +132,17 @@
   --c-overlay: rgb(2 6 18 / 0.72);
   --c-selected: #7ea6ff;
   --c-on-selected: #0a1124;
-  --c-hero-from: #060b1a;
-  --c-hero-to: #1a3a8f;
+  --c-hero-from: #040a18;
+  --c-hero-to: #12306a;
   --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.18);
   --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.4);
+}
+
+:root[data-theme="dark"] .nav-scope {
+  --c-surface: #0c1730;
+  --c-surface-muted: #15233f;
+  --c-outline: #1f2d4a;
+  --c-brand-soft: #1c335f;
 }
 
 :root[data-theme="light"] {
@@ -351,6 +366,25 @@
     padding: 0;
     border: 0;
     background-color: var(--color-surface);
+  }
+
+  /*
+   * The side menu and the phone menu: deep navy in both modes. It re-sets the colour tokens for
+   * everything inside, so the menu items, the brand and the close button need no colours of their own.
+   */
+  .nav-scope {
+    --c-fg: #eef2f8;
+    --c-fg-muted: #a9b7cc;
+    --c-surface: #0b1d3a;
+    --c-surface-muted: #14294c;
+    --c-outline: #1d335a;
+    --c-outline-strong: #5f7598;
+    --c-brand: #8db8ff;
+    --c-brand-soft: #1d3c71;
+    --c-on-brand-soft: #ffffff;
+    --c-focus: #9fc4ff;
+    background-color: var(--c-surface);
+    color: var(--c-fg);
   }
 
   /* The brand side of the signed-out pages (wide screens only). */

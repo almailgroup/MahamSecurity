@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -11,6 +12,19 @@ import { isLocale, locales, localeSettings } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getTranslator } from "@/i18n/server";
 import { isTheme, THEME_COOKIE } from "@/lib/theme";
+
+/*
+ * One font family for both languages, served from this site (next/font downloads it at build time,
+ * so pages never call Google). Latin letters and digits come from Plex Sans, Arabic from Plex Sans
+ * Arabic; the device's own fonts stay as the fallback in globals.css.
+ */
+const plexSans = IBM_Plex_Sans({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font-plex" });
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-plex-arabic",
+});
 
 export function generateStaticParams() {
   return locales.map((lng) => ({ lng }));
@@ -34,7 +48,7 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1e1e1e" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0f1c" },
   ],
 };
 
@@ -52,7 +66,12 @@ export default async function RootLayout({
   const theme = (await cookies()).get(THEME_COOKIE)?.value;
   const dataTheme = isTheme(theme) && theme !== "system" ? theme : undefined;
   return (
-    <html lang={lng} dir={localeSettings[lng].dir} data-theme={dataTheme}>
+    <html
+      lang={lng}
+      dir={localeSettings[lng].dir}
+      data-theme={dataTheme}
+      className={`${plexSans.variable} ${plexArabic.variable}`}
+    >
       <body>
         <I18nProvider locale={lng} messages={getDictionary(lng)}>
           <ToastProvider>{children}</ToastProvider>

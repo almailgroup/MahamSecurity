@@ -48,7 +48,7 @@ export function Drawer({
     <dialog
       ref={ref}
       aria-label={label}
-      className="drawer"
+      className="drawer nav-scope"
       onCancel={(event) => {
         event.preventDefault();
         onClose();

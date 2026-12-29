@@ -245,10 +245,10 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex flex-none items-center justify-center rounded-control border-2 transition-colors duration-150 cursor-pointer",
+        "inline-flex flex-none items-center justify-center rounded-control border-[1.5px] transition-colors duration-150 cursor-pointer",
         size === "lg" ? "size-control-lg" : "size-control-md",
         variant === "secondary"
-          ? "border-outline-strong bg-surface text-fg hover:bg-surface-muted"
+          ? "border-outline-strong/50 bg-surface text-fg hover:border-outline-strong hover:bg-surface-muted"
           : "border-transparent bg-transparent text-fg hover:bg-surface-muted",
         "disabled:cursor-not-allowed disabled:text-disabled-fg",
         className,

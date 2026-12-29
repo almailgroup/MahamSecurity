@@ -42,8 +42,8 @@ export function AppShell({
         <ChatUnreadSync />
         <SkipLink label={labels.skipToContent} />
         <div className="min-h-dvh lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]">
-          {/* The outer column keeps the white sidebar background down the whole page; the menu itself stays in view. */}
-          <div className="hidden border-e border-outline bg-surface lg:block">
+          {/* The outer column keeps the navy sidebar background down the whole page; the menu itself stays in view. */}
+          <div className="nav-scope hidden border-e border-outline lg:block">
             <aside className="sticky top-0 flex h-dvh flex-col overflow-y-auto">
               <div className="flex min-h-topbar flex-none items-center border-b border-outline px-6">
                 <BrandMark title={labels.brand} subtitle={labels.panel} />
