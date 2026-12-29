@@ -142,8 +142,7 @@ server (nginx) passes the pages on to Vercel. Nothing in this section is secret.
 
 ### Before you start
 
-1. In the Company and Site panels, check that **More pages (old portal)** is no longer needed.
-   Once `maham.solutions` is moved, that link opens the new sign-in instead of the old portal.
+1. Every page of the old portal has a new one, and the menus no longer link to the old portal.
 2. Pick a quiet time (for example a Friday morning). Between steps 6 and 7 below, people who are
    not signed in to the new portal can't sign in for a few minutes. The apps are not affected.
 

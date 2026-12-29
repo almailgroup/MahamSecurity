@@ -49,7 +49,9 @@ section "Listening ports"
 ss -ltnp 2>/dev/null | awk 'NR>1{print $4"  "$6}' | sed -E 's/users:\(\("([^"]+)",pid=([0-9]+).*/\1 (pid \2)/' | sort -u
 
 section "nginx sites"
-nginx -T 2>/dev/null | grep -E '^# configuration file|^\s*(server_name|listen|location|proxy_pass|root)\b' | sed 's/^\s*/    /'
+# Structure only, for the maham.solutions switch-over: names, ports, locations and certificate
+# file paths (paths, never the certificates themselves).
+nginx -T 2>/dev/null | grep -E '^# configuration file|^\s*(server_name|listen|location|proxy_pass|root|return|include|ssl_certificate|ssl_certificate_key|ssl_dhparam|client_max_body_size)\b|^\s*}' | sed 's/^\s*/    /'
 ls /etc/letsencrypt/live 2>/dev/null | sed 's/^/certificate: /'
 
 section "Redis"

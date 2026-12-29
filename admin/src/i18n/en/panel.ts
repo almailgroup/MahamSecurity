@@ -12,11 +12,8 @@ export const panel = {
   menu: {
     home: "Home",
     settings: "Settings",
-    more: "More",
     dashboard: "Dashboard",
     account: "My account",
-    oldPortal: "More pages (old portal)",
-    oldPortalHelp: "Pages not rebuilt yet. They open in the old portal in a new tab; sign in there with the same details.",
     newTab: "opens in a new tab",
   },
   bell: {

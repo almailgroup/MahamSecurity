@@ -159,7 +159,7 @@ const tests = [
     },
   },
   {
-    name: "company-shell: the owner's dashboard, See all and the old portal links",
+    name: "company-shell: the owner's dashboard, See all, and no old portal link",
     async run({ page, base }) {
       await signIn(page, base, { email: people.owner.email }, { password: PASSWORD });
       const action = page.getByRole("region", { name: "Needs your action" });
@@ -178,8 +178,9 @@ const tests = [
       await page.getByRole("region", { name: "Totals" }).getByText("30", { exact: true }).waitFor();
 
       const menu = page.getByRole("navigation", { name: "Main menu" }).first();
-      const old = menu.getByRole("link", { name: /More pages \(old portal\)/ });
-      assert.equal(await old.getAttribute("href"), "https://maham.solutions/en/company/auth/login");
+      // Every page is rebuilt: the menu no longer links to the old portal.
+      await menu.getByRole("link", { name: "Dashboard", exact: true }).waitFor();
+      assert.equal(await menu.locator('a[href^="https://maham.solutions"]').count(), 0);
 
       await page.getByRole("link", { name: "See all: sites, employees and availability" }).click();
       await page.waitForURL(/\/en\/company\/dashboard\/all$/);

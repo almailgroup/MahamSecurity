@@ -149,22 +149,9 @@ export type PanelMenuGroup = { id: string; labelKey: MessageKey; items: PanelMen
 /** The old portal, where pages that are not rebuilt yet still live. */
 export const OLD_PORTAL_ORIGIN = "https://maham.solutions";
 
-/** The old portal's sign-in for the panel (its own session, so it signs in again there). */
-export const oldPortalSignIn = (panel: PanelName, lang: string) => `${OLD_PORTAL_ORIGIN}/${lang}/${panel}/auth/login`;
-
 /** A page of the old portal (`/leave?companyStatus=1`), for tiles whose new page does not exist yet. */
 export const oldPortalPage = (panel: PanelName, lang: string, path: `/${string}`) =>
   `${OLD_PORTAL_ORIGIN}/${lang}/${panel}${path}`;
-
-const oldPortalItem = (panel: PanelName): PanelMenuItem => ({
-  id: "old-portal",
-  kind: "external",
-  labelKey: "panel.menu.oldPortal",
-  helpKey: "panel.menu.oldPortalHelp",
-  icon: "oldPortal",
-  rule: everyone,
-  href: (lang) => oldPortalSignIn(panel, lang),
-});
 
 /** The plan's order under Messages (items of C5, C6 and C8b): policies after announcements. */
 const MESSAGES_ORDER = ["chat", "support", "sos", "news", "announcements", "policies", "send-notification", "send-email"];
@@ -191,7 +178,6 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
       labelKey: "panel.menu.settings",
       items: [{ id: "account", kind: "page", page: "companyAccount", labelKey: "panel.menu.account", icon: "account", rule: everyone }, ...setupMenus.companySettings, ...payMenus.companySettings, ...commsMenus.companySettings],
     },
-    { id: "more", labelKey: "panel.menu.more", items: [oldPortalItem("company")] },
   ],
   site: [
     {
@@ -211,7 +197,6 @@ export const panelMenus: Record<PanelName, PanelMenuGroup[]> = {
       labelKey: "panel.menu.settings",
       items: [{ id: "account", kind: "page", page: "siteAccount", labelKey: "panel.menu.account", icon: "account", rule: everyone }, ...peopleMenus.siteSettings],
     },
-    { id: "more", labelKey: "panel.menu.more", items: [oldPortalItem("site")] },
   ],
 };
 

@@ -6,8 +6,6 @@ import {
   findPanelPage,
   missingPermissions,
   oldPortalPage,
-  oldPortalSignIn,
-  panelItemHref,
   panelPages,
   visiblePanelMenu,
 } from "../company-panel";
@@ -51,25 +49,21 @@ describe("Company and Site panel access", () => {
     expect(Object.values(panelPages).every((page) => page.path.startsWith(`/${page.panel}/`))).toBe(true);
   });
 
-  it("shows Dashboard, My account and the old portal in both menus", () => {
+  it("shows Dashboard and My account in both menus, and no link to the old portal", () => {
     // Later batches add their own items between these (their tests check those).
     const shellItems = ["dashboard", "account", "old-portal"];
     const ids = (panel: "company" | "site", viewer: { userType: number; permissions: string[] }) =>
       visiblePanelMenu(panel, viewer)
         .flatMap((group) => group.items.map((entry) => entry.id))
         .filter((id) => shellItems.includes(id));
-    expect(ids("company", owner)).toEqual(["dashboard", "account", "old-portal"]);
-    expect(ids("company", staff())).toEqual(["dashboard", "account", "old-portal"]);
-    expect(ids("site", site)).toEqual(["dashboard", "account", "old-portal"]);
+    expect(ids("company", owner)).toEqual(["dashboard", "account"]);
+    expect(ids("company", staff())).toEqual(["dashboard", "account"]);
+    expect(ids("site", site)).toEqual(["dashboard", "account"]);
     expect(ids("site", owner)).toEqual([]);
   });
 
-  it("opens the old portal's own sign-in for pages not rebuilt yet", () => {
-    expect(oldPortalSignIn("company", "en")).toBe("https://maham.solutions/en/company/auth/login");
-    expect(oldPortalSignIn("site", "ar")).toBe("https://maham.solutions/ar/site/auth/login");
+  it("builds old portal addresses for dashboard tiles whose page is not here", () => {
     expect(oldPortalPage("company", "en", "/leave?companyStatus=1")).toBe("https://maham.solutions/en/company/leave?companyStatus=1");
-    const more = visiblePanelMenu("company", owner).find((group) => group.id === "more")!.items[0]!;
-    expect(panelItemHref(more, "ar")).toBe("https://maham.solutions/ar/company/auth/login");
   });
 });
 
