@@ -69,6 +69,16 @@ export const addOrUpdatePolicy = async (req: Request, res: Response) => {
     const { _id: userId, userType } = user;
     const { _id, title, description, policyTemplate } = req.body;
 
+    // The route lets in either key, so check the one this request needs: editing needs the edit
+    // key and adding the add key, the same as the buttons in the apps and portals.
+    await checkUserPermission(
+      userId.toString(),
+      userType,
+      _id
+        ? { [UserType.SUB_ADMIN]: ["admin_edit_policy"], [UserType.COMPANY_ROLE]: ["edit_policy"] }
+        : { [UserType.SUB_ADMIN]: ["admin_add_policy"], [UserType.COMPANY_ROLE]: ["add_policy"] }
+    );
+
     // Accept both "document" and "documents" keys from frontend
     const rawDoc = req.body.document ?? req.body.documents;
 
@@ -388,9 +398,19 @@ export const getPolicyList = async (req: Request, res: Response) => {
     const limit = Number(req.query.limit) || 10;
     const search = (req.query.search as string)?.trim() || "";
     const status = (req.query.status as string)?.trim() || "all";
-    const type = (req.query.type as string) || "created"; // created | assigned
+    // created | assigned. Any other value is read as "assigned", so it can never list hidden policies.
+    const type = ((req.query.type as string) || "created") === "created" ? "created" : "assigned";
     const skip = (page - 1) * limit;
     const statusFilter = status === "all" ? null : status;
+
+    // The full list (hidden policies included) is for the people who manage policies. Site
+    // management, site supervisors and employees only get the active ones sent to them.
+    if (
+      type === "created" &&
+      ![UserType.ADMIN, UserType.SUB_ADMIN, UserType.COMPANY, UserType.COMPANY_ROLE].includes(userType)
+    ) {
+      return throwError("permission.module_access_denied", StatusCodes.NOT_ACCEPTABLE);
+    }
 
     // ── Parallel: permission check (created only) + user fetch ─────────────
     const [_, loginUser]: any = await Promise.all([
@@ -591,7 +611,12 @@ export const getPolicyList = async (req: Request, res: Response) => {
 
     return preparePaginationResponse(StatusCodes.OK, req, res, policyList, meta);
   } catch (error: any) {
-    return prepareErrorResponse(req, res, error.message, StatusCodes.INTERNAL_SERVER_ERROR);
+    return prepareErrorResponse(
+      req,
+      res,
+      error?.message || "error.internal_server_error",
+      error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+    );
   }
 };
 
