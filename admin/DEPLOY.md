@@ -191,6 +191,13 @@ in CloudPanel's Sites page and CloudPanel doesn't rewrite it.
 
    It ends with **DONE** or **STOPPED** and the reason. Running it twice does nothing the second
    time. `www.maham.solutions` pages open on `maham.solutions` (sign-in works on one address).
+
+   The server adds its own headers to every site's pages, among them `Referrer-Policy: same-origin`.
+   With that header the browser sends `Origin: null` when the sign-in on `maham.solutions` opens a
+   panel, and the panel refuses it ("We could not open your panel"). So the new block has its own
+   `add_header` line, which keeps the server's headers off the portal's pages (the portal sends
+   its own; `/api` keeps the server's). If `maham.solutions` was switched with an earlier version of
+   the script, paste the script again: it only adds that line, with the same checks.
 6. **Keep the old portal running** for one or two weeks, in case you need to go back. Then stop it
    (`pm2 list` shows its name, then `pm2 stop <name>` and `pm2 save`).
 

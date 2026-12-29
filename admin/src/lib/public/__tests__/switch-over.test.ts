@@ -33,6 +33,13 @@ describe("DEPLOY.md: switching maham.solutions to the new portal", () => {
     expect(SITE_HEADER).toBe("x-maham-site");
     expect(portal).toMatch(/\.vercel\.app$/);
     expect(welcomeBlock).toMatch(/proxy_set_header X-Maham-Site welcome;/);
+    // The Hostinger server adds Referrer-Policy same-origin to every page; with it, the browser sends
+    // Origin: null when the welcome sign-in posts its pass to a panel, and /api/session/accept refuses
+    // it. An add_header in this block stops the server's own headers being added to the portal's pages.
+    const referrerLine = 'add_header Referrer-Policy "strict-origin-when-cross-origin" always;';
+    expect(welcomeBlock).toContain(referrerLine);
+    // The fix for a file switched before this line existed adds the same line.
+    expect(script.slice(script.indexOf("maham_fix_headers() {"), script.indexOf("maham_switch() {"))).toContain(`'${referrerLine}'`);
     expect(welcomeBlock).toContain(`set $maham_portal ${portal};`);
     expect(welcomeBlock).toContain("proxy_pass https://$maham_portal;");
     expect(welcomeBlock).toContain(`proxy_set_header Host ${portal};`);

@@ -11,7 +11,8 @@
 # - After: it checks nginx's settings before reloading, then that /api and /socket.io still
 #   answer as before and that the pages now come from the new portal. If any check fails, it
 #   puts the copy back by itself.
-# switch-back-to-old-portal.sh undoes it.
+# Run again after a switch made with an earlier version, it only adds the Referrer-Policy line
+# (sign-in hand-off fix), with the same checks. switch-back-to-old-portal.sh undoes it.
 {
 MAHAM_CONF=/etc/nginx/sites-enabled/maham.solutions.conf
 MAHAM_BACKUP=/root/maham.solutions.conf.before-switch
@@ -27,11 +28,66 @@ maham_put_back() {
     cp -p "$MAHAM_BACKUP" "$MAHAM_CONF" && nginx -t >/dev/null 2>&1 && systemctl reload nginx
 }
 
+maham_same_origin() { # 1 if the sign-in page still gets this server's Referrer-Policy same-origin
+    curl -s -D - -o /dev/null --max-time 20 --resolve maham.solutions:443:127.0.0.1 \
+        https://maham.solutions/en/login | grep -ci '^referrer-policy: *same-origin'
+}
+
+# Switched with an earlier version of this script: adds the header line to the new block only.
+maham_fix_headers() {
+    local copy=/root/maham.solutions.conf.before-header-fix
+    cp -p "$MAHAM_CONF" "$copy" || { echo "STOPPED: could not save a copy. Nothing was changed."; return 1; }
+    if ! python3 - "$MAHAM_CONF" <<'PY'
+import re
+import sys
+
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+found = list(re.finditer(r"(?m)^([ \t]*)proxy_set_header X-Maham-Site welcome;[^\n]*\n", text))
+if len(found) != 1:
+    sys.exit(f"STOPPED: expected the new portal's block once in the file, found {len(found)}.")
+indent = found[0].group(1)
+lines = [
+    "# Any add_header here stops this server's own page headers (Referrer-Policy same-origin and",
+    "# others) being added on top of the portal's. same-origin hid where the sign-in came from,",
+    "# so the panel addresses refused it.",
+    'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+]
+add = "".join(f"{indent}{line}\n" for line in lines)
+open(path, "w", encoding="utf-8").write(text[:found[0].end()] + add + text[found[0].end():])
+print("Added one line to the new portal's block: the portal's pages keep only their own headers.")
+PY
+    then
+        cp -p "$copy" "$MAHAM_CONF"; echo "Nothing was changed."; return 1
+    fi
+    if ! nginx -t; then
+        cp -p "$copy" "$MAHAM_CONF"; echo "STOPPED: nginx did not accept the change, so nothing was changed."; return 1
+    fi
+    local api
+    api="$(maham_code '/api/cms/public-cms?type=1')"
+    systemctl reload nginx || { cp -p "$copy" "$MAHAM_CONF"; nginx -t >/dev/null 2>&1 && systemctl reload nginx; echo "STOPPED: nginx did not reload. Nothing was changed."; return 1; }
+    sleep 3
+    local api2 page same
+    api2="$(maham_code '/api/cms/public-cms?type=1')"
+    page="$(maham_code '/en/login')"
+    same="$(maham_same_origin)"
+    echo "After:  /api $api2, sign-in page $page, extra referrer rule $([ "$same" = 0 ] && echo gone || echo 'still there')"
+    if [ "$api2" != "$api" ] || [ "$page" != 200 ] || [ "$same" != 0 ]; then
+        cp -p "$copy" "$MAHAM_CONF"; nginx -t >/dev/null 2>&1 && systemctl reload nginx
+        echo "STOPPED: a check failed, so the file is as it was before this fix."; return 1
+    fi
+    echo
+    echo "DONE: signing in on maham.solutions can now open admin, company and site."
+}
+
 maham_switch() {
     if [ "$(id -u)" != 0 ]; then echo "STOPPED: sign in as root first. Nothing was changed."; return 1; fi
     if [ ! -f "$MAHAM_CONF" ]; then echo "STOPPED: $MAHAM_CONF not found. Nothing was changed."; return 1; fi
     if grep -q "X-Maham-Site" "$MAHAM_CONF"; then
-        echo "Already switched: maham.solutions already goes to the new portal. Nothing to do."; return 0
+        if grep -q "add_header Referrer-Policy" "$MAHAM_CONF"; then
+            echo "Already switched: maham.solutions already goes to the new portal. Nothing to do."; return 0
+        fi
+        maham_fix_headers; return $?
     fi
     if [ ! -f "$MAHAM_CA" ]; then echo "STOPPED: $MAHAM_CA not found. Nothing was changed."; return 1; fi
     if ! nginx -t >/dev/null 2>&1; then
@@ -124,6 +180,10 @@ new = f"""location / {{
     proxy_set_header Host {portal};
     # Tells the portal the request is for the welcome address (maham.solutions).
     proxy_set_header X-Maham-Site welcome;
+    # Any add_header here stops this server's own page headers (Referrer-Policy same-origin and
+    # others) being added on top of the portal's. same-origin hid where the sign-in came from,
+    # so the panel addresses refused it.
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto https;
@@ -147,13 +207,14 @@ PY
     systemctl reload nginx || { maham_put_back; echo "STOPPED: nginx did not reload. Today's file is back."; return 1; }
     sleep 3
 
-    local api2 socket2 page vercel
+    local api2 socket2 page vercel same
+    same="$(maham_same_origin)"
     api2="$(maham_code '/api/cms/public-cms?type=1')"
     socket2="$(maham_code '/socket.io/?EIO=4&transport=polling')"
     page="$(maham_code '/en/login')"
     vercel="$(curl -s -D - -o /dev/null --max-time 20 --resolve maham.solutions:443:127.0.0.1 https://maham.solutions/en/login | grep -ci '^x-vercel-id:')"
     echo "After:  /api $api2, /socket.io $socket2, sign-in page $page (from Vercel: $([ "$vercel" -ge 1 ] && echo yes || echo no))"
-    if [ "$api2" != "$api" ] || [ "$socket2" != "$socket" ] || [ "$page" != 200 ] || [ "$vercel" -lt 1 ]; then
+    if [ "$api2" != "$api" ] || [ "$socket2" != "$socket" ] || [ "$page" != 200 ] || [ "$vercel" -lt 1 ] || [ "$same" != 0 ]; then
         maham_put_back
         echo "STOPPED: a check after the switch failed, so today's file is back and maham.solutions is the old portal again."
         return 1
