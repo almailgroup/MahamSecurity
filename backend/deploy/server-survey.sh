@@ -13,13 +13,14 @@ df -h / | awk 'NR==2{print "Disk: "$2" total, "$4" free ("$5" used)"}'
 echo "Signed in as: $(whoami)"
 
 section "Tools"
-for tool in node npm pm2 nginx redis-server git curl ffmpeg chromium chromium-browser google-chrome mongodump; do
+for tool in node npm pm2 redis-server git curl ffmpeg chromium chromium-browser google-chrome mongodump; do
     if command -v "$tool" >/dev/null 2>&1; then
         printf '%-16s %s\n' "$tool" "$("$tool" --version 2>&1 | head -n 1)"
     else
         printf '%-16s not found\n' "$tool"
     fi
 done
+echo "nginx            $(nginx -v 2>&1)"
 ls -d /home/*/.nvm/versions/node/* /root/.nvm/versions/node/* 2>/dev/null | sed 's/^/nvm node: /'
 
 section "pm2 daemons (user and home)"

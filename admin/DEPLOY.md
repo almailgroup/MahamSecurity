@@ -111,8 +111,7 @@ Without this, everything works except uploading a photo.
 
 - Every change pushed to `main` goes live by itself. Each change also gets its own preview link
   under **Deployments**, so you can look before it reaches your address.
-- The old portal keeps running at `maham.solutions`. The new Company and Site panels have a
-  Dashboard and My account so far; their "More pages (old portal)" link opens the rest there.
+- The old portal keeps running at `maham.solutions` until the switch in section 8.
 - Live updates (new SOS alerts, notifications, being signed out when your role changes) work
   without any change on the server: it accepts them from any web address.
 
@@ -137,137 +136,63 @@ Do this once every page of the old portal has a new one. Afterwards:
   `/en/company/guard/list` the Employees page, and so on (the full list is in
   `src/lib/public/old-portal.ts`).
 
-`maham.solutions` itself is **not** added to Vercel. It stays on the Hostinger server, whose web
-server (nginx) passes the pages on to Vercel. Nothing in this section is secret.
+`maham.solutions` itself is **not** added to Vercel. It stays on the Hostinger server
+(srv477337, 185.224.139.95), whose web server (nginx) passes the pages on to Vercel. Two scripts
+in `backend/deploy/` do the server part, so nothing is typed by hand. Nothing in this section is
+secret.
+
+On that server, `/etc/nginx/sites-enabled/maham.solutions.conf` sends `/api/`, `/socket.io/` and
+`/uploads/` to the Maham server (port 1002) and everything else (`location /`) to the old portal
+(port 1000). The switch replaces only the `location /` block. The `/api/`, `/socket.io/` and
+`/uploads/` blocks, the Certbot certificate lines and the other sites on the server (AZ, Gemellry,
+Mailarti) stay exactly as they are. The file's certificate lines are Certbot's, so it was not made
+in CloudPanel's Sites page and CloudPanel doesn't rewrite it.
 
 ### Before you start
 
-1. Every page of the old portal has a new one, and the menus no longer link to the old portal.
-2. Pick a quiet time (for example a Friday morning). Between steps 6 and 7 below, people who are
-   not signed in to the new portal can't sign in for a few minutes. The apps are not affected.
+1. Pick a quiet time. Between steps 4 and 5 below (a few minutes), signing in on
+   `admin.maham.solutions` opens the old portal's sign-in. People already signed in, and the apps,
+   are not affected.
 
-### Steps
+### Part 1: any time, nobody notices
 
 1. **Vercel, the three addresses.** In the project's **Settings → Domains**, add
-   `admin.maham.solutions` (if it isn't there yet), `company.maham.solutions` and
-   `site.maham.solutions`. Leave `maham.solutions` out.
+   `admin.maham.solutions`, `company.maham.solutions` and `site.maham.solutions`. Leave
+   `maham.solutions` out (if it is listed, remove it).
 2. **Hostinger DNS.** For each of the three, Vercel shows one record (normally a **CNAME** named
    `admin`, `company` or `site`, pointing to `cname.vercel-dns.com`). Add each one in Hostinger's
-   **DNS / Nameservers** page for `maham.solutions`. Don't change the `@` record of
-   `maham.solutions` itself. Wait until Vercel shows **Valid Configuration** for all three.
+   **Domains → maham.solutions → DNS / Nameservers** page. Don't change the `@` or `www` records.
+   Wait until Vercel shows **Valid Configuration** for all three.
 3. **Photo uploads from the new addresses.** In AWS, **S3 → maham-prod → Permissions → CORS**,
-   add `https://company.maham.solutions` and `https://site.maham.solutions` to `AllowedOrigins`
-   next to the addresses already there (as in step 6 above).
-4. **Find the project's Vercel address.** In **Settings → Domains** it is the one ending in
-   `.vercel.app`, for example `maham-admin.vercel.app`. The nginx settings below use
-   `maham-admin.vercel.app`: if yours is different, write yours in the four places that name it.
-5. **Prepare the nginx file on the Hostinger server** (as root, over SSH). First keep a copy of
-   today's file, so you can go back:
+   add `https://admin.maham.solutions`, `https://company.maham.solutions` and
+   `https://site.maham.solutions` to `AllowedOrigins`, next to the addresses already there.
 
-   ```bash
-   cd /etc/nginx/sites-available
-   ls                                   # find the file for maham.solutions
-   cp maham.solutions /root/maham.solutions.before-switch
-   ```
+### Part 2: the switch (about 15 minutes)
 
-   If the file has another name, use that name in these commands. Open the copy and note the
-   lines that end in `# managed by Certbot` (the HTTPS certificate) and any other `location`
-   block that goes to port `1002` (for example `/uploads/`). Then write the new file next to the
-   old one, without switching yet:
-
-   ```bash
-   cat > /root/maham.solutions.new <<'NGINX'
-   server {
-       listen 80;
-       server_name maham.solutions;
-       return 301 https://maham.solutions$request_uri;
-   }
-
-   server {
-       listen 443 ssl;
-       server_name maham.solutions;
-       client_max_body_size 50m;
-
-       # Paste here the "# managed by Certbot" lines from the old file (ssl_certificate,
-       # ssl_certificate_key, include ..., ssl_dhparam), but not its "listen" lines.
-
-       # The Maham server, as today: /api is removed before it is passed on (port 1002).
-       location /api/ {
-           proxy_pass http://127.0.0.1:1002/;
-           proxy_http_version 1.1;
-           proxy_set_header Host $host;
-           proxy_set_header X-Real-IP $remote_addr;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto $scheme;
-           proxy_read_timeout 120s;
-       }
-
-       # Live updates for the apps and the portals (Socket.IO).
-       location /socket.io/ {
-           proxy_pass http://127.0.0.1:1002;
-           proxy_http_version 1.1;
-           proxy_set_header Upgrade $http_upgrade;
-           proxy_set_header Connection "upgrade";
-           proxy_set_header Host $host;
-           proxy_set_header X-Real-IP $remote_addr;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto $scheme;
-           proxy_read_timeout 120s;
-       }
-
-       # Paste here any other location block from the old file that goes to port 1002.
-
-       # Everything else is the new portal on Vercel: the welcome page and sign-in, the legal
-       # pages, the visitor passes and the old addresses. X-Maham-Site tells the portal that the
-       # request is for the welcome page.
-       location / {
-           resolver 1.1.1.1 8.8.8.8 valid=300s ipv6=off;
-           set $vercel maham-admin.vercel.app;
-           proxy_pass https://$vercel;
-           proxy_http_version 1.1;
-           proxy_ssl_server_name on;
-           proxy_ssl_name maham-admin.vercel.app;
-           proxy_ssl_verify on;
-           proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
-           proxy_ssl_verify_depth 3;
-           proxy_set_header Host maham-admin.vercel.app;
-           proxy_set_header X-Maham-Site welcome;
-           proxy_set_header X-Real-IP $remote_addr;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto https;
-           proxy_set_header Connection "";
-           proxy_redirect https://maham-admin.vercel.app/ https://maham.solutions/;
-           proxy_read_timeout 60s;
-       }
-   }
-   NGINX
-   ```
-
-   Paste the Certbot lines (and any extra `location` blocks) into `/root/maham.solutions.new`
-   where the comments say. If the server is not Ubuntu or Debian and
-   `/etc/ssl/certs/ca-certificates.crt` doesn't exist, use the file `ls /etc/ssl/certs/*.crt`
-   or `ls /etc/pki/tls/certs/` shows.
-6. **Vercel, the setting.** In **Settings → Environment Variables**, add `MAHAM_PANEL_ORIGINS`
-   (Production) with exactly this value, on one line:
+4. **Vercel, the setting.** In **Settings → Environment Variables**, add `MAHAM_PANEL_ORIGINS`
+   for **Production** with exactly this value, on one line (it is not secret, so switch
+   **Sensitive** off):
 
    ```
    welcome=https://maham.solutions,admin=https://admin.maham.solutions,company=https://company.maham.solutions,site=https://site.maham.solutions
    ```
 
-   Then **Deployments → … → Redeploy** (the build reads this setting, so a redeploy is needed).
-   Wait until it says **Ready**.
-7. **Switch nginx at once.** On the Hostinger server:
+   Then **Deployments → … → Redeploy** (the build reads this setting). Wait until it says
+   **Ready**.
+5. **The server.** In Hostinger, **VPS → srv477337 → Web console**, signed in as `root`. Copy the
+   whole of `backend/deploy/switch-to-new-portal.sh` from GitHub (**Copy raw file**), paste it and
+   press **Enter**. It:
+   - first checks that the new portal answers, already has the step 4 setting, and that the three
+     addresses open it (steps 1–2); if not, it says what is missing and changes nothing;
+   - keeps a copy of today's file in `/root/maham.solutions.conf.before-switch`;
+   - replaces the `location /` block, checks the file with `nginx -t` and reloads nginx;
+   - checks that `/api` and `/socket.io` answer as before and that the pages now come from
+     Vercel. If any check fails, it puts today's file back by itself.
 
-   ```bash
-   cp /root/maham.solutions.new /etc/nginx/sites-available/maham.solutions
-   nginx -t && systemctl reload nginx
-   ```
-
-   `nginx -t` checks the file first; if it shows an error, nothing has changed yet. Fix the line
-   it names (usually a missing Certbot line) and run both commands again.
-8. **Keep the old portal running** for one or two weeks, in case you need to go back. Then stop it
-   (if it runs under pm2 on this server: `pm2 list` shows its name, then `pm2 stop <name>` and
-   `pm2 save`).
+   It ends with **DONE** or **STOPPED** and the reason. Running it twice does nothing the second
+   time. `www.maham.solutions` pages open on `maham.solutions` (sign-in works on one address).
+6. **Keep the old portal running** for one or two weeks, in case you need to go back. Then stop it
+   (`pm2 list` shows its name, then `pm2 stop <name>` and `pm2 save`).
 
 ### Check it worked
 
@@ -287,13 +212,8 @@ On a phone and on a computer:
 
 ### How to go back
 
-1. On the Hostinger server, put the old nginx file back:
-
-   ```bash
-   cp /root/maham.solutions.before-switch /etc/nginx/sites-available/maham.solutions
-   nginx -t && systemctl reload nginx
-   ```
-
-   `maham.solutions` is the old portal again within seconds (it must still be running, step 8).
+1. In the Web console, paste `backend/deploy/switch-back-to-old-portal.sh`. It puts the copy of
+   the old file back, checks it with `nginx -t` and reloads nginx: `maham.solutions` is the old
+   portal again within seconds (it must still be running, step 6).
 2. In Vercel, delete `MAHAM_PANEL_ORIGINS` and **Redeploy**. Each address then works on its own
    again: admins sign in at `https://admin.maham.solutions/en/login` as before.
