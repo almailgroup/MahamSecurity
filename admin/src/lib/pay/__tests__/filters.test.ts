@@ -25,6 +25,10 @@ describe("leave filters", () => {
     // The company never sees requests the site has not looked at, so "pending" on the site step is dropped there.
     expect(leaveQuery(readLeaveFilters({ siteStatus: "pending" }), "company").siteStatus).toBeUndefined();
     expect(leaveQuery(readLeaveFilters({ siteStatus: "pending" }), "site").siteStatus).toBe(1);
+    // The site list filters by date only when both come: a lone end gets an open other end.
+    expect(leaveQuery(readLeaveFilters({ from: "2026-12-01" }), "site")).toMatchObject({ startDate: "2026-12-01", endDate: "9999-12-31" });
+    expect(leaveQuery(readLeaveFilters({ to: "2026-12-31" }), "site")).toMatchObject({ startDate: "1970-01-01", endDate: "2026-12-31" });
+    expect(leaveQuery(readLeaveFilters({ from: "2026-12-01" }), "company")).toMatchObject({ startDate: "2026-12-01", endDate: undefined });
     expect(leaveQuery(readLeaveFilters({ site: "67b300000000000000000001" }), "site").siteId).toBeUndefined();
   });
 });

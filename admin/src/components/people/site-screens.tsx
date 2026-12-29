@@ -217,7 +217,7 @@ export async function SiteFormScreen({ id, searchParams }: { id?: string; search
   );
   const [countries, loaded] = await Promise.all([
     pageApi<unknown>("/countries/list-countries", { query: { isAll: 3 } }),
-    adding ? Promise.resolve({ ok: true as const, value: null }) : isObjectId(id) ? loadSiteRaw(id) : Promise.resolve({ ok: true as const, value: null }),
+    adding ? Promise.resolve({ ok: true as const, value: null }) : isObjectId(id) ? loadSiteRaw(id, true) : Promise.resolve({ ok: true as const, value: null }),
   ]);
   if (!countries.ok || !loaded.ok) {
     return (

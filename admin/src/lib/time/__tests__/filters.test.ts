@@ -63,6 +63,9 @@ describe("the backend queries", () => {
     expect(attendanceQuery(readAttendanceFilters({ status: "onTime", workforce: "supervisor" }, "2026-12-08"), "company")).toMatchObject({ status: undefined, checkInTiming: "onTime", assigneeUserType: 8 });
     expect(approvalQuery(readApprovalFilters({ status: "escalated", type: "early" }))).toMatchObject({ status: undefined, siteStatus: 4, type: 2 });
     expect(approvalQuery(readApprovalFilters({ status: "refused" }))).toMatchObject({ status: 3, siteStatus: undefined });
+    // The Site panel's own step is the site step: "Escalated" goes as status=4 there.
+    expect(approvalQuery(readApprovalFilters({ status: "escalated" }), "site")).toMatchObject({ status: 4, siteStatus: undefined });
+    expect(approvalQuery(readApprovalFilters({ status: "pending" }), "site")).toMatchObject({ status: 1, siteStatus: undefined });
     expect(manualQuery(readManualFilters({ status: "revoked" }), "company").status).toBe(6);
     expect(selfieQuery(readSelfieFilters({ tab: "resolved", site: SITE }))).toMatchObject({ listType: "resolved", siteId: SITE });
     expect(selfieQuery(readSelfieFilters({ tab: "dayfinal" })).listType).toBe("missed");

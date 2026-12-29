@@ -24,7 +24,7 @@ export async function ApprovalsPage({ id, searchParams }: { id: "companyApproval
   if (!page.allowed) return <PanelNoAccess panel={page.panel} missing={page.missing} />;
   const { t } = await getI18n();
   const filters = readApprovalFilters(await searchParams);
-  const result = await pageApi<unknown>("/attendance/approval/list", { query: approvalQuery(filters) });
+  const result = await pageApi<unknown>("/attendance/approval/list", { query: approvalQuery(filters, id === "siteApprovals" ? "site" : "company") });
   if (!result.ok) return <LoadFailed title={t("time.pages.approvals")} message={errorText(result.error, t)} />;
   const { rows, total, totalPages } = listOf(result.data, result.meta, filters, (row) => toApproval(row, page.imageBase));
   return (

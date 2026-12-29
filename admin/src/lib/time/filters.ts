@@ -196,14 +196,20 @@ export function readApprovalFilters(params: Params): ApprovalFilters {
   };
 }
 
-/** GET /attendance/approval/list. `status` is the viewer's own step; "escalated" is a site step. */
-export function approvalQuery(filters: ApprovalFilters) {
-  const status = { pending: 1, approved: 2, refused: 3 } as const;
+/**
+ * GET /attendance/approval/list. `status` is the viewer's own step: the company step for the
+ * Company panel, the site step for the Site panel. "Escalated" is a site step, so the Company panel
+ * sends it as `siteStatus=4` (the server reads `siteStatus` only for company accounts) and the
+ * Site panel as `status=4`.
+ */
+export function approvalQuery(filters: ApprovalFilters, panel: "company" | "site" = "company") {
+  const status = { pending: 1, approved: 2, refused: 3, escalated: 4 } as const;
+  const escalated = filters.status === "escalated";
   return {
     page: filters.page,
     limit: filters.limit,
-    status: filters.status && filters.status !== "escalated" ? status[filters.status] : undefined,
-    siteStatus: filters.status === "escalated" ? 4 : undefined,
+    status: filters.status && (!escalated || panel === "site") ? status[filters.status] : undefined,
+    siteStatus: escalated && panel === "company" ? 4 : undefined,
     type: filters.type === "late" ? 1 : filters.type === "early" ? 2 : undefined,
     search: pattern(filters.search),
     fromDate: filters.from || undefined,

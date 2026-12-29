@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/section";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { peopleAccess } from "@/config/company-people";
-import { canPanelAccess, oldPortalPage, type PanelName } from "@/config/company-panel";
+import { canPanelAccess, type PanelName } from "@/config/company-panel";
 import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { errorText } from "@/lib/action-result";
@@ -141,11 +141,9 @@ export async function EmployeeDetailsScreen({
         {can.salary ? (
           <Section title={t("companyPeople.details.salaryTitle")} description={t("companyPeople.details.salaryHelp")}>
             <PeopleLink
-              href={oldPortalPage("company", locale, `/payroll/salary-history?guardId=${person.id}`)}
-              icon="external"
+              href={localizePath(locale, `/company/payroll/history/${encodeURIComponent(person.id)}`)}
               variant="secondary"
               size="md"
-              newTab
               className="self-start"
             >
               {t("companyPeople.details.salaryOpen")}

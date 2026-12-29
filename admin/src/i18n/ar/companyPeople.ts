@@ -159,7 +159,7 @@ export const companyPeople = {
   details: {
     sites: "المواقع",
     salaryTitle: "سجل الرواتب",
-    salaryHelp: "لم يُعَد بناء سجل الرواتب بعد. يُفتح في البوابة القديمة في علامة تبويب جديدة.",
+    salaryHelp: "كل تغيير في راتب هذا الموظف، الأحدث أولاً.",
     salaryOpen: "فتح سجل الرواتب",
   },
   manage: {
@@ -337,7 +337,7 @@ export const companyPeople = {
       site: "موقع مفعّل.",
       employeePolicy: "سياسة إجازات للموظفين.",
       supervisorPolicy: "سياسة إجازات لمشرفي المواقع.",
-      policyLink: "فتح سياسات الإجازات",
+      policyLink: "إضافة سياسة إجازة",
     },
     errors: {
       nameRequired: "أدخل الاسم الكامل.",

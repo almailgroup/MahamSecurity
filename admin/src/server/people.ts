@@ -184,9 +184,13 @@ export async function loadSiteList(filters: { search: string; status: StatusFilt
   return paged(result, (data) => (Array.isArray(data) ? data.filter(isRow).map(toSite) : []), filters);
 }
 
-/** GET /site/get-site?siteId= (`null` when the server does not know it). */
-export const loadSiteRaw = cache(async (id: string): Promise<Loaded<unknown>> => {
-  const result = await pageApi<unknown>("/site/get-site", { query: { siteId: id } });
+/**
+ * GET /site/get-site?siteId= (`null` when the server does not know it). The edit page adds
+ * `isPermission=true`, as the old edit page did: staff may edit with `site_list` + `site_update`
+ * and without `site_view`, which the route otherwise asks for.
+ */
+export const loadSiteRaw = cache(async (id: string, forEdit = false): Promise<Loaded<unknown>> => {
+  const result = await pageApi<unknown>("/site/get-site", { query: { siteId: id, ...(forEdit ? { isPermission: true } : {}) } });
   if (!result.ok) return result.status === 404 || result.status === 400 ? { ok: true, value: null } : { ok: false, error: result.error };
   return { ok: true, value: result.data ?? null };
 });

@@ -29,6 +29,18 @@ describe("the sign-in handoff pass", () => {
     }
   });
 
+  it("opens a session only once", async () => {
+    const pass = await sealHandoff({ session: session(6), deviceId: DEVICE, panel: "site", next: null }, SECRET);
+    expect((await openHandoff(pass, SECRET, "site")).ok).toBe(true);
+    expect(await openHandoff(pass, SECRET, "site")).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("is not used up when it is refused for another reason", async () => {
+    const pass = await sealHandoff({ session: session(3), deviceId: DEVICE, panel: "company", next: null }, SECRET);
+    expect(await openHandoff(pass, SECRET, "site")).toEqual({ ok: false, reason: "wrong-panel" });
+    expect((await openHandoff(pass, SECRET, "company")).ok).toBe(true);
+  });
+
   it("is different every time (a nonce)", async () => {
     const one = await sealHandoff({ session: session(3), deviceId: DEVICE, panel: "company", next: null }, SECRET);
     const two = await sealHandoff({ session: session(3), deviceId: DEVICE, panel: "company", next: null }, SECRET);

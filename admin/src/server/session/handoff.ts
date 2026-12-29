@@ -39,6 +39,31 @@ export async function sealHandoff(
   return sealValue(HANDOFF_PURPOSE, sealed, secret, HANDOFF_SECONDS, now);
 }
 
+/**
+ * Nonces of passes already used, each kept until its pass has expired, so a pass opens a session
+ * only once. Kept in this server's memory: on Vercel a second instance would not know a nonce the
+ * first one saw, so this narrows the minute a copied pass could be replayed but does not close
+ * it everywhere; the Origin check and the one-minute expiry still apply.
+ */
+const usedNonces = new Map<string, number>();
+const MAX_REMEMBERED = 10_000;
+
+/** True the first time a nonce is seen (and remembers it), false after that. */
+function claimNonce(nonce: string, now: number): boolean {
+  for (const [key, until] of usedNonces) {
+    if (until <= now) usedNonces.delete(key);
+  }
+  if (usedNonces.has(nonce)) return false;
+  // Never grows without bound: the oldest entries go first (a Map keeps insertion order).
+  while (usedNonces.size >= MAX_REMEMBERED) {
+    const oldest = usedNonces.keys().next().value;
+    if (oldest === undefined) break;
+    usedNonces.delete(oldest);
+  }
+  usedNonces.set(nonce, now + (HANDOFF_SECONDS + 5) * 1000);
+  return true;
+}
+
 export type HandoffCheck =
   | { ok: true; pass: HandoffPass }
   /** invalid: missing, changed, expired or not a handoff pass; wrong-panel: made for another address; wrong-type: the account does not belong to that panel. */
@@ -66,6 +91,8 @@ export async function openHandoff(
   }
   if (pass.panel !== panel) return { ok: false, reason: "wrong-panel" };
   if (!PANEL_USER_TYPES[panel].includes(pass.session.user.userType)) return { ok: false, reason: "wrong-type" };
+  // Last, so a pass refused for another reason is not used up.
+  if (!claimNonce(pass.nonce, now)) return { ok: false, reason: "invalid" };
   const next = isNextForPanel(safeNextPath(pass.next), panel) ? safeNextPath(pass.next) : null;
   return { ok: true, pass: { ...pass, next } };
 }

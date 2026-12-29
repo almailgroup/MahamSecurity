@@ -58,16 +58,22 @@ export function readLeaveFilters(params: Params): LeaveFilters {
   };
 }
 
+/** Open ends for a one-sided date range on the site list, which filters only when both dates come. */
+const FIRST_DAY = "1970-01-01";
+const LAST_DAY = "9999-12-31";
+
 /** GET /leave/leave-list (company) or /leave/get-site-leave-list (site management, its own site). */
 export function leaveQuery(filters: LeaveFilters, panel: "company" | "site") {
+  // The site list (and its export) ignores a lone "from" or "to", so the other end is filled in.
+  const oneSided = panel === "site" && Boolean(filters.from) !== Boolean(filters.to);
   return {
     page: filters.page,
     limit: filters.limit,
     search: pattern(filters.search),
     companyStatus: filters.companyStatus ? LEAVE_CODE[filters.companyStatus] : undefined,
     siteStatus: filters.siteStatus && (panel === "site" || filters.siteStatus !== "pending") ? LEAVE_CODE[filters.siteStatus] : undefined,
-    startDate: filters.from || undefined,
-    endDate: filters.to || undefined,
+    startDate: filters.from || (oneSided ? FIRST_DAY : undefined),
+    endDate: filters.to || (oneSided ? LAST_DAY : undefined),
     assigneeUserType: WORKFORCE_TYPE[filters.workforce],
     siteId: panel === "company" && filters.site ? filters.site : undefined,
   };

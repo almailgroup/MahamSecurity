@@ -124,7 +124,7 @@ export const companyPeople = {
   details: {
     sites: "Sites",
     salaryTitle: "Salary history",
-    salaryHelp: "Salary history is not rebuilt yet. It opens in the old portal, in a new tab.",
+    salaryHelp: "Every change to this employee's pay, newest first.",
     salaryOpen: "Open salary history",
   },
   manage: {
@@ -281,7 +281,7 @@ export const companyPeople = {
       site: "A site that is turned on.",
       employeePolicy: "A leave policy for employees.",
       supervisorPolicy: "A leave policy for site supervisors.",
-      policyLink: "Open leave policies",
+      policyLink: "Add a leave policy",
     },
     errors: {
       nameRequired: "Enter the full name.",

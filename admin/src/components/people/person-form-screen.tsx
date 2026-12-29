@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { peopleAccess } from "@/config/company-people";
-import { canPanelAccess, oldPortalPage } from "@/config/company-panel";
+import { canPanelAccess } from "@/config/company-panel";
+import { payAccess } from "@/config/company-pay";
 import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { errorText } from "@/lib/action-result";
@@ -126,12 +127,15 @@ export async function PersonFormScreen({
       );
     }
     if (choices.policies.length === 0) {
-      missing.push({
-        text: t(`companyPeople.form.missing.${words}Policy`),
-        href: oldPortalPage("company", locale, "/leave-policy/list"),
-        label: t("companyPeople.form.missing.policyLink"),
-        external: true,
-      });
+      missing.push(
+        canPanelAccess(viewer, payAccess.leavePolicyAdd)
+          ? {
+              text: t(`companyPeople.form.missing.${words}Policy`),
+              href: localizePath(locale, "/company/leave-policies/new"),
+              label: t("companyPeople.form.missing.policyLink"),
+            }
+          : { text: t(`companyPeople.form.missing.${words}Policy`), href: "", label: "" },
+      );
     }
   }
   if (missing.length > 0) {

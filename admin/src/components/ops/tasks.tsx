@@ -28,6 +28,7 @@ import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/types";
 import { errorText } from "@/lib/action-result";
+import { safeZone, ymdInZone } from "@/lib/companies/dates";
 import {
   canApproveDay,
   canCancelSkipped,
@@ -391,7 +392,7 @@ function DayDialog({ day, task, zone, me, can, onClose }: { day: TaskDay; task: 
   return (
     <FormDialog open title={title} onClose={onClose}>
       {step === "move" ? (
-        <MoveForm day={day} task={task} onDone={onClose} onCancel={() => setStep("view")} />
+        <MoveForm day={day} task={task} zone={zone} onDone={onClose} onCancel={() => setStep("view")} />
       ) : (
         <div className="flex flex-col gap-5">
           <OpsStatus tone={DAY_TONE[dayLabel(day)]} label={`ops.tasks.dayStatus.${dayLabel(day)}` as MessageKey} />
@@ -450,10 +451,11 @@ function DayDialog({ day, task, zone, me, can, onClose }: { day: TaskDay; task: 
   );
 }
 
-function MoveForm({ day, task, onDone, onCancel }: { day: TaskDay; task: Task; onDone: () => void; onCancel: () => void }) {
+function MoveForm({ day, task, zone, onDone, onCancel }: { day: TaskDay; task: Task; zone: string; onDone: () => void; onCancel: () => void }) {
   const { t } = useI18n();
   const toast = useToast();
-  const today = new Date().toISOString().slice(0, 10);
+  // Today in the company's zone, the day the server checks against (not the UTC day).
+  const today = ymdInZone(new Date(), safeZone(zone));
   const form = useServerForm(moveSchema(today));
   return (
     <form
