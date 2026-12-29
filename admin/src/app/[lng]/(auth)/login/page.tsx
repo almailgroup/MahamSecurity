@@ -54,14 +54,14 @@ export default async function LoginPage({
   const legal = `/${locale}`;
   return (
     <div className="flex w-full max-w-[32rem] flex-col gap-8">
-      <div className="flex flex-col items-center gap-3 text-center">
+      <div className="flex flex-col items-center gap-3 text-center lg:hidden">
         <Image
           src="/maham-icon.png"
           alt=""
           width={72}
           height={72}
           priority
-          className="rounded-control border border-outline bg-logo-bg"
+          className="rounded-control border border-outline bg-logo-bg shadow-card"
         />
         <p className="text-title font-bold text-fg">{t("welcome.brand")}</p>
         <p className="max-w-[26rem] text-body text-fg-muted">{t("welcome.tagline")}</p>
@@ -69,7 +69,7 @@ export default async function LoginPage({
 
       <section
         aria-labelledby="sign-in-heading"
-        className="rounded-card border border-outline bg-surface p-6 shadow-sm sm:p-10"
+        className="rounded-card border border-outline bg-surface p-6 shadow-raised sm:p-10"
       >
         <h1 id="sign-in-heading" className="text-title font-bold text-fg">
           {t("auth.heading")}

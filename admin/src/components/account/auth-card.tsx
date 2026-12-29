@@ -18,8 +18,8 @@ export async function AuthCard({
 }) {
   const { t } = await getI18n();
   return (
-    <div className="w-full max-w-[32rem] rounded-card border border-outline bg-surface p-6 shadow-sm sm:p-10">
-      <BrandMark title={t("welcome.brand")} size="lg" className="mb-8" />
+    <div className="w-full max-w-[32rem] rounded-card border border-outline bg-surface p-6 shadow-raised sm:p-10">
+      <BrandMark title={t("welcome.brand")} size="lg" className="mb-8 lg:hidden" />
       {step ? <p className="mb-2 text-label font-semibold text-fg-muted">{step}</p> : null}
       <h1 className="text-title font-bold text-fg">{title}</h1>
       {intro ? <p className="mt-2 mb-8 text-body text-fg-muted">{intro}</p> : <div className="mb-8" />}

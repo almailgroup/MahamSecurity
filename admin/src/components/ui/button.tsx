@@ -40,7 +40,7 @@ export function renderIcon(icon: IconProp, className: string, strokeWidth = 2.25
 export type ButtonSize = "lg" | "md";
 
 const base =
-  "relative inline-flex max-w-full items-center justify-center rounded-control border-2 text-center font-semibold leading-snug select-none transition-colors duration-150 cursor-pointer";
+  "relative inline-flex max-w-full items-center justify-center rounded-control border-[1.5px] text-center font-semibold leading-snug select-none transition-[color,background-color,border-color,box-shadow] duration-150 cursor-pointer";
 
 const sizes: Record<ButtonSize, string> = {
   lg: "min-h-control-lg px-6 py-2 text-body",
@@ -48,10 +48,10 @@ const sizes: Record<ButtonSize, string> = {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "border-transparent bg-brand text-on-brand hover:bg-brand-hover",
-  secondary: "border-outline-strong bg-surface text-fg hover:bg-surface-muted",
-  danger: "border-transparent bg-danger text-on-danger hover:bg-danger-hover",
-  ghost: "border-transparent bg-transparent text-fg underline decoration-2 underline-offset-4 hover:bg-surface-muted",
+  primary: "border-transparent bg-brand text-on-brand shadow-[0_1px_2px_rgb(15_23_42/0.18)] hover:bg-brand-hover",
+  secondary: "border-outline-strong/50 bg-surface text-fg shadow-[0_1px_2px_rgb(15_23_42/0.06)] hover:border-outline-strong hover:bg-surface-muted",
+  danger: "border-transparent bg-danger text-on-danger shadow-[0_1px_2px_rgb(15_23_42/0.18)] hover:bg-danger-hover",
+  ghost: "border-transparent bg-transparent text-brand underline decoration-2 decoration-brand/40 underline-offset-4 hover:bg-brand-soft hover:decoration-brand",
 };
 
 const disabledStyles: Record<ButtonVariant, string> = {

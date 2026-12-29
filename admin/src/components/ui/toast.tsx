@@ -58,7 +58,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
   return (
     <li
       className={cn(
-        "pointer-events-auto flex w-full items-start gap-3 rounded-card border border-outline border-s-8 bg-surface py-3 ps-4 pe-2 shadow-lg",
+        "pointer-events-auto flex w-full items-start gap-3 rounded-card border border-outline border-s-4 bg-surface py-3 ps-4 pe-2 shadow-raised",
         accents[toast.kind],
       )}
       onMouseEnter={() => setPaused(true)}

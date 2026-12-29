@@ -22,10 +22,10 @@ export function Chip({
       type="button"
       aria-pressed={selected}
       className={cn(
-        "inline-flex min-h-control-md items-center gap-2 rounded-pill border-2 px-4 py-1.5 text-label leading-snug font-semibold transition-colors cursor-pointer",
+        "inline-flex min-h-control-md items-center gap-2 rounded-pill border-[1.5px] px-4 py-1.5 text-label leading-snug font-semibold transition-colors cursor-pointer",
         selected
           ? "border-selected bg-selected text-on-selected"
-          : "border-outline-strong bg-surface text-fg hover:bg-surface-muted",
+          : "border-outline-strong/50 bg-surface text-fg hover:border-outline-strong hover:bg-surface-muted",
         className,
       )}
       {...rest}
@@ -65,7 +65,7 @@ export function FilterBar({
   return (
     <section
       aria-label={label}
-      className={cn("flex flex-col gap-4 rounded-card border border-outline bg-surface p-4 sm:p-5", className)}
+      className={cn("flex flex-col gap-4 rounded-card border border-outline bg-surface p-4 shadow-card sm:p-5", className)}
     >
       {children ? <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div> : null}
       {chips ? <div className="flex flex-wrap gap-3">{chips}</div> : null}

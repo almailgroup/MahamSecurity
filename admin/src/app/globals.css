@@ -11,31 +11,39 @@
 :root {
   color-scheme: light dark;
 
-  /* Light colours (the priority) */
-  --c-brand: #3d3d3d;
-  --c-brand-hover: #2a2a2a;
+  /* Light colours (the priority): cool slate neutrals with a royal-blue brand */
+  --c-brand: #1d4ed8;
+  --c-brand-hover: #1e40af;
   --c-on-brand: #ffffff;
-  --c-fg: #161616;
-  --c-fg-muted: #5c5c5c;
-  --c-bg: #f3f3f3;
+  --c-brand-soft: #e8efff;
+  --c-on-brand-soft: #1e3a8a;
+  --c-fg: #0f172a;
+  --c-fg-muted: #475569;
+  --c-bg: #f3f6fb;
   --c-surface: #ffffff;
-  --c-surface-muted: #f3f3f3;
-  --c-outline: #e6e7ea;
-  --c-outline-strong: #5c5c5c;
+  --c-surface-muted: #f1f4f9;
+  --c-outline: #e2e8f0;
+  --c-outline-strong: #6b7a90;
   --c-danger: #d60032;
   --c-danger-hover: #b8002b;
   --c-on-danger: #ffffff;
   --c-danger-fg: #a30026;
-  --c-success: #00aa73;
-  --c-pending: #f5af19;
-  --c-progress: #ff6b00;
-  --c-info: #32ade6;
-  --c-focus: #161616;
-  --c-disabled-bg: #e6e7ea;
-  --c-disabled-fg: #5c5c5c;
-  --c-overlay: rgb(22 22 22 / 0.55);
-  --c-selected: #3d3d3d;
+  --c-success: #059669;
+  --c-pending: #f59e0b;
+  --c-pending-fg: #92400e;
+  --c-pending-soft: #fff6e3;
+  --c-progress: #ea580c;
+  --c-info: #0284c7;
+  --c-focus: #1d4ed8;
+  --c-disabled-bg: #e9edf3;
+  --c-disabled-fg: #5b6678;
+  --c-overlay: rgb(15 23 42 / 0.55);
+  --c-selected: #1d4ed8;
   --c-on-selected: #ffffff;
+  --c-hero-from: #0b1b4d;
+  --c-hero-to: #1d4ed8;
+  --c-shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 16px rgb(15 23 42 / 0.04);
+  --c-shadow-raised: 0 2px 4px rgb(15 23 42 / 0.06), 0 12px 32px rgb(15 23 42 / 0.1);
 
   /* Fonts that cover Latin and Arabic well, with no download */
   --font-stack:
@@ -52,58 +60,74 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-brand: #d3d3d3;
-    --c-brand-hover: #e6e6e6;
-    --c-on-brand: #101828;
-    --c-fg: #ffffff;
-    --c-fg-muted: #b8b8b8;
-    --c-bg: #131313;
-    --c-surface: #1e1e1e;
-    --c-surface-muted: #2c2c2c;
-    --c-outline: #3a3a3a;
-    --c-outline-strong: #8a8a8a;
+    --c-brand: #7ea6ff;
+    --c-brand-hover: #a3c0ff;
+    --c-on-brand: #0a1124;
+    --c-brand-soft: #18264a;
+    --c-on-brand-soft: #c7d7ff;
+    --c-fg: #f1f5fb;
+    --c-fg-muted: #a7b2c6;
+    --c-bg: #0a0f1c;
+    --c-surface: #121a2b;
+    --c-surface-muted: #1a2438;
+    --c-outline: #243049;
+    --c-outline-strong: #6b7a96;
     --c-danger: #ff5c7a;
     --c-danger-hover: #ff7a92;
-    --c-on-danger: #101828;
-    --c-danger-fg: #ff5c7a;
-    --c-success: #2fd39b;
-    --c-pending: #f7bd45;
-    --c-progress: #ff8a3d;
-    --c-info: #5cc0ee;
-    --c-focus: #ffffff;
-    --c-disabled-bg: #2c2c2c;
-    --c-disabled-fg: #b8b8b8;
-    --c-overlay: rgb(0 0 0 / 0.7);
-    --c-selected: #d3d3d3;
-    --c-on-selected: #101828;
+    --c-on-danger: #0a1124;
+    --c-danger-fg: #ff7a92;
+    --c-success: #34d399;
+    --c-pending: #fbbf24;
+    --c-pending-fg: #fcd34d;
+    --c-pending-soft: #1b2234;
+    --c-progress: #fb923c;
+    --c-info: #38bdf8;
+    --c-focus: #a3c0ff;
+    --c-disabled-bg: #1a2438;
+    --c-disabled-fg: #a7b2c6;
+    --c-overlay: rgb(2 6 18 / 0.72);
+    --c-selected: #7ea6ff;
+    --c-on-selected: #0a1124;
+    --c-hero-from: #060b1a;
+    --c-hero-to: #1a3a8f;
+    --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.18);
+    --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.4);
   }
 }
 
 :root[data-theme="dark"] {
-  --c-brand: #d3d3d3;
-  --c-brand-hover: #e6e6e6;
-  --c-on-brand: #101828;
-  --c-fg: #ffffff;
-  --c-fg-muted: #b8b8b8;
-  --c-bg: #131313;
-  --c-surface: #1e1e1e;
-  --c-surface-muted: #2c2c2c;
-  --c-outline: #3a3a3a;
-  --c-outline-strong: #8a8a8a;
+  --c-brand: #7ea6ff;
+  --c-brand-hover: #a3c0ff;
+  --c-on-brand: #0a1124;
+  --c-brand-soft: #18264a;
+  --c-on-brand-soft: #c7d7ff;
+  --c-fg: #f1f5fb;
+  --c-fg-muted: #a7b2c6;
+  --c-bg: #0a0f1c;
+  --c-surface: #121a2b;
+  --c-surface-muted: #1a2438;
+  --c-outline: #243049;
+  --c-outline-strong: #6b7a96;
   --c-danger: #ff5c7a;
   --c-danger-hover: #ff7a92;
-  --c-on-danger: #101828;
-  --c-danger-fg: #ff5c7a;
-  --c-success: #2fd39b;
-  --c-pending: #f7bd45;
-  --c-progress: #ff8a3d;
-  --c-info: #5cc0ee;
-  --c-focus: #ffffff;
-  --c-disabled-bg: #2c2c2c;
-  --c-disabled-fg: #b8b8b8;
-  --c-overlay: rgb(0 0 0 / 0.7);
-  --c-selected: #d3d3d3;
-  --c-on-selected: #101828;
+  --c-on-danger: #0a1124;
+  --c-danger-fg: #ff7a92;
+  --c-success: #34d399;
+  --c-pending: #fbbf24;
+  --c-pending-fg: #fcd34d;
+  --c-pending-soft: #1b2234;
+  --c-progress: #fb923c;
+  --c-info: #38bdf8;
+  --c-focus: #a3c0ff;
+  --c-disabled-bg: #1a2438;
+  --c-disabled-fg: #a7b2c6;
+  --c-overlay: rgb(2 6 18 / 0.72);
+  --c-selected: #7ea6ff;
+  --c-on-selected: #0a1124;
+  --c-hero-from: #060b1a;
+  --c-hero-to: #1a3a8f;
+  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.18);
+  --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.4);
 }
 
 :root[data-theme="light"] {
@@ -120,6 +144,8 @@
   --color-brand: var(--c-brand);
   --color-brand-hover: var(--c-brand-hover);
   --color-on-brand: var(--c-on-brand);
+  --color-brand-soft: var(--c-brand-soft);
+  --color-on-brand-soft: var(--c-on-brand-soft);
   --color-fg: var(--c-fg);
   --color-fg-muted: var(--c-fg-muted);
   --color-bg: var(--c-bg);
@@ -133,6 +159,8 @@
   --color-danger-fg: var(--c-danger-fg);
   --color-success: var(--c-success);
   --color-pending: var(--c-pending);
+  --color-pending-fg: var(--c-pending-fg);
+  --color-pending-soft: var(--c-pending-soft);
   --color-progress: var(--c-progress);
   --color-info: var(--c-info);
   --color-focus: var(--c-focus);
@@ -141,6 +169,13 @@
   --color-overlay: var(--c-overlay);
   --color-selected: var(--c-selected);
   --color-on-selected: var(--c-on-selected);
+  --color-hero-from: var(--c-hero-from);
+  --color-hero-to: var(--c-hero-to);
+  /* Text and lines on the brand panel's dark blue, the same in both modes. */
+  --color-on-hero: #ffffff;
+  /* Plain white and black, for the QR code's quiet zone and photo backgrounds. */
+  --color-white: #ffffff;
+  --color-black: #000000;
   /* The logo artwork has a white background, so its tile stays white in dark mode too. */
   --color-logo-bg: #ffffff;
 
@@ -177,6 +212,9 @@
   --radius-control: 0.75rem;
   --radius-card: 1rem;
   --radius-pill: 999px;
+
+  --shadow-card: var(--c-shadow-card);
+  --shadow-raised: var(--c-shadow-raised);
 
   --breakpoint-md: 48rem; /* 768px: tables instead of cards */
   --breakpoint-lg: 64rem; /* 1024px: static sidebar */
@@ -315,6 +353,21 @@
     background-color: var(--color-surface);
   }
 
+  /* The brand side of the signed-out pages (wide screens only). */
+  .auth-hero {
+    background: linear-gradient(155deg, var(--color-hero-from) 0%, var(--color-hero-to) 100%);
+  }
+  .auth-hero-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(38rem 28rem at 90% 8%, rgb(255 255 255 / 0.16), transparent 62%),
+      radial-gradient(32rem 26rem at 0% 100%, rgb(56 189 248 / 0.24), transparent 62%),
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 48px);
+  }
+
   .confirm-dialog {
     /* Centred on the screen (Tailwind's reset removes the browser's auto margin). */
     margin: auto;
@@ -326,6 +379,7 @@
     border: 0;
     border-radius: var(--radius-card);
     background-color: var(--color-surface);
+    box-shadow: var(--shadow-raised);
   }
 }
 

@@ -36,7 +36,7 @@ export function NavMenu({
         const headingId = `${idPrefix}-${group.id}`;
         return (
           <div key={group.id} className="flex flex-col gap-1">
-            <p id={headingId} className="px-3 pb-1 text-caption font-semibold text-fg-muted">
+            <p id={headingId} className="px-3 pb-1 text-caption font-semibold tracking-wide text-fg-muted">
               {t(group.labelKey)}
             </p>
             <ul aria-labelledby={headingId} className="flex flex-col gap-1">
@@ -51,17 +51,17 @@ export function NavMenu({
                       aria-current={active ? "page" : undefined}
                       onClick={onNavigate}
                       className={cn(
-                        "flex min-h-control-md items-center gap-3 rounded-control px-3 py-2 text-label transition-colors",
+                        "relative flex min-h-control-md items-center gap-3 rounded-control px-3 py-2 text-label transition-colors",
                         active
-                          ? "bg-selected font-bold text-on-selected"
+                          ? "bg-brand-soft font-bold text-on-brand-soft before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-pill before:bg-brand"
                           : "font-medium text-fg hover:bg-surface-muted",
                       )}
                     >
-                      <Icon aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={active ? 2.5 : 2} />
+                      <Icon aria-hidden="true" className={cn("size-icon-lg flex-none", active ? "text-brand" : "text-fg-muted")} strokeWidth={active ? 2.5 : 2} />
                       <span className="min-w-0 flex-1">{t(entry.labelKey)}</span>
                       {count > 0 ? (
                         <>
-                          <CountBadge count={count} className={active ? "bg-on-selected text-selected" : undefined} />
+                          <CountBadge count={count} />
                           <span className="sr-only">, {t("a11y.newItems", { count })}</span>
                         </>
                       ) : null}

@@ -38,7 +38,7 @@ export function PanelNav({
   const path = stripLocale(usePathname() ?? "/");
   const { viewer, counts } = useShellState();
   const groups = visiblePanelMenu(panel, viewer);
-  const itemClass = "flex min-h-control-md items-center gap-3 rounded-control px-3 py-2 text-label transition-colors";
+  const itemClass = "relative flex min-h-control-md items-center gap-3 rounded-control px-3 py-2 text-label transition-colors";
 
   return (
     <nav aria-label={t("a11y.mainMenu")} className="flex flex-col gap-5 px-3 py-4">
@@ -46,7 +46,7 @@ export function PanelNav({
         const headingId = `${idPrefix}-${group.id}`;
         return (
           <div key={group.id} className="flex flex-col gap-1">
-            <p id={headingId} className="px-3 pb-1 text-caption font-semibold text-fg-muted">
+            <p id={headingId} className="px-3 pb-1 text-caption font-semibold tracking-wide text-fg-muted">
               {t(group.labelKey)}
             </p>
             <ul aria-labelledby={headingId} className="flex flex-col gap-1">
@@ -87,14 +87,16 @@ export function PanelNav({
                       onClick={onNavigate}
                       className={cn(
                         itemClass,
-                        active ? "bg-selected font-bold text-on-selected" : "font-medium text-fg hover:bg-surface-muted",
+                        active
+                          ? "bg-brand-soft font-bold text-on-brand-soft before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-pill before:bg-brand"
+                          : "font-medium text-fg hover:bg-surface-muted",
                       )}
                     >
-                      <Icon aria-hidden="true" className="size-icon-lg flex-none" strokeWidth={active ? 2.5 : 2} />
+                      <Icon aria-hidden="true" className={cn("size-icon-lg flex-none", active ? "text-brand" : "text-fg-muted")} strokeWidth={active ? 2.5 : 2} />
                       <span className="min-w-0 flex-1">{t(entry.labelKey)}</span>
                       {count > 0 ? (
                         <>
-                          <CountBadge count={count} className={active ? "bg-on-selected text-selected" : undefined} />
+                          <CountBadge count={count} />
                           <span className="sr-only">, {t("a11y.newItems", { count })}</span>
                         </>
                       ) : null}

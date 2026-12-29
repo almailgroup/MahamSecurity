@@ -6,7 +6,7 @@ import type { Dictionary } from "../types";
  */
 export const time: Dictionary["time"] = {
   dashboard: {
-    needsActionHelp: "الرقم الأكبر من 0 يفتح قائمته. القوائم التي لم يُعَد بناؤها بعد تُفتح في البوابة القديمة، في علامة تبويب جديدة.",
+    needsActionHelp: "الرقم الأكبر من 0 يفتح قائمته.",
     open: {
       zero: "{label}: لا يوجد شيء بانتظارك. تُفتح القائمة.",
       one: "{label}: طلب واحد بالانتظار. تُفتح القائمة.",

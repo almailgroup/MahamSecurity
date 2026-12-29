@@ -61,9 +61,9 @@ function Counter({
       ) : null}
     </>
   );
-  const box = "flex min-h-36 flex-col gap-1 rounded-card border border-outline bg-surface p-5";
+  const box = "flex min-h-36 flex-col gap-1 rounded-card border border-outline bg-surface-muted/60 p-5";
   return href ? (
-    <Link href={href} className={`${box} transition-colors hover:border-brand focus-visible:border-brand`}>
+    <Link href={href} className={`${box} transition-colors hover:border-brand hover:bg-brand-soft focus-visible:border-brand`}>
       {body}
     </Link>
   ) : (
@@ -89,7 +89,11 @@ function AttentionCard({
 }) {
   return (
     <div
-      className={`flex flex-col gap-3 rounded-card border bg-surface p-5 sm:p-6 ${count > 0 ? "border-2 border-pending" : "border-outline"}`}
+      className={`relative flex flex-col gap-3 overflow-hidden rounded-card border p-5 sm:p-6 ${
+        count > 0
+          ? "border-pending/60 bg-pending-soft before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-pending"
+          : "border-outline bg-surface-muted/60"
+      }`}
     >
       <p className="text-heading font-semibold text-fg">{title}</p>
       <p className="text-body text-fg-muted">{help}</p>

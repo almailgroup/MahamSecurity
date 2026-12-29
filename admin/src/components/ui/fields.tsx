@@ -21,8 +21,9 @@ import { Button } from "./button";
 /* ------------------------------------------------------------------------------------------ */
 
 const controlBase =
-  "block w-full min-h-control-lg rounded-control border-2 bg-surface px-4 text-body text-fg placeholder:text-fg-muted transition-colors";
-const controlBorder = (invalid: boolean) => (invalid ? "border-danger-fg" : "border-outline-strong hover:border-fg");
+  "block w-full min-h-control-lg rounded-control border-[1.5px] bg-surface px-4 text-body text-fg shadow-[inset_0_1px_2px_rgb(15_23_42/0.04)] placeholder:text-fg-muted transition-colors";
+const controlBorder = (invalid: boolean) =>
+  invalid ? "border-danger-fg bg-danger/5" : "border-outline-strong/70 hover:border-outline-strong focus:border-brand";
 const controlDisabled =
   "disabled:cursor-not-allowed disabled:border-outline disabled:bg-disabled-bg disabled:text-disabled-fg";
 
@@ -400,7 +401,7 @@ export function Switch({
             <span
               aria-hidden="true"
               className={cn(
-                "flex h-8 w-14 items-center rounded-pill border-2 p-0.5 transition-colors",
+                "flex h-8 w-14 items-center rounded-pill border-[1.5px] p-0.5 transition-colors",
                 on ? "border-brand bg-brand" : "border-outline-strong bg-surface-muted",
                 "peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
                 "peer-disabled:border-outline peer-disabled:bg-disabled-bg",

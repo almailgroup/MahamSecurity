@@ -14,7 +14,8 @@ import { todayNewPath, type ShownTile, type TodayCounts, type Workforce } from "
  * open in the old portal, in a new tab, and say so to screen readers.
  */
 
-const box = "flex min-h-24 flex-col gap-2 rounded-card border bg-surface p-4 sm:p-5";
+const box = "relative flex min-h-24 flex-col gap-2 overflow-hidden rounded-card border p-4 sm:p-5";
+const linkHover = "transition-colors hover:border-brand hover:bg-brand-soft focus-visible:border-brand";
 
 /** A number in a card. With `href` the whole card opens it in the old portal, in a new tab. */
 export function CountCard({
@@ -47,10 +48,13 @@ export function CountCard({
       ))}
     </>
   );
-  const border = highlight ? "border-2 border-pending" : "border-outline";
+  /* Waiting for someone: an amber strip along the top and a light amber tint. */
+  const border = highlight
+    ? "border-pending/60 bg-pending-soft before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-pending"
+    : "border-outline bg-surface-muted/60";
   if (href && sameTab) {
     return (
-      <Link href={href} aria-label={accessibleLabel} className={cn(box, border, "transition-colors hover:border-brand focus-visible:border-brand")}>
+      <Link href={href} aria-label={accessibleLabel} className={cn(box, border, linkHover)}>
         {body}
       </Link>
     );
@@ -62,7 +66,7 @@ export function CountCard({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={accessibleLabel}
-        className={cn(box, border, "transition-colors hover:border-brand focus-visible:border-brand")}
+        className={cn(box, border, linkHover)}
       >
         {body}
       </a>

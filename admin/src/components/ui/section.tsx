@@ -21,7 +21,7 @@ export function Section({
     <section
       id={id}
       aria-labelledby={headingId}
-      className={cn("flex flex-col gap-5 rounded-card border border-outline bg-surface p-5 sm:p-6", className)}
+      className={cn("flex flex-col gap-5 rounded-card border border-outline bg-surface p-5 shadow-card sm:p-7", className)}
     >
       <div className="flex flex-col gap-1">
         <h2 id={headingId} className="text-heading font-semibold text-fg">

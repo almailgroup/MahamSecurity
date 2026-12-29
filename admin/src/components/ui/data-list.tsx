@@ -79,7 +79,7 @@ export function DataList<T>({
     <div className={className}>
       {/* Wide screens: a real table. When the columns don't fit (a narrow window, large text or wide
           fonts) the table scrolls sideways, so the last column and its "Open" button stay reachable. */}
-      <div className="hidden overflow-x-auto rounded-card border border-outline bg-surface md:block">
+      <div className="hidden overflow-x-auto rounded-card border border-outline bg-surface shadow-card md:block">
         <table className="w-full border-separate border-spacing-0 text-start">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -90,7 +90,7 @@ export function DataList<T>({
                     key={column.key}
                     scope="col"
                     className={cn(
-                      "border-b-2 border-outline bg-surface-muted px-4 py-3 text-label font-semibold text-fg",
+                      "border-b border-outline bg-surface-muted px-4 py-3.5 text-label font-semibold text-fg-muted",
                       column.align === "end" ? "text-end" : "text-start",
                     )}
                   >
@@ -101,7 +101,7 @@ export function DataList<T>({
               {actions.length > 0 ? (
                 <th
                   scope="col"
-                  className="border-b-2 border-outline bg-surface-muted px-4 py-3 text-end text-label font-semibold text-fg"
+                  className="border-b border-outline bg-surface-muted px-4 py-3.5 text-end text-label font-semibold text-fg-muted"
                 >
                   {t("a11y.rowActions")}
                 </th>
@@ -110,7 +110,7 @@ export function DataList<T>({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="h-row hover:bg-surface-muted/60">
+              <tr key={rowKey(row)} className="h-row transition-colors hover:bg-brand-soft/40">
                 {[primary, ...others].map((column, index) =>
                   column ? (
                     <td
@@ -142,7 +142,7 @@ export function DataList<T>({
       {/* Small screens: one card per row. */}
       <ul aria-label={caption} className="flex flex-col gap-3 md:hidden">
         {rows.map((row) => (
-          <li key={rowKey(row)} className="flex flex-col gap-3 rounded-card border border-outline bg-surface p-4">
+          <li key={rowKey(row)} className="flex flex-col gap-3 rounded-card border border-outline bg-surface p-4 shadow-card">
             {primary ? <p className="text-body font-semibold text-fg">{primary.cell(row)}</p> : null}
             {others.length > 0 ? (
               <dl className="grid grid-cols-1 gap-2">

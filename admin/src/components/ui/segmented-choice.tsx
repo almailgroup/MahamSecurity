@@ -36,7 +36,7 @@ export function SegmentedChoice({
       <legend className="mb-2 text-label font-medium text-fg">{legend}</legend>
       <div
         className={cn(
-          "grid auto-cols-fr grid-flow-row gap-2 rounded-control border-2 border-outline-strong bg-surface p-1",
+          "grid auto-cols-fr grid-flow-row gap-1.5 rounded-control border-[1.5px] border-outline-strong/50 bg-surface-muted p-1",
           options.length > 2 ? "min-[480px]:grid-flow-col" : "min-[360px]:grid-flow-col",
         )}
       >
@@ -50,7 +50,7 @@ export function SegmentedChoice({
               htmlFor={id}
               className={cn(
                 "relative flex min-h-control-md cursor-pointer items-center justify-center gap-2 rounded-[0.5rem] px-3 py-1.5 text-center text-label font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-                checked ? "bg-selected text-on-selected" : "text-fg hover:bg-surface-muted",
+                checked ? "bg-selected text-on-selected shadow-[0_1px_3px_rgb(15_23_42/0.2)]" : "text-fg hover:bg-surface",
               )}
             >
               <input

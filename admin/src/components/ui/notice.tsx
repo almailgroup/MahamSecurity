@@ -7,9 +7,14 @@ export type NoticeKind = "info" | "success" | "error";
 
 const icons = { info: Info, success: CircleCheck, error: CircleAlert } as const;
 const accents: Record<NoticeKind, string> = {
-  info: "border-s-info",
-  success: "border-s-success",
-  error: "border-s-danger",
+  info: "border-info/30 border-s-info bg-info/8",
+  success: "border-success/30 border-s-success bg-success/8",
+  error: "border-danger/30 border-s-danger bg-danger/6",
+};
+const iconColours: Record<NoticeKind, string> = {
+  info: "text-info",
+  success: "text-success",
+  error: "text-danger-fg",
 };
 
 /**
@@ -33,7 +38,7 @@ export function Notice({
     <div
       role={kind === "error" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-3 rounded-card border border-outline border-s-8 bg-surface px-4 py-3",
+        "flex items-start gap-3 rounded-card border border-s-4 px-4 py-3.5",
         accents[kind],
         className,
       )}
@@ -41,7 +46,7 @@ export function Notice({
       <span className="flex min-h-7 flex-none items-center">
         <Icon
           aria-hidden="true"
-          className={cn("size-6", kind === "error" ? "text-danger-fg" : "text-fg")}
+          className={cn("size-6", iconColours[kind])}
           strokeWidth={2.25}
         />
       </span>

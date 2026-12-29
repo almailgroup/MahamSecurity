@@ -3,6 +3,12 @@ export const welcome = {
   brand: "Maham Security",
   tagline: "Guards, sites and attendance for security companies in Kuwait, in one place.",
   intro: "Sign in with the email address or mobile number of your account.",
+  hero: {
+    heading: "Your security team, in one place",
+    point1: "SOS alerts arrive the moment they are sent",
+    point2: "Attendance and selfie checks from every site",
+    point3: "Guards, sites, leave and salaries together",
+  },
   identity: "Email or mobile number",
   identityHelp: "Kuwait mobile numbers need no country code.",
   countryHelp: "For a number from another country, choose its code or type it with + in front.",

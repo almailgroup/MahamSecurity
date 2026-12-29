@@ -1,7 +1,7 @@
 /** Time and attendance in the Company and Site panels: shifts, instructions, scheduling, attendance and requests. */
 export const time = {
   dashboard: {
-    needsActionHelp: "A number above 0 opens its list. Lists not rebuilt yet open in the old portal, in a new tab.",
+    needsActionHelp: "A number above 0 opens its list.",
     open: {
       one: "{label}: 1 waiting. Opens the list.",
       other: "{label}: {count} waiting. Opens the list.",

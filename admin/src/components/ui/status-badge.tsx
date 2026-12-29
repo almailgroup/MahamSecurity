@@ -13,11 +13,11 @@ const dots: Record<StatusTone, string> = {
 
 /* A light tint of the status colour behind dark text keeps the words at 7:1 or better. */
 const tints: Record<StatusTone, string> = {
-  success: "bg-success/12 border-success/40",
-  pending: "bg-pending/15 border-pending/50",
-  progress: "bg-progress/12 border-progress/40",
-  danger: "bg-danger/10 border-danger/40",
-  info: "bg-info/12 border-info/40",
+  success: "bg-success/14 border-success/25",
+  pending: "bg-pending/18 border-pending/35",
+  progress: "bg-progress/14 border-progress/25",
+  danger: "bg-danger/12 border-danger/25",
+  info: "bg-info/14 border-info/25",
   neutral: "bg-surface-muted border-outline",
 };
 

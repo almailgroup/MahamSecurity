@@ -24,11 +24,11 @@ export function StateFrame({
     <div
       role={role}
       className={cn(
-        "flex flex-col items-center gap-4 rounded-card border border-outline bg-surface px-6 py-10 text-center",
+        "flex flex-col items-center gap-4 rounded-card border border-dashed border-outline-strong/40 bg-surface px-6 py-12 text-center",
         className,
       )}
     >
-      <span className={cn("flex size-16 items-center justify-center rounded-pill bg-surface-muted", iconClassName)}>
+      <span className={cn("flex size-16 items-center justify-center rounded-pill bg-brand-soft text-brand", iconClassName)}>
         <Icon aria-hidden="true" className="size-8" strokeWidth={2} />
       </span>
       <div className="max-w-prose text-body text-fg">{children}</div>

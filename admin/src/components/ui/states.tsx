@@ -56,7 +56,7 @@ export function LoadingState({
     return (
       <div
         role="status"
-        className={cn("flex flex-col gap-3 rounded-card border border-outline bg-surface p-4", className)}
+        className={cn("flex flex-col gap-3 rounded-card border border-outline bg-surface p-4 shadow-card", className)}
       >
         <span className="text-label font-medium text-fg-muted">{t("common.loading")}</span>
         {Array.from({ length: rows }, (_, index) => (
