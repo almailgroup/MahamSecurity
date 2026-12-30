@@ -109,7 +109,7 @@ export function ComplaintsView({
   can: { export: boolean; file: boolean };
 }) {
   const { t, intlLocale } = useI18n();
-  useRefreshOn(COMPLAINT_EVENTS);
+  useRefreshOn(COMPLAINT_EVENTS, rows);
   const company = panel === "company";
   const list = useListUrl({
     filed: filters.filed,
@@ -276,7 +276,7 @@ export function ComplaintDetails({
   const { t, intlLocale } = useI18n();
   const router = useRouter();
   const action = useAreaAction();
-  useRefreshOn(COMPLAINT_EVENTS);
+  useRefreshOn(COMPLAINT_EVENTS, row);
   const [dialog, setDialog] = useState<"reply" | "assign" | "delete" | null>(null);
   const close = () => setDialog(null);
   const holder = holderOf(row);

@@ -4,6 +4,7 @@ import { ExternalLink, FileText, ImageIcon, Paperclip, Plus, Trash2, Video } fro
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { useFreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { useRealtimeEvent } from "@/components/realtime/realtime-provider";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHelp } from "@/components/ui/fields";
@@ -22,9 +23,13 @@ export function OpsStatus({ tone, label, text }: { tone: StatusTone } & ({ label
   return <StatusBadge tone={tone}>{label ? t(label) : text}</StatusBadge>;
 }
 
-/** Reads the page again when a notification of one of these types arrives (another person acted). */
-export function useRefreshOn(types: readonly number[]) {
+/**
+ * Reads the page again when a notification of one of these types arrives (another person acted),
+ * and when the page comes back from the browser's memory (`serverData`: what the page got from the server).
+ */
+export function useRefreshOn(types: readonly number[], serverData: object) {
   const router = useRouter();
+  useFreshOnReturn(serverData);
   useRealtimeEvent("notification", (payload) => {
     const type = Number((payload as { data?: { notificationType?: unknown } } | null)?.data?.notificationType);
     if (types.includes(type)) router.refresh();

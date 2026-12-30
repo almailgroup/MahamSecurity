@@ -115,7 +115,7 @@ export function SupportList({
   const toast = useToast();
   const params = useSearchParams();
   const router = useRouter();
-  useRefreshOn(SUPPORT_TYPES);
+  useRefreshOn(SUPPORT_TYPES, rows);
   const defaultTab: TicketTab = panel === "site" ? "own" : "admin";
   const list = useListUrl(ticketFilterValues(filters, defaultTab));
   const tabs: readonly TicketTab[] = panel === "site" ? SITE_TABS : can.managed ? COMPANY_TABS : ["admin"];
@@ -379,7 +379,7 @@ export function TicketActions({
   const [giving, setGiving] = useState(() => give !== null && params.get("give") === "1");
   const close = useAreaAction();
   const router = useRouter();
-  useRefreshOn(SUPPORT_TYPES);
+  useRefreshOn(SUPPORT_TYPES, ticket);
   if (!canClose && !give) return null;
   const subject = ticket.subject || t("support.thisTicket");
   return (

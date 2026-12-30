@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { Pagination } from "@/components/ui/pagination";
 import { SegmentedChoice } from "@/components/ui/segmented-choice";
+import { useFreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { useRealtimeEvent } from "@/components/realtime/realtime-provider";
 import { useI18n } from "@/i18n/client";
 import type { MessageKey } from "@/i18n/types";
@@ -63,6 +64,7 @@ export function AssignedPosts({
 }) {
   const { t, intlLocale } = useI18n();
   const router = useRouter();
+  useFreshOnReturn(rows);
   const list = useListUrl({ view, search: filters.search, limit: filters.limit, page: filters.page });
   useRealtimeEvent(kind === "news" ? "newsUpdate" : "announcementUpdate", () => router.refresh());
   const filtered = Boolean(filters.search);

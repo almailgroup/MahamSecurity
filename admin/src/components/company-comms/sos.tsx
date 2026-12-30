@@ -9,6 +9,7 @@ import { AreaLink } from "@/components/companies/area-link";
 import { FormDialog } from "@/components/companies/form-dialog";
 import { PageSizeSelect, useListUrl } from "@/components/companies/list-controls";
 import { ExportButtons } from "@/components/comms/export-buttons";
+import { useFreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { useRealtimeEvent } from "@/components/realtime/realtime-provider";
 import { DateRange } from "@/components/time/parts";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,7 @@ export function SosCards({
 }) {
   const { t, intlLocale } = useI18n();
   const router = useRouter();
+  useFreshOnReturn(rows);
   const list = useListUrl({ from: filters.from, to: filters.to, limit: filters.limit, page: filters.page });
   const filtered = Boolean(filters.from || filters.to);
   useRealtimeEvent("sosAlert", (payload) => {

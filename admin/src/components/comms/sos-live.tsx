@@ -4,6 +4,7 @@ import { Siren, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { useFreshOnReturn } from "@/components/realtime/fresh-on-return";
 import { useRealtimeConnect, useRealtimeEmit, useRealtimeEvent } from "@/components/realtime/realtime-provider";
 import { LocalDateTime } from "@/components/team/local-date-time";
 import { ButtonLink, IconButton } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export function SosLive({ detailsBase, knownIds }: { detailsBase: string; knownI
   const [alerts, setAlerts] = useState<Sos[]>([]);
   const [hidden, setHidden] = useState<string[]>([]);
   const known = useRef(new Set(knownIds));
+  useFreshOnReturn(knownIds);
 
   useRealtimeConnect(() => {
     emit("getActiveSosAlerts");

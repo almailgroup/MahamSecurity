@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { isActiveItem, menu, visibleMenu } from "@/config/menu";
 import { useI18n } from "@/i18n/client";
 import { localizePath, stripLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
+import { MenuLink } from "./menu-link";
 
 import { CountBadge } from "../ui/status-badge";
 import { useShellState } from "./shell-state";
@@ -46,7 +46,7 @@ export function NavMenu({
                 const Icon = entry.icon;
                 return (
                   <li key={entry.id}>
-                    <Link
+                    <MenuLink
                       href={localizePath(locale, entry.href)}
                       aria-current={active ? "page" : undefined}
                       onClick={onNavigate}
@@ -65,7 +65,7 @@ export function NavMenu({
                           <span className="sr-only">, {t("a11y.newItems", { count })}</span>
                         </>
                       ) : null}
-                    </Link>
+                    </MenuLink>
                   </li>
                 );
               })}

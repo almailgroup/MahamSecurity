@@ -175,6 +175,21 @@ the `admin-screenshots` artifact for 14 days.
 - Keyboard and screen readers work everywhere: visible focus ring, skip link, landmarks, reduced
   motion respected.
 
+## Speed
+
+Every click should be answered at once:
+
+- Each page folder in the three panels has a `loading.tsx` that shows `PageLoading` (the word
+  "Loading…" and grey shapes). Next.js loads it ahead for every visible link, so a click changes the
+  page straight away while the data comes. A unit test fails if a page is added without one.
+- Menu items (`MenuLink`) load their whole page once the pointer rests on them for 80 ms, a finger
+  touches them or the keyboard reaches them, so the page is often ready by the click.
+- Pages opened in the last 30 seconds open again at once (`staleTimes` in `next.config.ts`). Saving
+  anything clears that memory. Pages that change live (SOS, tasks, incidents, complaints, support,
+  news and announcements) call `useFreshOnReturn` and read their data again when they come back.
+- `vercel.json` runs the portal in Frankfurt (`fra1`), near the server in the Netherlands, instead of
+  Vercel's default in the United States. Each page asks the server once or twice, so this matters most.
+
 ## Languages
 
 Pages live under `/en/...` and `/ar/...`; `/` picks one from the browser's language (or the

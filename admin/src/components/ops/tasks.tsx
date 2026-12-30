@@ -96,7 +96,7 @@ export function TasksView({
   can: { add: boolean; export: boolean; days: boolean };
 }) {
   const { t, intlLocale } = useI18n();
-  useRefreshOn(TASK_EVENTS);
+  useRefreshOn(TASK_EVENTS, rows);
   const list = useListUrl({
     workforce: filters.workforce === "employee" ? "" : filters.workforce,
     search: filters.search,
@@ -249,7 +249,7 @@ export function TaskDetails({
   const { t, intlLocale } = useI18n();
   const router = useRouter();
   const action = useAreaAction();
-  useRefreshOn(TASK_EVENTS);
+  useRefreshOn(TASK_EVENTS, task);
   const [confirm, setConfirm] = useState<"delete" | "off" | null>(null);
   const [open, setOpen] = useState<TaskDay | null>(null);
   const list = useListUrl({ from: back, status: filters.status, approval: filters.approval, dayFrom: filters.from, dayTo: filters.to, limit: filters.limit, page: filters.page });

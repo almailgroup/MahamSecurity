@@ -44,8 +44,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // `next dev` would print every Server Action call with its arguments: passwords and codes too.
   logging: { serverFunctions: false },
-  // The welcome address may reach Vercel through another host (Hostinger forwards maham.solutions).
-  ...(panelOrigins ? { experimental: { serverActions: { allowedOrigins: panelHosts(panelOrigins) } } } : {}),
+  experimental: {
+    // Pages opened in the last 30 seconds open again at once, and a page loaded ahead on hover stays
+    // ready for a minute. Saving anything (a Server Action) clears this, so nothing old is shown after it.
+    staleTimes: { dynamic: 30, static: 60 },
+    // The welcome address may reach Vercel through another host (Hostinger forwards maham.solutions).
+    ...(panelOrigins ? { serverActions: { allowedOrigins: panelHosts(panelOrigins) } } : {}),
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

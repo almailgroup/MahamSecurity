@@ -1,7 +1,6 @@
 "use client";
 
 import { ExternalLink, LayoutDashboard, UserRound } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useShellState } from "@/components/shell/shell-state";
@@ -16,6 +15,7 @@ import { panelItemHref, visiblePanelMenu, type PanelIcon, type PanelName } from 
 import { useI18n } from "@/i18n/client";
 import { localizePath, stripLocale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
+import { MenuLink } from "@/components/shell/menu-link";
 
 const icons = { dashboard: LayoutDashboard, account: UserRound, oldPortal: ExternalLink, ...timeIcons, ...peopleIcons, ...payIcons, ...opsIcons, ...setupIcons, ...commsIcons } as const satisfies Record<PanelIcon, unknown>;
 
@@ -81,7 +81,7 @@ export function PanelNav({
                 const count = entry.countKey ? (counts[entry.countKey] ?? 0) : 0;
                 return (
                   <li key={entry.id}>
-                    <Link
+                    <MenuLink
                       href={localizePath(locale, href)}
                       aria-current={active ? "page" : undefined}
                       onClick={onNavigate}
@@ -100,7 +100,7 @@ export function PanelNav({
                           <span className="sr-only">, {t("a11y.newItems", { count })}</span>
                         </>
                       ) : null}
-                    </Link>
+                    </MenuLink>
                   </li>
                 );
               })}

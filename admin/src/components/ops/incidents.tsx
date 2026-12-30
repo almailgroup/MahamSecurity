@@ -117,7 +117,7 @@ export function IncidentsView({
   can: IncidentListCan;
 }) {
   const { t, intlLocale } = useI18n();
-  useRefreshOn(INCIDENT_EVENTS);
+  useRefreshOn(INCIDENT_EVENTS, rows);
   const assigned = useAssignedText();
   const list = useListUrl({
     search: filters.search,
@@ -293,7 +293,7 @@ export function IncidentDetails({
   const { t, intlLocale } = useI18n();
   const router = useRouter();
   const action = useAreaAction();
-  useRefreshOn(INCIDENT_EVENTS);
+  useRefreshOn(INCIDENT_EVENTS, row);
   const assigned = useAssignedText();
   const [dialog, setDialog] = useState<"reply" | "assign" | "history" | "delete" | null>(null);
   const close = () => setDialog(null);
