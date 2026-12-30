@@ -1,7 +1,56 @@
 # Running the backend on the Hostinger server
 
-The backend runs on the company's Hostinger server (`185.224.139.95`), under pm2, behind nginx.
-This guide sets it up so that:
+The backend runs on the company's Hostinger server (`185.224.139.95`), under pm2 (as root),
+behind nginx. Other companies' sites run on the same server; nothing here touches them.
+
+## The simple way: one paste
+
+To update the live server to the newest version on GitHub (`main`):
+
+1. In Hostinger: **VPS → srv477337 → Web console**, signed in as `root`.
+2. On GitHub, open [`backend/deploy/update-server.sh`](deploy/update-server.sh) and click
+   **Copy raw file**.
+3. Paste it into the Web console and press Enter. It ends with **DONE** or **STOPPED** and a reason.
+
+**The first time only**, it stops after printing a line that starts with `ssh-ed25519`: that's a
+read-only key that lets the server download the code. Add it at **almailgroup/MahamSecurity →
+Settings → Deploy keys → Add deploy key** (title `Hostinger server`, "Allow write access" left
+unticked), then paste the script again.
+
+What it does, in order (anything that fails stops it before the live server changes):
+
+1. Gives Maham its own **Node 22** in `/opt/maham-node`, checked against nodejs.org's checksum. The
+   server's own Node (18), which the other sites use, stays as it is.
+2. Downloads only the `backend` folder from GitHub into a new release folder in
+   `/home/maham-security/maham-api/releases/`, and installs its packages.
+3. The first time, copies the settings file (`.env`), the Firebase key and uploaded files from the
+   old folder (`/home/maham-security/security-saas-backend`) into `maham-api/shared/`. The old
+   folder is never changed. Later updates keep using `shared/`.
+4. Checks that the settings file has every setting this version needs (it shows names only).
+5. Saves a copy of the database in `/root/maham-backups/` (the newest 5 are kept).
+6. Starts the new version on a spare port (`1012`) with scheduled jobs off, and waits for its
+   health check (database and Redis connected).
+7. Moves the live port (`1002`) to the new version: a few seconds without answers. Then it checks
+   the server's health, `/api` and `/socket.io` through nginx. If any check fails, it puts back
+   what ran before by itself.
+
+The old server (`security-saas-backend-1002`) stays in pm2, stopped. A server restart keeps it
+stopped and starts the new one (`maham-api`).
+
+- **To go back to the old server:** paste [`backend/deploy/switch-back-server.sh`](deploy/switch-back-server.sh)
+  the same way. Paste `update-server.sh` to move forward again.
+- **Settings changes:** edit `/home/maham-security/maham-api/shared/.env`, then `pm2 restart maham-api`.
+- **Logs:** `/home/maham-security/maham-api/shared/logs/` (`pm2-out.log`, `pm2-error.log`).
+- Running it again when nothing changed on GitHub does nothing. To reinstall the same version,
+  type `export MAHAM_FORCE=1` and press Enter before pasting. To skip the database copy (only if
+  the copy itself is the problem), type `export MAHAM_SKIP_BACKUP=1` first.
+
+The sections below describe the other way: deploying from a button in GitHub, with a test copy at
+`staging.maham.solutions`. It needs more setup and is optional.
+
+## The GitHub button (optional)
+
+This sets it up so that:
 
 - **one button in GitHub deploys it:** Actions → **Deploy backend** → Run workflow;
 - **every deploy is checked:** the server must answer its health check from the new release
@@ -14,7 +63,7 @@ This guide sets it up so that:
 Nobody needs to sign in to the server for an ordinary deploy, and no settings or keys go
 through GitHub except the deploy key.
 
-## What's on the server
+### What's on the server
 
 Today (from the developer's handover): the backend is in
 `/home/maham-security/security-saas-backend`, on port `1002`, with Redis on the same server
@@ -37,18 +86,19 @@ The deploys use a new folder beside it, so the old one stays untouched until the
 `backend/deploy/remote-deploy.sh` does the work on the server, and
 `backend/deploy/ecosystem.config.cjs` tells pm2 how to run a release.
 
-## One-time setup
+### One-time setup
 
-### 1. Look at the server
+#### 1. Look at the server
 
 In Hostinger: **VPS → Browser terminal**. Paste the whole of
 [`backend/deploy/server-survey.sh`](deploy/server-survey.sh) and press Enter. It only reads,
 and prints no settings values or keys. It shows which user runs pm2, the pm2 process names,
 the ports, nginx's sites and the Node version. Those answers fill in the settings below.
 
-The backend needs **Node 20 or newer** for the user that runs pm2.
+The backend needs **Node 20 or newer** for the user that runs pm2. (`update-server.sh` above
+installs Node 22 for Maham only; the GitHub button uses whatever `node` the deploy user has.)
 
-### 2. A deploy key for GitHub
+#### 2. A deploy key for GitHub
 
 In the browser terminal, as **the user that runs pm2** (from the survey; `su - maham-security`
 if it isn't root):
@@ -75,7 +125,7 @@ rm ~/.ssh/maham_deploy
 To take GitHub's access away at any time, delete the line ending in `github-deploy-maham` from
 `~/.ssh/authorized_keys`.
 
-### 3. GitHub environments
+#### 3. GitHub environments
 
 In GitHub: **almailgroup/MahamSecurity → Settings → Environments → New environment**. Make two:
 `staging` and `production`. For **production**, tick **Required reviewers** and add yourself, and
@@ -100,7 +150,7 @@ And these **variables**:
 | `APP_PORT` | `1012` (any free port) | `1002` (the live port) |
 | `REPLACE_PM2` | (leave out) | the old pm2 process name, for the switch-over only |
 
-### 4. The test copy
+#### 4. The test copy
 
 **a. Its settings file.** Copy the live one and change a few lines:
 
@@ -180,7 +230,7 @@ To refresh the copy later, run it again with `--replace` added.
 Testers sign in with their own accounts and passwords. A code sent by text is the fixed test
 code; a code sent by email arrives normally, because testers are on `ONLY_EMAIL_TO`.
 
-### 5. The switch-over (once)
+#### 5. The switch-over (once)
 
 Do this only when:
 - GitHub `main` has everything that runs on the server today (the survey shows the server's last
@@ -206,7 +256,7 @@ Do this only when:
 4. After a week of normal running: delete `REPLACE_PM2` from the environment, then
    `pm2 delete <old name> && pm2 save`. The old folder can be archived.
 
-## Everyday
+### Everyday
 
 1. **Deploy to `staging`** and try the change with the apps and the portals.
 2. **Deploy to `production`** and approve it.
@@ -216,7 +266,7 @@ Do this only when:
 Each deploy runs the type check and the tests first, deploys only from `main`, and runs one at a
 time per target.
 
-## Good to know
+### Good to know
 
 - **Logs:** the server's own logs are in `shared/logs/` (14 days kept). pm2's copies grow without
   limit unless pm2's log rotation is on, once: `pm2 install pm2-logrotate`.
