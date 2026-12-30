@@ -41,7 +41,7 @@ export function TopBar({ user }: { user: ShellUser }) {
           aria-haspopup="dialog"
           aria-expanded={drawerOpen}
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex min-h-control-md flex-none items-center gap-2 rounded-control border-[1.5px] border-outline-strong/50 bg-surface px-4 text-label font-semibold text-fg shadow-[0_1px_2px_rgb(15_23_42/0.06)] hover:border-outline-strong hover:bg-surface-muted lg:hidden cursor-pointer"
+          className="inline-flex min-h-control-md flex-none items-center gap-2 rounded-control border-[1.5px] border-outline-strong/50 bg-surface px-4 text-label font-semibold text-fg shadow-[0_1px_2px_rgb(0_0_0/0.06)] hover:border-outline-strong hover:bg-surface-muted lg:hidden cursor-pointer"
         >
           <Menu aria-hidden="true" className="size-5" strokeWidth={2.25} />
           <span>{t("shell.menu")}</span>

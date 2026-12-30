@@ -11,39 +11,39 @@
 :root {
   color-scheme: light dark;
 
-  /* Light colours (the priority): cool slate neutrals with a deep corporate blue */
-  --c-brand: #1a4bb0;
-  --c-brand-hover: #153c8f;
+  /* Light colours (the priority): white and neutral greys, near-black for actions and text */
+  --c-brand: #171717;
+  --c-brand-hover: #404040;
   --c-on-brand: #ffffff;
-  --c-brand-soft: #e9eff9;
-  --c-on-brand-soft: #143574;
-  --c-fg: #0f172a;
-  --c-fg-muted: #475569;
-  --c-bg: #f4f6f9;
+  --c-brand-soft: #f0f0f0;
+  --c-on-brand-soft: #0a0a0a;
+  --c-fg: #171717;
+  --c-fg-muted: #525252;
+  --c-bg: #f5f5f5;
   --c-surface: #ffffff;
-  --c-surface-muted: #f2f4f8;
-  --c-outline: #e1e6ee;
-  --c-outline-strong: #6b7a90;
+  --c-surface-muted: #f5f5f5;
+  --c-outline: #e5e5e5;
+  --c-outline-strong: #737373;
   --c-danger: #d60032;
   --c-danger-hover: #b8002b;
   --c-on-danger: #ffffff;
   --c-danger-fg: #a30026;
-  --c-success: #059669;
+  --c-success: #16a34a;
   --c-pending: #f59e0b;
   --c-pending-fg: #92400e;
-  --c-pending-soft: #fff9ee;
+  --c-pending-soft: #ffffff;
   --c-progress: #ea580c;
-  --c-info: #0284c7;
-  --c-focus: #1a4bb0;
-  --c-disabled-bg: #e9edf3;
-  --c-disabled-fg: #5b6678;
-  --c-overlay: rgb(15 23 42 / 0.55);
-  --c-selected: #1a4bb0;
+  --c-info: #525252;
+  --c-focus: #171717;
+  --c-disabled-bg: #ededed;
+  --c-disabled-fg: #5c5c5c;
+  --c-overlay: rgb(10 10 10 / 0.55);
+  --c-selected: #171717;
   --c-on-selected: #ffffff;
-  --c-hero-from: #06132d;
-  --c-hero-to: #163d80;
-  --c-shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 16px rgb(15 23 42 / 0.04);
-  --c-shadow-raised: 0 2px 4px rgb(15 23 42 / 0.06), 0 12px 32px rgb(15 23 42 / 0.1);
+  --c-hero-from: #0a0a0a;
+  --c-hero-to: #2b2b2b;
+  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 14px rgb(0 0 0 / 0.035);
+  --c-shadow-raised: 0 2px 4px rgb(0 0 0 / 0.05), 0 12px 32px rgb(0 0 0 / 0.09);
 
   /* IBM Plex Sans and IBM Plex Sans Arabic, served from this site (next/font), then the device's own */
   --font-stack:
@@ -61,88 +61,100 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-brand: #7ea6ff;
-    --c-brand-hover: #a3c0ff;
-    --c-on-brand: #0a1124;
-    --c-brand-soft: #18264a;
-    --c-on-brand-soft: #c7d7ff;
-    --c-fg: #f1f5fb;
-    --c-fg-muted: #a7b2c6;
-    --c-bg: #0a0f1c;
-    --c-surface: #121a2b;
-    --c-surface-muted: #1a2438;
-    --c-outline: #243049;
-    --c-outline-strong: #6b7a96;
+    --c-brand: #fafafa;
+    --c-brand-hover: #d4d4d4;
+    --c-on-brand: #0a0a0a;
+    --c-brand-soft: #262626;
+    --c-on-brand-soft: #fafafa;
+    --c-fg: #fafafa;
+    --c-fg-muted: #a3a3a3;
+    --c-bg: #0a0a0a;
+    --c-surface: #141414;
+    --c-surface-muted: #1c1c1c;
+    --c-outline: #2a2a2a;
+    --c-outline-strong: #7a7a7a;
     --c-danger: #ff5c7a;
     --c-danger-hover: #ff7a92;
-    --c-on-danger: #0a1124;
+    --c-on-danger: #0a0a0a;
     --c-danger-fg: #ff7a92;
-    --c-success: #34d399;
+    --c-success: #4ade80;
     --c-pending: #fbbf24;
     --c-pending-fg: #fcd34d;
-    --c-pending-soft: #1b2234;
+    --c-pending-soft: #141414;
     --c-progress: #fb923c;
-    --c-info: #38bdf8;
-    --c-focus: #a3c0ff;
-    --c-disabled-bg: #1a2438;
-    --c-disabled-fg: #a7b2c6;
-    --c-overlay: rgb(2 6 18 / 0.72);
-    --c-selected: #7ea6ff;
-    --c-on-selected: #0a1124;
-    --c-hero-from: #040a18;
-    --c-hero-to: #12306a;
-    --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.18);
-    --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.4);
+    --c-info: #a3a3a3;
+    --c-focus: #fafafa;
+    --c-disabled-bg: #1c1c1c;
+    --c-disabled-fg: #a3a3a3;
+    --c-overlay: rgb(0 0 0 / 0.72);
+    --c-selected: #fafafa;
+    --c-on-selected: #0a0a0a;
+    --c-hero-from: #000000;
+    --c-hero-to: #222222;
+    --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.25);
+    --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.45), 0 16px 40px rgb(0 0 0 / 0.5);
   }
 
   :root:not([data-theme="light"]) .nav-scope {
-    --c-surface: #0c1730;
-    --c-surface-muted: #15233f;
-    --c-outline: #1f2d4a;
-    --c-brand-soft: #1c335f;
+    --c-fg: #fafafa;
+    --c-fg-muted: #a3a3a3;
+    --c-surface: #0f0f0f;
+    --c-surface-muted: #1a1a1a;
+    --c-outline: #232323;
+    --c-outline-strong: #6b6b6b;
+    --c-brand: #fafafa;
+    --c-brand-soft: #232323;
+    --c-on-brand-soft: #ffffff;
+    --c-focus: #fafafa;
   }
 }
 
 :root[data-theme="dark"] {
-  --c-brand: #7ea6ff;
-  --c-brand-hover: #a3c0ff;
-  --c-on-brand: #0a1124;
-  --c-brand-soft: #18264a;
-  --c-on-brand-soft: #c7d7ff;
-  --c-fg: #f1f5fb;
-  --c-fg-muted: #a7b2c6;
-  --c-bg: #0a0f1c;
-  --c-surface: #121a2b;
-  --c-surface-muted: #1a2438;
-  --c-outline: #243049;
-  --c-outline-strong: #6b7a96;
+  --c-brand: #fafafa;
+  --c-brand-hover: #d4d4d4;
+  --c-on-brand: #0a0a0a;
+  --c-brand-soft: #262626;
+  --c-on-brand-soft: #fafafa;
+  --c-fg: #fafafa;
+  --c-fg-muted: #a3a3a3;
+  --c-bg: #0a0a0a;
+  --c-surface: #141414;
+  --c-surface-muted: #1c1c1c;
+  --c-outline: #2a2a2a;
+  --c-outline-strong: #7a7a7a;
   --c-danger: #ff5c7a;
   --c-danger-hover: #ff7a92;
-  --c-on-danger: #0a1124;
+  --c-on-danger: #0a0a0a;
   --c-danger-fg: #ff7a92;
-  --c-success: #34d399;
+  --c-success: #4ade80;
   --c-pending: #fbbf24;
   --c-pending-fg: #fcd34d;
-  --c-pending-soft: #1b2234;
+  --c-pending-soft: #141414;
   --c-progress: #fb923c;
-  --c-info: #38bdf8;
-  --c-focus: #a3c0ff;
-  --c-disabled-bg: #1a2438;
-  --c-disabled-fg: #a7b2c6;
-  --c-overlay: rgb(2 6 18 / 0.72);
-  --c-selected: #7ea6ff;
-  --c-on-selected: #0a1124;
-  --c-hero-from: #040a18;
-  --c-hero-to: #12306a;
-  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.18);
-  --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.4);
+  --c-info: #a3a3a3;
+  --c-focus: #fafafa;
+  --c-disabled-bg: #1c1c1c;
+  --c-disabled-fg: #a3a3a3;
+  --c-overlay: rgb(0 0 0 / 0.72);
+  --c-selected: #fafafa;
+  --c-on-selected: #0a0a0a;
+  --c-hero-from: #000000;
+  --c-hero-to: #222222;
+  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.25);
+  --c-shadow-raised: 0 2px 6px rgb(0 0 0 / 0.45), 0 16px 40px rgb(0 0 0 / 0.5);
 }
 
 :root[data-theme="dark"] .nav-scope {
-  --c-surface: #0c1730;
-  --c-surface-muted: #15233f;
-  --c-outline: #1f2d4a;
-  --c-brand-soft: #1c335f;
+  --c-fg: #fafafa;
+  --c-fg-muted: #a3a3a3;
+  --c-surface: #0f0f0f;
+  --c-surface-muted: #1a1a1a;
+  --c-outline: #232323;
+  --c-outline-strong: #6b6b6b;
+  --c-brand: #fafafa;
+  --c-brand-soft: #232323;
+  --c-on-brand-soft: #ffffff;
+  --c-focus: #fafafa;
 }
 
 :root[data-theme="light"] {
@@ -186,7 +198,7 @@
   --color-on-selected: var(--c-on-selected);
   --color-hero-from: var(--c-hero-from);
   --color-hero-to: var(--c-hero-to);
-  /* Text and lines on the brand panel's dark blue, the same in both modes. */
+  /* Text and lines on the brand panel's near-black, the same in both modes. */
   --color-on-hero: #ffffff;
   /* Plain white and black, for the QR code's quiet zone and photo backgrounds. */
   --color-white: #ffffff;
@@ -369,20 +381,21 @@
   }
 
   /*
-   * The side menu and the phone menu: deep navy in both modes. It re-sets the colour tokens for
-   * everything inside, so the menu items, the brand and the close button need no colours of their own.
+   * The side menu and the phone menu: light grey in light mode, near-black in dark mode. It re-sets
+   * the colour tokens for everything inside, so the menu items, the brand and the close button need
+   * no colours of their own.
    */
   .nav-scope {
-    --c-fg: #eef2f8;
-    --c-fg-muted: #a9b7cc;
-    --c-surface: #0b1d3a;
-    --c-surface-muted: #14294c;
-    --c-outline: #1d335a;
-    --c-outline-strong: #5f7598;
-    --c-brand: #8db8ff;
-    --c-brand-soft: #1d3c71;
-    --c-on-brand-soft: #ffffff;
-    --c-focus: #9fc4ff;
+    --c-fg: #171717;
+    --c-fg-muted: #525252;
+    --c-surface: #fafafa;
+    --c-surface-muted: #f0f0f0;
+    --c-outline: #e5e5e5;
+    --c-outline-strong: #737373;
+    --c-brand: #171717;
+    --c-brand-soft: #ebebeb;
+    --c-on-brand-soft: #0a0a0a;
+    --c-focus: #171717;
     background-color: var(--c-surface);
     color: var(--c-fg);
   }
@@ -396,8 +409,8 @@
     inset: 0;
     pointer-events: none;
     background:
-      radial-gradient(38rem 28rem at 90% 8%, rgb(255 255 255 / 0.16), transparent 62%),
-      radial-gradient(32rem 26rem at 0% 100%, rgb(56 189 248 / 0.24), transparent 62%),
+      radial-gradient(38rem 28rem at 90% 8%, rgb(255 255 255 / 0.12), transparent 62%),
+      radial-gradient(32rem 26rem at 0% 100%, rgb(255 255 255 / 0.06), transparent 62%),
       repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 48px),
       repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 48px);
   }

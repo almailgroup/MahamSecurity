@@ -21,7 +21,7 @@ import { Button } from "./button";
 /* ------------------------------------------------------------------------------------------ */
 
 const controlBase =
-  "block w-full min-h-control-lg rounded-control border-[1.5px] bg-surface px-4 text-body text-fg shadow-[inset_0_1px_2px_rgb(15_23_42/0.04)] placeholder:text-fg-muted transition-colors";
+  "block w-full min-h-control-lg rounded-control border-[1.5px] bg-surface px-4 text-body text-fg shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] placeholder:text-fg-muted transition-colors";
 const controlBorder = (invalid: boolean) =>
   invalid ? "border-danger-fg bg-danger/5" : "border-outline-strong/70 hover:border-outline-strong focus:border-brand";
 const controlDisabled =

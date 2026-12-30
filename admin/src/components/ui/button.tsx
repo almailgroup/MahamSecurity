@@ -48,9 +48,9 @@ const sizes: Record<ButtonSize, string> = {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "border-transparent bg-brand text-on-brand shadow-[0_1px_2px_rgb(15_23_42/0.18)] hover:bg-brand-hover",
-  secondary: "border-outline-strong/50 bg-surface text-fg shadow-[0_1px_2px_rgb(15_23_42/0.06)] hover:border-outline-strong hover:bg-surface-muted",
-  danger: "border-transparent bg-danger text-on-danger shadow-[0_1px_2px_rgb(15_23_42/0.18)] hover:bg-danger-hover",
+  primary: "border-transparent bg-brand text-on-brand shadow-[0_1px_2px_rgb(0_0_0/0.18)] hover:bg-brand-hover",
+  secondary: "border-outline-strong/50 bg-surface text-fg shadow-[0_1px_2px_rgb(0_0_0/0.06)] hover:border-outline-strong hover:bg-surface-muted",
+  danger: "border-transparent bg-danger text-on-danger shadow-[0_1px_2px_rgb(0_0_0/0.18)] hover:bg-danger-hover",
   ghost: "border-transparent bg-transparent text-brand underline decoration-2 decoration-brand/40 underline-offset-4 hover:bg-brand-soft hover:decoration-brand",
 };
 

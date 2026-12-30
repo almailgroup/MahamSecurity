@@ -91,7 +91,7 @@ function AttentionCard({
     <div
       className={`relative flex flex-col gap-3 overflow-hidden rounded-card border p-5 sm:p-6 ${
         count > 0
-          ? "border-pending/60 bg-pending-soft before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-pending"
+          ? "border-outline-strong/35 bg-surface before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-pending"
           : "border-outline bg-surface-muted/60"
       }`}
     >

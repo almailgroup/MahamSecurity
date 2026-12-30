@@ -51,8 +51,8 @@ export function SiteMap({
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
-      const dot = L.circleMarker(start, { radius: 8, color: "#0b5cad", weight: 3, fillColor: "#ffffff", fillOpacity: 1 });
-      const ring = L.circle(start, { radius: radiusMetres ?? 0, color: "#0b5cad", weight: 2, fillOpacity: 0.12 });
+      const dot = L.circleMarker(start, { radius: 8, color: "#262626", weight: 3, fillColor: "#ffffff", fillOpacity: 1 });
+      const ring = L.circle(start, { radius: radiusMetres ?? 0, color: "#262626", weight: 2, fillOpacity: 0.12 });
       if (point) {
         ring.addTo(map);
         dot.addTo(map);

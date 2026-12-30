@@ -56,19 +56,19 @@ import { useFormCheck } from "@/lib/form-check";
 
 /** The values match globals.css; the page shows the one for the current colour scheme. */
 const swatches: { name: string; className: string; light: string; dark: string }[] = [
-  { name: "brand", className: "bg-brand", light: "#3D3D3D", dark: "#D3D3D3" },
-  { name: "fg", className: "bg-fg", light: "#161616", dark: "#FFFFFF" },
-  { name: "fg-muted", className: "bg-fg-muted", light: "#5C5C5C", dark: "#B8B8B8" },
-  { name: "bg", className: "bg-bg", light: "#F3F3F3", dark: "#131313" },
-  { name: "surface", className: "bg-surface", light: "#FFFFFF", dark: "#1E1E1E" },
-  { name: "outline", className: "bg-outline", light: "#E6E7EA", dark: "#3A3A3A" },
-  { name: "outline-strong", className: "bg-outline-strong", light: "#5C5C5C", dark: "#8A8A8A" },
+  { name: "brand", className: "bg-brand", light: "#171717", dark: "#FAFAFA" },
+  { name: "fg", className: "bg-fg", light: "#171717", dark: "#FAFAFA" },
+  { name: "fg-muted", className: "bg-fg-muted", light: "#525252", dark: "#A3A3A3" },
+  { name: "bg", className: "bg-bg", light: "#F5F5F5", dark: "#0A0A0A" },
+  { name: "surface", className: "bg-surface", light: "#FFFFFF", dark: "#141414" },
+  { name: "outline", className: "bg-outline", light: "#E5E5E5", dark: "#2A2A2A" },
+  { name: "outline-strong", className: "bg-outline-strong", light: "#737373", dark: "#7A7A7A" },
   { name: "danger", className: "bg-danger", light: "#D60032", dark: "#FF5C7A" },
-  { name: "danger-fg", className: "bg-danger-fg", light: "#A30026", dark: "#FF5C7A" },
-  { name: "success", className: "bg-success", light: "#00AA73", dark: "#2FD39B" },
-  { name: "pending", className: "bg-pending", light: "#F5AF19", dark: "#F7BD45" },
-  { name: "progress", className: "bg-progress", light: "#FF6B00", dark: "#FF8A3D" },
-  { name: "info", className: "bg-info", light: "#32ADE6", dark: "#5CC0EE" },
+  { name: "danger-fg", className: "bg-danger-fg", light: "#A30026", dark: "#FF7A92" },
+  { name: "success", className: "bg-success", light: "#16A34A", dark: "#4ADE80" },
+  { name: "pending", className: "bg-pending", light: "#F59E0B", dark: "#FBBF24" },
+  { name: "progress", className: "bg-progress", light: "#EA580C", dark: "#FB923C" },
+  { name: "info", className: "bg-info", light: "#525252", dark: "#A3A3A3" },
 ];
 
 type Company = {

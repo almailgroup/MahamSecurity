@@ -50,7 +50,7 @@ export function SegmentedChoice({
               htmlFor={id}
               className={cn(
                 "relative flex min-h-control-md cursor-pointer items-center justify-center gap-2 rounded-[0.5rem] px-3 py-1.5 text-center text-label font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-                checked ? "bg-selected text-on-selected shadow-[0_1px_3px_rgb(15_23_42/0.2)]" : "text-fg hover:bg-surface",
+                checked ? "bg-selected text-on-selected shadow-[0_1px_3px_rgb(0_0_0/0.2)]" : "text-fg hover:bg-surface",
               )}
             >
               <input

@@ -48,9 +48,9 @@ export function CountCard({
       ))}
     </>
   );
-  /* Waiting for someone: an amber strip along the top and a light amber tint. */
+  /* Waiting for someone: a thin amber line along the top of a white tile. */
   const border = highlight
-    ? "border-pending/60 bg-pending-soft before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-pending"
+    ? "border-outline-strong/35 bg-surface before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-pending"
     : "border-outline bg-surface-muted/60";
   if (href && sameTab) {
     return (
