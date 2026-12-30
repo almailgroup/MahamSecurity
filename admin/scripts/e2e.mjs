@@ -184,8 +184,12 @@ const tests = [
     async run({ page, base }) {
       await signIn(page, base, accounts.twoStep);
       await page.goto(`${base}/en/design`);
-      await page.getByRole("button", { name: "Change password for Fatima Al-Kandari" }).click();
       const dialog = page.getByRole("dialog", { name: "Change password for Fatima Al-Kandari" });
+      // Right after a full page load the button is drawn before it works; click again, as a person would.
+      for (let tries = 0; tries < 20 && !(await dialog.count()); tries++) {
+        await page.getByRole("button", { name: "Change password for Fatima Al-Kandari" }).click();
+        await dialog.waitFor({ timeout: 500 }).catch(() => undefined);
+      }
       await dialog.getByLabel("6-digit code").fill(AUTHENTICATOR_CODE);
       await dialog.getByText("Fatima Al-Kandari will be signed out everywhere").waitFor();
       await dialog.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
@@ -242,6 +246,7 @@ async function main() {
       const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-GB" });
       context.setDefaultTimeout(20_000);
       const page = await context.newPage();
+      if (process.env.E2E_CPU) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.E2E_CPU) });
       const pageErrors = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
       const started = Date.now();

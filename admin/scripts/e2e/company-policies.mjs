@@ -169,9 +169,12 @@ const tests = [
       await page.getByRole("heading", { name: "Leave requests during Ramadan and Eid", level: 1 }).waitFor();
       await page.getByText("Sent by Nawaf Nasser Al Suwaidan on", { exact: false }).waitFor();
       await page.getByRole("link", { name: "Policies", exact: true }).first().waitFor();
+      // The browser notes the opened policy once the page is ready (a person reads it for longer).
+      await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("maham.policies.read.")));
       await page.goto(`${base}/en/company/policies`);
       await page.getByRole("listitem").filter({ hasText: "Leave requests during Ramadan and Eid" }).getByRole("link", { name: /^Read / }).waitFor();
-      assert.equal(await page.getByRole("listitem").filter({ hasText: "Leave requests during Ramadan and Eid" }).getByText("New", { exact: true }).count(), 0);
+      // The server draws the list without that note; the browser then takes the mark away.
+      await page.getByRole("listitem").filter({ hasText: "Leave requests during Ramadan and Eid" }).getByText("New", { exact: true }).waitFor({ state: "detached" });
       await page.getByRole("searchbox", { name: "Search policies" }).fill("no policy has these words");
       await page.getByText("No policies match this search.").waitFor();
 
