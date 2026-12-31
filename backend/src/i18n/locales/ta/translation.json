@@ -84,7 +84,10 @@
     "account_delete_request_deleted": "கணக்கு நீக்கல் கோரிக்கை வெற்றிகரமாக நீக்கப்பட்டது.",
     "account_delete_request_already_pending": "கணக்கு நீக்கல் கோரிக்கை ஏற்கனவே நிலுவையில் உள்ளது.",
     "account_delete_request_escalated": "இந்தக் கோரிக்கை நிறுவனத்திற்கு மாற்றப்பட்டது மற்றும் தளத்தால் செயலாக்கப்பட முடியாது.",
-    "account_delete_request_pending_site_approval": "இந்தக் கோரிக்கை தள மேற்பார்வையாளரின் அங்கீகார நிலுவையில் உள்ளது."
+    "account_delete_request_pending_site_approval": "இந்தக் கோரிக்கை தள மேற்பார்வையாளரின் அங்கீகார நிலுவையில் உள்ளது.",
+    "admin_account_deleted": "கணக்கு நீக்கப்பட்டது.",
+    "cannot_delete_platform_admin": "தள நிர்வாகியின் கணக்கை நீக்க முடியாது.",
+    "delete_company_from_companies": "நிறுவன உரிமையாளர் அவரது நிறுவனத்துடன், நிறுவனங்கள் பகுதியில் உள்ள நிறுவனப் பக்கத்திலிருந்து நீக்கப்படுவார்."
   },
   "common": {
     "mobile": "கைபேசி",

@@ -95,6 +95,23 @@ const lastLogins = {
 
 const data = {
   accountExtras: { companyRoles, companyStaff, supervisorProfiles, lastLogins },
+  // The backend's words (backend/src/i18n/locales) for DELETE /user/all-accounts/delete.
+  messages: {
+    en: {
+      "user.admin_account_deleted": "The account has been deleted.",
+      "user.cannot_delete_platform_admin": "The platform admin account can't be deleted.",
+      "user.delete_company_from_companies":
+        "A company owner is deleted together with their company, from the company's page under Companies.",
+      "guard.Cannot_delete_guard_with_active_schedules": "Cannot delete guard with active schedules",
+      "site.Cannot_delete_site_with_active_schedules": "Cannot delete site with active schedules",
+      "site.Cannot_delete_site_assigned_to_guard": "Cannot delete site assigned to guard",
+    },
+    ar: {
+      "user.admin_account_deleted": "تم حذف الحساب.",
+      "user.cannot_delete_platform_admin": "لا يمكن حذف حساب مدير المنصة.",
+      "user.delete_company_from_companies": "يُحذف مالك الشركة مع شركته، من صفحة الشركة ضمن الشركات.",
+    },
+  },
 };
 
 export default data;

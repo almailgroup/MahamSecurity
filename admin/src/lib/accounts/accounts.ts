@@ -261,6 +261,34 @@ export function openTarget(row: Pick<AccountRow, "id" | "userType" | "company">,
   }
 }
 
+/* ---------------------------------------------------------------------------------------------- */
+/* Delete                                                                                         */
+/* ---------------------------------------------------------------------------------------------- */
+
+/**
+ * How a row is deleted from All accounts, or null when it can't be: the platform admin (yourself
+ * or another admin) never. A company owner is deleted with their whole company (DELETE
+ * /company/delete-company, after typing the company name); every other account on its own (DELETE
+ * /user/all-accounts/delete, which runs the same checks as the company's own Delete).
+ */
+export type DeleteKind = "company" | "account";
+
+export function deleteKind(row: Pick<AccountRow, "id" | "userType">, selfId: string): DeleteKind | null {
+  if (row.id === selfId) return null;
+  switch (row.userType) {
+    case AccountType.COMPANY_OWNER:
+      return "company";
+    case AccountType.SUB_ADMIN:
+    case AccountType.COMPANY_STAFF:
+    case AccountType.EMPLOYEE:
+    case AccountType.SITE_MANAGEMENT:
+    case AccountType.SITE_SUPERVISOR:
+      return "account";
+    default:
+      return null;
+  }
+}
+
 /** The company page of the account's company (types 3 to 8), or null. */
 export function companyPath(row: Pick<AccountRow, "company">): `/${string}` | null {
   return row.company ? `/companies/${row.company.id}` : null;

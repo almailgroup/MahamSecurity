@@ -142,6 +142,56 @@ const routes = [
       };
     },
   },
+  {
+    method: "DELETE",
+    path: "/user/all-accounts/delete",
+    auth: LISTED_TYPES,
+    handler(ctx) {
+      if (ctx.user.userType !== UserType.ADMIN) {
+        fail(406, `Access denied. Required roles: [ADMIN], but your role is: ${TYPE_NAMES[ctx.user.userType]}`);
+      }
+      const id = String(ctx.query.userId ?? "");
+      if (!OBJECT_ID.test(id)) fail(422, ctx.t("company.Invalid_user_id"));
+      if (id === ctx.user._id) fail(403, ctx.t("user.cannot_delete_platform_admin"));
+      const account = sourceAccount(ctx.db, id);
+      if (!account || account.isDeleted !== 0) fail(404, ctx.t("user.user_not_found"));
+      // accountRemovalPlan: the platform admin never, company owners with their company only.
+      if (account.userType === UserType.ADMIN) fail(403, ctx.t("user.cannot_delete_platform_admin"));
+      if (account.userType === UserType.COMPANY) fail(403, ctx.t("user.delete_company_from_companies"));
+      // accountRemovalService: the same refusals as the company's own Delete.
+      if (account.userType === UserType.GUARD && hasActiveSchedule(ctx.db, (row) => row.assigneeId === id)) {
+        fail(400, ctx.t("guard.Cannot_delete_guard_with_active_schedules"));
+      }
+      if (account.userType === UserType.SITE_MANAGEMENT) {
+        if (hasActiveSchedule(ctx.db, (row) => row.siteManagementId === id)) fail(400, ctx.t("site.Cannot_delete_site_with_active_schedules"));
+        if (ctx.db.guards.some((guard) => guard.isDeleted === 0 && (guard.guard?.siteManagementId ?? guard.siteManagementId) === id)) {
+          fail(400, ctx.t("site.Cannot_delete_site_assigned_to_guard"));
+        }
+      }
+      account.isDeleted = 1;
+      ctx.state.sessions.delete(id);
+      return { message: ctx.t("user.admin_account_deleted") };
+    },
+  },
 ];
+
+/** The stored account itself (not a copy), from whichever list the practice server keeps it in. */
+function sourceAccount(db, id) {
+  const extras = db.accountExtras ?? {};
+  const lists = [db.users, extras.companyStaff ?? [], db.guards, db.sites, db.siteSupervisors];
+  for (const list of lists) {
+    const found = list.find((account) => account._id === id);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** A schedule still running or still to come (not cancelled, not deleted). */
+function hasActiveSchedule(db, matches) {
+  const today = new Date().toISOString().slice(0, 10);
+  return (db.companyTime?.schedules ?? []).some(
+    (row) => matches(row) && row.isDeleted === 0 && row.isCancel === 1 && String(row.toDate).slice(0, 10) >= today,
+  );
+}
 
 export default routes;

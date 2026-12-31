@@ -84,7 +84,10 @@
     "account_delete_request_deleted": "खाता हटाउने अनुरोध सफलतापूर्वक हटाइयो।",
     "account_delete_request_already_pending": "खाता हटाउने अनुरोध पहिले नै विचाराधीन छ।",
     "account_delete_request_escalated": "यो अनुरोध कम्पनीमा पठाइएको छ र साइटद्वारा प्रक्रिया गर्न सकिँदैन।",
-    "account_delete_request_pending_site_approval": "यो अनुरोध साइट सुपरभाइजरको स्वीकृतिको पर्खाइमा छ।"
+    "account_delete_request_pending_site_approval": "यो अनुरोध साइट सुपरभाइजरको स्वीकृतिको पर्खाइमा छ।",
+    "admin_account_deleted": "खाता मेटाइएको छ।",
+    "cannot_delete_platform_admin": "प्लेटफर्म एडमिनको खाता मेटाउन सकिँदैन।",
+    "delete_company_from_companies": "कम्पनीको मालिक आफ्नो कम्पनीसँगै, कम्पनीहरू अन्तर्गत कम्पनीको पेजबाट मेटाइन्छ।"
   },
   "common": {
     "mobile": "मोबाइल",

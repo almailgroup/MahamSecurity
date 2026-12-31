@@ -20,6 +20,13 @@ const profileRoutesArray: RouteProps[] = [
         middleware: [JwtAuth([UserType.ADMIN])],
     },
     {
+        // Platform admin only: deletes one account from All accounts (not company owners or admins).
+        method: "delete",
+        path: "/all-accounts/delete",
+        handler: allAccountsController.deleteAccountAsAdmin,
+        middleware: [JwtAuth([UserType.ADMIN])],
+    },
+    {
         method: "get",
         path: "/get-profile",
         handler: profileController.getProfile,

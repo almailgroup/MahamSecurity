@@ -5,7 +5,7 @@ import Link from "next/link";
 import { LocalDateTime } from "@/components/team/local-date-time";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useI18n } from "@/i18n/client";
-import type { AccountRow } from "@/lib/accounts/accounts";
+import type { AccountRow, DeleteKind } from "@/lib/accounts/accounts";
 
 /** A row as the server page hands it over: plain data, addresses already in the page language. */
 export type AccountListRow = Omit<AccountRow, "photo"> & {
@@ -15,6 +15,8 @@ export type AccountListRow = Omit<AccountRow, "photo"> & {
   /** The signed-in person's own account. */
   self: boolean;
   open: { kind: "page"; href: string } | { kind: "details" } | { kind: "none" };
+  /** How Delete works for this row, or null when it has no Delete (the platform admin). */
+  remove: DeleteKind | null;
   companyHref: string | null;
 };
 

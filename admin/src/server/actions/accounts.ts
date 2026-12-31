@@ -1,12 +1,15 @@
 "use server";
 
+import { refresh } from "next/cache";
+
 import { accountsAccess } from "@/config/accounts-access";
-import { accountQuery, readAccountFilters, toAccountRows, type AccountRow } from "@/lib/accounts/accounts";
+import { accountQuery, deleteKind, readAccountFilters, toAccountRows, type AccountRow } from "@/lib/accounts/accounts";
 import { accountsCsv, csvFileName, EXPORT_MAX_ROWS, EXPORT_PAGE_SIZE } from "@/lib/accounts/csv";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { readMeta } from "@/lib/companies/list";
+import { isObjectId } from "@/lib/team/list-params";
 
-import { actionContext, record, text } from "../action-helpers";
+import { actionContext, failWith, record, text } from "../action-helpers";
 import { actionApi } from "../api/client";
 import type { DownloadedFile } from "../api/download";
 import type { SessionData } from "../session/types";
@@ -61,4 +64,32 @@ export async function downloadAccounts(input: unknown): Promise<ActionResult<Acc
     count: kept.length,
     total,
   });
+}
+
+/**
+ * Delete on All accounts. A company owner goes with their whole company (DELETE
+ * /company/delete-company); any other account on its own (DELETE /user/all-accounts/delete, which
+ * refuses, with the reason, an employee or site that still has shifts or open requests). The
+ * platform admin is never deleted. Platform owner only, checked again here.
+ */
+export async function deleteAccount(input: unknown): Promise<ActionResult> {
+  const { lang, t } = await actionContext();
+  const session = await sessionAllowedTo(accountsAccess.remove);
+  if (isRefused(session)) return session;
+  const values = record(input);
+  const id = text(values.id, 64);
+  const userType = Number(values.userType);
+  const name = text(values.name, 200) || t("accounts.types.unknown");
+  if (!isObjectId(id)) return failWith(t("accounts.remove.notFound"));
+
+  const kind = deleteKind({ id, userType }, session.user.id);
+  if (kind === null) return failWith(t("accounts.remove.notAllowed"));
+
+  const result =
+    kind === "company"
+      ? await actionApi("/company/delete-company", { method: "DELETE", lang, query: { userId: id } }, session)
+      : await actionApi("/user/all-accounts/delete", { method: "DELETE", lang, query: { userId: id } }, session);
+  if (!result.ok) return fail(result.error);
+  refresh();
+  return ok(null, t("accounts.remove.done", { name }));
 }

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { removeGuardAccount } from "../../services/accountRemovalService";
 import { User } from "../../models/userModel";
 import { Guard } from "../../models/guardModel";
 import { Document, UserDocumentType } from "../../models/documentModel";
@@ -1482,33 +1483,7 @@ async function deleteGuard(req: Request, res: Response) {
       return throwError("guard.Guard_already_deleted", StatusCodes.BAD_REQUEST);
     }
 
-    // Check if guard has active schedules
-    const existingSchedule = await checkGuardActiveSchedules(guardId);
-    if (existingSchedule) {
-      return throwError("guard.Cannot_delete_guard_with_active_schedules", StatusCodes.BAD_REQUEST);
-    }
-
-    await assertGuardHasNoPendingRequests(guardId, companyIdFromUser);
-
-    await softDeleteGraceConfigsForOwner({
-      companyId: companyIdFromUser,
-      guardId: guard._id,
-      updatedBy: req.user?._id,
-    });
-
-    guard.isDeleted = 1;
-
-    await handleUserLifecycleStopForChat({
-      userId: String(guardId),
-      stopReason: ChatStopReason.USER_DELETED,
-      io,
-    });
-    // Invalidate tokens and emit logout
-    await emitForceLogout(guardId, "Your account has been deactivated");
-    await invalidateAllUserTokens(guardId);
-    // Close pending support tickets and complaints for this guard
-    await checkGuardPendingRequests(guardId);
-    await guard.save();
+    await removeGuardAccount({ guard, companyId: companyIdFromUser, performedBy: req.user?._id });
 
     return prepareSuccessResponse(StatusCodes.OK, req, res, "guard.Guard_deleted");
   } catch (error: any) {

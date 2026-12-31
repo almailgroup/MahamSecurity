@@ -5,7 +5,15 @@ import { User } from "../../models/userModel";
 import { Role } from "../../models/roleModel";
 import { Company } from "../../models/companyModel";
 import { UserType } from "../../utils/enum";
-import { prepareErrorResponse, preparePaginationResponse } from "../../utils/handler/responseHandler";
+import { prepareErrorResponse, preparePaginationResponse, prepareSuccessResponse } from "../../utils/handler/responseHandler";
+import { throwError } from "../../utils/handler/errorHandler";
+import { adminRemovalPlan, needsCompany } from "../../services/accountRemovalPlan";
+import {
+    removeGuardAccount,
+    removeRoleAccount,
+    removeSiteAccount,
+    removeSiteSupervisorAccount,
+} from "../../services/accountRemovalService";
 
 /*
  * GET /user/all-accounts (platform admin only)
@@ -171,4 +179,50 @@ async function listAllAccounts(req: Request, res: Response) {
     }
 }
 
-export default { listAllAccounts };
+/*
+ * DELETE /user/all-accounts/delete?userId=… (platform admin only)
+ *
+ * Deletes one account from All accounts: a sub admin, a company staff member, an employee, a
+ * site (its site management account) or a site supervisor. It runs the same steps and checks as
+ * the company's own Delete (accountRemovalService): an employee with active schedules or pending
+ * requests, or a site with active schedules or employees, is refused with the same message. The
+ * delete is soft, so the account's history stays. Company owners are deleted with their company
+ * (DELETE /company/delete-company); the platform admin account is never deleted.
+ */
+async function deleteAccountAsAdmin(req: Request, res: Response) {
+    try {
+        const userId = String(req.query.userId ?? "");
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return throwError("company.Invalid_user_id", StatusCodes.UNPROCESSABLE_ENTITY);
+        }
+        if (String(req.user?._id) === userId) {
+            return throwError("user.cannot_delete_platform_admin", StatusCodes.FORBIDDEN);
+        }
+
+        const user = await User.findOne({ _id: userId, isDeleted: 0 });
+        if (!user) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+        const plan = adminRemovalPlan(user.userType);
+        if (plan.kind === "refuse") return throwError(plan.message, StatusCodes.FORBIDDEN);
+
+        const companyId = user.companyId ? String(user.companyId) : null;
+        if (needsCompany(plan) && !companyId) return throwError("user.user_not_found", StatusCodes.NOT_FOUND);
+
+        const performedBy = req.user?._id;
+        if (plan.kind === "guard") await removeGuardAccount({ guard: user, companyId: companyId!, performedBy });
+        else if (plan.kind === "site") await removeSiteAccount({ site: user, companyId: companyId!, performedBy });
+        else if (plan.kind === "site-supervisor") await removeSiteSupervisorAccount({ user });
+        else await removeRoleAccount({ user });
+
+        return prepareSuccessResponse(StatusCodes.OK, req, res, "user.admin_account_deleted");
+    } catch (error: any) {
+        return prepareErrorResponse(
+            req,
+            res,
+            error?.message || "error.internal_server_error",
+            error?.statusCode || StatusCodes.INTERNAL_SERVER_ERROR
+        );
+    }
+}
+
+export default { listAllAccounts, deleteAccountAsAdmin };

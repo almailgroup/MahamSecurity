@@ -84,7 +84,10 @@
     "account_delete_request_deleted": "اکاؤنٹ حذف کرنے کی درخواست کامیابی کے ساتھ مٹا دی گئی ہے۔",
     "account_delete_request_already_pending": "اکاؤنٹ حذف کرنے کی درخواست پہلے ہی لغو شدہ ہے۔",
     "account_delete_request_escalated": "یہ درخواست کمپنی کو ایسکلیٹ کر دی گئی ہے اور سائٹ اس پر کارروائی نہیں کر سکتی۔",
-    "account_delete_request_pending_site_approval": "یہ درخواست سائٹ سپروائزر کی منظوری کے لیے زیر التواء ہے۔"
+    "account_delete_request_pending_site_approval": "یہ درخواست سائٹ سپروائزر کی منظوری کے لیے زیر التواء ہے۔",
+    "admin_account_deleted": "اکاؤنٹ حذف کر دیا گیا ہے۔",
+    "cannot_delete_platform_admin": "پلیٹ فارم ایڈمن کا اکاؤنٹ حذف نہیں کیا جا سکتا۔",
+    "delete_company_from_companies": "کمپنی کا مالک اپنی کمپنی کے ساتھ حذف ہوتا ہے، کمپنیز کے تحت کمپنی کے صفحے سے۔"
   },
   "common": {
     "mobile": "موبائل",

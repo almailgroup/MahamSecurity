@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { removeRoleAccount } from "../../services/accountRemovalService";
 import { Permission } from "../../models/permissionModel";
 import { Role } from "../../models/roleModel";
 import { RoleTemplate } from "../../models/roleTemplateModel";
@@ -565,19 +566,7 @@ export const deleteSubAdmin = async (req: Request, res: Response) => {
       return throwError("role.id_already_deleted", StatusCodes.UNPROCESSABLE_ENTITY);
     }
 
-    // Perform soft delete
-    user.isDeleted = 1;
-
-    await handleUserLifecycleStopForChat({
-      userId: id.toString(),
-      stopReason: ChatStopReason.USER_DELETED,
-      io,
-    });
-    // Invalidate tokens and emit logout
-    await emitForceLogout(id.toString(), "Your account has been deactivated");
-    await invalidateAllUserTokens(id.toString());
-
-    await user.save();
+    await removeRoleAccount({ user });
 
     // Log the activity
     // await adminActivity(

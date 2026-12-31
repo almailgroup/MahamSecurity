@@ -4,6 +4,8 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { createTranslator } from "@/i18n/translate";
 
 import {
+  deleteKind,
+  AccountType,
   accountQuery,
   companyPath,
   isFiltered,
@@ -245,5 +247,34 @@ describe("all accounts: the CSV file", () => {
     expect(all).toHaveLength(6);
     expect(all[4]).toBe('"This file has the first 3 of 6,200 accounts. Choose filters on the All accounts page to download the rest."');
     expect(lines(accountsCsv(kept, t, { total: 3 }))).toHaveLength(5);
+  });
+});
+
+describe("deleteKind", () => {
+  const me = "65f0a1b2c3d4e5f607182901";
+  const other = "66c000000000000000000099";
+  it("never offers Delete for the platform admin, yourself included", () => {
+    expect(deleteKind({ id: me, userType: AccountType.ADMIN }, me)).toBeNull();
+    expect(deleteKind({ id: other, userType: AccountType.ADMIN }, me)).toBeNull();
+  });
+  it("never offers Delete for your own account, whatever its type", () => {
+    expect(deleteKind({ id: me, userType: AccountType.SUB_ADMIN }, me)).toBeNull();
+  });
+  it("deletes a company owner with their company", () => {
+    expect(deleteKind({ id: other, userType: AccountType.COMPANY_OWNER }, me)).toBe("company");
+  });
+  it("deletes every other account on its own", () => {
+    for (const userType of [
+      AccountType.SUB_ADMIN,
+      AccountType.COMPANY_STAFF,
+      AccountType.EMPLOYEE,
+      AccountType.SITE_MANAGEMENT,
+      AccountType.SITE_SUPERVISOR,
+    ]) {
+      expect(deleteKind({ id: other, userType }, me)).toBe("account");
+    }
+  });
+  it("offers nothing for an unknown type", () => {
+    expect(deleteKind({ id: other, userType: 7 }, me)).toBeNull();
   });
 });

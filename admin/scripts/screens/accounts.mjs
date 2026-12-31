@@ -41,6 +41,20 @@ const shots = [
     signIn: "owner",
     before: openDetails("Open Egaila Beach Chalets"),
   },
+  {
+    name: "accounts-delete-en-desktop",
+    url: "/en/accounts?search=Sara%20Khalid",
+    viewport: "desktop",
+    signIn: "owner",
+    before: openDetails("Delete Sara Khalid Al Mutawa"),
+  },
+  {
+    name: "accounts-delete-company-ar-phone",
+    url: "/ar/accounts?type=company-owner",
+    viewport: "phone",
+    signIn: "owner",
+    before: openDetails("حذف Abdullah Salem Al Enezi"),
+  },
   { name: "accounts-no-access-en-desktop", url: "/en/accounts", viewport: "desktop", signIn: "subAdmin" },
 ];
 

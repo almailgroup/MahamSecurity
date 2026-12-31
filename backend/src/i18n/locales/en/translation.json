@@ -84,7 +84,10 @@
     "account_delete_request_deleted": "Account delete request deleted successfully.",
     "account_delete_request_already_pending": "Account delete request is already pending.",
     "account_delete_request_escalated": "This request has been escalated to the company and cannot be processed by the site.",
-    "account_delete_request_pending_site_approval": "This request is pending Site Supervisor approval."
+    "account_delete_request_pending_site_approval": "This request is pending Site Supervisor approval.",
+    "admin_account_deleted": "The account has been deleted.",
+    "cannot_delete_platform_admin": "The platform admin account can't be deleted.",
+    "delete_company_from_companies": "A company owner is deleted together with their company, from the company's page under Companies."
   },
   "common": {
     "mobile": "mobile",

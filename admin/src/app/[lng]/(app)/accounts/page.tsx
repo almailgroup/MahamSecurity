@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { accountsAccess } from "@/config/accounts-access";
 import { localizePath } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
-import { companyPath, filterValues, isFiltered, openTarget, readAccountFilters } from "@/lib/accounts/accounts";
+import { companyPath, deleteKind, filterValues, isFiltered, openTarget, readAccountFilters } from "@/lib/accounts/accounts";
 import { errorText } from "@/lib/action-result";
 import { listHref, pageCount, type SearchParams } from "@/lib/companies/list";
 import { loadAccountPage, loadAccountTotal } from "@/server/accounts";
@@ -51,6 +51,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
           ...row,
           ...imageAddresses(row.photo),
           self: row.id === selfId,
+          remove: deleteKind(row, selfId),
           open: target.kind === "page" ? { kind: "page", href: localizePath(locale, target.path) } : target,
           companyHref: company ? localizePath(locale, company) : null,
         };

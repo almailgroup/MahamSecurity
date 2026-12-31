@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { removeSiteAccount } from "../../services/accountRemovalService";
 import { ChatStopReason, UserType } from "../../utils/enum";
 import {
     handleUserLifecycleStopForChat,
@@ -453,49 +454,7 @@ async function deleteSite(req: Request, res: Response) {
         if (site.isDeleted === 1)
             return throwError("site.Site_already_deleted", StatusCodes.BAD_REQUEST);
 
-        // Check for existing schedules using helper function
-        const existingSchedule = await checkSiteActiveSchedules(siteId as string);
-        if (existingSchedule) {
-            return throwError("site.Cannot_delete_site_with_active_schedules", StatusCodes.BAD_REQUEST);
-        }
-
-        // Check if site is assigned to any guard (not deleted)
-        const guardAssigned = await Guard.findOne({ siteManagementId: siteId }).populate({
-            path: "user",
-            match: {
-                isDeleted: 0,
-            },
-            select: "_id isDeleted isActive",
-        });
-        if (guardAssigned && guardAssigned.user) {
-            return throwError("site.Cannot_delete_site_assigned_to_guard", StatusCodes.BAD_REQUEST);
-        }
-
-        await softDeleteGraceConfigsForOwner({
-            companyId: companyIdFromUser,
-            siteManagmentId: site._id,
-            updatedBy: req.user?._id,
-        });
-
-        site.isDeleted = 1;
-        await handleUserLifecycleStopForChat({
-            userId: siteId.toString(),
-            stopReason: ChatStopReason.USER_DELETED,
-            io,
-        });
-        await emitForceLogout(siteId.toString(), "Your account has been deactivated");
-        await invalidateAllUserTokens(siteId.toString());
-
-        // inactive shiftings
-        await inactiveShifting(siteId.toString());
-
-        // Cancel all tasks associated with this site
-        await cancelAndDeactivateTasksForUser(siteId.toString(), UserType.SITE_SUPERVISOR);
-
-        // Close pending support tickets and complaints for this site
-        await checkSitePendingRequests(siteId.toString());
-
-        await site.save();
+        await removeSiteAccount({ site, companyId: companyIdFromUser, performedBy: req.user?._id });
 
         return prepareSuccessResponse(StatusCodes.OK, req, res, "site.Site_deleted");
     } catch (error: any) {

@@ -1,13 +1,16 @@
 "use client";
 
-import { UserSearch } from "lucide-react";
+import { Trash2, UserSearch } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Avatar } from "@/components/account/avatar";
 import { DebouncedSearch, PageSizeSelect, useListUrl } from "@/components/companies/list-controls";
+import { TypedConfirmDialog } from "@/components/companies/typed-confirm-dialog";
+import { useAreaAction } from "@/components/companies/use-area-action";
 import { EmailText } from "@/components/team/email-text";
 import { ButtonLink } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataList, type RowAction } from "@/components/ui/data-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/fields";
@@ -27,6 +30,7 @@ import {
   type TypeFilter,
 } from "@/lib/accounts/accounts";
 import { pageCount, type PageMeta } from "@/lib/companies/list";
+import { deleteAccount } from "@/server/actions/accounts";
 
 import { AccountStatus, CompanyCell, LastSignIn, linkClass, type AccountListRow, type CompanyChoice } from "./account-cells";
 import { AccountDetailsDialog } from "./account-details-dialog";
@@ -48,6 +52,8 @@ export function AccountList({
   const { t } = useI18n();
   const list = useListUrl(filterValues(filters));
   const [details, setDetails] = useState<AccountListRow | null>(null);
+  const [deleting, setDeleting] = useState<AccountListRow | null>(null);
+  const action = useAreaAction();
   const filtered = isFiltered(filters);
 
   const companyOptions = [{ value: "", label: t("accounts.filters.allCompanies") }, ...(companies ?? [])];
@@ -56,7 +62,25 @@ export function AccountList({
   }
 
   const openLabel = (row: AccountListRow) => t("accounts.list.openLabel", { name: shownName(row) });
-  const actions: [RowAction<AccountListRow>, RowAction<AccountListRow>] = [
+  const companyName = (row: AccountListRow) => row.company?.name || shownName(row);
+  const remove = () => {
+    if (!deleting) return;
+    const row = deleting;
+    // The box closes when the server answers, either way: a refusal's reason then shows as a
+    // message with the list free to use, instead of under the box.
+    action.run(async () => {
+      const result = await deleteAccount({
+        id: row.id,
+        userType: row.userType,
+        name: row.remove === "company" ? companyName(row) : shownName(row),
+      });
+      setDeleting(null);
+      return result;
+    });
+  };
+
+  // Two kinds of "Open" (only one shows on a row) and Delete: never more than two on a row.
+  const actions: [RowAction<AccountListRow>, RowAction<AccountListRow>, RowAction<AccountListRow>] = [
     {
       label: t("accounts.list.open"),
       variant: "secondary",
@@ -70,6 +94,14 @@ export function AccountList({
       accessibleLabel: openLabel,
       hidden: (row) => row.open.kind !== "details",
       onClick: (row) => setDetails(row),
+    },
+    {
+      label: t("accounts.remove.button"),
+      variant: "ghost",
+      icon: Trash2,
+      accessibleLabel: (row) => t("accounts.remove.buttonLabel", { name: shownName(row) }),
+      hidden: (row) => row.remove === null,
+      onClick: (row) => setDeleting(row),
     },
   ];
 
@@ -154,14 +186,24 @@ export function AccountList({
             rows={rows}
             rowKey={(row) => row.id}
             actions={actions}
+            inlineActions
             columns={[
               { key: "name", header: t("accounts.columns.name"), primary: true, cell: nameCell },
-              { key: "type", header: t("accounts.columns.type"), cell: (row) => t(`accounts.types.${typeWord(row.userType)}`) },
               {
-                key: "role",
-                header: t("accounts.columns.role"),
-                cell: (row) =>
-                  row.role ? <bdi>{row.role}</bdi> : <span className="whitespace-nowrap text-fg-muted">{t("accounts.list.noRole")}</span>,
+                // Type and role in one column, so Open and Delete fit side by side (the file and the
+                // details dialog keep them apart).
+                key: "type",
+                header: t("accounts.columns.typeAndRole"),
+                cell: (row) => (
+                  <span className="flex flex-col gap-1">
+                    <span className="font-medium">{t(`accounts.types.${typeWord(row.userType)}`)}</span>
+                    {row.role ? (
+                      <bdi className="text-fg-muted">{row.role}</bdi>
+                    ) : (
+                      <span className="text-fg-muted">{t("accounts.list.noRole")}</span>
+                    )}
+                  </span>
+                ),
               },
               { key: "company", header: t("accounts.columns.company"), cell: (row) => <CompanyCell row={row} /> },
               {
@@ -205,6 +247,39 @@ export function AccountList({
       <Pagination page={filters.page} totalPages={pageCount(meta.total, filters.limit)} hrefForPage={list.hrefForPage} />
 
       <AccountDetailsDialog row={details} onClose={() => setDetails(null)} />
+
+      {deleting?.remove === "account" ? (
+        <ConfirmDialog
+          open
+          title={t("accounts.remove.title", { name: shownName(deleting) })}
+          message={
+            <>
+              <span className="block">{t("accounts.remove.message", { name: shownName(deleting) })}</span>
+              <span className="mt-2 block">{t("accounts.remove.blocked")}</span>
+            </>
+          }
+          confirmLabel={t("accounts.remove.confirm")}
+          cancelLabel={t("accounts.remove.cancel")}
+          busy={action.pending}
+          onConfirm={remove}
+          onCancel={() => setDeleting(null)}
+        />
+      ) : null}
+      {deleting?.remove === "company" ? (
+        <TypedConfirmDialog
+          open
+          title={t("accounts.remove.companyTitle", { name: companyName(deleting) })}
+          message={t("accounts.remove.companyMessage", { name: companyName(deleting), owner: shownName(deleting) })}
+          name={companyName(deleting)}
+          typeLabel={t("companies.remove.typeLabel", { name: companyName(deleting) })}
+          mismatch={t("companies.remove.mismatch")}
+          confirmLabel={t("companies.remove.confirm")}
+          cancelLabel={t("companies.remove.cancel")}
+          busy={action.pending}
+          onConfirm={remove}
+          onCancel={() => setDeleting(null)}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { removeSiteSupervisorAccount } from "../../services/accountRemovalService";
 import mongoose, { Types } from "mongoose";
 import { StatusCodes } from "http-status-codes";
 import { User } from "../../models/userModel";
@@ -675,18 +676,7 @@ async function deleteSiteSupervisor(req: Request, res: Response) {
     try {
         const companyId = new Types.ObjectId(String(await getCompanyId(req)));
         const user = await findCompanySiteSupervisor(req.query.siteSupervisorId, companyId);
-        const userId = String(user._id);
-
-        user.isDeleted = 1;
-        await user.save();
-
-        await handleUserLifecycleStopForChat({
-            userId,
-            stopReason: ChatStopReason.USER_DELETED,
-            io,
-        });
-        await emitForceLogout(userId, "Your account has been deactivated");
-        await invalidateAllUserTokens(userId);
+        await removeSiteSupervisorAccount({ user });
 
         return await prepareSuccessResponse(StatusCodes.OK, req, res, "siteSupervisor.Site_supervisor_deleted");
     } catch (error: any) {

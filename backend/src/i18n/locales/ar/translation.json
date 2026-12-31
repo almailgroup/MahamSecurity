@@ -84,7 +84,10 @@
     "account_delete_request_deleted": "تم حذف طلب حذف الحساب بنجاح.",
     "account_delete_request_already_pending": "طلب حذف الحساب قيد الانتظار بالفعل.",
     "account_delete_request_escalated": "تم تصعيد هذا الطلب إلى الشركة ولا يمكن معالجته بواسطة الموقع.",
-    "account_delete_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع."
+    "account_delete_request_pending_site_approval": "هذا الطلب في انتظار موافقة مشرف الموقع.",
+    "admin_account_deleted": "تم حذف الحساب.",
+    "cannot_delete_platform_admin": "لا يمكن حذف حساب مدير المنصة.",
+    "delete_company_from_companies": "يُحذف مالك الشركة مع شركته، من صفحة الشركة ضمن الشركات."
   },
   "common": {
     "mobile": "هاتف",

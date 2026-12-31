@@ -43,6 +43,7 @@ export const accounts = {
   columns: {
     name: "Name",
     type: "Account type",
+    typeAndRole: "Type and role",
     role: "Role",
     company: "Company",
     contact: "Email and mobile",
@@ -66,8 +67,25 @@ export const accounts = {
     none: "There are no accounts yet.",
     loadFailed: "The list of accounts could not be loaded.",
   },
+  remove: {
+    button: "Delete",
+    buttonLabel: "Delete {name}",
+    title: "Delete {name}?",
+    message:
+      "{name} is signed out straight away and can no longer sign in. Their records stay in their company's history. This cannot be undone.",
+    blocked:
+      "An employee or site with shifts still scheduled, or with requests waiting, can't be deleted yet. You'll see the reason if so.",
+    confirm: "Delete account",
+    cancel: "Keep account",
+    companyTitle: "Delete the company {name}?",
+    companyMessage:
+      "{owner} owns {name}. Deleting the owner deletes the company: everyone in it, its employees, sites and supervisors, loses access straight away and leaves the lists. This cannot be undone.",
+    done: "{name} is deleted.",
+    notFound: "This account could not be found. It may have been deleted already.",
+    notAllowed: "This account can't be deleted.",
+  },
   details: {
-    managed: "This account is managed by its company in the company panel.",
+    managed: "Its company manages this account in the company panel. You can delete it from the list.",
     close: "Close",
     notSet: "Not set",
   },

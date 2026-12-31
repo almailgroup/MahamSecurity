@@ -84,7 +84,10 @@
     "account_delete_request_deleted": "अकाउंट हटाने का अनुरोध सफलतापूर्वक हटा दिया गया है।",
     "account_delete_request_already_pending": "अकाउंट हटाने का अनुरोध पहले ही लंबित है।",
     "account_delete_request_escalated": "यह अनुरोध कंपनी को एस्केलेट किया गया है और साइट द्वारा इस पर कार्रवाई नहीं की जा सकती है।",
-    "account_delete_request_pending_site_approval": "यह अनुरोध साइट पर्यवेक्षक के अनुमोदन के लिए लंबित है।"
+    "account_delete_request_pending_site_approval": "यह अनुरोध साइट पर्यवेक्षक के अनुमोदन के लिए लंबित है।",
+    "admin_account_deleted": "खाता हटा दिया गया है।",
+    "cannot_delete_platform_admin": "प्लेटफ़ॉर्म एडमिन का खाता नहीं हटाया जा सकता।",
+    "delete_company_from_companies": "कंपनी के मालिक को उनकी कंपनी के साथ, कंपनियाँ में कंपनी के पेज से हटाया जाता है।"
   },
   "common": {
     "mobile": "गतिमान",

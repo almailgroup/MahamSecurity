@@ -32,7 +32,8 @@ export type RowAction<T> = {
 
 /**
  * A table on wide screens (row height 64px or more, sideways scroll when needed, visible row buttons) and
- * stacked cards below 768px. At most two row actions, always visible: no hidden menus.
+ * stacked cards below 768px. At most two row actions on a row, always visible: no hidden menus.
+ * A third may be given when `hidden` keeps every row to two (for example two kinds of "Open").
  */
 export function DataList<T>({
   rows,
@@ -41,13 +42,16 @@ export function DataList<T>({
   actions = [],
   caption,
   className,
+  inlineActions = false,
 }: {
   rows: T[];
   columns: DataColumn<T>[];
   rowKey: (row: T) => string;
-  actions?: [RowAction<T>] | [RowAction<T>, RowAction<T>] | [];
+  actions?: [RowAction<T>] | [RowAction<T>, RowAction<T>] | [RowAction<T>, RowAction<T>, RowAction<T>] | [];
   caption: string;
   className?: string;
+  /** Keep a row's buttons side by side on wide screens (e.g. Open and Delete), never stacked. */
+  inlineActions?: boolean;
 }) {
   const { t } = useI18n();
   const primary = columns.find((column) => column.primary) ?? columns[0];
@@ -128,7 +132,7 @@ export function DataList<T>({
                 )}
                 {actions.length > 0 ? (
                   <td className="border-b border-outline px-4 py-2 align-middle">
-                    <div className="flex flex-wrap justify-end gap-3">
+                    <div className={cn("flex justify-end gap-3", inlineActions ? "flex-nowrap items-center" : "flex-wrap")}>
                       {actions.map((action, index) => (action.hidden?.(row) ? null : renderAction(action, row, index)))}
                     </div>
                   </td>
